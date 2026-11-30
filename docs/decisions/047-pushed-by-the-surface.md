@@ -31,7 +31,7 @@ The push along the normal is the best of the three and the one that costs: a cho
 
 ## Still open
 
-- Two cloths on each other: 6 thin ones hold, 12 tangle ([cloths-in-a-pile.mjs](../topics/cloths-in-a-pile.mjs) rules out their weight).
+- Two cloths on each other: 6 thin ones hold, 12 tangle ([cloths-in-a-pile.mjs](../topics/cloths-in-a-pile.mjs) rules out their weight). Between cloths we keep the spheres: [decision 048](./048-spheres-between-cloths.md).
 - A cloth against itself. Safari and a phone.
 - What each of the three levels costs: none is measured yet, so where one stops being worth it is not known.
 

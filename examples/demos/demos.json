@@ -50,6 +50,11 @@
     "text": "The same net with particles as large as the loose ones, which lodge between them. Pushed by the cloth's surface they slide: switch between the ways, and set how thick the cloth is."
   },
   {
+    "id": "net-cloths",
+    "title": "A net that catches cloths",
+    "text": "Square cloths fall in a pile on a net held by its four corners. Drag one out from under the others, or off the net."
+  },
+  {
     "id": "curtains-heap",
     "title": "Curtains and a heap",
     "text": "Curtains hang over a heap of loose particles: a ball pushes both, and throws the particles at the curtains."

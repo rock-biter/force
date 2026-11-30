@@ -9626,7 +9626,9 @@
       "related": ["contact-normal", "cloth-thickness", "oriented-particles"],
       "citedIn": [
         "docs/logbook/077-the-surface-of-a-cloth.md",
-        "docs/decisions/047-pushed-by-the-surface.md"
+        "docs/decisions/047-pushed-by-the-surface.md",
+        "docs/logbook/078-a-surface-for-each-cloth.md",
+        "docs/decisions/048-spheres-between-cloths.md"
       ],
       "code": ["examples/net-surface/round-cells-surface.wgsl", "examples/net-surface/normals.wgsl"]
     },

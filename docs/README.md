@@ -84,6 +84,7 @@ This is where we tell how FORCE gets built, one step at a time. If you are new h
 | 075 | [Which Side You Came From](./logbook/075-which-side-you-came-from.md) | A cap on stretch does not stop a cloth pulled through another; a push along the line two particles had when the substep began does, and is on between two bodies |
 | 076 | [Cloths and Loose Particles Together](./logbook/076-cloths-and-loose-particles.md) | Two demos where cloths and loose particles share a scene, a net that catches them and curtains over a heap: the first use of the body a particle is part of |
 | 077 | [The Surface of a Cloth](./logbook/077-the-surface-of-a-cloth.md) | Why grains lodge on a cloth of spheres, and a push along the cloth's normal that lets them slide, with a thickness and a rounded edge (decision 047) |
+| 078 | [A Surface for Each Cloth](./logbook/078-a-surface-for-each-cloth.md) | A net that catches a pile of cloths: a surface on every cloth is not stable, so cloths push each other with their spheres and the normal stays for a cloth that holds up loose particles (decision 048) |
 
 ## For reference
 

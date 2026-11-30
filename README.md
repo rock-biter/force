@@ -15,7 +15,7 @@ documentation of the library will live there too.
 
 ## Where we are
 
-*Updated November 28, 2026*
+*Updated November 30, 2026*
 
 **Latest steps:** chapters [038](./docs/logbook/038-one-hundred-twenty-five-cells.md),
 [039](./docs/logbook/039-far-apart-in-memory.md) and [040](./docs/logbook/040-the-table.md). To find
@@ -149,8 +149,14 @@ Particles that fell on that net stayed where they landed: a cloth made of sphere
 them. Pushed along the direction that leaves the cloth, they now slide as on a smooth sheet, and the
 cloth can be as thin as it is drawn ([chapter 077](./docs/logbook/077-the-surface-of-a-cloth.md)).
 
-**Next:** a net that catches a pile of cloths, then springs for any net and lighter particles.
-Then our rules read again against the devices.
+Then a net that catches a pile of cloths
+([try it](https://rock-biter.github.io/force/net-cloths/)). That smooth push made the cloths in the
+pile unstable, so cloths still push each other as spheres, and the smooth push stays for a cloth
+that holds up loose particles
+([chapter 078](./docs/logbook/078-a-surface-for-each-cloth.md)).
+
+**Next:** why cloths with that push tangle when they lie on each other, then springs for any net and
+lighter particles. Then our rules read again against the devices.
 
 Every step, with what we learned and what went wrong, is in the [logbook](./docs/README.md).
 
