@@ -1,5 +1,7 @@
 // Takes the pictures of the demos for the cards of the demos page: examples/public/shots/<id>.jpg,
-// one for each demo of examples/demos/demos.json.
+// one for each demo of examples/demos/demos.json. And those of the projects of the showcase,
+// examples/public/shots/showcase/<id>.webp, one for each project of examples/showcase/showcase.json:
+// a project is read from where it is online, not from the dev server.
 //
 //   npm run dev            in one terminal
 //   npm run shots          in another; or: npm run shots -- cloth-pile curtains, for those only
@@ -22,7 +24,20 @@ const WAIT = 7000 // milliseconds a demo runs before its picture: a pile has fal
 const HIDE = '.tp-dfwv, .crumb, body > p, body > pre { display: none !important }'
 
 const root = new URL('..', import.meta.url)
-const all = JSON.parse(readFileSync(new URL('examples/demos/demos.json', root), 'utf8'))
+const read = (path) => JSON.parse(readFileSync(new URL(path, root), 'utf8'))
+// What to take a picture of: the address of the page, and the file the picture goes in.
+const all = [
+  ...read('examples/demos/demos.json').map(({ id }) => ({
+    id,
+    url: `${SITE}${id}/`,
+    file: `${id}.jpg`,
+  })),
+  ...read('examples/showcase/showcase.json').map(({ id, url }) => ({
+    id,
+    url,
+    file: `showcase/${id}.webp`,
+  })),
+]
 const asked = process.argv.slice(2)
 const demos = asked.length ? all.filter((demo) => asked.includes(demo.id)) : all
 
@@ -67,15 +82,18 @@ try {
 
   await send('Page.enable')
   await send('Emulation.setDeviceMetricsOverride', { ...SIZE, deviceScaleFactor: 1, mobile: false })
-  for (const { id } of demos) {
-    await send('Page.navigate', { url: `${SITE}${id}/` })
+  for (const { id, url, file: name } of demos) {
+    await send('Page.navigate', { url })
     await sleep(WAIT)
     await send('Runtime.evaluate', {
       expression: `document.head.append(Object.assign(document.createElement('style'), { textContent: ${JSON.stringify(HIDE)} }))`,
     })
     await sleep(200)
-    const { data } = await send('Page.captureScreenshot', { format: 'jpeg', quality: 72 })
-    const file = new URL(`examples/public/shots/${id}.jpg`, root)
+    const { data } = await send('Page.captureScreenshot', {
+      format: name.endsWith('.webp') ? 'webp' : 'jpeg',
+      quality: 72,
+    })
+    const file = new URL(`examples/public/shots/${name}`, root)
     writeFileSync(file, Buffer.from(data, 'base64'))
     console.log(`${id}: ${Math.round(Buffer.from(data, 'base64').length / 1024)} kB`)
   }
