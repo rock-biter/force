@@ -969,15 +969,16 @@ say(
 say('h2', 'What a project should look at')
 const rules = html('ul')
 for (const rule of [
-  'Always keep the particles in the order of their cells: it costs a few tenths of a millisecond and saves more the more particles there are.',
-  'Is the world small and known, with about as many cells as particles? A grid is the fastest, by a fifth.',
-  'Is the world large, or without a border? A table: its time and its memory follow the particles, not the world.',
-  'In a table, keep large blocks of cells together, up to 32 cells a side: larger ones bring nothing, and must leave room in the table for many blocks. One or two slots per particle are enough.',
+  'Always keep the particles in the order of their cells: it costs a few tenths of a millisecond and saves more the more particles there are. Faster on every device, 2.5 times at the median, least on NVIDIA GPUs.',
+  'Is the world small, known and full, with about as many cells as particles? A grid is the fastest, by a quarter on most devices. Already with 100 heaps in 20 m the two are level, and the table wins on NVIDIA, AMD and Qualcomm GPUs.',
+  'Is the world large, or without a border? A table: its time and its memory follow the particles, not the world. At 40 m the grid is slower on 40 devices of 41.',
+  'In a table, keep blocks of 32 cells a side together (decision 050): the fastest or level on almost every device. Larger ones bring nothing, and must leave room in the table for many blocks. One or two slots per particle are enough.',
   'A cell as wide as the lists look, a particle and a margin, or a little more. Not twice.',
+  '4 places per cell: possible, not advised (decision 051). With few particles it is often the fastest, but it loses particles when a cell crowds, and holds particles of one size only.',
 ])
   rules.append(html('li', rule))
 page.append(rules)
 say(
   'p',
-  'These are readings of one machine, a Mac M1, on particles that stand still. A phone, and scenes that move, may shift where one way overtakes another.',
+  'These rules come from one Mac M1, on particles that stand still, and were read again against 43 devices in chapter 082: they hold. Scenes that move may still shift where one way overtakes another.',
 )

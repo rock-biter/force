@@ -1,0 +1,33 @@
+# 050 · Blocks of 32 cells in the table
+
+*Accepted · December 3, 2026 · The user, after reading the rules of chapter 042 against 43 devices ([chapter 082](../logbook/082-forty-three-devices.md))*
+
+**Decision:** we will file the cells in the table with the hash that keeps blocks of 32 × 32 × 32 cells together, and scatters the blocks over the slots, in place of the hash that keeps the cells of a row along x together. This supersedes the hash of [decision 024](./024-cells-in-a-hashed-table.md); the rest of it stays.
+
+## Why
+
+On our Mac M1, keeping rows together was the slowest of the hashes that keep anything together ([chapter 042](../logbook/042-no-best-way.md)), and blocks larger than 32 a side gained nothing. On 41 models, the 43 devices of the benchmark and our Mac, a step with 100 000 particles in a layer, against blocks of 32 ([cells-devices-check.mjs](../topics/cells-devices-check.mjs)):
+
+| Hash | Slower on | Level on | Faster on | Median |
+| --- | --- | --- | --- | --- |
+| rows together, decision 024 | 23 | 12 | 6 | 1.08× |
+| blocks of 8 | 27 | 11 | 3 | 1.09× |
+| the Z-order curve | 28 | 11 | 2 | 1.06× |
+| scattered, Teschner and others | 40 | 0 | 1 | 1.59× |
+
+Rows together lose on Apple GPUs, the largest group, and are level or a little ahead on NVIDIA and Intel. One iPhone 14 Pro (issue 46), whose blocks of 32 take 9.6 ms where an iPhone 14 Pro Max takes 5.1, makes four of the exceptions in this table.
+
+## Not chosen
+
+- **Rows together:** slower or level on 35 of 41.
+- **The Z-order curve:** level with blocks of 32 in a scene that fits its cube, but it covers a cube of cells and then repeats: cells 16 m apart shared a slot (chapter 042).
+- **Blocks of 64 or more:** nothing gained, and fewer blocks for the table to hold.
+
+## Consequences
+
+- The live pages still run rows together: they move to blocks of 32 in a step of their own, or with the engine.
+- Rows together, Z-order and the scattered hash stay on the pages for measuring: `?hash=`.
+
+## Revisit if
+
+A group of GPUs with five devices or more where blocks of 32 lose to another hash.

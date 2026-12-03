@@ -1,6 +1,6 @@
 # 024 · Cells kept in a hashed table
 
-*Accepted · November 23, 2026 · The user, after comparing the three ways on the GPU ([chapter 039](../logbook/039-far-apart-in-memory.md) and [chapter 040](../logbook/040-the-table.md))*
+*Accepted, the hash superseded by [050](./050-blocks-of-32-in-the-table.md), 4 places kept as an option not advised by [051](./051-four-places-possible-not-advised.md) · November 23, 2026 · The user, after comparing the three ways on the GPU ([chapter 039](../logbook/039-far-apart-in-memory.md) and [chapter 040](../logbook/040-the-table.md))*
 
 **Decision:** we will keep the particles of each cell in an address book, one list of all the particles sorted by cell, filed in a hashed table with at least two slots per particle. The hash scrambles a cell's y and z and then adds its x, so that the cells of a row along x sit next to each other in memory.
 

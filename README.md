@@ -167,9 +167,15 @@ not ready for a real-world scene: it is too slow, the thin layers of a T-shirt s
 when it crumples, and the cloth moves by itself
 ([chapter 081](./docs/logbook/081-a-t-shirt-shows-the-limits.md)).
 
-**Next:** those limits wait until rigid bodies are in. Still on the list: why cloths with the smooth
-push tangle, springs for any net and lighter particles, and our rules read again against the
-devices.
+Then the rules we drew from one Mac about finding which particles touch, read again against the 43
+devices people ran the [benchmark](https://rock-biter.github.io/force/bench/) on: they hold, with
+thanks to everyone who sent their numbers. The grid wins only in a really small world, and the table
+now keeps blocks of 32 cells together ([chapter 082](./docs/logbook/082-forty-three-devices.md)). The
+benchmark stays open: your device is still welcome.
+
+**Next:** rigid bodies, or the pages moved to blocks of 32: still to choose. The T-shirt's limits
+wait until rigid bodies are in. Still on the list: why cloths with the smooth push tangle, springs
+for any net and lighter particles.
 
 Every step, with what we learned and what went wrong, is in the [logbook](./docs/README.md).
 

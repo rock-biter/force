@@ -35,7 +35,7 @@ The choices that shape FORCE, one per page: what we decided, why, what we left o
 | 021 | [A grid fixed in the world](./021-a-grid-fixed-in-the-world.md) | Accepted | November 20, 2026 |
 | 022 | [Six rounds per substep](./022-six-rounds.md) | Superseded by 026, then 029 | November 20, 2026 |
 | 023 | [Cells as wide as the lists reach](./023-cells-as-wide-as-the-reach.md) | Accepted | November 23, 2026 |
-| 024 | [Cells kept in a hashed table](./024-cells-in-a-hashed-table.md) | Accepted | November 23, 2026 |
+| 024 | [Cells kept in a hashed table](./024-cells-in-a-hashed-table.md) | Accepted, hash superseded by 050, 4 places kept as an option by 051 | November 23, 2026 |
 | 025 | [Friction in the same pass as the pushes](./025-friction-in-one-pass.md) | Accepted | November 23, 2026 |
 | 026 | [Two rounds, in each of two substeps](./026-two-rounds-two-substeps.md) | Superseded by 029 | November 23, 2026 |
 | 027 | [The safe speed limit by default](./027-the-safe-speed-limit-by-default.md) | Accepted, changed by 045 from 3 substeps on | November 23, 2026 |
@@ -61,6 +61,8 @@ The choices that shape FORCE, one per page: what we decided, why, what we left o
 | 047 | [Pushed by the surface of a cloth](./047-pushed-by-the-surface.md) | Accepted | November 28, 2026 |
 | 048 | [Spheres between cloths, the normal under grains](./048-spheres-between-cloths.md) | Accepted | November 30, 2026 |
 | 049 | [The user of the engine sets the scale](./049-the-user-sets-the-scale.md) | Accepted | December 3, 2026 |
+| 050 | [Blocks of 32 cells in the table](./050-blocks-of-32-in-the-table.md) | Accepted | December 3, 2026 |
+| 051 | [Four places per cell: possible, not advised](./051-four-places-possible-not-advised.md) | Accepted | December 3, 2026 |
 
 ## Rules
 

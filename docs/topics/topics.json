@@ -1348,7 +1348,8 @@
         "docs/decisions/024-cells-in-a-hashed-table.md",
         "docs/logbook/041-next-to-each-other.md",
         "docs/logbook/042-no-best-way.md",
-        "docs/logbook/048-big-and-small.md"
+        "docs/logbook/048-big-and-small.md",
+        "docs/logbook/082-forty-three-devices.md"
       ],
       "code": ["examples/contact-cost/main.ts", "examples/contact-cost/grid.wgsl"]
     },
@@ -1380,7 +1381,8 @@
         "ogarko-luding-contact-detection",
         "docs/logbook/051-read-once.md",
         "docs/logbook/054-without-the-lists.md",
-        "docs/decisions/034-no-lists-of-neighbours.md"
+        "docs/decisions/034-no-lists-of-neighbours.md",
+        "docs/logbook/082-forty-three-devices.md"
       ],
       "code": ["examples/heap-simulation/cells-table.wgsl"]
     },
@@ -2332,7 +2334,8 @@
       "citedIn": [
         "docs/logbook/004-the-detour.md",
         "docs/logbook/043-other-peoples-devices.md",
-        "docs/logbook/044-the-first-devices.md"
+        "docs/logbook/044-the-first-devices.md",
+        "docs/logbook/082-forty-three-devices.md"
       ]
     },
     {
@@ -7313,7 +7316,8 @@
         "particle-simulation-cuda",
         "docs/logbook/024-twenty-seven-cells.md",
         "docs/logbook/041-next-to-each-other.md",
-        "docs/logbook/042-no-best-way.md"
+        "docs/logbook/042-no-best-way.md",
+        "docs/logbook/082-forty-three-devices.md"
       ],
       "code": ["examples/heap-simulation/main.ts", "docs/topics/cells-study.mjs"]
     },
