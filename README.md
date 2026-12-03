@@ -15,7 +15,7 @@ documentation of the library will live there too.
 
 ## Where we are
 
-*Updated November 30, 2026*
+*Updated December 3, 2026*
 
 **Latest steps:** chapters [038](./docs/logbook/038-one-hundred-twenty-five-cells.md),
 [039](./docs/logbook/039-far-apart-in-memory.md) and [040](./docs/logbook/040-the-table.md). To find
@@ -155,8 +155,15 @@ pile unstable, so cloths still push each other as spheres, and the smooth push s
 that holds up loose particles
 ([chapter 078](./docs/logbook/078-a-surface-for-each-cloth.md)).
 
-**Next:** why cloths with that push tangle when they lie on each other, then springs for any net and
-lighter particles. Then our rules read again against the devices.
+Before going back to those cloths, a detour: what a 3D model of a garment needs before it can be a
+cloth of particles. We measured four free models and a T-shirt of our own, cut from a flat pattern.
+A model made for rendering must be joined again where it was cut for its textures, made one layer
+thick and given triangles of one size; and the flat pattern says what shape the cloth rests in
+([chapter 080](./docs/logbook/080-from-a-model-to-a-cloth.md)).
+
+**Next:** a T-shirt turned into particles and springs, and dropped in the engine. Then why cloths
+with the smooth push tangle, springs for any net and lighter particles, and our rules read again
+against the devices.
 
 Every step, with what we learned and what went wrong, is in the [logbook](./docs/README.md).
 

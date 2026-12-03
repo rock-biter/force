@@ -1908,12 +1908,13 @@
       "title": "Mesh sampling",
       "summary": "Turning a mesh's surface or volume into points, for example to build a body out of particles",
       "area": "physics",
-      "status": "mentioned",
+      "status": "seen",
       "since": {
-        "mentioned": "2026-11-05"
+        "mentioned": "2026-11-05",
+        "seen": "2026-12-03"
       },
-      "related": ["unified-particle-physics"],
-      "citedIn": ["docs/logbook/004-the-detour.md"]
+      "related": ["mesh-to-cloth", "unified-particle-physics"],
+      "citedIn": ["docs/logbook/004-the-detour.md", "docs/logbook/080-from-a-model-to-a-cloth.md"]
     },
     {
       "id": "mass-spring-system",
@@ -7264,7 +7265,11 @@
       },
       "partOf": "graph-coloring",
       "related": ["mass-splitting"],
-      "citedIn": ["box2d-constraint-graph", "docs/logbook/023-the-first-free-turn.md"],
+      "citedIn": [
+        "box2d-constraint-graph",
+        "docs/logbook/023-the-first-free-turn.md",
+        "docs/logbook/080-from-a-model-to-a-cloth.md"
+      ],
       "code": ["examples/turn-sorting/main.ts"]
     },
     {
@@ -8515,7 +8520,8 @@
         "jolt-soft-body-settings",
         "docs/logbook/063-a-cloth.md",
         "docs/logbook/066-against-the-fold.md",
-        "docs/decisions/041-bend-by-distance.md"
+        "docs/decisions/041-bend-by-distance.md",
+        "docs/logbook/080-from-a-model-to-a-cloth.md"
       ],
       "partOf": "cloth",
       "code": ["docs/topics/cloth-bend.mjs", "examples/heap-simulation/main.ts"]
@@ -8887,7 +8893,8 @@
         "docs/logbook/071-the-gate.md",
         "docs/topics/self-collision.md",
         "docs/logbook/072-read-to-the-end.md",
-        "docs/logbook/073-eight-ways-to-close-a-net.md"
+        "docs/logbook/073-eight-ways-to-close-a-net.md",
+        "docs/logbook/080-from-a-model-to-a-cloth.md"
       ],
       "partOf": "self-collision"
     },
@@ -9002,7 +9009,8 @@
       "citedIn": [
         "docs/logbook/071-the-gate.md",
         "docs/topics/self-collision.md",
-        "docs/logbook/072-read-to-the-end.md"
+        "docs/logbook/072-read-to-the-end.md",
+        "docs/logbook/080-from-a-model-to-a-cloth.md"
       ],
       "claudeRead": "parts",
       "partOf": "ten-minute-physics",
@@ -9944,6 +9952,215 @@
       "url": "https://gdcvault.com/play/1025030/Advanced-Graphics-Techniques-Tutorial-GPU",
       "authors": "Sebastian Aaltonen",
       "year": 2018
+    },
+    {
+      "id": "mesh-to-cloth",
+      "kind": "concept",
+      "title": "Cloth from a mesh",
+      "summary": "Turning a 3D model of a cloth into particles and links: weld its seams, keep one layer, even out its edges, and let the model drawn follow the particles",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-03"
+      },
+      "partOf": "cloth",
+      "related": ["rest-shape", "first-fit-coloring"],
+      "citedIn": ["docs/logbook/080-from-a-model-to-a-cloth.md"],
+      "code": ["docs/topics/mesh-to-cloth.mjs"]
+    },
+    {
+      "id": "vertex-welding",
+      "kind": "concept",
+      "title": "Welding vertices",
+      "summary": "Giving one name to the vertices that sit in the same place, as mergeVertices does in three.js: it closes the seams where a model was cut for its textures, and with a larger distance it merges the two layers of a model with a thickness",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-03"
+      },
+      "partOf": "mesh-to-cloth",
+      "citedIn": ["docs/logbook/080-from-a-model-to-a-cloth.md"],
+      "code": ["docs/topics/mesh-to-cloth.mjs"]
+    },
+    {
+      "id": "mesh-decimation",
+      "kind": "concept",
+      "title": "Mesh decimation",
+      "summary": "Making a mesh lighter by collapsing its short edges, two vertices into one: it sets a minimum distance between particles, but leaves the long edges long",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-03"
+      },
+      "partOf": "mesh-to-cloth",
+      "related": ["remeshing"],
+      "citedIn": ["docs/logbook/080-from-a-model-to-a-cloth.md"]
+    },
+    {
+      "id": "remeshing",
+      "kind": "concept",
+      "title": "Remeshing",
+      "summary": "Laying a new net of triangles of one size over the surface of a model, splitting long edges and collapsing short ones, so that every edge is about one diameter",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-03"
+      },
+      "partOf": "mesh-to-cloth",
+      "related": ["triangle-net"],
+      "citedIn": ["docs/logbook/080-from-a-model-to-a-cloth.md"],
+      "code": ["docs/topics/tshirt-pattern.mjs"]
+    },
+    {
+      "id": "render-mesh-binding",
+      "kind": "concept",
+      "title": "Model drawn on the particles",
+      "summary": "Simulating a plain net of particles and drawing the detailed model: each of its vertices follows its nearest particles, with weights by distance, as a skinned mesh follows its bones",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-03"
+      },
+      "partOf": "mesh-to-cloth",
+      "citedIn": ["docs/logbook/080-from-a-model-to-a-cloth.md"]
+    },
+    {
+      "id": "rest-shape",
+      "kind": "concept",
+      "title": "Rest shape",
+      "summary": "The shape a body goes back to, set by the rest lengths of its links: taken from a flat pattern a cloth lies flat, taken from a 3D model it keeps the model's shape, folds included",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-03"
+      },
+      "partOf": "cloth",
+      "related": ["sewing-pattern", "bend-constraint"],
+      "citedIn": ["docs/logbook/080-from-a-model-to-a-cloth.md"],
+      "code": ["docs/topics/mesh-to-cloth.mjs"]
+    },
+    {
+      "id": "sewing-pattern",
+      "kind": "concept",
+      "title": "Sewing pattern",
+      "summary": "The flat pieces a garment is cut from and sewn together: they give its true rest shape, while its 3D shape may be stretched over a body",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-03"
+      },
+      "partOf": "rest-shape",
+      "citedIn": ["docs/logbook/080-from-a-model-to-a-cloth.md"],
+      "code": ["docs/topics/tshirt-pattern.mjs"]
+    },
+    {
+      "id": "obi-cloth-setup-manual",
+      "kind": "docs",
+      "title": "Obi, manual: cloth setup",
+      "summary": "A cloth from any mesh: vertices welded within a distance, short edges collapsed down to a minimum particle distance, a particle per vertex and a link per edge, then bend links and batches",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-03"
+      },
+      "about": ["mesh-to-cloth", "vertex-welding", "mesh-decimation", "graph-coloring"],
+      "citedIn": ["docs/logbook/080-from-a-model-to-a-cloth.md"],
+      "claudeRead": "parts",
+      "url": "https://obi.virtualmethodstudio.com/manual/7.0/clothsetup.html"
+    },
+    {
+      "id": "obi-cloth-rendering-manual",
+      "kind": "docs",
+      "title": "Obi, manual: cloth rendering",
+      "summary": "The mesh drawn is bound to the cloth's particles: each vertex follows its nearest particles, with weights that fall off with distance, kept in a skin map",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-03"
+      },
+      "about": ["render-mesh-binding"],
+      "citedIn": ["docs/logbook/080-from-a-model-to-a-cloth.md"],
+      "claudeRead": "full",
+      "url": "https://obi.virtualmethodstudio.com/manual/7.0/clothrenderingmodes.html"
+    },
+    {
+      "id": "vellum-low-high-res-docs",
+      "kind": "docs",
+      "title": "Houdini Vellum, low res and high res cloth",
+      "summary": "A mesh reduced to few triangles gets long, thin ones, which bend badly in a cloth: even out the edges, or remesh",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-03"
+      },
+      "about": ["mesh-decimation", "remeshing"],
+      "citedIn": ["docs/logbook/080-from-a-model-to-a-cloth.md"],
+      "claudeRead": "full",
+      "url": "https://www.sidefx.com/docs/houdini/vellum/lowreshighres.html"
+    },
+    {
+      "id": "vellum-cloth-simulation-docs",
+      "kind": "docs",
+      "title": "Houdini Vellum, cloth simulation",
+      "summary": "Draped cloth turned into plain geometry keeps its wrinkles as its rest shape; welds leave one point along each seam",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-03"
+      },
+      "about": ["rest-shape", "vertex-welding"],
+      "citedIn": ["docs/logbook/080-from-a-model-to-a-cloth.md"],
+      "claudeRead": "parts",
+      "url": "https://www.sidefx.com/docs/houdini/vellum/clothsimulation.html"
+    },
+    {
+      "id": "vellum-tips-docs",
+      "kind": "docs",
+      "title": "Houdini Vellum, tips and troubleshooting",
+      "summary": "A collision radius no larger than the edges, and particles closer than it at rest that collide only down to their rest distance",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-03"
+      },
+      "about": ["rest-pose-filter", "self-collision"],
+      "citedIn": ["docs/logbook/080-from-a-model-to-a-cloth.md"],
+      "claudeRead": "parts",
+      "url": "https://www.sidefx.com/docs/houdini/vellum/vellumtips.html"
+    },
+    {
+      "id": "ten-minute-physics-cloth",
+      "kind": "code",
+      "title": "Ten Minute Physics 14: cloth",
+      "summary": "A cloth from any triangle mesh in one page of JavaScript: the edges found by sorting, a link on each, and a bend link between the far corners of every two triangles that share an edge",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-03"
+      },
+      "about": ["mesh-to-cloth", "bend-constraint"],
+      "citedIn": ["docs/logbook/080-from-a-model-to-a-cloth.md"],
+      "claudeRead": "parts",
+      "partOf": "ten-minute-physics",
+      "url": "https://matthias-research.github.io/pages/tenMinutePhysics/14-cloth.html",
+      "authors": "Matthias Müller"
+    },
+    {
+      "id": "berkeley-garment-library",
+      "kind": "project",
+      "title": "UC Berkeley Garment Library",
+      "summary": "Garments made for cloth simulation, each as its flat pattern, its 3D shape and a welded mesh that carries the pattern, both coarse and with even triangles",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-03"
+      },
+      "about": ["sewing-pattern", "rest-shape", "remeshing"],
+      "citedIn": ["docs/logbook/080-from-a-model-to-a-cloth.md"],
+      "claudeRead": "full",
+      "url": "http://graphics.berkeley.edu/resources/GarmentLibrary/",
+      "file": "library/models/berkeley-garment-library",
+      "authors": "Juan Miguel de Joya, Rahul Narain, James F. O'Brien, Armin Samii, Victor Zordan"
     }
   ]
 }
