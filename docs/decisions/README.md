@@ -60,6 +60,7 @@ The choices that shape FORCE, one per page: what we decided, why, what we left o
 | 046 | [The side kept](./046-the-side-kept.md) | Accepted | November 27, 2026 |
 | 047 | [Pushed by the surface of a cloth](./047-pushed-by-the-surface.md) | Accepted | November 28, 2026 |
 | 048 | [Spheres between cloths, the normal under grains](./048-spheres-between-cloths.md) | Accepted | November 30, 2026 |
+| 049 | [The user of the engine sets the scale](./049-the-user-sets-the-scale.md) | Accepted | December 3, 2026 |
 
 ## Rules
 
