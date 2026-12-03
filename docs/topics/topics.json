@@ -2305,6 +2305,19 @@
       "citedIn": ["docs/logbook/004-the-detour.md", "docs/logbook/022-the-bell-that-rang-early.md"]
     },
     {
+      "id": "autotuning",
+      "kind": "concept",
+      "title": "Autotuning",
+      "summary": "Timing the ways of doing one job on the device itself, at start-up, and keeping the fastest, instead of choosing from a table of GPUs",
+      "area": "engine",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-03"
+      },
+      "related": ["quality-tiers", "benchmark"],
+      "citedIn": ["docs/decisions/050-blocks-of-32-in-the-table.md"]
+    },
+    {
       "id": "frame-budget",
       "kind": "concept",
       "title": "Frame budget",

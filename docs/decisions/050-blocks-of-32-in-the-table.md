@@ -28,6 +28,11 @@ Rows together lose on Apple GPUs, the largest group, and are level or a little a
 - The live pages still run rows together: they move to blocks of 32 in a step of their own, or with the engine.
 - Rows together, Z-order and the scattered hash stay on the pages for measuring: `?hash=`.
 
+## Still open
+
+- **A hash for each maker of GPU,** read from `adapter.info`, such as rows together on NVIDIA and Intel: on hold until more devices make the choice solid (the user, December 3, 2026). Today 4 NVIDIA and 3 Intel, and 4 of 43 devices give no name.
+- **Timing the ways on the device at start-up,** and keeping the faster: set aside for now, a possibility to weigh later.
+
 ## Revisit if
 
 A group of GPUs with five devices or more where blocks of 32 lose to another hash.

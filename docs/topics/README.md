@@ -5,7 +5,7 @@
 Everything we have met while building FORCE, concepts and sources, and how far we went with each
 one. Use it to look up a term, to find what to read, or to pick what to explore next.
 
-- **350 concepts:** ● 33 studied · ◐ 183 seen · ○ 134 mentioned
+- **351 concepts:** ● 33 studied · ◐ 183 seen · ○ 135 mentioned
 - **211 sources:** ● 15 studied · ◐ 17 seen · ○ 179 mentioned · read by Claude: 100 parts, 45 in full
 
 | | Status | What it means |
@@ -591,6 +591,7 @@ How an engine is organized, measured and scaled across devices.
 
 | | Concept | In short | Part of | First cited in |
 | --- | --- | --- | --- | --- |
+| ○ | Autotuning | Timing the ways of doing one job on the device itself, at start-up, and keeping the fastest, instead of choosing from a table of GPUs |  | [050-blocks-of-32-in-the-table](../decisions/050-blocks-of-32-in-the-table.md) |
 | ○ | Benchmark scenes | Standard test scenes, such as a stack of boxes or a dam break, to compare algorithms fairly |  | [004](../logbook/004-the-detour.md) |
 | ○ | Determinism | Two runs from the same start give exactly the same numbers. On the GPU, threads adding floats to the same body in a different order each run can break it |  | [010](../logbook/010-the-ground.md) |
 | ○ | Entity component system (ECS) | Organizing a game as plain data components processed by systems, instead of objects with methods |  | [004](../logbook/004-the-detour.md) |
