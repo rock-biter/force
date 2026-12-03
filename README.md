@@ -177,7 +177,11 @@ Then rigid bodies, the objects that move and turn but never bend: how engines gi
 spheres stuck inside or a box in math, and how they solve their contacts on a GPU
 ([chapter 083](./docs/logbook/083-a-die-on-the-table.md)).
 
-**Next:** how FORCE holds a rigid body, still to choose. The T-shirt's limits wait until rigid
+And a solver that could hold them all, AVBD, tried by script on our own particles and cloths: piles
+stay still, springs hold tighter, and the floating T-shirt no longer drifts away
+([chapter 084](./docs/logbook/084-a-particle-that-jumps-to-balance.md)).
+
+**Next:** how AVBD runs on a GPU, and how FORCE holds a rigid body, still to choose. The T-shirt's limits wait until rigid
 bodies are in. Still on the list: the pages moved to blocks of 32, why cloths with the smooth push
 tangle, springs for any net and lighter particles.
 

@@ -5,8 +5,8 @@
 Everything we have met while building FORCE, concepts and sources, and how far we went with each
 one. Use it to look up a term, to find what to read, or to pick what to explore next.
 
-- **353 concepts:** ● 33 studied · ◐ 187 seen · ○ 133 mentioned
-- **214 sources:** ● 15 studied · ◐ 17 seen · ○ 182 mentioned · read by Claude: 101 parts, 47 in full
+- **356 concepts:** ● 33 studied · ◐ 191 seen · ○ 132 mentioned
+- **217 sources:** ● 15 studied · ◐ 17 seen · ○ 185 mentioned · read by Claude: 103 parts, 47 in full
 
 | | Status | What it means |
 | --- | --- | --- |
@@ -31,11 +31,13 @@ How things move, collide and stay together.
 | ◐ | A particle in every square | One more sphere at the middle of each square of a cloth, not simulated, that only collides and passes its pushes to its 4 corners: it closes the holes, and makes the cloth stiff and the step heavy | Self-collision | [074](../logbook/074-a-particle-in-every-square.md) |
 | ◐ | A push that changes in space | An acceleration that depends on where a particle is and on time, like wind or currents: here a drift made of sine waves, where gravity was |  | [067](../logbook/067-a-hand-on-the-cloth.md) |
 | ◐ | Accumulated impulse | Keeping the total push of a rule and clamping that, not each round alone, so a later round can take part of it back | Sequential impulses (PGS) | [Iterative Dynamics with Temporal Coherence](https://box2d.org/files/ErinCatto_IterativeDynamics_GDC2005.pdf) |
+| ◐ | Adaptive initialization | The first guess of a step: free fall for a particle that was falling, where it was for one at rest, so that a pile at rest does not start inside itself | Vertex block descent (VBD) | [Vertex Block Descent](https://graphics.cs.utah.edu/research/projects/vbd/) |
 | ◐ | Air mesh | The air between layers of cloth filled once with triangles or tetrahedra that may never turn inside out: a side kept for good, and a way to untangle | Self-collision | [072](../logbook/072-read-to-the-end.md) |
 | ○ | Angle of repose | The steepest slope a pile of grains holds before it slides: the more friction, the steeper |  | [034](../logbook/034-the-box-on-the-ramp.md) |
 | ◐ | Angular momentum | Inertia times angular velocity: the quantity a torque changes over time | Rigid body | [004](../logbook/004-the-detour.md) |
 | ◐ | Angular velocity | How fast a body spins and around which axis, as one vector in radians per second | Rigid body | [004](../logbook/004-the-detour.md) |
 | ◐ | Articulated bodies | Chains of bodies linked by joints, such as robots and ragdolls |  | [004](../logbook/004-the-detour.md) |
+| ◐ | Augmented Lagrangian | Each constraint keeps a running total of the force it needs and a stiffness that grows every round until it holds: hard contacts and joints without an infinite stiffness | Vertex block descent (VBD) | [Augmented Vertex Block Descent](https://graphics.cs.utah.edu/research/projects/avbd/) |
 | ◐ | Baumgarte stabilization | A classic way to remove overlap in a velocity solver: push back in proportion to the error |  | [Solver2D](https://box2d.org/posts/2024/02/solver2d/) |
 | ○ | Bend by the angle (dihedral) | A rule on the angle between two triangles that share an edge, four particles at once: it resists small folds too, where a distance between two particles hardly changes | Bend link | [066](../logbook/066-against-the-fold.md) |
 | ◐ | Bend link | A link that resists the folding of a cloth along an edge, by distance or by the angle between two triangles | Cloth | [058](../logbook/058-how-engines-set-a-spring.md) |
@@ -111,6 +113,7 @@ How things move, collide and stay together.
 | ● | **[Implicit integration](integration.md#implicit-euler)** | Uses the force at the end of the step: stable with stiff springs, but it must solve equations and it drains energy | Integration | [Physically Based Modeling: Principles and Practice](https://www.cs.cmu.edu/~baraff/sigcourse/) |
 | ◐ | Impulse-based dynamics | Resolving collisions by changing velocities at once, with an instant kick called an impulse |  | [004](../logbook/004-the-detour.md) |
 | ◐ | Inequality constraint | A rule that only works one way, such as "at least this far apart": it acts only when broken | Constraint | [Advanced Character Physics](https://edelkas.github.io/n/files/bib/jakobsen.pdf) |
+| ◐ | Inertia as a spring | A particle pulled toward where it would go alone in this step, with a stiffness of its mass over the step squared: how VBD writes an implicit Euler step | Vertex block descent (VBD) | [Vertex Block Descent](https://graphics.cs.utah.edu/research/projects/vbd/) |
 | ◐ | Inertia tensor | The moment of inertia in 3D: a 3×3 matrix, because the resistance to spinning changes with the axis | Moment of inertia | [004](../logbook/004-the-detour.md) |
 | ● | **[Integration](integration.md)** | Moving a simulation forward in small steps, updating velocity and position from the current state | Simulation step | [001](../logbook/001-the-flip-book.md) |
 | ○ | Intersection contour minimization | Undoing a crossing by moving the vertices so that the line where two surfaces cross gets shorter, until it vanishes: no inside or outside needed | Untangling | [072](../logbook/072-read-to-the-end.md) |
@@ -237,7 +240,7 @@ How things move, collide and stay together.
 | ◐ | Velocity constraint | A rule written on velocities instead of positions: "do not move into the floor" instead of "do not be inside the floor" | Constraint | [Iterative Dynamics with Temporal Coherence](https://box2d.org/files/ErinCatto_IterativeDynamics_GDC2005.pdf) |
 | ◐ | Velocity Verlet | Uses the force both before and after moving: more accurate, with one force computation per step, reused by the next | Integration | [004](../logbook/004-the-detour.md) |
 | ◐ | Verlet integration | Keeping the previous position instead of the velocity: the velocity is the difference between the two | Integration | [Advanced Character Physics](https://edelkas.github.io/n/files/bib/jakobsen.pdf) |
-| ○ | Vertex block descent (VBD) | A solver that moves one body or vertex at a time toward the place where all its forces balance, instead of repairing one constraint at a time | Solver | [Augmented Vertex Block Descent](https://graphics.cs.utah.edu/research/projects/avbd/) |
+| ◐ | Vertex block descent (VBD) | A solver that moves one body or vertex at a time toward the place where all its forces balance, instead of repairing one constraint at a time | Solver | [Augmented Vertex Block Descent](https://graphics.cs.utah.edu/research/projects/avbd/) |
 | ○ | Volume fraction | The share of space the particles fill: about 0.6 for spheres poured in a box, less for a dilute system |  | [Data structures and algorithms for contact detection in numerical simulation of discrete particle systems](https://www2.msm.ctw.utwente.nl/sluding/PAPERS/OgarkoWCPT2010.pdf) |
 | ◐ | Warm starting | Starting the solver from the previous step's answer, so fewer rounds are needed | Solver | [004](../logbook/004-the-detour.md) |
 | ◐ | Welding vertices | Giving one name to the vertices that sit in the same place, as mergeVertices does in three.js: it closes the seams where a model was cut for its textures, and with a larger distance it merges the two layers of a model with a thickness | Cloth from a mesh | [080](../logbook/080-from-a-model-to-a-cloth.md) |
@@ -258,6 +261,7 @@ How things move, collide and stay together.
 | ○ | [Animating Sand as a Fluid](https://doi.org/10.1145/1073204.1073298)<br>*Yongning Zhu, Robert Bridson, 2005* | Paper | Sand simulated with a mix of particles and a grid | Granular materials, FLIP water | [004](../logbook/004-the-detour.md) |  |
 | ○ | [Ask Unreal Anything: Physics](https://forums.unrealengine.com/t/ask-unreal-anything-physics-september-28-2022-at-1pm-edt/654248?page=4)<br>*2022* | Article | Epic staff answer questions on the Unreal forums: Chaos is based on PBD, with constraint errors linearized for speed | Position based dynamics (PBD), XPBD, Substepping | [016](../logbook/016-the-same-road.md) | Parts |
 | ○ | [Augmented Vertex Block Descent](https://graphics.cs.utah.edu/research/projects/avbd/)<br>*Chris Giles, Elie Diaz, Cem Yuksel, 2025* | Paper | Rigid bodies, joints and stacks solved on the GPU one color of bodies at a time, with hard constraints and few rounds | Vertex block descent (VBD), Constraint graph coloring, Mass ratio, Primal and dual solvers, Rigid body, Warm starting | [012](../logbook/012-the-family-tree.md) | Parts |
+| ○ | [avbd-demo3d](https://github.com/savant117/avbd-demo3d)<br>*Chris Giles, 2025* | Source code | The authors' reference code of AVBD in 3D: one step, the contacts that learn their force, springs, and the values of α, β and γ, with a note that β depends on the units | Vertex block descent (VBD), Augmented Lagrangian, Warm starting, Adaptive initialization | [084](../logbook/084-a-particle-that-jumps-to-balance.md) | Parts |
 | ○ | [Avian](https://github.com/avianphysics/avian) | Project | A physics engine for Bevy, written in Rust | Physics engine, Entity component system (ECS) | [004](../logbook/004-the-detour.md) |  |
 | ○ | [Bepu physics](https://www.bepuentertainment.com/)<br>*Ross Nordby* | Project | A 3D engine with a substepping solver, whose author found the three numbers of the soft constraint that Box2D uses | Soft constraint, Substepping, Contact point update | [Solver2D](https://box2d.org/posts/2024/02/solver2d/) |  |
 | ○ | [Bevy](https://bevy.org/) | Project | A Rust game engine built on ECS, with physics from plugins such as Rapier and Avian | Entity component system (ECS) | [004](../logbook/004-the-detour.md) |  |
@@ -619,6 +623,8 @@ How an engine is organized, measured and scaled across devices.
 | ○ | [Rapier, spring_joint.rs](https://github.com/dimforge/rapier/blob/master/src/dynamics/joint/spring_joint.rs) | Source code | A spring joint set by rest length, stiffness and damping, stepped implicitly, with a switch to make it ignore the masses | Spring, Joint, Implicit integration | [058](../logbook/058-how-engines-set-a-spring.md) | Parts |
 | ○ | [SIMD Matters](https://box2d.org/posts/2024/08/simd-matters/)<br>*Erin Catto, 2024* | Article | How Box2D 3 colors its contacts so that 4 or 8 are solved at once, with the colors of a pyramid of 5 050 bodies and the times on several CPUs | Constraint graph coloring | [083](../logbook/083-a-die-on-the-table.md) | In full |
 | ○ | [Spartan Engine](https://github.com/PanosK92/SpartanEngine)<br>*Panos Karabelas* | Project | A 3D game engine made by one person, under a license of its own since MIT: free to read and study, royalties on large sales. PhysX at 200 steps a second, its own cloth on the CPU, smoke on a GPU grid | Physics engine, Fixed timestep, Verlet integration, Tether, Grid fluid (Eulerian) | [079](../logbook/079-engines-made-by-one-person.md) | Parts |
+| ○ | [three-avbd](https://github.com/sbobyn/three-avbd) | Project | AVBD in TypeScript with three.js and WebGPU | Vertex block descent (VBD), Parallel work on the GPU | [084](../logbook/084-a-particle-that-jumps-to-balance.md) |  |
+| ○ | [webphysics](https://github.com/jure/webphysics) | Project | A physics engine on WebGPU built on AVBD: rigid bodies, cloth and soft bodies, with its broad phase on the GPU | Vertex block descent (VBD), Parallel work on the GPU | [084](../logbook/084-a-particle-that-jumps-to-balance.md) | Parts |
 | ○ | [Wicked Engine](https://github.com/turanszkij/WickedEngine)<br>*János Turánszki* | Project | An open 3D game engine (MIT) made by one person: rigid bodies and cloth with Jolt, and particles on the GPU that can run as a fluid (SPH) | Physics engine, SPH, Compute shader | [079](../logbook/079-engines-made-by-one-person.md) | Parts |
 
 ## Method

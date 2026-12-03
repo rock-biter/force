@@ -1179,7 +1179,11 @@
         "studied": "2026-11-25"
       },
       "partOf": "spring",
-      "citedIn": ["docs/logbook/004-the-detour.md", "docs/logbook/056-what-a-spring-is.md"],
+      "citedIn": [
+        "docs/logbook/004-the-detour.md",
+        "docs/logbook/056-what-a-spring-is.md",
+        "docs/logbook/084-a-particle-that-jumps-to-balance.md"
+      ],
       "page": "docs/topics/spring.md#the-idea"
     },
     {
@@ -1735,7 +1739,8 @@
         "docs/logbook/015-the-stiff-spring.md",
         "jolt-physics-settings",
         "docs/logbook/027-the-stored-nudge.md",
-        "docs/logbook/083-a-die-on-the-table.md"
+        "docs/logbook/083-a-die-on-the-table.md",
+        "docs/logbook/084-a-particle-that-jumps-to-balance.md"
       ]
     },
     {
@@ -1858,7 +1863,8 @@
         "docs/logbook/063-a-cloth.md",
         "docs/logbook/066-against-the-fold.md",
         "docs/decisions/041-bend-by-distance.md",
-        "docs/logbook/083-a-die-on-the-table.md"
+        "docs/logbook/083-a-die-on-the-table.md",
+        "docs/logbook/084-a-particle-that-jumps-to-balance.md"
       ],
       "code": [
         "examples/turn-sorting/main.ts",
@@ -1878,7 +1884,11 @@
       },
       "partOf": "graph-coloring",
       "related": ["vertex-block-descent"],
-      "citedIn": ["avbd-paper", "docs/logbook/083-a-die-on-the-table.md"]
+      "citedIn": [
+        "avbd-paper",
+        "docs/logbook/083-a-die-on-the-table.md",
+        "docs/logbook/084-a-particle-that-jumps-to-balance.md"
+      ]
     },
     {
       "id": "overflow-color",
@@ -5428,7 +5438,8 @@
         "docs/logbook/064-as-soft-as-asked.md",
         "docs/decisions/039-a-running-total-for-each-spring.md",
         "docs/logbook/066-against-the-fold.md",
-        "docs/decisions/041-bend-by-distance.md"
+        "docs/decisions/041-bend-by-distance.md",
+        "docs/logbook/084-a-particle-that-jumps-to-balance.md"
       ],
       "page": "docs/topics/spring-simulation.md#way-3-move-the-ends-part-of-the-way",
       "code": ["docs/topics/spring-softness.mjs", "examples/ropes/springs.wgsl"]
@@ -5452,7 +5463,8 @@
         "docs/logbook/026-the-marble-in-the-pocket.md",
         "docs/decisions/015-half-and-half-on-positions.md",
         "docs/logbook/060-one-by-one-or-all-at-once.md",
-        "docs/logbook/081-a-t-shirt-shows-the-limits.md"
+        "docs/logbook/081-a-t-shirt-shows-the-limits.md",
+        "docs/logbook/084-a-particle-that-jumps-to-balance.md"
       ]
     },
     {
@@ -5486,13 +5498,61 @@
       "title": "Vertex block descent (VBD)",
       "summary": "A solver that moves one body or vertex at a time toward the place where all its forces balance, instead of repairing one constraint at a time",
       "area": "physics",
-      "status": "mentioned",
+      "status": "seen",
       "since": {
-        "mentioned": "2026-11-16"
+        "mentioned": "2026-11-16",
+        "seen": "2026-12-03"
       },
       "partOf": "solver",
       "related": ["graph-coloring", "xpbd"],
-      "citedIn": ["avbd-paper", "docs/logbook/012-the-family-tree.md"]
+      "citedIn": [
+        "avbd-paper",
+        "docs/logbook/012-the-family-tree.md",
+        "docs/logbook/084-a-particle-that-jumps-to-balance.md"
+      ],
+      "code": ["docs/topics/avbd-trial.mjs"]
+    },
+    {
+      "id": "augmented-lagrangian",
+      "kind": "concept",
+      "title": "Augmented Lagrangian",
+      "summary": "Each constraint keeps a running total of the force it needs and a stiffness that grows every round until it holds: hard contacts and joints without an infinite stiffness",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-03"
+      },
+      "partOf": "vertex-block-descent",
+      "related": ["warm-starting", "compliance"],
+      "citedIn": ["avbd-paper", "docs/logbook/084-a-particle-that-jumps-to-balance.md"]
+    },
+    {
+      "id": "inertia-potential",
+      "kind": "concept",
+      "title": "Inertia as a spring",
+      "summary": "A particle pulled toward where it would go alone in this step, with a stiffness of its mass over the step squared: how VBD writes an implicit Euler step",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-03"
+      },
+      "partOf": "vertex-block-descent",
+      "related": ["semi-implicit-euler"],
+      "citedIn": ["vbd-paper", "docs/logbook/084-a-particle-that-jumps-to-balance.md"]
+    },
+    {
+      "id": "adaptive-initialization",
+      "kind": "concept",
+      "title": "Adaptive initialization",
+      "summary": "The first guess of a step: free fall for a particle that was falling, where it was for one at rest, so that a pile at rest does not start inside itself",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-03"
+      },
+      "partOf": "vertex-block-descent",
+      "related": ["stack-levels"],
+      "citedIn": ["vbd-paper", "docs/logbook/084-a-particle-that-jumps-to-balance.md"]
     },
     {
       "id": "primal-and-dual-solvers",
@@ -6110,7 +6170,8 @@
         "docs/topics/spring-simulation.md",
         "docs/logbook/057-three-ways-around.md",
         "docs/logbook/065-two-kinds-of-brake.md",
-        "docs/decisions/040-damping-and-drag.md"
+        "docs/decisions/040-damping-and-drag.md",
+        "docs/logbook/084-a-particle-that-jumps-to-balance.md"
       ]
     },
     {
@@ -6567,12 +6628,67 @@
         "rigid-body",
         "warm-starting"
       ],
-      "citedIn": ["docs/logbook/012-the-family-tree.md", "docs/logbook/083-a-die-on-the-table.md"],
+      "citedIn": [
+        "docs/logbook/012-the-family-tree.md",
+        "docs/logbook/083-a-die-on-the-table.md",
+        "docs/logbook/084-a-particle-that-jumps-to-balance.md"
+      ],
       "url": "https://graphics.cs.utah.edu/research/projects/avbd/",
       "file": "library/augmented-vertex-block-descent.pdf",
       "authors": "Chris Giles, Elie Diaz, Cem Yuksel",
       "year": 2025,
       "claudeRead": "parts"
+    },
+    {
+      "id": "avbd-demo3d",
+      "kind": "code",
+      "title": "avbd-demo3d",
+      "summary": "The authors' reference code of AVBD in 3D: one step, the contacts that learn their force, springs, and the values of α, β and γ, with a note that β depends on the units",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-03"
+      },
+      "about": [
+        "vertex-block-descent",
+        "augmented-lagrangian",
+        "warm-starting",
+        "adaptive-initialization"
+      ],
+      "citedIn": ["docs/logbook/084-a-particle-that-jumps-to-balance.md"],
+      "url": "https://github.com/savant117/avbd-demo3d",
+      "authors": "Chris Giles",
+      "year": 2025,
+      "claudeRead": "parts"
+    },
+    {
+      "id": "webphysics",
+      "kind": "project",
+      "title": "webphysics",
+      "summary": "A physics engine on WebGPU built on AVBD: rigid bodies, cloth and soft bodies, with its broad phase on the GPU",
+      "area": "engine",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-03"
+      },
+      "about": ["vertex-block-descent", "gpu-parallelism"],
+      "citedIn": ["docs/logbook/084-a-particle-that-jumps-to-balance.md"],
+      "url": "https://github.com/jure/webphysics",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "three-avbd",
+      "kind": "project",
+      "title": "three-avbd",
+      "summary": "AVBD in TypeScript with three.js and WebGPU",
+      "area": "engine",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-03"
+      },
+      "about": ["vertex-block-descent", "gpu-parallelism"],
+      "citedIn": ["docs/logbook/084-a-particle-that-jumps-to-balance.md"],
+      "url": "https://github.com/sbobyn/three-avbd"
     },
     {
       "id": "vbd-paper",
@@ -6588,7 +6704,8 @@
       "citedIn": [
         "avbd-paper",
         "docs/logbook/012-the-family-tree.md",
-        "docs/logbook/072-read-to-the-end.md"
+        "docs/logbook/072-read-to-the-end.md",
+        "docs/logbook/084-a-particle-that-jumps-to-balance.md"
       ],
       "url": "https://graphics.cs.utah.edu/research/projects/vbd/",
       "authors": "Anka He Chen, Ziheng Liu, Yin Yang, Cem Yuksel",
@@ -7147,7 +7264,8 @@
       "related": ["impulse-based-dynamics", "mass-splitting", "angular-momentum"],
       "citedIn": [
         "docs/logbook/018-half-a-box.md",
-        "docs/logbook/081-a-t-shirt-shows-the-limits.md"
+        "docs/logbook/081-a-t-shirt-shows-the-limits.md",
+        "docs/logbook/084-a-particle-that-jumps-to-balance.md"
       ]
     },
     {
@@ -7592,7 +7710,8 @@
         "docs/logbook/031-the-yellow-ball.md",
         "docs/logbook/032-two-kinds-of-bounce.md",
         "docs/logbook/035-the-grid-stays-still.md",
-        "docs/logbook/083-a-die-on-the-table.md"
+        "docs/logbook/083-a-die-on-the-table.md",
+        "docs/logbook/084-a-particle-that-jumps-to-balance.md"
       ],
       "code": ["examples/contact-cost/levels.wgsl"]
     },
@@ -7770,7 +7889,8 @@
         "docs/logbook/048-big-and-small.md",
         "docs/logbook/071-the-gate.md",
         "docs/logbook/072-read-to-the-end.md",
-        "docs/logbook/081-a-t-shirt-shows-the-limits.md"
+        "docs/logbook/081-a-t-shirt-shows-the-limits.md",
+        "docs/logbook/084-a-particle-that-jumps-to-balance.md"
       ],
       "code": ["examples/heap-simulation/finish-limit.wgsl"]
     },

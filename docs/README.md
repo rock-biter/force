@@ -90,6 +90,7 @@ This is where we tell how FORCE gets built, one step at a time. If you are new h
 | 081 | [A T-Shirt Shows the Limits](./logbook/081-a-t-shirt-shows-the-limits.md) | The T-shirt made into particles and springs at its real size and dropped in the engine: a first try that shows the limits, too slow for a real world, thin layers that pass through each other, a cloth that moves by itself |
 | 082 | [Forty-Three Devices](./logbook/082-forty-three-devices.md) | The rules of chapter 042 read again against 43 devices: they hold, the grid only in a really small world, blocks of 32 in the table (decision 050), and 4 places per cell possible but not advised (decision 051) |
 | 083 | [A Die on the Table](./logbook/083-a-die-on-the-table.md) | How engines hold a rigid body, spheres or a shape in math, and how they solve its contacts on a GPU: colors on contacts or on bodies, an overflow, a memory for each contact. The choice is still open |
+| 084 | [A Particle That Jumps to Balance](./logbook/084-a-particle-that-jumps-to-balance.md) | AVBD tried on our particles and cloths by script: piles still, springs tighter, the floating T-shirt in its place, 1 to 3 cm of drift where ours had 126 cm. Its cost on a GPU is not known yet |
 
 ## For reference
 
