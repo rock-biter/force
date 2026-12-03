@@ -9752,6 +9752,198 @@
       "url": "https://www.sidefx.com/docs/houdini/vellum/collisions.html",
       "authors": "SideFX",
       "claudeRead": "parts"
+    },
+    {
+      "id": "cosserat-rod",
+      "kind": "concept",
+      "title": "Cosserat rod",
+      "summary": "A hair or a rope as a chain of short pieces that each know where they are and which way they are turned, so it can stretch, bend and twist like a real strand",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-03"
+      },
+      "related": ["distance-constraint", "parallel-transport"],
+      "citedIn": ["docs/logbook/079-engines-made-by-one-person.md", "jolt-hair"]
+    },
+    {
+      "id": "bindless-resources",
+      "kind": "concept",
+      "title": "Bindless resources",
+      "summary": "A shader reaches any buffer or texture through an index or a pointer, with no bind group to prepare before each pass: today's GPUs can, WebGPU does not have it",
+      "area": "gpu",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-03"
+      },
+      "related": ["bind-group"],
+      "citedIn": [
+        "docs/logbook/079-engines-made-by-one-person.md",
+        "no-graphics-api-post",
+        "spartan-webgpu-doc"
+      ]
+    },
+    {
+      "id": "wicked-engine",
+      "kind": "project",
+      "title": "Wicked Engine",
+      "summary": "An open 3D game engine (MIT) made by one person: rigid bodies and cloth with Jolt, and particles on the GPU that can run as a fluid (SPH)",
+      "area": "engine",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-03"
+      },
+      "related": ["jolt"],
+      "about": ["physics-engine", "sph", "compute-shader"],
+      "citedIn": ["docs/logbook/079-engines-made-by-one-person.md"],
+      "url": "https://github.com/turanszkij/WickedEngine",
+      "authors": "János Turánszki",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "wicked-sph-grid",
+      "kind": "code",
+      "title": "Wicked Engine, the grid of its GPU fluid",
+      "summary": "Three passes build the grid of neighbours: count the particles of each cell, reserve each cell's range with one atomic counter instead of a prefix sum, then write each particle into its range",
+      "area": "gpu",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-03"
+      },
+      "partOf": "wicked-engine",
+      "related": ["grid-by-sorting", "prefix-sum"],
+      "about": ["sph", "counting-sort", "atomic-operations", "neighbour-search", "spatial-hashing"],
+      "citedIn": ["docs/logbook/079-engines-made-by-one-person.md"],
+      "url": "https://github.com/turanszkij/WickedEngine/blob/master/WickedEngine/shaders/emittedparticle_sphcellallocationCS.hlsl",
+      "authors": "János Turánszki",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "jolt-hair",
+      "kind": "code",
+      "title": "Jolt Physics, hair on the GPU",
+      "summary": "Hair as strands simulated in compute shaders since Jolt 5.6: rods that can twist, long range attachments against stretch, and a grid of average velocities in place of contacts between hairs",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-03"
+      },
+      "partOf": "jolt",
+      "about": ["cosserat-rod", "long-range-attachment", "compute-shader"],
+      "citedIn": ["docs/logbook/079-engines-made-by-one-person.md"],
+      "url": "https://github.com/jrouwe/JoltPhysics/blob/master/Jolt/Physics/Hair/Hair.h",
+      "authors": "Jorrit Rouwe",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "jolt-compute-wgpu",
+      "kind": "code",
+      "title": "Jolt Physics, compute shaders on WebGPU",
+      "summary": "Jolt's compute shaders run on WebGPU, in the browser through WebAssembly, and its samples run in a web page: on the main branch, in no release yet (December 2026)",
+      "area": "gpu",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-03"
+      },
+      "partOf": "jolt",
+      "related": ["jolt-js", "jolt-hair"],
+      "about": ["compute-shader"],
+      "citedIn": ["docs/logbook/079-engines-made-by-one-person.md"],
+      "url": "https://github.com/jrouwe/JoltPhysics/tree/master/Jolt/Compute/WGPU",
+      "authors": "Jorrit Rouwe",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "spartan-engine",
+      "kind": "project",
+      "title": "Spartan Engine",
+      "summary": "A 3D game engine made by one person, under a license of its own since MIT: free to read and study, royalties on large sales. PhysX at 200 steps a second, its own cloth on the CPU, smoke on a GPU grid",
+      "area": "engine",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-03"
+      },
+      "related": ["physx"],
+      "about": [
+        "physics-engine",
+        "fixed-timestep",
+        "verlet-integration",
+        "tether-constraint",
+        "eulerian-fluid"
+      ],
+      "citedIn": ["docs/logbook/079-engines-made-by-one-person.md"],
+      "url": "https://github.com/PanosK92/SpartanEngine",
+      "authors": "Panos Karabelas",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "spartan-webgpu-doc",
+      "kind": "docs",
+      "title": "Spartan Engine, WebGPU and the web",
+      "summary": "What a large engine had to make up for to run on WebGPU: no bindless resources, no buffer mapped for good, a vec3 that takes 16 bytes in an array",
+      "area": "gpu",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-03"
+      },
+      "partOf": "spartan-engine",
+      "about": ["bindless-resources", "buffer-mapping", "memory-alignment"],
+      "citedIn": ["docs/logbook/079-engines-made-by-one-person.md"],
+      "url": "https://github.com/PanosK92/SpartanEngine/blob/master/docs/webgpu.md",
+      "authors": "Panos Karabelas",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "spartan-smoke-solver",
+      "kind": "code",
+      "title": "Spartan Engine, particles_fluid.hlsl",
+      "summary": "A smoke solver on a 3D grid of the GPU, each pass explained in the comments: carry the air along, give back the small eddies, undo the squeeze with a pressure solved a few times",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-03"
+      },
+      "partOf": "spartan-engine",
+      "related": ["stable-fluids-paper"],
+      "about": ["eulerian-fluid", "compute-shader"],
+      "citedIn": ["docs/logbook/079-engines-made-by-one-person.md"],
+      "url": "https://github.com/PanosK92/SpartanEngine/blob/master/data/shaders/particles_fluid.hlsl",
+      "authors": "Panos Karabelas",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "no-graphics-api-post",
+      "kind": "article",
+      "title": "No Graphics API",
+      "summary": "Why GPU APIs could be far smaller on today's GPUs, with pointers and one table of textures, and what WebGPU lacks of it: bindless resources, 64-bit pointers, memory mapped for good",
+      "area": "gpu",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-03"
+      },
+      "about": ["bindless-resources", "buffer-mapping", "out-of-bounds-access"],
+      "citedIn": ["docs/logbook/079-engines-made-by-one-person.md"],
+      "url": "https://www.sebastianaaltonen.com/blog/no-graphics-api",
+      "authors": "Sebastian Aaltonen",
+      "year": 2025,
+      "claudeRead": "parts"
+    },
+    {
+      "id": "claybook-talk",
+      "kind": "talk",
+      "title": "GPU-Based Clay Simulation and Ray-Tracing Tech in Claybook",
+      "summary": "A GDC talk on a game whose whole world is clay and fluid simulated on the GPU, with shapes stored as signed distance fields; the same technique, improved, makes every level of PETAFAB (2026) destructible",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-03"
+      },
+      "related": ["no-graphics-api-post"],
+      "about": ["sdf-collision", "fluid"],
+      "citedIn": ["docs/logbook/079-engines-made-by-one-person.md", "no-graphics-api-post"],
+      "url": "https://gdcvault.com/play/1025030/Advanced-Graphics-Techniques-Tutorial-GPU",
+      "authors": "Sebastian Aaltonen",
+      "year": 2018
     }
   ]
 }
