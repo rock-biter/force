@@ -87,6 +87,7 @@ This is where we tell how FORCE gets built, one step at a time. If you are new h
 | 078 | [A Surface for Each Cloth](./logbook/078-a-surface-for-each-cloth.md) | A net that catches a pile of cloths: a surface on every cloth is not stable, so cloths push each other with their spheres and the normal stays for a cloth that holds up loose particles (decision 048) |
 | 079 | [Engines Made by One Person](./logbook/079-engines-made-by-one-person.md) | Eight game engines made by one developer each: which are open, what they do with physics, and Jolt's hair on the GPU and compute shaders on WebGPU |
 | 080 | [From a Model to a Cloth](./logbook/080-from-a-model-to-a-cloth.md) | What a 3D model of a garment needs before it can be a cloth of particles, measured on five meshes, one a T-shirt we made: weld, one layer, even edges, and the flat pattern as the rest shape |
+| 081 | [A T-Shirt Shows the Limits](./logbook/081-a-t-shirt-shows-the-limits.md) | The T-shirt made into particles and springs at its real size and dropped in the engine: a first try that shows the limits, too slow for a real world, thin layers that pass through each other, a cloth that moves by itself |
 
 ## For reference
 

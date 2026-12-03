@@ -1499,7 +1499,8 @@
         "iterative-dynamics-paper",
         "docs/logbook/071-the-gate.md",
         "docs/logbook/072-read-to-the-end.md",
-        "docs/logbook/073-eight-ways-to-close-a-net.md"
+        "docs/logbook/073-eight-ways-to-close-a-net.md",
+        "docs/logbook/081-a-t-shirt-shows-the-limits.md"
       ]
     },
     {
@@ -1976,7 +1977,8 @@
         "docs/logbook/073-eight-ways-to-close-a-net.md",
         "docs/logbook/074-a-particle-in-every-square.md",
         "docs/logbook/075-which-side-you-came-from.md",
-        "docs/logbook/077-the-surface-of-a-cloth.md"
+        "docs/logbook/077-the-surface-of-a-cloth.md",
+        "docs/logbook/081-a-t-shirt-shows-the-limits.md"
       ],
       "related": [
         "tunneling",
@@ -3829,7 +3831,11 @@
         "seen": "2026-11-11"
       },
       "partOf": "physics-engine",
-      "citedIn": ["box2d-overview", "docs/logbook/008-the-first-loop.md"],
+      "citedIn": [
+        "box2d-overview",
+        "docs/logbook/008-the-first-loop.md",
+        "docs/logbook/081-a-t-shirt-shows-the-limits.md"
+      ],
       "code": ["src/world.ts"]
     },
     {
@@ -5312,7 +5318,8 @@
         "docs/logbook/017-taking-turns.md",
         "docs/logbook/026-the-marble-in-the-pocket.md",
         "docs/decisions/015-half-and-half-on-positions.md",
-        "docs/logbook/060-one-by-one-or-all-at-once.md"
+        "docs/logbook/060-one-by-one-or-all-at-once.md",
+        "docs/logbook/081-a-t-shirt-shows-the-limits.md"
       ]
     },
     {
@@ -7005,7 +7012,10 @@
         "seen": "2026-11-18"
       },
       "related": ["impulse-based-dynamics", "mass-splitting", "angular-momentum"],
-      "citedIn": ["docs/logbook/018-half-a-box.md"]
+      "citedIn": [
+        "docs/logbook/018-half-a-box.md",
+        "docs/logbook/081-a-t-shirt-shows-the-limits.md"
+      ]
     },
     {
       "id": "dispatch-cost",
@@ -7268,9 +7278,10 @@
       "citedIn": [
         "box2d-constraint-graph",
         "docs/logbook/023-the-first-free-turn.md",
-        "docs/logbook/080-from-a-model-to-a-cloth.md"
+        "docs/logbook/080-from-a-model-to-a-cloth.md",
+        "docs/logbook/081-a-t-shirt-shows-the-limits.md"
       ],
-      "code": ["examples/turn-sorting/main.ts"]
+      "code": ["examples/turn-sorting/main.ts", "examples/tshirt/convert.ts"]
     },
     {
       "id": "physsim-manycore-paper",
@@ -7623,7 +7634,8 @@
         "docs/decisions/019-default-speed-limit.md",
         "docs/logbook/048-big-and-small.md",
         "docs/logbook/071-the-gate.md",
-        "docs/logbook/072-read-to-the-end.md"
+        "docs/logbook/072-read-to-the-end.md",
+        "docs/logbook/081-a-t-shirt-shows-the-limits.md"
       ],
       "code": ["examples/heap-simulation/finish-limit.wgsl"]
     },
@@ -8041,8 +8053,12 @@
       "since": {
         "mentioned": "2026-11-25"
       },
-      "citedIn": ["ogarko-luding-contact-detection"],
-      "related": ["broad-phase"]
+      "citedIn": [
+        "ogarko-luding-contact-detection",
+        "docs/logbook/081-a-t-shirt-shows-the-limits.md"
+      ],
+      "related": ["broad-phase"],
+      "code": ["examples/tshirt/pattern.ts"]
     },
     {
       "id": "granular-segregation",
@@ -8596,7 +8612,25 @@
       },
       "related": ["stable-particle-ids", "cloth"],
       "code": ["examples/debug/cloth.ts", "examples/debug/rope.ts"],
-      "citedIn": ["docs/logbook/063-a-cloth.md", "docs/logbook/070-a-shape-around-a-rope.md"]
+      "citedIn": [
+        "docs/logbook/063-a-cloth.md",
+        "docs/logbook/070-a-shape-around-a-rope.md",
+        "docs/logbook/081-a-t-shirt-shows-the-limits.md"
+      ]
+    },
+    {
+      "id": "vertex-normals",
+      "kind": "concept",
+      "title": "Vertex normals from triangles",
+      "summary": "The normal at a vertex of a mesh as the sum of the normals of the triangles around it, the larger ones counting more: what three.js's computeVertexNormals does",
+      "area": "gpu",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-03"
+      },
+      "related": ["vertex-pulling"],
+      "code": ["examples/debug/cloth.ts"],
+      "citedIn": ["docs/logbook/081-a-t-shirt-shows-the-limits.md"]
     },
     {
       "id": "parallel-transport",
@@ -8703,7 +8737,8 @@
       },
       "citedIn": [
         "docs/logbook/067-a-hand-on-the-cloth.md",
-        "docs/logbook/074-a-particle-in-every-square.md"
+        "docs/logbook/074-a-particle-in-every-square.md",
+        "docs/logbook/081-a-t-shirt-shows-the-limits.md"
       ]
     },
     {
@@ -8894,7 +8929,8 @@
         "docs/topics/self-collision.md",
         "docs/logbook/072-read-to-the-end.md",
         "docs/logbook/073-eight-ways-to-close-a-net.md",
-        "docs/logbook/080-from-a-model-to-a-cloth.md"
+        "docs/logbook/080-from-a-model-to-a-cloth.md",
+        "docs/logbook/081-a-t-shirt-shows-the-limits.md"
       ],
       "partOf": "self-collision"
     },
@@ -9965,8 +10001,11 @@
       },
       "partOf": "cloth",
       "related": ["rest-shape", "first-fit-coloring"],
-      "citedIn": ["docs/logbook/080-from-a-model-to-a-cloth.md"],
-      "code": ["docs/topics/mesh-to-cloth.mjs"]
+      "citedIn": [
+        "docs/logbook/080-from-a-model-to-a-cloth.md",
+        "docs/logbook/081-a-t-shirt-shows-the-limits.md"
+      ],
+      "code": ["docs/topics/mesh-to-cloth.mjs", "examples/tshirt/convert.ts"]
     },
     {
       "id": "vertex-welding",
@@ -10008,8 +10047,11 @@
       },
       "partOf": "mesh-to-cloth",
       "related": ["triangle-net"],
-      "citedIn": ["docs/logbook/080-from-a-model-to-a-cloth.md"],
-      "code": ["docs/topics/tshirt-pattern.mjs"]
+      "citedIn": [
+        "docs/logbook/080-from-a-model-to-a-cloth.md",
+        "docs/logbook/081-a-t-shirt-shows-the-limits.md"
+      ],
+      "code": ["docs/topics/tshirt-pattern.mjs", "examples/tshirt/pattern.ts"]
     },
     {
       "id": "render-mesh-binding",
@@ -10124,7 +10166,10 @@
         "mentioned": "2026-12-03"
       },
       "about": ["rest-pose-filter", "self-collision"],
-      "citedIn": ["docs/logbook/080-from-a-model-to-a-cloth.md"],
+      "citedIn": [
+        "docs/logbook/080-from-a-model-to-a-cloth.md",
+        "docs/logbook/081-a-t-shirt-shows-the-limits.md"
+      ],
       "claudeRead": "parts",
       "url": "https://www.sidefx.com/docs/houdini/vellum/vellumtips.html"
     },
@@ -10139,7 +10184,10 @@
         "mentioned": "2026-12-03"
       },
       "about": ["mesh-to-cloth", "bend-constraint"],
-      "citedIn": ["docs/logbook/080-from-a-model-to-a-cloth.md"],
+      "citedIn": [
+        "docs/logbook/080-from-a-model-to-a-cloth.md",
+        "docs/logbook/081-a-t-shirt-shows-the-limits.md"
+      ],
       "claudeRead": "parts",
       "partOf": "ten-minute-physics",
       "url": "https://matthias-research.github.io/pages/tenMinutePhysics/14-cloth.html",

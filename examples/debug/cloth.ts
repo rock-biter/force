@@ -80,6 +80,42 @@ const BACK = uniform(new Vector3(-0.6, -0.2, -0.8).normalize())
  */
 export type ClothLook = 'surface' | 'wires' | 'slab'
 
+/**
+ * Places each vertex where `place` says and lights it with the normal `outward`, both in the
+ * world. A sheet (`twoSided`) is lit on both sides: its normal is turned toward whoever looks at
+ * it. In view space the eye looks down -Z, so a normal with a negative z points away. A slab's
+ * faces already look outward.
+ */
+function dress(
+  material: MeshBasicNodeMaterial,
+  place: Node<'vec3'>,
+  outward: Node<'vec3'>,
+  color: Color,
+  wireframe: boolean,
+  twoSided: boolean,
+): void {
+  const normal = varying(modelViewMatrix.mul(vec4(outward, 0)).xyz)
+  material.vertexNode = cameraProjectionMatrix.mul(modelViewMatrix.mul(vec4(place, 1)))
+  const seen = normalize(normal) as unknown as Node<'vec3'>
+  const facing = (twoSided
+    ? select(seen.z.lessThan(0), seen.negate(), seen)
+    : seen) as unknown as Node<'vec3'>
+  const { diffuse, specular } = shade(facing)
+  // The second light, from behind, cooler and weaker than the sun.
+  const behind = cameraViewMatrix.mul(vec4(BACK, 0)).xyz
+  const backLight = max(dot(facing, behind), 0).mul(0.55)
+  const tint = uniform(color) as unknown as Node<'vec3'>
+  material.colorNode = vec4(
+    tint
+      .mul(diffuse.mul(0.85))
+      .add(tint.mul(vec3(0.75, 0.85, 1)).mul(backLight))
+      .add(specular.mul(wireframe ? 0 : 0.4)),
+    1,
+  )
+  material.side = DoubleSide
+  material.wireframe = wireframe
+}
+
 /** A cloth of one world, drawn as a surface, a slab or its wires, straight from the GPU buffers. */
 export class ClothView {
   readonly mesh: Mesh
@@ -154,32 +190,86 @@ export class ClothView {
     // the normal of the sheet at this particle, in the world, and the one of this vertex's face
     const sheet = normalize(cross(right.sub(left), below.sub(above))) as unknown as Node<'vec3'>
     const outward = sheet.mul(side) as unknown as Node<'vec3'>
-    const normal = varying(modelViewMatrix.mul(vec4(outward, 0)).xyz)
     // A slab's faces are half its thickness away from the particles, on either side.
     const place = slab ? here.add(outward.mul(this.thickness.mul(0.5))) : here
+    dress(this.material, place, outward, color, wireframe, !slab)
 
-    this.material.vertexNode = cameraProjectionMatrix.mul(modelViewMatrix.mul(vec4(place, 1)))
-    // A sheet is lit on both sides: its normal is turned toward whoever looks at it. In view space
-    // the eye looks down -Z, so a normal with a negative z points away. A slab's faces already
-    // look outward.
-    const seen = normalize(normal) as unknown as Node<'vec3'>
-    const facing = (slab
-      ? seen
-      : select(seen.z.lessThan(0), seen.negate(), seen)) as unknown as Node<'vec3'>
-    const { diffuse, specular } = shade(facing)
-    // The second light, from behind, cooler and weaker than the sun.
-    const behind = cameraViewMatrix.mul(vec4(BACK, 0)).xyz
-    const backLight = max(dot(facing, behind), 0).mul(0.55)
-    const tint = uniform(color) as unknown as Node<'vec3'>
-    this.material.colorNode = vec4(
-      tint
-        .mul(diffuse.mul(0.85))
-        .add(tint.mul(vec3(0.75, 0.85, 1)).mul(backLight))
-        .add(specular.mul(wireframe ? 0 : 0.4)),
-      1,
+    this.mesh = new Mesh(this.geometry, this.material)
+    // three.js would cull by the vertices it knows, all at the origin.
+    this.mesh.frustumCulled = false
+  }
+
+  /** Frees what three.js created. The GPU buffers belong to the world: they are left alone. */
+  dispose(): void {
+    this.geometry.dispose()
+    this.material.dispose()
+  }
+}
+
+/** What a cloth made from a model is: its particles, and the model's triangles that join them. */
+export interface MeshClothSource {
+  readonly particleCount: number
+  /** One vec4f per particle, in the order the simulation keeps them: the center in xyz. */
+  readonly positionBuffer: GPUBuffer
+  /** One u32 per name: the row of that particle in `positionBuffer`, now. */
+  readonly registerBuffer: GPUBuffer
+  /** Three names of particles per triangle, counter-clockwise seen from outside. */
+  readonly triangles: Uint32Array
+}
+
+/**
+ * A cloth made from a model (../tshirt/convert.ts), drawn as the model: its triangles, with a
+ * vertex on each particle, read from the simulation's buffers as ClothView does. A model is not a
+ * grid, so a vertex has no left and right to take its normal from: JavaScript lists, for every
+ * vertex, the other two corners of each triangle around it, and the vertex shader adds up the
+ * normals of those triangles, the larger ones counting more.
+ */
+export class MeshClothView {
+  readonly mesh: Mesh
+  private readonly geometry = new BufferGeometry()
+  private readonly material = new MeshBasicNodeMaterial()
+
+  constructor(renderer: WebGPURenderer, world: MeshClothSource, color: Color, wireframe = false) {
+    const { particleCount, triangles } = world
+    // The triangles around each vertex, as the two corners that follow it, in the triangle's turn.
+    const around: number[][] = Array.from({ length: particleCount }, () => [])
+    for (let t = 0; t < triangles.length; t += 3)
+      for (let k = 0; k < 3; k++)
+        around[triangles[t + k]].push(triangles[t + ((k + 1) % 3)], triangles[t + ((k + 2) % 3)])
+    // A fixed room for every vertex, as many triangles as the busiest one has; the rest of a
+    // vertex's room names the vertex itself, a triangle with no area, which adds nothing.
+    const most = Math.max(...around.map((list) => list.length / 2))
+    const fan = new Uint32Array(particleCount * most * 2)
+    around.forEach((list, i) => {
+      fan.fill(i, i * most * 2, (i + 1) * most * 2)
+      fan.set(list, i * most * 2)
+    })
+    this.geometry.setIndex([...triangles])
+    this.geometry.setAttribute(
+      'position',
+      new Float32BufferAttribute(new Float32Array(particleCount * 3), 3),
     )
-    this.material.side = DoubleSide
-    this.material.wireframe = wireframe
+
+    const positionData = new StorageBufferAttribute(particleCount, 4)
+    useExternalBuffer(renderer, positionData, world.positionBuffer)
+    const positions = storage(positionData, 'vec4', particleCount).toReadOnly()
+    const registerData = new StorageBufferAttribute(new Uint32Array(particleCount), 1)
+    useExternalBuffer(renderer, registerData, world.registerBuffer)
+    const register = storage(registerData, 'uint', particleCount).toReadOnly()
+    const fanNode = storage(new StorageBufferAttribute(fan, 1), 'uint', fan.length).toReadOnly()
+    const at = (name: Node<'int'>) =>
+      positions.element(register.element(name)).xyz as unknown as Node<'vec3'>
+
+    const name = int(vertexIndex) as unknown as Node<'int'>
+    const here = at(name)
+    let sum = vec3(0, 0, 0) as unknown as Node<'vec3'>
+    for (let k = 0; k < most; k++) {
+      const slot = name.mul(most * 2).add(k * 2)
+      const j = at(int(fanNode.element(slot)) as unknown as Node<'int'>)
+      const l = at(int(fanNode.element(slot.add(1))) as unknown as Node<'int'>)
+      sum = sum.add(cross(j.sub(here), l.sub(here))) as unknown as Node<'vec3'>
+    }
+    dress(this.material, here, normalize(sum) as unknown as Node<'vec3'>, color, wireframe, true)
 
     this.mesh = new Mesh(this.geometry, this.material)
     // three.js would cull by the vertices it knows, all at the origin.

@@ -5,7 +5,7 @@
 Everything we have met while building FORCE, concepts and sources, and how far we went with each
 one. Use it to look up a term, to find what to read, or to pick what to explore next.
 
-- **349 concepts:** ● 33 studied · ◐ 183 seen · ○ 133 mentioned
+- **350 concepts:** ● 33 studied · ◐ 183 seen · ○ 134 mentioned
 - **211 sources:** ● 15 studied · ◐ 17 seen · ○ 179 mentioned · read by Claude: 100 parts, 45 in full
 
 | | Status | What it means |
@@ -499,6 +499,7 @@ WebGPU, WGSL and how to make thousands of threads work.
 | ○ | Value declaration | A name for a value that can never change and has no memory behind it: const, override, let and function parameters | WGSL | [WGSL specification, §7.2 Value Declarations](https://www.w3.org/TR/WGSL/#value-decls) |
 | ○ | var declaration | The only thing that can change in WGSL: a name for a piece of memory holding a value of one type (the store type) | WGSL | [WGSL specification, §7.3 var Declarations](https://www.w3.org/TR/WGSL/#var-decls) |
 | ○ | Variable lifetime | How long a variable keeps its memory: the whole run of the shader for globals, its block for locals. Two live variables never share memory, apart from resources | var declaration | [WGSL specification, §7.3 var Declarations](https://www.w3.org/TR/WGSL/#var-decls) |
+| ○ | Vertex normals from triangles | The normal at a vertex of a mesh as the sum of the normals of the triangles around it, the larger ones counting more: what three.js's computeVertexNormals does |  | [081](../logbook/081-a-t-shirt-shows-the-limits.md) |
 | ◐ | Vertex pulling | A mesh whose vertices have no positions of their own: the vertex shader takes the number of its vertex and reads the position from a buffer, here the simulation's |  | [063](../logbook/063-a-cloth.md) |
 | ○ | WebGPU | The browser API that lets a page use the GPU, both to draw and to calculate |  | [README](../../README.md) |
 | ◐ | WebGPU errors | Most mistakes do not throw: the call returns, the work is skipped, and the browser prints a warning in the console | WebGPU | [buffers](../guides/buffers.md) |

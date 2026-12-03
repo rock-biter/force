@@ -161,9 +161,15 @@ A model made for rendering must be joined again where it was cut for its texture
 thick and given triangles of one size; and the flat pattern says what shape the cloth rests in
 ([chapter 080](./docs/logbook/080-from-a-model-to-a-cloth.md)).
 
-**Next:** a T-shirt turned into particles and springs, and dropped in the engine. Then why cloths
-with the smooth push tangle, springs for any net and lighter particles, and our rules read again
-against the devices.
+Then that T-shirt in the engine, at its real size, with particles as small as you like
+([try it](https://rock-biter.github.io/force/tshirt/)). A first try, and it shows where the engine is
+not ready for a real-world scene: it is too slow, the thin layers of a T-shirt sink into each other
+when it crumples, and the cloth moves by itself
+([chapter 081](./docs/logbook/081-a-t-shirt-shows-the-limits.md)).
+
+**Next:** those limits wait until rigid bodies are in. Still on the list: why cloths with the smooth
+push tangle, springs for any net and lighter particles, and our rules read again against the
+devices.
 
 Every step, with what we learned and what went wrong, is in the [logbook](./docs/README.md).
 

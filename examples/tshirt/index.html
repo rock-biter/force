@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FORCE: a T-shirt from a model</title>
+    <meta
+      name="description"
+      content="A 3D model of a T-shirt made into a cloth of particles joined by springs, at its real size, on the GPU: drop it on the floor or let it float, and grab it with the pointer."
+    />
+    <link rel="stylesheet" href="../site.css" />
+  </head>
+  <!-- The same page as heap-simulation, with particles of 0.75 cm at the start (data-radius,
+       decision 049) joined into the cloth a model of a T-shirt makes (data-springs="mesh",
+       ./tshirt.ts): a particle on each vertex, a spring on each edge and against folding across
+       each (./convert.ts). The T-shirt folder of the panel draws it as the model or as its
+       particles, makes it again with smaller particles or larger ones, drops it or lets it float.
+       No levels (data-levels="0"): with them, the T-shirt slides along the floor by itself
+       (chapter 081). -->
+  <body
+    class="stage"
+    data-springs="mesh"
+    data-radius="0.0075"
+    data-sizes="1"
+    data-half="1.5"
+    data-height="2.5"
+    data-friction="0.5"
+    data-levels="0"
+    data-substeps="4"
+    data-bend="0.6"
+    data-drag="0.5"
+    data-drift="0"
+    data-pointer="grab"
+    data-reach="0.15"
+    data-cloth="surface"
+    data-camera="1 1.2 1.9"
+    data-target="0.55"
+  >
+    <nav class="crumb">
+      <a href="../">← FORCE</a> · A T-shirt from a model
+      <p>A model of a T-shirt, 70 cm tall, made into a cloth of particles: one on each vertex.</p>
+      <p>Drop it or let it float from the panel. Drag it to pull it; drag the empty space to turn the camera.</p>
+    </nav>
+    <script type="module" src="../heap-simulation/main.ts"></script>
+  </body>
+</html>

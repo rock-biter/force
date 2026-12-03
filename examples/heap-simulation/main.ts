@@ -59,7 +59,7 @@ import clearIfCode from '../contact-cost/clear-if.wgsl?raw'
 import commonCode from '../contact-cost/common.wgsl?raw'
 import predictCode from '../contact-cost/predict.wgsl?raw'
 import rebuildCode from '../contact-cost/rebuild.wgsl?raw'
-import { ClothView } from '../debug/cloth.js'
+import { ClothView, MeshClothView } from '../debug/cloth.js'
 import { ParticleView, SUN } from '../debug/particles.js'
 import { type RopeLook, RopeView } from '../debug/rope.js'
 import { CASTERS, ShadowStage, SURFACES } from '../debug/shadows.js'
@@ -72,6 +72,8 @@ import normalsCode from '../net-surface/normals.wgsl?raw'
 import roundCellsSurfaceCode from '../net-surface/round-cells-surface.wgsl?raw'
 import registerCode from '../ropes/register.wgsl?raw'
 import springsCode from '../ropes/springs.wgsl?raw'
+import { type RestShape, walk } from '../tshirt/convert.js'
+import { type Mode, TShirt } from '../tshirt/tshirt.js'
 import bookBlocksCode from './book-blocks.wgsl?raw'
 import bookCountCode from './book-count.wgsl?raw'
 import bookEndsCode from './book-ends.wgsl?raw'
@@ -87,27 +89,37 @@ import roundCellsCode from './round-cells.wgsl?raw'
 
 type Vec3 = [number, number, number]
 
-const RADIUS = 0.1 // meters, as in every scene since chapter 025
-const DIAMETER = 2 * RADIUS
-const CELL = DIAMETER // a cell as wide as a particle (chapter 024)
+// data-radius="0.0125" on a page's <body>: particles of that radius, in meters (decision 049).
+// ?radius=0.01 in the address, to measure. The panel of the T-shirt changes it: see setRadius.
+let RADIUS =
+  Number(new URLSearchParams(location.search).get('radius')) ||
+  Number(document.body.dataset.radius) ||
+  0.1 // meters, as in every scene since chapter 025
+let DIAMETER = 2 * RADIUS
+// How large the particles are next to those of 10 cm: what was tuned in meters on them, such as
+// the margin of the cells, the hand's reach and speed and how much the springs give, follows by as
+// much. 1 on every page but those that set their own radius.
+let SCALE = RADIUS / 0.1
+let CELL = DIAMETER // a cell as wide as a particle (chapter 024)
 const STEP = 1 / 60 // seconds
-// data-gravity="0" on a page's <body>: no gravity, or any other, in m/s² downward.
-const GRAVITY = Number(document.body.dataset.gravity ?? 9.81)
+// data-gravity="0" on a page's <body>: no gravity, or any other, in m/s² downward. The page of
+// the T-shirt switches it on and off.
+let gravity = Number(document.body.dataset.gravity ?? 9.81)
 // decision 029. ?rounds=6 in the address, to measure: this many rounds per substep, from 1 to 12.
 const ROUNDS =
   Math.min(
     Math.max(Math.round(Number(new URLSearchParams(location.search).get('rounds'))), 0),
     12,
   ) || 3
-const MARGIN = 0.05 // a cell is 5 cm wider than a particle (decision 034)
+let MARGIN = 0.05 * SCALE // a cell is 5 cm wider than a particle of 10 cm (decision 034)
 const NO_LEVEL = 0xffffffff
 const BLOCK = 512 // cells per block of the prefix sum, as in book-blocks.wgsl
 const HALF = 12 // the box is 24 m by 24 m on the floor, wider when the particles need it (halfFor)...
-const HEIGHT = 9 // ...and 9 m tall: 120 by 45 by 120 cells of 20 cm
+const HEIGHT = Number(document.body.dataset.height) || 9 // ...and 9 m tall: 120 by 45 by 120 cells of 20 cm
 const ROOM = 1.25 // the floor is at least this many times as wide as the block the particles start in
 const MAX_PARTICLES = 1000000
 // What a page asks for on its <body>, in place of the numbers above: data-half="4" for a smaller
-// box, data-max-particles="50000" for a shorter slider.
+// box, data-height="2.5" for a lower one, data-max-particles="50000" for a shorter slider.
 // ?half=2 in the address, to measure: half the side of the floor, in meters.
 const SMALLEST_HALF =
   Number(new URLSearchParams(location.search).get('half')) ||
@@ -128,7 +140,8 @@ const TWO = MIXED && new URLSearchParams(location.search).has('two')
 // narrow cloths, each held by its top row. "pile": into square cloths dropped on each other, held
 // by nothing. "float": into square cloths that hang in the air, for a page with no gravity. "net":
 // into one square cloth held level by its 4 corners, and the rest of the particles left loose, in
-// a block that falls on it.
+// a block that falls on it. "mesh": into the cloth a 3D model makes, a particle on each vertex
+// (../tshirt/convert.ts), as data-model on the page's <body> says.
 const SPRINGS = MIXED ? document.body.dataset.springs : undefined
 const ROPES = SPRINGS === 'ropes'
 const CLOTH = SPRINGS !== undefined && !ROPES
@@ -146,6 +159,12 @@ let [PATCH_COLUMNS, PATCH_ROWS] = (document.body.dataset.patch ?? PATCHES[SPRING
   .map(Number)
 const PILE = SPRINGS === 'pile'
 const NET = SPRINGS === 'net'
+const MESH = SPRINGS === 'mesh'
+/**
+ * The cloth a model makes, on the page of the T-shirt: its particles and springs, and where it
+ * starts, turned and moved from where the model has it (../tshirt/tshirt.ts).
+ */
+const MODEL = MESH ? new TShirt(RADIUS) : undefined
 // data-loose="4000" on the <body> of a page with cloths: of the particles the page starts with,
 // this many are joined to nothing, and start as a low block on the floor under the cloths. The
 // cloths take the others, and stay as they are when the panel asks for more particles or fewer:
@@ -198,13 +217,32 @@ const MAX_SIDE = 60 // particles on a side of a cloth of the pile: 12 m
 // data-drift="0.5" on a page's <body>: slow currents that push the particles around, this many m/s²
 // at most (../cloth-float/predict-drift.wgsl). The panel changes it.
 const DRIFT = document.body.dataset.drift !== undefined
+// On the page of the T-shirt, the push of the currents when it floats, in m/s², and how narrow
+// they are, in radians per meter: weak enough to keep it in the middle of the box for a while,
+// narrow enough to make it wave.
+const FLOAT_DRIFT = 0.03
+const FLOAT_CURRENTS = 6
 // A hand on a cloth (../cloth/grab.wgsl): how far from the pointer's ray a particle is still under
 // it, in meters, a little more than a radius so that the gaps between four particles count too;
 // the share of the way to the pointer the hand covers at each step, and its top speed, in m/s,
 // under the speed limit of the particles.
-const PICK = 1.5 * RADIUS
+let PICK = 1.5 * RADIUS
 const HAND_FOLLOW = 0.35
-const HAND_SPEED = 10
+let HAND_SPEED = 10 * SCALE
+/**
+ * Particles of another radius, on the page of the T-shirt, before the simulation is built again:
+ * the sizes that follow from it follow. What the panel set in meters, such as the hand's reach,
+ * stays as it was set.
+ */
+function setRadius(radius: number) {
+  RADIUS = radius
+  DIAMETER = 2 * RADIUS
+  SCALE = RADIUS / 0.1
+  CELL = DIAMETER
+  MARGIN = 0.05 * SCALE
+  PICK = 1.5 * RADIUS
+  HAND_SPEED = 10 * SCALE
+}
 // One color per cloth, where there are several.
 const CLOTH_COLORS = [
   0x4ea3ff, 0xf2a93b, 0xd1495b, 0x3fb68b, 0x9b6bd6, 0xe8d44d, 0xe5739a, 0x5fc4d6,
@@ -213,8 +251,9 @@ const CLOTH_COLORS = [
 const NET_COLOR = CLOTH_COLORS[document.body.dataset.surface !== undefined ? 3 : 1]
 const ROPE = 30 // particles in a rope: 5.8 m
 // The most groups of springs that share no particle: 2 along a rope, 12 in a cloth with
-// diagonals and bend links.
-const MAX_SPRING_GROUPS = 12
+// diagonals and bend links. A cloth made from a model has as many as its springs need: 20 for the
+// T-shirt.
+const MAX_SPRING_GROUPS = MESH ? 32 : 12
 // Passes over the springs in a substep, at the start: 4 on a page with cloths, 3 with ropes. The
 // panel changes it.
 const SPRING_ROUNDS = CLOTH ? 4 : 3
@@ -257,7 +296,7 @@ const planesOf = (half: number, height: number) => [
   [-1, 0, 0, -half],
   [0, 0, 1, -half],
   [0, 0, -1, -half],
-  ...(GRAVITY === 0 ? [[0, -1, 0, -height]] : []),
+  ...(gravity === 0 ? [[0, -1, 0, -height]] : []),
 ]
 
 /** How many particles on a side of the block they start in: see `cube`. */
@@ -276,7 +315,7 @@ const halfFor = (count: number) =>
     : ROPES
       ? Math.max(SMALLEST_HALF, Math.ceil((ropeSide(count) * ROPE_GAP) / 2 + 4))
       : CLOTH
-        ? Math.max(SMALLEST_HALF, Math.ceil(clothReach(count)[0] + 2))
+        ? Math.max(SMALLEST_HALF, Math.ceil(clothReach(count)[0] + 2 * SCALE))
         : Math.max(SMALLEST_HALF, Math.ceil(((blockSide(count) * (DIAMETER + GAP)) / 2) * ROOM))
 
 /** Repeats the same numbers at every run, so every restart starts from the same cube. */
@@ -407,6 +446,25 @@ interface Patch {
  * with no gravity.
  */
 function patchesOf(asked: number): Patch[] {
+  // A model's cloth is one patch of a single row, so that its particles are named as its vertices.
+  // Its springs follow the model's edges, not the rows: see `cloth`.
+  if (MESH && MODEL) {
+    const { cloth, pose } = MODEL
+    const point = new Vector3()
+    return [
+      {
+        first: 0,
+        columns: cloth.positions.length / 3,
+        rows: 1,
+        at: (a) =>
+          point
+            .fromArray(cloth.positions, 3 * a)
+            .applyMatrix4(pose)
+            .toArray(),
+        held: () => false,
+      },
+    ]
+  }
   const count = FOR_CLOTHS || asked // with loose particles, the cloths never change
   if (SPRINGS === 'cloth' || !PATCH_COLUMNS || !PATCH_ROWS) {
     const rows = clothRows(count)
@@ -544,8 +602,9 @@ const clothFit = (count: number) => {
 function clothReach(count: number): [across: number, up: number] {
   let across = 0
   let up = 0
+  // a grid reaches farthest at its corners; a model's cloth, anywhere
   for (const { columns, rows, at } of patchesOf(count))
-    for (const a of [0, columns - 1])
+    for (const a of MESH ? Array.from({ length: columns }, (_, a) => a) : [0, columns - 1])
       for (const b of [0, rows - 1]) {
         const [x, y, z] = at(a, b)
         across = Math.max(across, Math.abs(x), Math.abs(z))
@@ -559,7 +618,9 @@ function clothReach(count: number): [across: number, up: number] {
  * below.
  */
 const heightFor = (count: number) =>
-  CLOTH ? Math.max(HEIGHT, Math.ceil(clothReach(count)[1] + (GRAVITY === 0 ? 2 : 1))) : HEIGHT // a net's loose particles fit under HEIGHT: about 4 000 of them reach 2.5 m above it
+  CLOTH
+    ? Math.max(HEIGHT, Math.ceil(clothReach(count)[1] + (gravity === 0 ? 2 : 1) * SCALE))
+    : HEIGHT // a net's loose particles fit under HEIGHT: about 4 000 of them reach 2.5 m above it
 /**
  * The cloths of `count` particles, as clothFit gives (patchesOf). Each particle is joined to its
  * neighbours along the two sides, 4 links per particle. With 8, also along the two diagonals,
@@ -576,6 +637,12 @@ function cloth(count: number, linksEach: number) {
   const at = new Float32Array(count * 3)
   const held: number[] = []
   const links: Link[] = []
+  // A model's cloth has its springs from the converter, those against folding only with 12 links.
+  if (MESH && MODEL) {
+    for (let i = 0; i < count; i++) at.set(patches[0].at(i, 0), i * 3)
+    links.push(...MODEL.cloth.links.filter((link) => linksEach >= 12 || !link[4]))
+    return { at, held, links, patches }
+  }
   for (const patch of patches) {
     const { first, columns, rows } = patch
     // between two neighbours of a cloth, at rest
@@ -1071,7 +1138,7 @@ function makeSimulation(
   const data = new ArrayBuffer(80)
   const floats = new Float32Array(data)
   const words = new Uint32Array(data)
-  floats.set([0, -GRAVITY, 0, STEP, ...grid.origin, cell])
+  floats.set([0, -gravity, 0, STEP, ...grid.origin, cell])
   words.set([...grid.size, 0], 8) // no places per cell: the address book
   floats.set([RADIUS, FORCE_PLUS.alpha, FORCE_PLUS.levels], 12)
   words[15] = walls.length
@@ -1152,6 +1219,14 @@ function makeSimulation(
   // predicted positions, before the levels and the rounds of the contacts.
   const springs = roped && kit.springKit ? [...roped.links].sort((p, q) => p[2] - q[2]) : []
   const rowOf = storage(springs.length ? count * 4 : 4)
+  // Before the first substep files them, the particles are in the order of their names: what is
+  // drawn from the register before the simulation runs is then in its place.
+  if (springs.length)
+    device.queue.writeBuffer(
+      rowOf,
+      0,
+      Uint32Array.from({ length: count }, (_, i) => i),
+    )
   const springList = storage(Math.max(springs.length, 1) * 20) // the Spring struct: 5 numbers
   // what each spring has asked for so far in this substep: its running total (chapter 064)
   const springTotals = storage(Math.max(springs.length, 1) * 4)
@@ -1169,7 +1244,12 @@ function makeSimulation(
   const registerGroup =
     springs.length && kit.springKit ? group(kit.springKit[0], [properties, rowOf]) : undefined
   // each group: where it begins in the list and how many springs, then its bind group
-  const springGroups = Array.from({ length: MAX_SPRING_GROUPS }, (_, g) => g).flatMap((g) => {
+  const groupCount = springs.length ? springs[springs.length - 1][2] + 1 : 0
+  if (groupCount > MAX_SPRING_GROUPS)
+    throw new Error(
+      `${groupCount} groups of springs, more than the ${MAX_SPRING_GROUPS} this page has room for`,
+    )
+  const springGroups = Array.from({ length: groupCount }, (_, g) => g).flatMap((g) => {
     const first = springs.findIndex((link) => link[2] === g)
     const n = springs.filter((link) => link[2] === g).length
     if (!n || !kit.springKit) return []
@@ -1544,10 +1624,14 @@ async function start() {
   // the world, where the grid of cells stays still and gravity points down.
   const world = new Group()
   scene.add(world)
-  const camera = new PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 200)
+  const camera = new PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1 * SCALE, 200)
   // A smaller box is still as tall, and the block the particles start in is tall too: the camera
-  // comes closer by less than the floor shrinks.
-  camera.position.set(17, 14, 23).multiplyScalar(Math.sqrt(SMALLEST_HALF / HALF))
+  // comes closer by less than the floor shrinks. data-camera="1 1 1.5" on a page's <body>: where
+  // it starts, in meters.
+  const askedCamera = (document.body.dataset.camera ?? '').split(' ').map(Number)
+  if (askedCamera.length === 3 && askedCamera.every(Number.isFinite))
+    camera.position.fromArray(askedCamera)
+  else camera.position.set(17, 14, 23).multiplyScalar(Math.sqrt(SMALLEST_HALF / HALF))
   // The box is as wide as the particles need (halfFor): its lines are drawn again when it changes,
   // and the camera moves back or forth by as much, to keep the whole box in view.
   let half = 0
@@ -1847,13 +1931,16 @@ async function start() {
     hand.copy(raycaster.ray.direction).multiplyScalar(found.depth).add(raycaster.ray.origin)
     handPlane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(handAim), hand)
     const reach = settings.reach / DIAMETER // in particles
+    // On a model's cloth, how far each particle is from the one picked, walking along the cloth.
+    const along = MESH && MODEL ? walk(MODEL.cloth, picked, settings.reach) : undefined
     const held = new Float32Array(n * 4)
     for (let row = 0; row < n; row++) {
       const name = nameOf(row)
       if (name < first || name >= first + columns * rows) continue
-      const far =
-        Math.hypot(((name - first) % columns) - a0, Math.floor((name - first) / columns) - b0) /
-        reach
+      const far = along
+        ? (along.get(name) ?? settings.reach) / settings.reach
+        : Math.hypot(((name - first) % columns) - a0, Math.floor((name - first) / columns) - b0) /
+          reach
       if (far >= 1) continue
       held.set(
         [
@@ -1942,14 +2029,19 @@ async function start() {
     // FORCE+ ('plus') or FORCE ('force'): the same rule, with α = 1 and c = 0
     method: 'plus',
     ...FORCE_PLUS,
-    // ?substeps=4 in the address starts with that many
+    // ?substeps=4 in the address starts with that many; data-substeps="4" on a page's <body> too
     substeps: MathUtils.clamp(
-      Math.round(Number(query.get('substeps'))) || FORCE_PLUS.substeps,
+      Math.round(Number(query.get('substeps') ?? document.body.dataset.substeps)) ||
+        FORCE_PLUS.substeps,
       MIN_SUBSTEPS,
       MAX_SUBSTEPS,
     ),
-    // ?c=0 in the address starts without levels
-    levels: query.has('c') ? MathUtils.clamp(Number(query.get('c')) || 0, 0, 4) : FORCE_PLUS.levels,
+    // ?c=0 in the address starts without levels; data-levels="0" on a page's <body> too
+    levels: MathUtils.clamp(
+      Number(query.get('c') ?? document.body.dataset.levels ?? FORCE_PLUS.levels) || 0,
+      0,
+      4,
+    ),
     // The speed limit: 'safe', the default, one radius per substep, or three quarters of one from
     // 3 substeps on (decisions 027 and 045), 'auto', 1.5 × the safe one, 'custom', `speed` in m/s,
     // or 'off' (decisions 017 to 019). With the default 2 substeps, 'safe' is 12 m/s.
@@ -2032,8 +2124,13 @@ async function start() {
     // bend links, against folding. ?links=4 or ?links=8 in the address starts with fewer.
     links: [4, 8].includes(Number(query.get('links'))) ? Number(query.get('links')) : 12,
     // How much the bend links give, in millimeters per newton: the more, the sharper the cloth
-    // folds. ?bend=0.1 in the address.
-    bendGive: MathUtils.clamp(Number(query.get('bend') ?? 1) || 0, 0, 20),
+    // folds. ?bend=0.1 in the address, or data-bend on a page's <body>. With smaller particles,
+    // less: a particle of 1 kg sags a spring by as much, and a shorter spring by more of its length.
+    bendGive: MathUtils.clamp(
+      Number(query.get('bend') ?? document.body.dataset.bend ?? SCALE) || 0,
+      0,
+      20 * SCALE,
+    ),
     // How thick a cloth drawn as a slab is, in meters: half a particle at the start. The particles
     // are in its middle. ?thickness=0.2 in the address.
     // A page sets its own with data-thickness on its <body>.
@@ -2094,20 +2191,24 @@ async function start() {
     pointer: CLOTH && document.body.dataset.pointer === 'grab' ? 'grab' : 'push',
     // The hand that grabs: how far along the cloth it holds, in meters, less and less firmly, and
     // the share of the way to the pointer its middle covers in a substep.
-    reach: 1,
+    // data-reach="0.15" on a page's <body>: a hand of that size whatever the particles, as large
+    // as a real one on the page of the T-shirt.
+    reach: Number(document.body.dataset.reach) || SCALE,
     pull: 0.5,
     // The drift of a page with data-drift: how strong, in m/s², and how wide its currents, in
     // radians per meter.
     drift: Number(document.body.dataset.drift) || 0,
-    driftScale: 0.5,
+    driftScale: 0.5 / SCALE,
+    // The T-shirt: the radius of its particles, in centimeters, and the shape its springs rest in.
+    shirtRadius: RADIUS * 100,
+    rest: MODEL?.rest ?? 'pattern',
   }
   // How much wider than the largest particle a cell is, in meters. The cells are filed when a
   // substep begins and read at every round, while the particles move a little: the margin is the
   // room they have before one is looked for in the wrong cell. ?margin=0 in the address, to
   // measure: cells as wide as a particle.
-  const margin = query.has('margin')
-    ? MathUtils.clamp(Number(query.get('margin')) || 0, 0, CELL)
-    : MARGIN
+  const margin = () =>
+    query.has('margin') ? MathUtils.clamp(Number(query.get('margin')) || 0, 0, CELL) : MARGIN
   const stats = {
     gpu: Number.NaN,
     draw: Number.NaN,
@@ -2130,7 +2231,7 @@ async function start() {
   // Cells as wide as the largest particle plus the margin, so that 3 × 3 × 3 of them hold every
   // particle that can touch (decision 023). With sizes the margin follows the smallest particle,
   // half its radius as with one size.
-  const listMargin = () => (MIXED ? margin / Math.max(settings.sizes, settings.fine) : margin)
+  const listMargin = () => (MIXED ? margin() / Math.max(settings.sizes, settings.fine) : margin())
   const cellWidth = () => (query.has('narrow') ? CELL : DIAMETER + listMargin())
   const gridOf = (cell: number) =>
     document.body.dataset.tilt !== undefined
@@ -2149,6 +2250,7 @@ async function start() {
   let view: ParticleView | undefined
   let caster: ParticleView | undefined // the same particles as the light sees them
   let clothViews: ClothView[] = [] // the cloths drawn as surfaces, slabs or wires
+  let meshView: MeshClothView | undefined // a model's cloth drawn as the model
   let ropeView: RopeView | undefined // the ropes drawn as boxes, cylinders or ribbons
   /**
    * Whether this frame is drawn in the stage's passes, whether with shadows, and whether with
@@ -2178,6 +2280,11 @@ async function start() {
       each.dispose()
     }
     clothViews = []
+    if (meshView) {
+      scene.remove(meshView.mesh)
+      meshView.dispose()
+      meshView = undefined
+    }
     if (ropeView) {
       scene.remove(ropeView.mesh)
       ropeView.dispose()
@@ -2197,6 +2304,16 @@ async function start() {
     // Several cloths have a color each; one alone has the color of the particles.
     const sim = simulation
     const { cloths, registerBuffer } = sim
+    // A model's cloth as the model: its triangles, on the particles.
+    if (MODEL && settings.cloth !== 'particles' && registerBuffer) {
+      meshView = new MeshClothView(
+        renderer,
+        { ...sim, registerBuffer, triangles: MODEL.cloth.triangles },
+        massColors[0],
+      )
+      scene.add(meshView.mesh)
+      return
+    }
     if (settings.cloth !== 'particles' && cloths && registerBuffer) {
       clothViews = cloths.map((patch, k) => {
         const each = new ClothView(
@@ -2480,7 +2597,7 @@ async function start() {
       min: 1000,
       max: MOST_PARTICLES,
       step: 1000,
-      hidden: PILE, // a pile is sized by its cloths, below
+      hidden: PILE || MESH, // a pile is sized by its cloths, below; a model by its own
     })
     .on('change', (event) => {
       if (event.last) restart()
@@ -2544,12 +2661,88 @@ async function start() {
     size: [2, 1],
     cells: (x: number) => ({ title: ['pause', 'restart'][x] }),
   }) as ButtonGridApi
-  buttons.on('click', ({ index: [x] }) => {
-    if (x === 1) return restart()
-    paused = !paused
+  const pause = (now: boolean) => {
+    paused = now
     const cell = buttons.cell(0, 0)
     if (cell) cell.title = paused ? 'resume' : 'pause'
+  }
+  buttons.on('click', ({ index: [x] }) => {
+    if (x === 1) return restart()
+    pause(!paused)
   })
+  // The T-shirt, on its page: first in the panel. How it is drawn, how large its particles are
+  // and what its springs rest in; drop it, with the page's gravity, or let it float in slow
+  // currents, with none. The numbers of its conversion below.
+  if (MODEL) {
+    const shirt = MODEL
+    const pageGravity = gravity
+    const shirtFolder = pane.addFolder({ title: 'T-shirt', index: 0 })
+    const numbers = { ...shirt.numbers }
+    const run = (mode: Mode) => {
+      shirt.place(mode)
+      gravity = mode === 'drop' ? pageGravity : 0
+      settings.drift = mode === 'float' ? FLOAT_DRIFT : 0
+      settings.driftScale = FLOAT_CURRENTS
+      pane.refresh()
+      restart()
+      pause(false)
+    }
+    /** Builds the simulation again for a new cloth, running or paused as it was. */
+    const rebuilt = () => {
+      Object.assign(numbers, shirt.numbers)
+      restart()
+    }
+    // Drawn as the model or as its particles: only the drawing changes, the simulation goes on.
+    shirtFolder
+      .addBinding(settings, 'cloth', {
+        label: 'drawn as',
+        options: { 'the model': 'surface', particles: 'particles' },
+      })
+      .on('change', redraw)
+    // A new radius makes the T-shirt again, with a finer net or a coarser one, the same size.
+    shirtFolder
+      .addBinding(settings, 'shirtRadius', {
+        label: 'particle radius, cm',
+        min: 0.5,
+        max: 2.5,
+        step: 0.25,
+      })
+      .on('change', (event) => {
+        if (!event.last) return
+        setRadius(settings.shirtRadius / 100)
+        shirt.remake(RADIUS)
+        rebuilt()
+      })
+    shirtFolder
+      .addBinding(settings, 'rest', {
+        label: 'springs rest as',
+        options: { 'the flat pattern': 'pattern', 'the 3D model': 'model' },
+      })
+      .on('change', () => {
+        shirt.rest = settings.rest as RestShape
+        shirt.convert()
+        rebuilt()
+      })
+    const modes: Mode[] = ['drop', 'float']
+    ;(
+      shirtFolder.addBlade({
+        view: 'buttongrid',
+        size: [2, 1],
+        cells: (x: number) => ({ title: modes[x] }),
+      }) as ButtonGridApi
+    ).on('click', ({ index: [x] }) => run(modes[x]))
+    const cm = (m: number) => `${(m * 100).toFixed(2)} cm`
+    for (const [key, label, format] of [
+      ['particles', 'particles', (v: number) => v.toFixed(0)],
+      ['edges', 'springs on edges', (v: number) => v.toFixed(0)],
+      ['folds', 'against folding', (v: number) => v.toFixed(0)],
+      ['groups', 'groups', (v: number) => v.toFixed(0)],
+      ['typical', 'typical edge', cm],
+      ['short', 'edges < a diameter', (v: number) => `${v.toFixed(1)}%`],
+      ['freeFolds', 'free folds on seams', (v: number) => v.toFixed(0)],
+    ] as const)
+      shirtFolder.addBinding(numbers, key, { label, readonly: true, format })
+  }
   if (document.body.dataset.tilt !== undefined) {
     const tiltFolder = pane.addFolder({ title: 'Tilt' })
     for (const [key, label] of [
@@ -2653,11 +2846,13 @@ async function start() {
   springFolder
     .addBinding(settings, 'links', {
       label: 'links',
-      options: {
-        'along the sides, 4': 4,
-        'and the diagonals, 8': 8,
-        'and against folding, 12': 12,
-      },
+      options: MESH
+        ? { 'along the edges': 8, 'and against folding': 12 }
+        : {
+            'along the sides, 4': 4,
+            'and the diagonals, 8': 8,
+            'and against folding, 12': 12,
+          },
       hidden: !CLOTH,
     })
     .on('change', restart)
@@ -2665,8 +2860,8 @@ async function start() {
     .addBinding(settings, 'bendGive', {
       label: 'fold give, mm/N',
       min: 0,
-      max: 20,
-      step: 0.1,
+      max: 20 * SCALE,
+      step: 0.1 * SCALE,
       hidden: !CLOTH,
     })
     .on('change', applySolver)
@@ -2679,7 +2874,7 @@ async function start() {
         'a slab, with a thickness': 'slab',
         wires: 'wires',
       },
-      hidden: !CLOTH,
+      hidden: !CLOTH || MESH, // the T-shirt has its own, in its folder
     })
     .on('change', redraw)
   springFolder
@@ -2698,7 +2893,7 @@ async function start() {
       min: 0.01,
       max: 0.5,
       step: 0.01,
-      hidden: !CLOTH && !ROPES,
+      hidden: (!CLOTH && !ROPES) || MESH,
     })
     .on('change', () => {
       for (const each of clothViews) each.thickness.value = settings.thickness
@@ -2709,9 +2904,9 @@ async function start() {
   driftFolder.addBinding(settings, 'drift', { label: 'push, m/s²', min: 0, max: 10, step: 0.1 })
   driftFolder.addBinding(settings, 'driftScale', {
     label: 'currents, rad/m',
-    min: 0.05,
-    max: 2,
-    step: 0.05,
+    min: 0.05 / SCALE,
+    max: 2 / SCALE,
+    step: 0.05 / SCALE,
   })
   // What the pointer does: only on a page with cloths.
   const pointerFolder = pane.addFolder({ title: 'Pointer', hidden: !CLOTH })
@@ -2727,9 +2922,9 @@ async function start() {
     })
   const reach = pointerFolder.addBinding(settings, 'reach', {
     label: 'reach, m',
-    min: 0.2,
-    max: 4,
-    step: 0.1,
+    min: 0.2 * SCALE,
+    max: 4 * SCALE,
+    step: 0.1 * SCALE,
     hidden: settings.pointer !== 'grab',
   })
   const pull = pointerFolder.addBinding(settings, 'pull', {
@@ -2853,6 +3048,8 @@ async function start() {
   }
 
   restart()
+  // The page of the T-shirt opens on the model, and waits.
+  if (MODEL) pause(true)
 
   // ?profile=120 in the address: once ?after=600 steps have run, time every shader of the next 120
   // steps on the GPU clock, each in a pass of its own, and write under the title how many ms of a
@@ -3003,7 +3200,7 @@ async function start() {
     const total = [...profiled.ms.values()].reduce((a, b) => a + b, 0) / profileSteps
     const lines = [
       `profile ${settings.cells}: ${settings.particles} particles, ${profileSteps} steps after ` +
-        `${profileAfter}, ${settings.substeps} substeps, margin ${margin} m, cells of ${cellWidth()} m${query.has('hash') ? `, hash ${query.get('hash')}` : ''}${settings.cells === 'table' ? `, ${slotsEach} slots each` : ''}${IN_ORDER ? ', particles in order' : ''}`,
+        `${profileAfter}, ${settings.substeps} substeps, margin ${margin()} m, cells of ${cellWidth()} m${query.has('hash') ? `, hash ${query.get('hash')}` : ''}${settings.cells === 'table' ? `, ${slotsEach} slots each` : ''}${IN_ORDER ? ', particles in order' : ''}`,
       ...[...profiled.ms].map(
         ([name, ms]) =>
           `${name.padEnd(8)} ${(ms / profileSteps).toFixed(3).padStart(7)} ms  ` +

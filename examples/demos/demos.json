@@ -55,6 +55,11 @@
     "text": "Square cloths fall in a pile on a net held by its four corners. Drag one out from under the others, or off the net."
   },
   {
+    "id": "tshirt",
+    "title": "A T-shirt from a model",
+    "text": "A 3D model of a T-shirt made into a cloth at its real size, a particle on each vertex: the smaller the particles, the finer the net. Drop it on the floor or let it float, and grab it."
+  },
+  {
     "id": "curtains-heap",
     "title": "Curtains and a heap",
     "text": "Curtains hang over a heap of loose particles: a ball pushes both, and throws the particles at the curtains."
