@@ -173,9 +173,13 @@ thanks to everyone who sent their numbers. The grid wins only in a really small 
 now keeps blocks of 32 cells together ([chapter 082](./docs/logbook/082-forty-three-devices.md)). The
 benchmark stays open: your device is still welcome.
 
-**Next:** rigid bodies, or the pages moved to blocks of 32: still to choose. The T-shirt's limits
-wait until rigid bodies are in. Still on the list: why cloths with the smooth push tangle, springs
-for any net and lighter particles.
+Then rigid bodies, the objects that move and turn but never bend: how engines give them a shape,
+spheres stuck inside or a box in math, and how they solve their contacts on a GPU
+([chapter 083](./docs/logbook/083-a-die-on-the-table.md)).
+
+**Next:** how FORCE holds a rigid body, still to choose. The T-shirt's limits wait until rigid
+bodies are in. Still on the list: the pages moved to blocks of 32, why cloths with the smooth push
+tangle, springs for any net and lighter particles.
 
 Every step, with what we learned and what went wrong, is in the [logbook](./docs/README.md).
 

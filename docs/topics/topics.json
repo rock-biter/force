@@ -259,7 +259,8 @@
         "docs/logbook/004-the-detour.md",
         "iterative-dynamics-paper",
         "docs/logbook/024-twenty-seven-cells.md",
-        "ogarko-luding-contact-detection"
+        "ogarko-luding-contact-detection",
+        "docs/logbook/083-a-die-on-the-table.md"
       ]
     },
     {
@@ -412,7 +413,8 @@
         "advanced-character-physics",
         "iterative-dynamics-paper",
         "docs/logbook/023-the-first-free-turn.md",
-        "docs/logbook/058-how-engines-set-a-spring.md"
+        "docs/logbook/058-how-engines-set-a-spring.md",
+        "docs/logbook/083-a-die-on-the-table.md"
       ]
     },
     {
@@ -1304,7 +1306,11 @@
       },
       "partOf": "rigid-body",
       "related": ["angular-velocity"],
-      "citedIn": ["docs/logbook/004-the-detour.md", "iterative-dynamics-paper"]
+      "citedIn": [
+        "docs/logbook/004-the-detour.md",
+        "iterative-dynamics-paper",
+        "docs/logbook/083-a-die-on-the-table.md"
+      ]
     },
     {
       "id": "inverse-mass",
@@ -1453,7 +1459,7 @@
         "mentioned": "2026-11-05"
       },
       "partOf": "narrow-phase",
-      "citedIn": ["docs/logbook/004-the-detour.md"]
+      "citedIn": ["docs/logbook/004-the-detour.md", "docs/logbook/083-a-die-on-the-table.md"]
     },
     {
       "id": "epa",
@@ -1475,12 +1481,13 @@
       "title": "Signed distance field collision",
       "summary": "Describing a shape by the distance from it at every point of space, so a contact test becomes a lookup",
       "area": "physics",
-      "status": "mentioned",
+      "status": "seen",
       "since": {
-        "mentioned": "2026-11-05"
+        "mentioned": "2026-11-05",
+        "seen": "2026-12-03"
       },
       "partOf": "narrow-phase",
-      "citedIn": ["docs/logbook/004-the-detour.md"]
+      "citedIn": ["docs/logbook/004-the-detour.md", "docs/logbook/083-a-die-on-the-table.md"]
     },
     {
       "id": "continuous-collision-detection",
@@ -1516,7 +1523,11 @@
         "mentioned": "2026-11-05"
       },
       "related": ["contact"],
-      "citedIn": ["docs/logbook/004-the-detour.md", "iterative-dynamics-paper"]
+      "citedIn": [
+        "docs/logbook/004-the-detour.md",
+        "iterative-dynamics-paper",
+        "docs/logbook/083-a-die-on-the-table.md"
+      ]
     },
     {
       "id": "friction",
@@ -1677,7 +1688,8 @@
         "docs/logbook/026-the-marble-in-the-pocket.md",
         "docs/logbook/060-one-by-one-or-all-at-once.md",
         "docs/logbook/061-a-dispatch-per-group.md",
-        "docs/decisions/037-springs-one-by-one-in-groups.md"
+        "docs/decisions/037-springs-one-by-one-in-groups.md",
+        "docs/logbook/083-a-die-on-the-table.md"
       ],
       "code": ["docs/topics/spring-rounds.mjs"]
     },
@@ -1722,7 +1734,8 @@
         "box2d-contact-solver",
         "docs/logbook/015-the-stiff-spring.md",
         "jolt-physics-settings",
-        "docs/logbook/027-the-stored-nudge.md"
+        "docs/logbook/027-the-stored-nudge.md",
+        "docs/logbook/083-a-die-on-the-table.md"
       ]
     },
     {
@@ -1844,13 +1857,41 @@
         "docs/logbook/062-the-first-ropes.md",
         "docs/logbook/063-a-cloth.md",
         "docs/logbook/066-against-the-fold.md",
-        "docs/decisions/041-bend-by-distance.md"
+        "docs/decisions/041-bend-by-distance.md",
+        "docs/logbook/083-a-die-on-the-table.md"
       ],
       "code": [
         "examples/turn-sorting/main.ts",
         "examples/spring-lookup/main.ts",
         "examples/heap-simulation/main.ts"
       ]
+    },
+    {
+      "id": "body-coloring",
+      "kind": "concept",
+      "title": "Coloring the bodies",
+      "summary": "Groups of bodies that never touch, instead of groups of contacts that share no body: each body gathers all its contacts and moves itself, so one body touching many needs few colors",
+      "area": "gpu",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-03"
+      },
+      "partOf": "graph-coloring",
+      "related": ["vertex-block-descent"],
+      "citedIn": ["avbd-paper", "docs/logbook/083-a-die-on-the-table.md"]
+    },
+    {
+      "id": "overflow-color",
+      "kind": "concept",
+      "title": "Overflow color",
+      "summary": "Where the constraints that fit no color go, to be solved one at a time: in Box3D, when one moving body touches many others",
+      "area": "engine",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-03"
+      },
+      "partOf": "graph-coloring",
+      "citedIn": ["box3d-constraint-graph", "docs/logbook/083-a-die-on-the-table.md"]
     },
     {
       "id": "xpbd",
@@ -1885,12 +1926,17 @@
       "title": "Shape matching",
       "summary": "Pulling a group of particles back toward the best rigid fit of their original shape",
       "area": "physics",
-      "status": "mentioned",
+      "status": "seen",
       "since": {
-        "mentioned": "2026-11-05"
+        "mentioned": "2026-11-05",
+        "seen": "2026-12-03"
       },
       "related": ["soft-body", "position-based-dynamics"],
-      "citedIn": ["docs/logbook/004-the-detour.md", "unified-particle-physics-paper"]
+      "citedIn": [
+        "docs/logbook/004-the-detour.md",
+        "unified-particle-physics-paper",
+        "docs/logbook/083-a-die-on-the-table.md"
+      ]
     },
     {
       "id": "unified-particle-physics",
@@ -2453,7 +2499,8 @@
       "citedIn": [
         "gpu-gems-rigid-bodies",
         "docs/logbook/005-the-first-pages.md",
-        "docs/logbook/012-the-family-tree.md"
+        "docs/logbook/012-the-family-tree.md",
+        "docs/logbook/083-a-die-on-the-table.md"
       ]
     },
     {
@@ -2503,10 +2550,69 @@
       "citedIn": [
         "docs/logbook/001-the-flip-book.md",
         "docs/logbook/004-the-detour.md",
-        "docs/logbook/015-the-stiff-spring.md"
+        "docs/logbook/015-the-stiff-spring.md",
+        "docs/logbook/083-a-die-on-the-table.md"
       ],
       "url": "https://github.com/erincatto/box2d",
       "authors": "Erin Catto"
+    },
+    {
+      "id": "box3d",
+      "kind": "project",
+      "title": "Box3D",
+      "summary": "Erin Catto's 3D engine for games, from the author of Box2D: shapes in math, contacts in 24 colors with an overflow, warm starting and substeps, on CPU threads with SIMD",
+      "area": "engine",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-03"
+      },
+      "about": [
+        "rigid-body",
+        "graph-coloring",
+        "overflow-color",
+        "warm-starting",
+        "substepping",
+        "gjk"
+      ],
+      "citedIn": ["docs/logbook/083-a-die-on-the-table.md"],
+      "url": "https://github.com/erincatto/box3d",
+      "authors": "Erin Catto",
+      "year": 2026,
+      "claudeRead": "parts"
+    },
+    {
+      "id": "box3d-constraint-graph",
+      "kind": "code",
+      "title": "Box3D, constraint_graph.c",
+      "summary": "How Box3D colors its contacts: a bit per body in each of 24 colors, still bodies left out, 20 colors for two moving bodies, the last color an overflow",
+      "area": "engine",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-03"
+      },
+      "partOf": "box3d",
+      "about": ["graph-coloring", "overflow-color", "first-fit-coloring"],
+      "citedIn": ["docs/logbook/083-a-die-on-the-table.md"],
+      "url": "https://github.com/erincatto/box3d/blob/main/src/constraint_graph.c",
+      "authors": "Erin Catto",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "simd-matters-post",
+      "kind": "article",
+      "title": "SIMD Matters",
+      "summary": "How Box2D 3 colors its contacts so that 4 or 8 are solved at once, with the colors of a pyramid of 5 050 bodies and the times on several CPUs",
+      "area": "engine",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-03"
+      },
+      "about": ["graph-coloring"],
+      "citedIn": ["docs/logbook/083-a-die-on-the-table.md"],
+      "url": "https://box2d.org/posts/2024/08/simd-matters/",
+      "authors": "Erin Catto",
+      "year": 2024,
+      "claudeRead": "full"
     },
     {
       "id": "box2d-hello",
@@ -2861,7 +2967,8 @@
         "docs/logbook/048-big-and-small.md",
         "docs/logbook/071-the-gate.md",
         "docs/logbook/072-read-to-the-end.md",
-        "docs/logbook/077-the-surface-of-a-cloth.md"
+        "docs/logbook/077-the-surface-of-a-cloth.md",
+        "docs/logbook/083-a-die-on-the-table.md"
       ],
       "url": "https://doi.org/10.1145/2601097.2601152",
       "authors": "Miles Macklin, Matthias Müller, Nuttapong Chentanez, Tae-Yong Kim",
@@ -2908,7 +3015,11 @@
         "mentioned": "2026-11-05"
       },
       "about": ["xpbd", "rigid-body", "joint", "contact", "substepping", "float-precision"],
-      "citedIn": ["docs/logbook/004-the-detour.md", "docs/logbook/012-the-family-tree.md"],
+      "citedIn": [
+        "docs/logbook/004-the-detour.md",
+        "docs/logbook/012-the-family-tree.md",
+        "docs/logbook/083-a-die-on-the-table.md"
+      ],
       "url": "https://diglib.eg.org/items/114b20b0-8543-4c54-bd04-42ee60c71946",
       "authors": "Matthias Müller, Miles Macklin, Nuttapong Chentanez, Stefan Jeschke, Tae-Yong Kim",
       "year": 2020,
@@ -3187,7 +3298,8 @@
         "docs/logbook/004-the-detour.md",
         "docs/logbook/005-the-first-pages.md",
         "docs/logbook/024-twenty-seven-cells.md",
-        "docs/logbook/025-the-pillow.md"
+        "docs/logbook/025-the-pillow.md",
+        "docs/logbook/083-a-die-on-the-table.md"
       ],
       "url": "https://developer.nvidia.com/gpugems/gpugems3/part-v-physics-simulation/chapter-29-real-time-rigid-body-simulation-gpus",
       "year": 2007,
@@ -3249,10 +3361,11 @@
       "citedIn": [
         "docs/logbook/004-the-detour.md",
         "docs/logbook/016-the-same-road.md",
-        "docs/logbook/071-the-gate.md"
+        "docs/logbook/071-the-gate.md",
+        "docs/logbook/083-a-die-on-the-table.md"
       ],
       "url": "https://github.com/jrouwe/JoltPhysics/blob/master/Docs/Architecture.md",
-      "claudeRead": "parts"
+      "claudeRead": "full"
     },
     {
       "id": "physx-gpu-rigid-bodies",
@@ -3266,7 +3379,11 @@
       },
       "partOf": "physx",
       "about": ["gpu-parallelism", "rigid-body"],
-      "citedIn": ["docs/logbook/004-the-detour.md", "docs/logbook/017-taking-turns.md"],
+      "citedIn": [
+        "docs/logbook/004-the-detour.md",
+        "docs/logbook/017-taking-turns.md",
+        "docs/logbook/083-a-die-on-the-table.md"
+      ],
       "url": "https://nvidia-omniverse.github.io/PhysX/physx/5.6.1/docs/GPURigidBodies.html",
       "claudeRead": "parts"
     },
@@ -5763,7 +5880,7 @@
         "mentioned": "2026-11-17"
       },
       "about": ["stacking", "impulse-based-dynamics", "rigid-body"],
-      "citedIn": ["iterative-dynamics-paper"],
+      "citedIn": ["iterative-dynamics-paper", "docs/logbook/083-a-die-on-the-table.md"],
       "url": "https://doi.org/10.1145/882262.882358",
       "authors": "Eran Guendelman, Robert Bridson, Ronald Fedkiw",
       "year": 2003
@@ -6450,7 +6567,7 @@
         "rigid-body",
         "warm-starting"
       ],
-      "citedIn": ["docs/logbook/012-the-family-tree.md"],
+      "citedIn": ["docs/logbook/012-the-family-tree.md", "docs/logbook/083-a-die-on-the-table.md"],
       "url": "https://graphics.cs.utah.edu/research/projects/avbd/",
       "file": "library/augmented-vertex-block-descent.pdf",
       "authors": "Chris Giles, Elie Diaz, Cem Yuksel",
@@ -7474,7 +7591,8 @@
         "docs/decisions/015-half-and-half-on-positions.md",
         "docs/logbook/031-the-yellow-ball.md",
         "docs/logbook/032-two-kinds-of-bounce.md",
-        "docs/logbook/035-the-grid-stays-still.md"
+        "docs/logbook/035-the-grid-stays-still.md",
+        "docs/logbook/083-a-die-on-the-table.md"
       ],
       "code": ["examples/contact-cost/levels.wgsl"]
     },
@@ -9754,7 +9872,10 @@
         "mentioned": "2026-11-28"
       },
       "about": ["oriented-particles", "shape-matching", "cloth-surface-contact"],
-      "citedIn": ["docs/logbook/077-the-surface-of-a-cloth.md"],
+      "citedIn": [
+        "docs/logbook/077-the-surface-of-a-cloth.md",
+        "docs/logbook/083-a-die-on-the-table.md"
+      ],
       "url": "https://matthias-research.github.io/pages/publications/orientedParticles.pdf",
       "file": "library/solid-simulation-oriented-particles.pdf",
       "authors": "Matthias Müller, Nuttapong Chentanez",
