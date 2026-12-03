@@ -1740,7 +1740,8 @@
         "jolt-physics-settings",
         "docs/logbook/027-the-stored-nudge.md",
         "docs/logbook/083-a-die-on-the-table.md",
-        "docs/logbook/084-a-particle-that-jumps-to-balance.md"
+        "docs/logbook/084-a-particle-that-jumps-to-balance.md",
+        "docs/logbook/085-two-engines-on-webgpu.md"
       ]
     },
     {
@@ -1864,7 +1865,8 @@
         "docs/logbook/066-against-the-fold.md",
         "docs/decisions/041-bend-by-distance.md",
         "docs/logbook/083-a-die-on-the-table.md",
-        "docs/logbook/084-a-particle-that-jumps-to-balance.md"
+        "docs/logbook/084-a-particle-that-jumps-to-balance.md",
+        "docs/logbook/085-two-engines-on-webgpu.md"
       ],
       "code": [
         "examples/turn-sorting/main.ts",
@@ -1887,7 +1889,8 @@
       "citedIn": [
         "avbd-paper",
         "docs/logbook/083-a-die-on-the-table.md",
-        "docs/logbook/084-a-particle-that-jumps-to-balance.md"
+        "docs/logbook/084-a-particle-that-jumps-to-balance.md",
+        "docs/logbook/085-two-engines-on-webgpu.md"
       ]
     },
     {
@@ -1901,7 +1904,11 @@
         "seen": "2026-12-03"
       },
       "partOf": "graph-coloring",
-      "citedIn": ["box3d-constraint-graph", "docs/logbook/083-a-die-on-the-table.md"]
+      "citedIn": [
+        "box3d-constraint-graph",
+        "docs/logbook/083-a-die-on-the-table.md",
+        "docs/logbook/085-two-engines-on-webgpu.md"
+      ]
     },
     {
       "id": "xpbd",
@@ -5282,7 +5289,11 @@
         "mentioned": "2026-11-16"
       },
       "partOf": "workgroup",
-      "citedIn": ["mdn-dispatch-workgroups", "threejs-webgpu-backend"]
+      "citedIn": [
+        "mdn-dispatch-workgroups",
+        "threejs-webgpu-backend",
+        "docs/logbook/085-two-engines-on-webgpu.md"
+      ]
     },
     {
       "id": "wgsl-spec-compute-shader-workgroups",
@@ -5508,7 +5519,8 @@
       "citedIn": [
         "avbd-paper",
         "docs/logbook/012-the-family-tree.md",
-        "docs/logbook/084-a-particle-that-jumps-to-balance.md"
+        "docs/logbook/084-a-particle-that-jumps-to-balance.md",
+        "docs/logbook/085-two-engines-on-webgpu.md"
       ],
       "code": ["docs/topics/avbd-trial.mjs"]
     },
@@ -5972,7 +5984,11 @@
       },
       "partOf": "warm-starting",
       "related": ["contact-manifold"],
-      "citedIn": ["iterative-dynamics-paper", "docs/logbook/014-the-mirror.md"]
+      "citedIn": [
+        "iterative-dynamics-paper",
+        "docs/logbook/014-the-mirror.md",
+        "docs/logbook/085-two-engines-on-webgpu.md"
+      ]
     },
     {
       "id": "constraint-bias",
@@ -6631,7 +6647,8 @@
       "citedIn": [
         "docs/logbook/012-the-family-tree.md",
         "docs/logbook/083-a-die-on-the-table.md",
-        "docs/logbook/084-a-particle-that-jumps-to-balance.md"
+        "docs/logbook/084-a-particle-that-jumps-to-balance.md",
+        "docs/logbook/085-two-engines-on-webgpu.md"
       ],
       "url": "https://graphics.cs.utah.edu/research/projects/avbd/",
       "file": "library/augmented-vertex-block-descent.pdf",
@@ -6665,14 +6682,17 @@
       "id": "webphysics",
       "kind": "project",
       "title": "webphysics",
-      "summary": "A physics engine on WebGPU built on AVBD: rigid bodies, cloth and soft bodies, with its broad phase on the GPU",
+      "summary": "A physics engine on WebGPU built on AVBD, for rigid boxes and spheres: 8 fixed colors launched over every body, 144 bytes per remembered contact, and 10 storage buffers asked of the device",
       "area": "engine",
       "status": "mentioned",
       "since": {
         "mentioned": "2026-12-03"
       },
       "about": ["vertex-block-descent", "gpu-parallelism"],
-      "citedIn": ["docs/logbook/084-a-particle-that-jumps-to-balance.md"],
+      "citedIn": [
+        "docs/logbook/084-a-particle-that-jumps-to-balance.md",
+        "docs/logbook/085-two-engines-on-webgpu.md"
+      ],
       "url": "https://github.com/jure/webphysics",
       "claudeRead": "parts"
     },
@@ -6680,15 +6700,19 @@
       "id": "three-avbd",
       "kind": "project",
       "title": "three-avbd",
-      "summary": "AVBD in TypeScript with three.js and WebGPU",
+      "summary": "AVBD in TypeScript with three.js and WebGPU: rigid bodies and particles in exactly 8 storage buffers, colors worked out on the GPU and launched by indirect dispatch, contacts remembered in a hashed table; particles do not touch each other yet",
       "area": "engine",
       "status": "mentioned",
       "since": {
         "mentioned": "2026-12-03"
       },
       "about": ["vertex-block-descent", "gpu-parallelism"],
-      "citedIn": ["docs/logbook/084-a-particle-that-jumps-to-balance.md"],
-      "url": "https://github.com/sbobyn/three-avbd"
+      "citedIn": [
+        "docs/logbook/084-a-particle-that-jumps-to-balance.md",
+        "docs/logbook/085-two-engines-on-webgpu.md"
+      ],
+      "url": "https://github.com/sbobyn/three-avbd",
+      "claudeRead": "parts"
     },
     {
       "id": "vbd-paper",
@@ -7284,7 +7308,8 @@
         "docs/logbook/020-a-cheap-launch.md",
         "docs/guides/timestamp-queries.md",
         "docs/logbook/022-the-bell-that-rang-early.md",
-        "docs/logbook/023-the-first-free-turn.md"
+        "docs/logbook/023-the-first-free-turn.md",
+        "docs/logbook/085-two-engines-on-webgpu.md"
       ],
       "code": ["examples/dispatch-cost/main.ts"]
     },
@@ -8852,7 +8877,8 @@
         "docs/logbook/061-a-dispatch-per-group.md",
         "docs/decisions/037-springs-one-by-one-in-groups.md",
         "docs/logbook/062-the-first-ropes.md",
-        "docs/decisions/038-the-name-is-a-property.md"
+        "docs/decisions/038-the-name-is-a-property.md",
+        "docs/logbook/085-two-engines-on-webgpu.md"
       ]
     },
     {

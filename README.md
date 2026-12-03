@@ -181,7 +181,11 @@ And a solver that could hold them all, AVBD, tried by script on our own particle
 stay still, springs hold tighter, and the floating T-shirt no longer drifts away
 ([chapter 084](./docs/logbook/084-a-particle-that-jumps-to-balance.md)).
 
-**Next:** how AVBD runs on a GPU, and how FORCE holds a rigid body, still to choose. The T-shirt's limits wait until rigid
+Then how two open engines already run AVBD on WebGPU: it fits in a device's 8 storage buffers, and
+remembering contacts costs most of the memory; neither makes particles touch each other, which is
+what FORCE does ([chapter 085](./docs/logbook/085-two-engines-on-webgpu.md)).
+
+**Next:** a mix, our particles where they are enough and AVBD where rigid bodies touch. The T-shirt's limits wait until rigid
 bodies are in. Still on the list: the pages moved to blocks of 32, why cloths with the smooth push
 tangle, springs for any net and lighter particles.
 

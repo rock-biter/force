@@ -6,7 +6,7 @@ Everything we have met while building FORCE, concepts and sources, and how far w
 one. Use it to look up a term, to find what to read, or to pick what to explore next.
 
 - **356 concepts:** ● 33 studied · ◐ 191 seen · ○ 132 mentioned
-- **217 sources:** ● 15 studied · ◐ 17 seen · ○ 185 mentioned · read by Claude: 103 parts, 47 in full
+- **217 sources:** ● 15 studied · ◐ 17 seen · ○ 185 mentioned · read by Claude: 104 parts, 47 in full
 
 | | Status | What it means |
 | --- | --- | --- |
@@ -623,8 +623,8 @@ How an engine is organized, measured and scaled across devices.
 | ○ | [Rapier, spring_joint.rs](https://github.com/dimforge/rapier/blob/master/src/dynamics/joint/spring_joint.rs) | Source code | A spring joint set by rest length, stiffness and damping, stepped implicitly, with a switch to make it ignore the masses | Spring, Joint, Implicit integration | [058](../logbook/058-how-engines-set-a-spring.md) | Parts |
 | ○ | [SIMD Matters](https://box2d.org/posts/2024/08/simd-matters/)<br>*Erin Catto, 2024* | Article | How Box2D 3 colors its contacts so that 4 or 8 are solved at once, with the colors of a pyramid of 5 050 bodies and the times on several CPUs | Constraint graph coloring | [083](../logbook/083-a-die-on-the-table.md) | In full |
 | ○ | [Spartan Engine](https://github.com/PanosK92/SpartanEngine)<br>*Panos Karabelas* | Project | A 3D game engine made by one person, under a license of its own since MIT: free to read and study, royalties on large sales. PhysX at 200 steps a second, its own cloth on the CPU, smoke on a GPU grid | Physics engine, Fixed timestep, Verlet integration, Tether, Grid fluid (Eulerian) | [079](../logbook/079-engines-made-by-one-person.md) | Parts |
-| ○ | [three-avbd](https://github.com/sbobyn/three-avbd) | Project | AVBD in TypeScript with three.js and WebGPU | Vertex block descent (VBD), Parallel work on the GPU | [084](../logbook/084-a-particle-that-jumps-to-balance.md) |  |
-| ○ | [webphysics](https://github.com/jure/webphysics) | Project | A physics engine on WebGPU built on AVBD: rigid bodies, cloth and soft bodies, with its broad phase on the GPU | Vertex block descent (VBD), Parallel work on the GPU | [084](../logbook/084-a-particle-that-jumps-to-balance.md) | Parts |
+| ○ | [three-avbd](https://github.com/sbobyn/three-avbd) | Project | AVBD in TypeScript with three.js and WebGPU: rigid bodies and particles in exactly 8 storage buffers, colors worked out on the GPU and launched by indirect dispatch, contacts remembered in a hashed table; particles do not touch each other yet | Vertex block descent (VBD), Parallel work on the GPU | [084](../logbook/084-a-particle-that-jumps-to-balance.md) | Parts |
+| ○ | [webphysics](https://github.com/jure/webphysics) | Project | A physics engine on WebGPU built on AVBD, for rigid boxes and spheres: 8 fixed colors launched over every body, 144 bytes per remembered contact, and 10 storage buffers asked of the device | Vertex block descent (VBD), Parallel work on the GPU | [084](../logbook/084-a-particle-that-jumps-to-balance.md) | Parts |
 | ○ | [Wicked Engine](https://github.com/turanszkij/WickedEngine)<br>*János Turánszki* | Project | An open 3D game engine (MIT) made by one person: rigid bodies and cloth with Jolt, and particles on the GPU that can run as a fluid (SPH) | Physics engine, SPH, Compute shader | [079](../logbook/079-engines-made-by-one-person.md) | Parts |
 
 ## Method
