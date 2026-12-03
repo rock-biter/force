@@ -63,6 +63,7 @@ The choices that shape FORCE, one per page: what we decided, why, what we left o
 | 049 | [The user of the engine sets the scale](./049-the-user-sets-the-scale.md) | Accepted | December 3, 2026 |
 | 050 | [Blocks of 32 cells in the table](./050-blocks-of-32-in-the-table.md) | Accepted | December 3, 2026 |
 | 051 | [Four places per cell: possible, not advised](./051-four-places-possible-not-advised.md) | Accepted | December 3, 2026 |
+| 052 | [Room to spare in every shader](./052-room-to-spare-in-every-shader.md) | Accepted | December 3, 2026 |
 
 ## Rules
 
