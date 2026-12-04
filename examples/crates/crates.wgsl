@@ -21,10 +21,13 @@
 //   fill      writes the crate in its cell
 //   link      finds the crates near it, in its cell and the 26 around: LINKS at most, each kept in
 //             its place from step to step
-//   color     twice: the smallest color no neighbour of a lower number has
+//   color     twice: the smallest color no neighbour of a lower number has. There are only so
+//             many colors: a crate that finds none free takes the last, and is then solved at
+//             the same moment as a neighbour, each from where the other was (as webphysics does)
 //   find      finds the points of contact with the floor and with each neighbour of a higher
 //             number, which is the one that keeps the contacts of the pair: by separating axes,
 //             face against face cut to shape, or edge against edge
+//   gather    lists, for each crate, the sets of contacts it is part of
 //
 // Then at each substep:
 //
@@ -48,6 +51,7 @@ struct Params {
   cells: u32, // how many cells the table has: a power of 2
   friction: f32, // one for all, until materials have a table (decision 055)
   step: f32, // the time of a whole step, in seconds
+  colors: u32, // how many colors there are
 }
 
 // 80 bytes: five sets of four numbers. The page draws from the first two and the last.
@@ -72,17 +76,18 @@ struct Start {
 }
 
 // One point of contact between a crate A and a crate B, or the floor as B. Its three numbers are
-// along the normal from B to A, then along the two directions across it.
+// along the normal from B to A, then along the two directions across it. 64 bytes, so that a
+// pass reads one stretch of memory for each: most of what a step costs is reading contacts. The
+// two points are kept as each crate sees them, and turned into the world when needed.
 struct Contact {
-  force: vec3f, // what it remembers
-  stuck: f32, // 1 if it did not slide one substep ago
+  localA: vec3f, // A's point as A sees it
+  key: u32, // which point of the pair it is; its highest bit, HELD: it did not slide one substep ago
+  localB: vec3f, // B's point as B sees it; for the floor, the point itself
+  goalNormal: f32, // how wrong its rule along the normal was when the substep began, less what is left for later
   stiffness: vec3f,
-  key: u32, // which point of the pair it is: how the boxes met and which corner, or which corner on the floor
-  armA: vec3f, // from A's center to its point, in the world, when the substep began
-  armB: vec3f, // the same for B; for the floor, the point itself
-  goal: vec3f, // how wrong each rule was when the substep began, less what is left for later
-  localA: vec3f, // A's point as A sees it, kept while it is stuck
-  localB: vec3f,
+  goalAcross: f32, // the same for the first rule across
+  force: vec3f, // what it remembers
+  goalAcross2: f32, // and for the second
 }
 
 // The contacts of a crate with one neighbour, or with the floor: their normal, and where they
@@ -100,7 +105,10 @@ struct Pick {
 @group(0) @binding(0) var<uniform> params: Params;
 @group(0) @binding(1) var<storage, read_write> crates: array<Crate>;
 @group(0) @binding(2) var<storage, read_write> starts: array<Start>;
-// The crates near each crate: LINKS numbers each, NONE where there is none.
+// The crates near each crate: LINKS numbers each, NONE where there is none. Then, as many numbers
+// again for each crate: the sets of contacts it is part of with its neighbours, its own and
+// theirs, only those that have contacts, one after the other and NONE after the last. Written
+// once a step, so that the passes of each substep go through a short list and not all the places.
 @group(0) @binding(3) var<storage, read_write> links: array<u32>;
 // Each crate has SLOTS sets of contacts: one for each link, used when the neighbour has a higher
 // number, and a last one for the floor. The contacts themselves are in one list for all crates,
@@ -128,6 +136,7 @@ const SLOTS = 21u; // LINKS and the floor
 const FLOOR = 20u; // the slot of the floor
 const POINTS = 8u; // contacts a set can have
 const NONE = 0xffffffffu;
+const HELD = 0x80000000u; // in a contact's key: the contact is stuck
 const CELL = 2.2; // meters: no smaller than how far apart two crates that may touch in a step can be
 const PLACES = 63u; // crates a cell can hold
 
@@ -229,11 +238,11 @@ fn contactForce(stiffness: vec3f, wrong: vec3f, kept: vec3f) -> vec4f {
 
 /**
  * How wrong the three rules of a contact are, once A and B have moved and turned this far since
- * the substep began.
+ * the substep began; armA and armB go from each center to its point, as they were then.
  */
-fn wrongBy(contact: Contact, along: mat3x3f, movedA: vec3f, turnedA: vec3f, movedB: vec3f, turnedB: vec3f) -> vec3f {
-  let apart = movedA + cross(turnedA, contact.armA) - movedB - cross(turnedB, contact.armB);
-  return contact.goal + apart * along;
+fn wrongBy(contact: Contact, along: mat3x3f, armA: vec3f, armB: vec3f, movedA: vec3f, turnedA: vec3f, movedB: vec3f, turnedB: vec3f) -> vec3f {
+  let apart = movedA + cross(turnedA, armA) - movedB - cross(turnedB, armB);
+  return vec3f(contact.goalNormal, contact.goalAcross, contact.goalAcross2) + apart * along;
 }
 
 /** How far the crate j has moved since the substep began. */
@@ -475,7 +484,7 @@ fn color(@builtin(global_invocation_id) id: vec3u) {
       used |= 1u << colors[j];
     }
   }
-  newColors[i] = countTrailingZeros(~used);
+  newColors[i] = min(countTrailingZeros(~used), params.colors - 1);
 }
 
 // The outline of a face of one box as it lies over a face of another: up to 8 corners, each as
@@ -552,14 +561,14 @@ fn keepSet(
     contact.localA = (*pointsA)[k];
     contact.localB = (*pointsB)[k];
     for (var o = 0u; o < old.count; o++) {
-      if (oldContacts[old.first + o].key != contact.key) {
+      if ((oldContacts[old.first + o].key & ~HELD) != (*keys)[k]) {
         continue;
       }
       let before = oldContacts[old.first + o];
       contact.force = before.force;
       contact.stiffness = before.stiffness;
-      contact.stuck = before.stuck;
-      if (before.stuck > 0) {
+      if ((before.key & HELD) != 0) {
+        contact.key = before.key;
         contact.localA = before.localA;
         contact.localB = before.localB;
       }
@@ -709,6 +718,65 @@ fn find(@builtin(global_invocation_id) id: vec3u) {
   }
 }
 
+// Once a step, after the contacts are found: the sets of contacts a crate is part of with its
+// neighbours, as a short list. With a neighbour of a higher number the set is the crate's own;
+// with one of a lower number it is that neighbour's, in the place the crate has in its list.
+@compute @workgroup_size(64)
+fn gather(@builtin(global_invocation_id) id: vec3u) {
+  let i = id.x;
+  if (i >= params.count) {
+    return;
+  }
+  let list = (params.count + i) * LINKS;
+  var found = 0u;
+  for (var s = 0u; s < LINKS; s++) {
+    let j = links[i * LINKS + s];
+    if (j == NONE) {
+      continue;
+    }
+    var block = i * SLOTS + s;
+    if (j < i) {
+      var place = NONE;
+      for (var t = 0u; t < LINKS; t++) {
+        if (links[j * LINKS + t] == i) {
+          place = t;
+        }
+      }
+      if (place == NONE) {
+        continue;
+      }
+      block = j * SLOTS + place;
+    }
+    if (sets[block].count > 0) {
+      links[list + found] = block;
+      found++;
+    }
+  }
+  if (found < LINKS) {
+    links[list + found] = NONE;
+  }
+}
+
+/**
+ * The n-th set of contacts a crate is part of: 0 is its set with the floor, then those of the
+ * list `gather` made. Gives the set, NONE after the last, and the other crate, NONE for the floor.
+ */
+fn setOf(i: u32, n: u32) -> vec2u {
+  if (n == 0) {
+    return vec2u(i * SLOTS + FLOOR, NONE);
+  }
+  let block = links[(params.count + i) * LINKS + n - 1];
+  if (block == NONE) {
+    return vec2u(NONE, NONE);
+  }
+  // The set is this crate's own, and the other is the neighbour in that place; or the other's.
+  let owner = block / SLOTS;
+  if (owner == i) {
+    return vec2u(block, links[i * LINKS + block % SLOTS]);
+  }
+  return vec2u(block, owner);
+}
+
 // Once a substep: each contact a crate keeps, made ready for the solve. Where its two points are
 // now, how wrong its rules are, and what it takes of the force and stiffness it remembers.
 @compute @workgroup_size(64)
@@ -719,18 +787,21 @@ fn prepare(@builtin(global_invocation_id) id: vec3u) {
   }
   let ca = starts[i].position;
   let qa = starts[i].turn;
-  for (var s = 0u; s < SLOTS; s++) {
+  for (var n = 0u; n <= LINKS; n++) {
+    let which = setOf(i, n);
+    if (which.x == NONE) {
+      break;
+    }
+    if (which.x / SLOTS != i) {
+      continue; // the other crate keeps this set
+    }
     var cb = vec3f();
     var qb = STILL;
-    if (s != FLOOR) {
-      let j = links[i * LINKS + s];
-      if (j == NONE || j < i) {
-        continue;
-      }
-      cb = starts[j].position;
-      qb = starts[j].turn;
+    if (which.y != NONE) {
+      cb = starts[which.y].position;
+      qb = starts[which.y].turn;
     }
-    let held = sets[i * SLOTS + s];
+    let held = sets[which.x];
     let along = directions(held.normal);
     for (var k = 0u; k < held.count; k++) {
       let at = held.first + k;
@@ -745,11 +816,11 @@ fn prepare(@builtin(global_invocation_id) id: vec3u) {
       let stiffness = clamp(contact.stiffness * GAMMA, vec3f(STIFFNESS_MIN), vec3f(STIFFNESS_MAX));
       // Only an overlap is left in part for later; a gap is no error at all. A slide always is.
       let wrong = ((ca + armA) - (cb + armB)) * along;
-      contacts[at].armA = armA;
-      contacts[at].armB = armB;
       contacts[at].force = force;
       contacts[at].stiffness = stiffness;
-      contacts[at].goal = vec3f(wrong.x - ALPHA * min(wrong.x, 0), wrong.yz * (1 - ALPHA));
+      contacts[at].goalNormal = wrong.x - ALPHA * min(wrong.x, 0);
+      contacts[at].goalAcross = wrong.y * (1 - ALPHA);
+      contacts[at].goalAcross2 = wrong.z * (1 - ALPHA);
     }
   }
 }
@@ -789,32 +860,20 @@ fn solve(@builtin(global_invocation_id) id: vec3u) {
   // by the crate of the lower number, as A: with a neighbour of a lower number this crate is B.
   let moved = body.position - start.position;
   let turnedBy = turned(body.turn, q0);
-  for (var s = 0u; s < SLOTS; s++) {
-    var block = i * SLOTS + s;
-    var isA = true;
+  for (var n = 0u; n <= LINKS; n++) {
+    let which = setOf(i, n);
+    if (which.x == NONE) {
+      break;
+    }
+    let block = which.x;
+    let isA = block / SLOTS == i;
     var movedOther = vec3f();
     var turnedOther = vec3f();
-    if (s != FLOOR) {
-      let j = links[i * LINKS + s];
-      if (j == NONE) {
-        continue;
-      }
-      if (j < i) {
-        // Its place among the neighbours of j.
-        var place = LINKS;
-        for (var t = 0u; t < LINKS; t++) {
-          if (links[j * LINKS + t] == i) {
-            place = t;
-          }
-        }
-        if (place == LINKS) {
-          continue;
-        }
-        block = j * SLOTS + place;
-        isA = false;
-      }
-      movedOther = movedOf(j);
-      turnedOther = turnedOf(j);
+    var startOther = STILL; // how the other was turned when the substep began
+    if (which.y != NONE) {
+      movedOther = movedOf(which.y);
+      turnedOther = turnedOf(which.y);
+      startOther = starts[which.y].turn;
     }
     let held = sets[block];
     let along = directions(held.normal);
@@ -824,11 +883,11 @@ fn solve(@builtin(global_invocation_id) id: vec3u) {
       var arm: vec3f;
       var side = 1.0;
       if (isA) {
-        wrong = wrongBy(contact, along, moved, turnedBy, movedOther, turnedOther);
-        arm = contact.armA;
+        arm = rotate(q0, contact.localA);
+        wrong = wrongBy(contact, along, arm, rotate(startOther, contact.localB), moved, turnedBy, movedOther, turnedOther);
       } else {
-        wrong = wrongBy(contact, along, movedOther, turnedOther, moved, turnedBy);
-        arm = contact.armB;
+        arm = rotate(q0, contact.localB);
+        wrong = wrongBy(contact, along, rotate(startOther, contact.localA), arm, movedOther, turnedOther, moved, turnedBy);
         side = -1.0;
       }
       let push = contactForce(contact.stiffness, wrong, contact.force);
@@ -864,24 +923,31 @@ fn learn(@builtin(global_invocation_id) id: vec3u) {
   }
   let moved = movedOf(i);
   let turnedBy = turnedOf(i);
-  for (var s = 0u; s < SLOTS; s++) {
+  for (var n = 0u; n <= LINKS; n++) {
+    let which = setOf(i, n);
+    if (which.x == NONE) {
+      break;
+    }
+    if (which.x / SLOTS != i) {
+      continue; // the other crate keeps this set
+    }
     var movedOther = vec3f();
     var turnedOther = vec3f();
-    if (s != FLOOR) {
-      let j = links[i * LINKS + s];
-      if (j == NONE || j < i) {
-        continue;
-      }
-      movedOther = movedOf(j);
-      turnedOther = turnedOf(j);
+    var startOther = STILL; // how the other was turned when the substep began
+    if (which.y != NONE) {
+      movedOther = movedOf(which.y);
+      turnedOther = turnedOf(which.y);
+      startOther = starts[which.y].turn;
     }
-    let held = sets[i * SLOTS + s];
+    let held = sets[which.x];
     let along = directions(held.normal);
     for (var k = 0u; k < held.count; k++) {
       let at = held.first + k;
       let contact = contacts[at];
       // Its force, and more stiffness where a rule is still wrong.
-      let wrong = wrongBy(contact, along, moved, turnedBy, movedOther, turnedOther);
+      let armA = rotate(starts[i].turn, contact.localA);
+      let armB = rotate(startOther, contact.localB);
+      let wrong = wrongBy(contact, along, armA, armB, moved, turnedBy, movedOther, turnedOther);
       let push = contactForce(contact.stiffness, wrong, contact.force);
       var stiffness = contact.stiffness;
       if (push.x < 0) {
@@ -893,7 +959,8 @@ fn learn(@builtin(global_invocation_id) id: vec3u) {
       }
       contacts[at].force = push.xyz;
       contacts[at].stiffness = stiffness;
-      contacts[at].stuck = f32(push.w > 0 && push.x < 0 && length(wrong.yz) < STUCK);
+      let stuck = push.w > 0 && push.x < 0 && length(wrong.yz) < STUCK;
+      contacts[at].key = (contact.key & ~HELD) | select(0u, HELD, stuck);
     }
   }
 }

@@ -12,7 +12,8 @@
 // ?check=180 runs that many steps at once and prints the crates as numbers, without drawing: how
 // we test the page with no screen (&report=<address> also sends them there). With it, &trace=10
 // follows the energy of the crates and the height of the last one every 10 steps, from step
-// &from; &dump=<crate> adds the neighbours and the contacts of one crate, &links those of all.
+// &from; &dump=<crate> adds the neighbours and the contacts of one crate, &links those of all;
+// &profile times one more step on the GPU, launch by launch, and sums the time of each pass.
 
 import { requestGPUDevice } from 'force-gpu'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
@@ -48,14 +49,15 @@ const GRAVITY = 9.81 // m/s²
 const DENSITY = 400 // kg/m³, about a light wood
 const CRATE_FLOATS = 20 // five sets of four numbers: see the struct Crate in crates.wgsl
 const START_FLOATS = 16 // the struct Start
-const CONTACT_FLOATS = 28 // the struct Contact
+const CONTACT_FLOATS = 16 // the struct Contact
 const LINKS = 20 // neighbours a crate can have
 const SLOTS = LINKS + 1 // sets of contacts of a crate: one for each neighbour, and the floor
 const SET_WORDS = 8 // the struct Set: a normal, how many contacts, where the first is
 // Places in the list of contacts for each crate, on average: ?pool=16. A crate in a pile uses
 // about ten, one alone on the floor four.
 const POOL = Number(new URLSearchParams(location.search).get('pool') ?? 16)
-const COLORS = LINKS + 1 // a crate may need one more color than it has neighbours
+// How many colors there are: ?colors=10. A crate that finds none free shares the last.
+const COLORS = Math.max(2, Number(new URLSearchParams(location.search).get('colors') ?? 10))
 const NONE = 0xffffffff
 // Rounds of coloring in a substep: an even number, so the colors end in the buffer they began in.
 const COLOR_ROUNDS = 2
@@ -142,7 +144,16 @@ function scene(): Float32Array<ArrayBuffer> {
 }
 
 async function start(): Promise<void> {
-  const device = await requestGPUDevice()
+  // With ?profile the device must be able to time its passes: a feature to ask for by name.
+  let device: GPUDevice
+  if (query.has('profile')) {
+    const adapter = await navigator.gpu.requestAdapter()
+    if (!adapter?.features.has('timestamp-query'))
+      throw new Error('this GPU cannot time its passes')
+    device = await adapter.requestDevice({ requiredFeatures: ['timestamp-query'] })
+  } else {
+    device = await requestGPUDevice()
+  }
   const crates = device.createBuffer({
     size: count * CRATE_FLOATS * 4,
     usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST,
@@ -153,7 +164,7 @@ async function start(): Promise<void> {
       usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC,
     })
   const starts = storage(count * START_FLOATS)
-  const links = storage(count * LINKS)
+  const links = storage(count * LINKS * 2) // the neighbours, then the sets of contacts with them
   // The sets and the list of contacts, twice: at each step one pair is written anew and the
   // other, last step's, is read for what each contact remembered.
   const places = count * POOL
@@ -179,11 +190,12 @@ async function start(): Promise<void> {
   new Float32Array(values, 0, 2).set([STEP / SUBSTEPS, GRAVITY])
   new Uint32Array(values, 8, 2).set([count, tableCells])
   new Float32Array(values, 16, 2).set([friction, STEP])
+  new Uint32Array(values, 24, 1).set([COLORS])
   device.queue.writeBuffer(params, 0, values)
 
   const restart = () => {
     device.queue.writeBuffer(crates, 0, scene())
-    device.queue.writeBuffer(links, 0, new Uint32Array(count * LINKS).fill(NONE))
+    device.queue.writeBuffer(links, 0, new Uint32Array(count * LINKS * 2).fill(NONE))
     for (const buffer of sets) {
       device.queue.writeBuffer(buffer, 0, new Float32Array(count * SLOTS * SET_WORDS))
     }
@@ -243,6 +255,7 @@ async function start(): Promise<void> {
     'link',
     'color',
     'find',
+    'gather',
     'begin',
     'prepare',
     'solve',
@@ -295,40 +308,64 @@ async function start(): Promise<void> {
     return group(2, [buffer])
   })
 
-  /** Runs whole steps, each the passes listed in crates.wgsl. */
-  const run = (steps: number) => {
+  /**
+   * Runs whole steps, each the passes listed in crates.wgsl. With `timed`, every launch is a
+   * compute pass of its own, and the GPU writes when it begins and ends: `timed.names` gets the
+   * name of each launch, in order. Slower than a step really is, but it shows where the time goes.
+   */
+  const run = (steps: number, timed?: { clocks: GPUQuerySet; names: string[] }) => {
     const encoder = device.createCommandEncoder()
-    const pass = encoder.beginComputePass()
+    let pass = encoder.beginComputePass()
+    // What is bound, to bind it again when a launch opens a pass of its own.
+    const bound: GPUBindGroup[] = []
+    const set = (index: number, group: GPUBindGroup) => {
+      bound[index] = group
+      pass.setBindGroup(index, group)
+    }
     const launch = (pipeline: GPUComputePipeline, threads = count) => {
+      if (timed) {
+        pass.end()
+        const at = timed.names.length * 2
+        timed.names.push(names[made.indexOf(pipeline)])
+        pass = encoder.beginComputePass({
+          timestampWrites: {
+            querySet: timed.clocks,
+            beginningOfPassWriteIndex: at,
+            endOfPassWriteIndex: at + 1,
+          },
+        })
+        bound.forEach((group, index) => pass.setBindGroup(index, group))
+      }
       pass.setPipeline(pipeline)
       pass.dispatchWorkgroups(Math.ceil(threads / 64))
     }
-    pass.setBindGroup(2, picks[0])
+    set(2, picks[0])
     for (let step = 0; step < steps; step++) {
       // Once a step: who is near whom, the colors, the points of contact. The contacts are
       // written in the pair of buffers that is not last step's, and from here on that is the one.
       const before = latest
       latest = 1 - latest
-      pass.setBindGroup(0, worlds[before])
-      pass.setBindGroup(1, grid)
+      set(0, worlds[before])
+      set(1, grid)
       launch(pipelines.clear, tableCells)
       launch(pipelines.fill)
       launch(pipelines.link)
       for (let round = 0; round < COLOR_ROUNDS; round++) {
-        pass.setBindGroup(1, coloring[round % 2])
+        set(1, coloring[round % 2])
         launch(pipelines.color)
       }
-      pass.setBindGroup(0, finding[latest])
-      pass.setBindGroup(1, remembered[before])
+      set(0, finding[latest])
+      set(1, remembered[before])
       launch(pipelines.find)
-      pass.setBindGroup(0, worlds[latest])
-      pass.setBindGroup(1, coloring[0])
+      set(0, worlds[latest])
+      set(1, coloring[0])
+      launch(pipelines.gather)
       for (let substep = 0; substep < SUBSTEPS; substep++) {
         launch(pipelines.begin)
         launch(pipelines.prepare)
         for (let round = 0; round < ITERATIONS; round++) {
           for (const pick of picks) {
-            pass.setBindGroup(2, pick)
+            set(2, pick)
             launch(pipelines.solve)
           }
           launch(pipelines.learn)
@@ -353,7 +390,7 @@ async function start(): Promise<void> {
   rehearse()
 
   if (check > 0) {
-    await printCrates(device, crates, run, () => ({
+    await printCrates(device, crates, run, names.length, () => ({
       links,
       sets: sets[latest],
       contacts: contacts[latest],
@@ -445,9 +482,12 @@ function crateMesh(renderer: WebGPURenderer, crates: GPUBuffer): InstancedMesh {
 async function printCrates(
   device: GPUDevice,
   crates: GPUBuffer,
-  run: (steps: number) => void,
+  run: (steps: number, timed?: { clocks: GPUQuerySet; names: string[] }) => void,
+  kinds: number,
   inside: () => Record<string, GPUBuffer>,
 ): Promise<void> {
+  // What was sent before, such as the rehearsal, is done before the clock starts.
+  await device.queue.onSubmittedWorkDone()
   const started = performance.now()
   const copy = device.createBuffer({
     size: crates.size,
@@ -548,13 +588,13 @@ async function printCrates(
           const at = (setWords[set + 4] + k) * CONTACT_FLOATS
           const c = Array.from(contacts.subarray(at, at + CONTACT_FLOATS))
           points.push({
-            k: keys[at + 7],
-            force: c.slice(0, 3),
-            stuck: c[3],
-            stiffness: c.slice(4, 7),
-            armA: c.slice(8, 11),
-            armB: c.slice(12, 15),
-            goal: c.slice(16, 19),
+            k: keys[at + 3] & 0x7fffffff,
+            stuck: keys[at + 3] >>> 31,
+            localA: c.slice(0, 3),
+            localB: c.slice(4, 7),
+            stiffness: c.slice(8, 11),
+            force: c.slice(12, 15),
+            goal: [c[7], c[11], c[15]],
           })
         }
         found.push({ a: i, b: other, normal: Array.from(setFloats.subarray(set, set + 3)), points })
@@ -567,8 +607,38 @@ async function printCrates(
       if (!links.subarray(i * LINKS, (i + 1) * LINKS).includes(NONE)) full++
     }
     dump.full = full
-    if (query.has('links')) dump.allLinks = Array.from(links)
+    if (query.has('links')) dump.allLinks = Array.from(links.subarray(0, count * LINKS))
     dump.crate = rows[who]
+  }
+  // With ?profile: one more step, each of its launches timed by the GPU, and the time of each
+  // kind of pass summed, in milliseconds.
+  const profile: Record<string, number> = {}
+  if (query.has('profile')) {
+    const most = 4096 // as many clocks as a set can hold: 2048 launches
+    const clocks = device.createQuerySet({ type: 'timestamp', count: most })
+    const timed = { clocks, names: [] as string[] }
+    run(1, timed)
+    const used = timed.names.length * 2
+    if (used > most) throw new Error(`a step has ${used / 2} launches, too many to time`)
+    const resolved = device.createBuffer({
+      size: used * 8,
+      usage: GPUBufferUsage.QUERY_RESOLVE | GPUBufferUsage.COPY_SRC,
+    })
+    const mirror = device.createBuffer({
+      size: used * 8,
+      usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+    })
+    const encoder = device.createCommandEncoder()
+    encoder.resolveQuerySet(clocks, 0, used, resolved, 0)
+    encoder.copyBufferToBuffer(resolved, 0, mirror, 0, used * 8)
+    device.queue.submit([encoder.finish()])
+    await mirror.mapAsync(GPUMapMode.READ)
+    const times = new BigUint64Array(mirror.getMappedRange()) // nanoseconds
+    timed.names.forEach((name, k) => {
+      profile[name] = (profile[name] ?? 0) + Number(times[k * 2 + 1] - times[k * 2]) / 1e6
+    })
+    profile.launches = timed.names.length
+    profile.kinds = kinds
   }
   const output = document.createElement('pre')
   output.id = 'check'
@@ -577,6 +647,7 @@ async function printCrates(
     ms: performance.now() - started,
     trace,
     taken,
+    profile,
     dump,
     rows,
   })
