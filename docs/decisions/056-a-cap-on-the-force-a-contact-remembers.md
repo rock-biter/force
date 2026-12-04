@@ -1,6 +1,10 @@
 # 056 · A cap on the force a contact remembers
 
-*Proposed · December 4, 2026 · Claude, after crates flew out of a pile in the first trial of rigid crates on a GPU ([chapter 088](../logbook/088-crates-on-the-gpu.md)); the cap widened from 1 mm to 1 cm the same day ([chapter 089](../logbook/089-crates-that-hold.md))*
+*Withdrawn · December 4, 2026 · Proposed by Claude after crates flew out of a pile in the first trial of rigid crates on a GPU ([chapter 088](../logbook/088-crates-on-the-gpu.md)), widened from 1 mm to 1 cm, then taken out the same day by the user, on Claude's advice ([chapter 089](../logbook/089-crates-that-hold.md)). Never accepted: kept as history*
+
+**Why it was withdrawn:** once contacts begin stiff ([decision 058](./058-contacts-of-blocks-begin-stiff.md)) nothing is thrown away without the cap. Measured with and without it, on the page as it was: towers of 30 stand the same, 2 cm taller without; in a rain of 400 crates no pair ends more than 1 cm into another either way; without it 21 to 24 crates end farther than 8 m from the middle, against 15 to 20, from three different starts. One number less that depends on our units, and one rule less of our own making. What it still did, a little less bounce, belongs to a rule for bounce.
+
+What follows is the proposal as it was.
 
 **Decision:** we will let a contact between blocks, the rigid bodies of [decision 053](./053-rigid-bodies-as-blocks-after-the-particles.md), take into the next substep no more force than its stiffness would take back if the two moved 1 cm apart: the force it remembers is cut to its stiffness along the normal times 1 cm.
 

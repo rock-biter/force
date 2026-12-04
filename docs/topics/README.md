@@ -28,7 +28,7 @@ How things move, collide and stay together.
 
 | | Concept | In short | Part of | First cited in |
 | --- | --- | --- | --- | --- |
-| ◐ | A cap on the force a contact remembers | After an impact a contact holds a force far above a body's weight; taken into the next substep while the contact is still soft, it throws the body away. Cut to what the contact's stiffness takes back in 1 cm: at 1 mm a tower could not remember its own weight | Warm starting | [088](../logbook/088-crates-on-the-gpu.md) |
+| ◐ | A cap on the force a contact remembers | After an impact a contact holds a force far above a body's weight; taken into the next substep while the contact is still soft, it throws the body away. We cut it to what the contact's stiffness takes back in 1 mm, then 1 cm, and took the cut out once contacts began stiff, which is what it needed | Warm starting | [088](../logbook/088-crates-on-the-gpu.md) |
 | ◐ | A contact that begins stiff | Starting the stiffness of a new AVBD contact from the mass of the lighter body divided by the substep squared, which stops that body in one substep, so that things do not sink while the contact learns | Vertex block descent (VBD) | [089](../logbook/089-crates-that-hold.md) |
 | ◐ | A particle in every square | One more sphere at the middle of each square of a cloth, not simulated, that only collides and passes its pushes to its 4 corners: it closes the holes, and makes the cloth stiff and the step heavy | Self-collision | [074](../logbook/074-a-particle-in-every-square.md) |
 | ◐ | A push that changes in space | An acceleration that depends on where a particle is and on time, like wind or currents: here a drift made of sine waves, where gravity was |  | [067](../logbook/067-a-hand-on-the-cloth.md) |

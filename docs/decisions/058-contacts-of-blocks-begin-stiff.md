@@ -1,6 +1,6 @@
 # 058 · Contacts of blocks begin stiff, and give back slowly
 
-*Proposed · December 4, 2026 · Claude, after the user saw towers of crates sink and hop ([chapter 089](../logbook/089-crates-that-hold.md))*
+*Accepted · December 4, 2026 · The user, on Claude's proposal after they saw towers of crates sink and hop ([chapter 089](../logbook/089-crates-that-hold.md))*
 
 **Decision:** we will start the stiffness of a new contact between blocks, the rigid bodies of [decision 053](./053-rigid-bodies-as-blocks-after-the-particles.md), along its normal, from the mass of the lighter of the two divided by the substep squared, and leave for later 99% of an overlap that was already there when the substep began (α = 0.99), where our particles leave 95%.
 

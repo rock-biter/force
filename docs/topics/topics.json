@@ -10734,7 +10734,7 @@
       "id": "remembered-force-cap",
       "kind": "concept",
       "title": "A cap on the force a contact remembers",
-      "summary": "After an impact a contact holds a force far above a body's weight; taken into the next substep while the contact is still soft, it throws the body away. Cut to what the contact's stiffness takes back in 1 cm: at 1 mm a tower could not remember its own weight",
+      "summary": "After an impact a contact holds a force far above a body's weight; taken into the next substep while the contact is still soft, it throws the body away. We cut it to what the contact's stiffness takes back in 1 mm, then 1 cm, and took the cut out once contacts began stiff, which is what it needed",
       "area": "physics",
       "status": "seen",
       "since": {

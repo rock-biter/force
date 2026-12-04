@@ -140,7 +140,6 @@ const STIFFNESS_MAX = 1e10;
 const MARGIN = 0.1; // two things this near, in meters, have a contact
 const STUCK = 0.00001; // a contact that slid less than this, in meters, is stuck
 const START = 1.0; // the share of mass ÷ substep² a new contact's stiffness starts from
-const SLACK = 0.01; // meters: see prepare. At 0.001 a tall tower sank under its own weight
 
 const UP = vec3f(0, 1, 0);
 const STILL = vec4f(0, 0, 0, 1); // the quaternion of no turn
@@ -738,16 +737,12 @@ fn prepare(@builtin(global_invocation_id) id: vec3u) {
       let contact = contacts[at];
       let armA = rotate(qa, contact.localA);
       let armB = rotate(qb, contact.localB);
-      var force = contact.force * ALPHA * GAMMA;
+      // What it remembers, a little less at every substep. We once cut the force to what the
+      // stiffness takes back in 1 mm, then 1 cm, of the two moving apart, against crates thrown
+      // off by a force learned in an impact: since contacts begin stiff it is not needed, and
+      // towers stand a little taller without it (decision 056, withdrawn).
+      let force = contact.force * ALPHA * GAMMA;
       let stiffness = clamp(contact.stiffness * GAMMA, vec3f(STIFFNESS_MIN), vec3f(STIFFNESS_MAX));
-      // A force learned in an impact is of no use once the impact is over, and with a contact
-      // still soft it would throw the crate away: keep no more force than the contact's stiffness
-      // takes back in SLACK of gap (decision 056).
-      let most = stiffness.x * SLACK;
-      let size = length(force);
-      if (size > most) {
-        force *= most / size;
-      }
       // Only an overlap is left in part for later; a gap is no error at all. A slide always is.
       let wrong = ((ca + armA) - (cb + armB)) * along;
       contacts[at].armA = armA;
