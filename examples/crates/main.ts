@@ -176,6 +176,7 @@ async function start(): Promise<void> {
   const sets = [storage(count * SLOTS * SET_WORDS), storage(count * SLOTS * SET_WORDS)]
   const contacts = [storage(places * CONTACT_FLOATS), storage(places * CONTACT_FLOATS)]
   const used = storage(4) // how many places of the list are taken
+  const anchors = storage(count * 8) // where each crate was when its contacts were last found
   let latest = 0 // which pair holds the contacts of the last step
   // The colors, twice: a round of coloring reads one and writes the other.
   const colors = [storage(count), storage(count)]
@@ -200,6 +201,7 @@ async function start(): Promise<void> {
       device.queue.writeBuffer(buffer, 0, new Float32Array(count * SLOTS * SET_WORDS))
     }
     for (const buffer of colors) device.queue.writeBuffer(buffer, 0, new Uint32Array(count))
+    device.queue.writeBuffer(anchors, 0, new Float32Array(count * 8))
   }
   restart()
 
@@ -249,7 +251,13 @@ async function start(): Promise<void> {
     }),
   ]
   const toFind = device.createPipelineLayout({ bindGroupLayouts: findLayouts })
+  // And the pass that marks what has moved: where each crate was, in the place of the colors.
+  const markLayout = device.createBindGroupLayout({ entries: [entry(0, 'storage')] })
+  const toMark = device.createPipelineLayout({ bindGroupLayouts: [layouts[0], markLayout] })
+  const kinds: Record<string, GPUPipelineLayout> = { find: toFind, mark: toMark }
+  for (const name of gridPasses) kinds[name] = withGrid
   const names = [
+    'mark',
     'clear',
     'fill',
     'link',
@@ -265,8 +273,7 @@ async function start(): Promise<void> {
   const made = await Promise.all(
     names.map((entryPoint) =>
       device.createComputePipelineAsync({
-        layout:
-          entryPoint === 'find' ? toFind : gridPasses.includes(entryPoint) ? withGrid : layout,
+        layout: kinds[entryPoint] ?? layout,
         compute: { module, entryPoint },
       }),
     ),
@@ -297,6 +304,7 @@ async function start(): Promise<void> {
     bind(findLayouts[1], { 1: used, 2: sets[k], 3: contacts[k] }),
   )
   const grid = bind(gridLayout, { 0: cells, 1: used })
+  const marking = bind(markLayout, { 0: anchors })
   // A round of coloring reads one buffer and writes the other; two rounds end where they began.
   const coloring = [group(1, [colors[0], colors[1]]), group(1, [colors[1], colors[0]])]
   const picks = Array.from({ length: COLORS }, (_, color) => {
@@ -334,7 +342,9 @@ async function start(): Promise<void> {
             endOfPassWriteIndex: at + 1,
           },
         })
-        bound.forEach((group, index) => pass.setBindGroup(index, group))
+        bound.forEach((group, index) => {
+          pass.setBindGroup(index, group)
+        })
       }
       pass.setPipeline(pipeline)
       pass.dispatchWorkgroups(Math.ceil(threads / 64))
@@ -346,6 +356,8 @@ async function start(): Promise<void> {
       const before = latest
       latest = 1 - latest
       set(0, worlds[before])
+      set(1, marking)
+      launch(pipelines.mark)
       set(1, grid)
       launch(pipelines.clear, tableCells)
       launch(pipelines.fill)

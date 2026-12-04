@@ -17,6 +17,7 @@
 // color is solved in a launch of its own, where a crate reads its neighbours and none of them
 // moves. A step is these passes, each a launch over all crates. Once a step:
 //
+//   mark      says which crates have moved, by more than 2 mm, since their contacts were found
 //   clear     empties the grid of cells; this one is a launch over the cells
 //   fill      writes the crate in its cell
 //   link      finds the crates near it, in its cell and the 26 around: LINKS at most, each kept in
@@ -26,7 +27,9 @@
 //             the same moment as a neighbour, each from where the other was (as webphysics does)
 //   find      finds the points of contact with the floor and with each neighbour of a higher
 //             number, which is the one that keeps the contacts of the pair: by separating axes,
-//             face against face cut to shape, or edge against edge
+//             face against face cut to shape, or edge against edge. Two crates that have not
+//             moved keep the contacts they had, as three-avbd does: in a pile at rest that is
+//             almost every pair
 //   gather    lists, for each crate, the sets of contacts it is part of
 //
 // Then at each substep:
@@ -62,7 +65,7 @@ struct Crate {
   velocity: vec3f, // in m/s
   fall: f32, // its velocity along y one substep ago
   spin: vec3f, // how fast it turns, in radians a second, around the direction of the vector
-  spare: f32,
+  moved: f32, // 1 if it has moved since its contacts were last found: see mark
   half: vec3f, // its half sizes, in meters
   spare2: f32,
 }
@@ -98,6 +101,12 @@ struct Set {
   first: u32,
 }
 
+// Where a crate was when its contacts were last found.
+struct Anchor {
+  position: vec3f,
+  turn: vec4f,
+}
+
 struct Pick {
   color: u32, // the color this launch solves
 }
@@ -118,6 +127,8 @@ struct Pick {
 @group(1) @binding(0) var<storage, read> colors: array<u32>;
 @group(1) @binding(1) var<storage, read_write> newColors: array<u32>;
 @group(2) @binding(0) var<uniform> pick: Pick;
+// For `mark` alone, in the place of the colors.
+@group(1) @binding(0) var<storage, read_write> anchors: array<Anchor>;
 // The grid: space cut into cells of CELL meters, kept in a table where a cell's place comes from
 // its three whole coordinates (a hash), so the world has no walls. Each cell is PLACES + 1
 // numbers: how many crates asked for a place, then the crates that got one. Many threads write
@@ -139,6 +150,7 @@ const NONE = 0xffffffffu;
 const HELD = 0x80000000u; // in a contact's key: the contact is stuck
 const CELL = 2.2; // meters: no smaller than how far apart two crates that may touch in a step can be
 const PLACES = 63u; // crates a cell can hold
+const STIRRED = 0x80000000u; // in a cell's count: a crate in it has moved
 
 const ALPHA = 0.99; // the share of an overlap already there that is left for later. With 0.95,
 // right for our particles (chapter 084), a tower of 30 crates hopped 13 cm as it settled
@@ -146,6 +158,7 @@ const GAMMA = 0.999; // how much of what a contact remembers is kept
 const BETA = 1e6; // how fast a contact stiffens, for each meter still wrong
 const STIFFNESS_MIN = 1.0;
 const STIFFNESS_MAX = 1e10;
+const SAME = 0.002; // meters: a crate that moved less than this since its contacts were found has not moved
 const MARGIN = 0.1; // two things this near, in meters, have a contact
 const STUCK = 0.00001; // a contact that slid less than this, in meters, is stuck
 const START = 1.0; // the share of mass ÷ substep² a new contact's stiffness starts from
@@ -372,6 +385,7 @@ fn cellOf(coords: vec3i) -> u32 {
 /** Forgets every contact of a set. */
 fn clearSet(block: u32) {
   sets[block].count = 0;
+  sets[block].first = NONE; // never found: not to be kept as it is
 }
 
 @compute @workgroup_size(64)
@@ -400,6 +414,29 @@ fn begin(@builtin(global_invocation_id) id: vec3u) {
   starts[i] = start;
 }
 
+// Once a step, first: whether the crate has moved or turned since its contacts were last found,
+// by more than SAME at its farthest corner. If it has, they will be found again now, and where it
+// is now is kept to compare with later; if not, it keeps them, and what it is compared with stays,
+// so that many small moves add up.
+@compute @workgroup_size(64)
+fn mark(@builtin(global_invocation_id) id: vec3u) {
+  let i = id.x;
+  if (i >= params.count) {
+    return;
+  }
+  let body = crates[i];
+  let was = anchors[i];
+  var moved = dot(was.turn, was.turn) < 0.5; // nothing kept yet
+  if (!moved) {
+    let swept = length(turned(body.turn, was.turn)) * length(body.half);
+    moved = distance(body.position, was.position) + swept > SAME;
+  }
+  crates[i].moved = f32(moved);
+  if (moved) {
+    anchors[i] = Anchor(body.position, body.turn);
+  }
+}
+
 @compute @workgroup_size(64)
 fn clear(@builtin(global_invocation_id) id: vec3u) {
   if (id.x < params.cells) {
@@ -419,7 +456,10 @@ fn fill(@builtin(global_invocation_id) id: vec3u) {
   }
   let cell = cellOf(vec3i(floor(crates[i].position / CELL)));
   // The ticket machine of chapter 024: the count before the addition is this crate's place.
-  let place = atomicAdd(&cells[cell], 1u);
+  let place = atomicAdd(&cells[cell], 1u) & ~STIRRED;
+  if (crates[i].moved > 0) {
+    atomicOr(&cells[cell], STIRRED); // a crate that moved is in this cell
+  }
   if (place < PLACES) {
     atomicStore(&cells[cell + 1 + place], i);
   } // one crate too many stays out of the grid, and no crate finds it
@@ -435,7 +475,8 @@ fn link(@builtin(global_invocation_id) id: vec3u) {
   var list: array<u32, LINKS>;
   for (var s = 0u; s < LINKS; s++) {
     list[s] = links[i * LINKS + s];
-    if (list[s] != NONE && !near(i, list[s])) {
+    // Two crates that have not moved are as near as they were: no need to look.
+    if (list[s] != NONE && (crates[i].moved > 0 || crates[list[s]].moved > 0) && !near(i, list[s])) {
       list[s] = NONE;
       clearSet(i * SLOTS + s);
     }
@@ -443,12 +484,19 @@ fn link(@builtin(global_invocation_id) id: vec3u) {
   // Then the crates of its cell and of the 26 around it. Two cells may share a place in the
   // table, and then a crate is met twice: the second time it is already in the list.
   let home = vec3i(floor(crates[i].position / CELL));
+  let stirred = crates[i].moved > 0;
   for (var around = 0; around < 27; around++) {
     let cell = cellOf(home + vec3i(around % 3, (around / 3) % 3, around / 9) - 1);
-    let held = min(atomicLoad(&cells[cell]), PLACES);
+    // A crate that has not moved can only get a new neighbour from one that has: it skips the
+    // cells where nothing moved, and in the others the crates that did not.
+    let head = atomicLoad(&cells[cell]);
+    if (!stirred && (head & STIRRED) == 0) {
+      continue;
+    }
+    let held = min(head & ~STIRRED, PLACES);
     for (var place = 0u; place < held; place++) {
       let j = atomicLoad(&cells[cell + 1 + place]);
-      if (j == i || !near(i, j)) {
+      if (j == i || (!stirred && crates[j].moved == 0) || !near(i, j)) {
         continue;
       }
       var has = false;
@@ -578,6 +626,31 @@ fn keepSet(
   sets[block] = Set(normal, count, first);
 }
 
+/** Whether a set can stay as it was one step ago: it was found then, and neither crate has moved. */
+fn unmoved(block: u32, i: u32, j: u32) -> bool {
+  if (crates[i].moved > 0 || oldSets[block].first == NONE) {
+    return false;
+  }
+  return j == NONE || crates[j].moved == 0;
+}
+
+/** Keeps a set as it was one step ago: its contacts copied into the new list, nothing found again. */
+fn copySet(block: u32) {
+  let old = oldSets[block];
+  var count = old.count;
+  var first = 0u;
+  if (count > 0) {
+    first = atomicAdd(&used[0], count);
+    if (first + count > arrayLength(&contacts)) {
+      count = 0;
+    }
+  }
+  for (var k = 0u; k < count; k++) {
+    contacts[first + k] = oldContacts[old.first + k];
+  }
+  sets[block] = Set(old.normal, count, first);
+}
+
 // Once a step: the points of contact of a crate with the floor and with each neighbour of a
 // higher number, from where the crates are now. They are kept as each crate sees them, so they
 // follow the crates through the substeps of the step.
@@ -598,8 +671,9 @@ fn find(@builtin(global_invocation_id) id: vec3u) {
   // The floor: each corner near it, or that will be within the step, against the point of the
   // floor under it.
   let floorReach = MARGIN + max(-crates[i].velocity.y, 0) * params.step;
+  let floorKept = unmoved(i * SLOTS + FLOOR, i, NONE);
   var total = 0u;
-  for (var k = 0u; k < 8; k++) {
+  for (var k = 0u; k < 8 * u32(!floorKept); k++) {
     let local = cornerOf(k, halfA);
     let corner = ca + rotate(qa, local);
     if (corner.y < floorReach) {
@@ -609,7 +683,11 @@ fn find(@builtin(global_invocation_id) id: vec3u) {
       total++;
     }
   }
-  keepSet(i * SLOTS + FLOOR, UP, total, crates[i].mass, &keys, &pointsA, &pointsB);
+  if (floorKept) {
+    copySet(i * SLOTS + FLOOR);
+  } else {
+    keepSet(i * SLOTS + FLOOR, UP, total, crates[i].mass, &keys, &pointsA, &pointsB);
+  }
 
   // Each neighbour of a higher number: how the two boxes meet, then the points where they do.
   let axesA = axesOf(qa);
@@ -617,7 +695,11 @@ fn find(@builtin(global_invocation_id) id: vec3u) {
     let j = links[i * LINKS + s];
     let block = i * SLOTS + s;
     if (j == NONE || j < i) {
-      sets[block] = Set(vec3f(), 0, 0);
+      sets[block] = Set(vec3f(), 0, NONE);
+      continue;
+    }
+    if (unmoved(block, i, j)) {
+      copySet(block);
       continue;
     }
     let cb = crates[j].position;
