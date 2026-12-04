@@ -1,6 +1,6 @@
 # 061 · A contact that parts forgets its force
 
-*Proposed · December 4, 2026 · Claude, after a tower of crates that start 1 cm apart was found to bounce 17 cm ([chapter 091](../logbook/091-a-column-on-a-spring.md))*
+*Accepted · December 4, 2026 · The user, on Claude's proposal after a tower of crates that start 1 cm apart was found to bounce 17 cm ([chapter 091](../logbook/091-a-column-on-a-spring.md))*
 
 **Decision:** at the end of each substep, a contact between blocks whose two points were touching when the substep began and have moved apart along the normal will forget the force it remembers: all of it if they parted by a fifth of how far that force could push them, force ÷ stiffness, a share of it if by less.
 

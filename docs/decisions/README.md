@@ -69,11 +69,11 @@ The choices that shape FORCE, one per page: what we decided, why, what we left o
 | 054 | [The user chooses how each body is solved](./054-the-user-chooses-how-each-body-is-solved.md) | Accepted | December 4, 2026 |
 | 055 | [A row for each material](./055-a-row-for-each-material.md) | Accepted | December 4, 2026 |
 | 056 | [A cap on the force a contact remembers](./056-a-cap-on-the-force-a-contact-remembers.md) | Withdrawn | December 4, 2026 |
-| 057 | [Short threads](./057-short-threads.md) | Proposed | December 4, 2026 |
+| 057 | [Short threads](./057-short-threads.md) | Accepted | December 4, 2026 |
 | 058 | [Contacts of blocks begin stiff, and give back slowly](./058-contacts-of-blocks-begin-stiff.md) | Accepted | December 4, 2026 |
 | 059 | [Blocks are solved three times in each of three substeps](./059-blocks-are-solved-three-times-in-each-substep.md) | Accepted | December 4, 2026 |
-| 060 | [What is at rest sleeps](./060-what-is-at-rest-sleeps.md) | Proposed | December 4, 2026 |
-| 061 | [A contact that parts forgets its force](./061-a-contact-that-parts-forgets-its-force.md) | Proposed | December 4, 2026 |
+| 060 | [What is at rest sleeps](./060-what-is-at-rest-sleeps.md) | Accepted | December 4, 2026 |
+| 061 | [A contact that parts forgets its force](./061-a-contact-that-parts-forgets-its-force.md) | Accepted | December 4, 2026 |
 
 ## Rules
 

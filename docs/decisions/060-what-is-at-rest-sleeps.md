@@ -1,6 +1,6 @@
 # 060 · What is at rest sleeps
 
-*Proposed · December 4, 2026 · Claude, after timing a pile at rest on the page of the crates ([chapter 090](../logbook/090-what-a-step-costs.md))*
+*Accepted · December 4, 2026 · The user, on Claude's proposal after timing a pile at rest on the page of the crates ([chapter 090](../logbook/090-what-a-step-costs.md))*
 
 **Decision:** we will stop solving a block that has been calm for 45 steps, slower than 3 cm/s at its center and at its corners, while no block that is not at rest is near it: within 7 neighbours of one that moves faster than 30 cm/s, or next to one that only creeps. A block asleep stays where it is and is to its neighbours something that does not move; it wakes when one of them stirs.
 

@@ -1,6 +1,6 @@
 # 057 · Short threads
 
-*Proposed · December 4, 2026 · Claude, after timing the pass that solves a crate ([chapter 088](../logbook/088-crates-on-the-gpu.md))*
+*Accepted · December 4, 2026 · The user, on Claude's proposal after timing the pass that solves a crate ([chapter 088](../logbook/088-crates-on-the-gpu.md))*
 
 **Decision:** we will write a pass that is launched many times a step so that each of its threads has little to do in a row: vectors and 3 × 3 matrices in place of arrays walked by loops, and a mark of what exists, such as a bit for each contact, so that a thread reads only that.
 
