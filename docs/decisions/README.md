@@ -64,6 +64,8 @@ The choices that shape FORCE, one per page: what we decided, why, what we left o
 | 050 | [Blocks of 32 cells in the table](./050-blocks-of-32-in-the-table.md) | Accepted | December 3, 2026 |
 | 051 | [Four places per cell: possible, not advised](./051-four-places-possible-not-advised.md) | Accepted | December 3, 2026 |
 | 052 | [Room to spare in every shader](./052-room-to-spare-in-every-shader.md) | Accepted | December 3, 2026 |
+| 053 | [Rigid bodies as blocks, solved after the particles](./053-rigid-bodies-as-blocks-after-the-particles.md) | Accepted | December 4, 2026 |
+| 054 | [The user chooses how each body is solved](./054-the-user-chooses-how-each-body-is-solved.md) | Accepted | December 4, 2026 |
 
 ## Rules
 

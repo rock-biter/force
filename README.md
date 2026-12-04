@@ -191,8 +191,11 @@ solving the rigid bodies last, and fixing at once the overlap the substep made, 
 particles locks into whatever it lies on; pushed out along its true shape, it slides
 ([chapter 086](./docs/logbook/086-who-moves-whom.md)).
 
-**Next:** how FORCE holds a rigid body, as a block of its own or as particles with their distance,
-for the user to decide from that table. The T-shirt's limits wait until rigid bodies are in. Still on the list: the pages moved to blocks of 32, why cloths with the smooth push
+**Next:** rigid bodies as blocks of their own, solved after the particles
+([decision 053](./docs/decisions/053-rigid-bodies-as-blocks-after-the-particles.md)); letting the
+engine's user choose another way for each body, built one kind at a time
+([decision 054](./docs/decisions/054-the-user-chooses-how-each-body-is-solved.md)). Only crates so
+far: other shapes and joints are still to study. The T-shirt's limits wait until rigid bodies are in. Still on the list: the pages moved to blocks of 32, why cloths with the smooth push
 tangle, springs for any net and lighter particles.
 
 Every step, with what we learned and what went wrong, is in the [logbook](./docs/README.md).
