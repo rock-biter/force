@@ -18,6 +18,11 @@
 // moves. A step is these passes, each a launch over all crates. Once a step:
 //
 //   mark      says which crates have moved, by more than 2 mm, since their contacts were found
+//   tire      counts for how many steps each crate has been calm, slow enough to be at rest
+//   spread    a few times: how many neighbours away the nearest crate not at rest is, so that
+//             one crate that moves keeps awake, or wakes, those around it
+//   doze      a crate at rest with none such near sleeps: it stays where it is, as if it were
+//             the ground, and the passes of the substeps leave it alone
 //   clear     empties the grid of cells; this one is a launch over the cells
 //   fill      writes the crate in its cell
 //   link      finds the crates near it, in its cell and the 26 around: LINKS at most, each kept in
@@ -55,6 +60,7 @@ struct Params {
   friction: f32, // one for all, until materials have a table (decision 055)
   step: f32, // the time of a whole step, in seconds
   colors: u32, // how many colors there are
+  sleepAfter: u32, // steps of calm after which a crate sleeps; 0: never
 }
 
 // 80 bytes: five sets of four numbers. The page draws from the first two and the last.
@@ -67,7 +73,7 @@ struct Crate {
   spin: vec3f, // how fast it turns, in radians a second, around the direction of the vector
   moved: f32, // 1 if it has moved since its contacts were last found: see mark
   half: vec3f, // its half sizes, in meters
-  spare2: f32,
+  asleep: f32, // 0 awake; 1 asleep next to a crate that is awake; 2 asleep among the asleep
 }
 
 // Where a crate was when the substep began, and where it would go alone.
@@ -127,6 +133,11 @@ struct Pick {
 @group(1) @binding(0) var<storage, read> colors: array<u32>;
 @group(1) @binding(1) var<storage, read_write> newColors: array<u32>;
 @group(2) @binding(0) var<uniform> pick: Pick;
+// For `tire`, `spread` and `doze`, in the place of the colors: for how many steps each crate has
+// been calm, and how near a crate not at rest is. Twice, as the colors: read from one, written in
+// the other.
+@group(1) @binding(0) var<storage, read> restBefore: array<u32>;
+@group(1) @binding(1) var<storage, read_write> restNow: array<u32>;
 // For `mark` alone, in the place of the colors.
 @group(1) @binding(0) var<storage, read_write> anchors: array<Anchor>;
 // The grid: space cut into cells of CELL meters, kept in a table where a cell's place comes from
@@ -153,11 +164,12 @@ const PLACES = 63u; // crates a cell can hold
 const STIRRED = 0x80000000u; // in a cell's count: a crate in it has moved
 
 const ALPHA = 0.99; // the share of an overlap already there that is left for later. With 0.95,
-// right for our particles (chapter 084), a tower of 30 crates hopped 13 cm as it settled
+// right for our particles (chapter 084), more crates bounced off a pile and it ended less still
 const GAMMA = 0.999; // how much of what a contact remembers is kept
 const BETA = 1e6; // how fast a contact stiffens, for each meter still wrong
 const STIFFNESS_MIN = 1.0;
 const STIFFNESS_MAX = 1e10;
+const CALM = 0.03; // m/s: a crate slower than this, at its center and at its corners, is calm
 const SAME = 0.002; // meters: a crate that moved less than this since its contacts were found has not moved
 const MARGIN = 0.1; // two things this near, in meters, have a contact
 const STUCK = 0.00001; // a contact that slid less than this, in meters, is stuck
@@ -395,6 +407,9 @@ fn begin(@builtin(global_invocation_id) id: vec3u) {
     return;
   }
   let body = crates[i];
+  if (body.asleep > 0) {
+    return; // where it starts is where it is: doze wrote it
+  }
   var start: Start;
   start.position = body.position;
   start.turn = body.turn;
@@ -435,6 +450,86 @@ fn mark(@builtin(global_invocation_id) id: vec3u) {
   if (moved) {
     anchors[i] = Anchor(body.position, body.turn);
   }
+}
+
+// Sleep. A heap at rest is most of a scene and needs no solving: nothing in it changes. A crate
+// sleeps when it has been calm for params.sleepAfter steps and no crate that has not is within a
+// few neighbours of it. So one crate that stirs keeps awake, or wakes, those around it, a few
+// crates farther at every step, and not a whole heap of thousands for one that trembles.
+//
+// Each crate keeps two numbers in one: in the low half, for how many steps it has been calm; in
+// the high half, how many neighbours away the nearest crate that is not at rest is, FAR if none
+// was found. `tire` counts the steps and starts the second number, 0 or FAR; `spread`, a few
+// times, takes the least of the neighbours' and adds one.
+const FAR = 0xffffu;
+const REACH = 7u; // neighbours away a crate that moves is felt: as many as the times `spread` runs
+const BRISK = 0.3; // m/s: above this a crate is moving for real, below it is only creeping
+
+@compute @workgroup_size(64)
+fn tire(@builtin(global_invocation_id) id: vec3u) {
+  let i = id.x;
+  if (i >= params.count) {
+    return;
+  }
+  let body = crates[i];
+  let calm = length(body.velocity) < CALM && length(body.spin) * length(body.half) < CALM;
+  let steps = select(0u, min((restBefore[i] & 0xffffu) + 1, 0xffffu), calm);
+  // At rest: nothing to tell. Moving for real: it counts as 0 away from itself, and is felt
+  // REACH neighbours far. Only creeping, as crates in a large pile do for a long time: it starts
+  // one short of REACH, and keeps awake itself and the crates next to it, no farther.
+  let brisk = length(body.velocity) > BRISK || length(body.spin) * length(body.half) > BRISK;
+  var away = select(REACH - 1, 0u, brisk);
+  if (steps >= params.sleepAfter) {
+    away = FAR;
+  }
+  restNow[i] = steps | (away << 16);
+}
+
+@compute @workgroup_size(64)
+fn spread(@builtin(global_invocation_id) id: vec3u) {
+  let i = id.x;
+  if (i >= params.count) {
+    return;
+  }
+  var away = restBefore[i] >> 16;
+  for (var s = 0u; s < LINKS; s++) {
+    let j = links[i * LINKS + s];
+    if (j != NONE) {
+      away = min(away, min((restBefore[j] >> 16) + 1, FAR));
+    }
+  }
+  restNow[i] = (restBefore[i] & 0xffffu) | (away << 16);
+}
+
+/** Whether a crate sleeps: no crate that is not at rest is near enough to matter. */
+fn sleepy(i: u32) -> bool {
+  return params.sleepAfter > 0 && (restBefore[i] >> 16) > REACH;
+}
+
+// A crate asleep has no speed, and where a substep would begin is where it is: to its neighbours
+// it is something that does not move.
+@compute @workgroup_size(64)
+fn doze(@builtin(global_invocation_id) id: vec3u) {
+  let i = id.x;
+  if (i >= params.count) {
+    return;
+  }
+  var asleep = 0.0;
+  if (sleepy(i)) {
+    asleep = 2.0;
+    for (var s = 0u; s < LINKS; s++) {
+      let j = links[i * LINKS + s];
+      if (j != NONE && !sleepy(j)) {
+        asleep = 1.0;
+      }
+    }
+    let body = crates[i];
+    crates[i].velocity = vec3f();
+    crates[i].spin = vec3f();
+    crates[i].fall = 0;
+    starts[i] = Start(body.position, body.turn, body.position, body.turn);
+  }
+  crates[i].asleep = asleep;
 }
 
 @compute @workgroup_size(64)
@@ -859,6 +954,14 @@ fn setOf(i: u32, n: u32) -> vec2u {
   return vec2u(block, owner);
 }
 
+/** Whether a set needs no work: the crate that keeps it sleeps, and so does the other, or it is the floor. */
+fn resting(asleep: f32, other: u32) -> bool {
+  if (asleep == 0) {
+    return false;
+  }
+  return other == NONE || crates[other].asleep > 0;
+}
+
 // Once a substep: each contact a crate keeps, made ready for the solve. Where its two points are
 // now, how wrong its rules are, and what it takes of the force and stiffness it remembers.
 @compute @workgroup_size(64)
@@ -867,6 +970,10 @@ fn prepare(@builtin(global_invocation_id) id: vec3u) {
   if (i >= params.count) {
     return;
   }
+  let asleep = crates[i].asleep;
+  if (asleep > 1) {
+    return; // nothing it touches is awake: its contacts stay as they are
+  }
   let ca = starts[i].position;
   let qa = starts[i].turn;
   for (var n = 0u; n <= LINKS; n++) {
@@ -874,8 +981,8 @@ fn prepare(@builtin(global_invocation_id) id: vec3u) {
     if (which.x == NONE) {
       break;
     }
-    if (which.x / SLOTS != i) {
-      continue; // the other crate keeps this set
+    if (which.x / SLOTS != i || resting(asleep, which.y)) {
+      continue; // the other crate keeps this set, or both sleep
     }
     var cb = vec3f();
     var qb = STILL;
@@ -914,7 +1021,7 @@ fn solve(@builtin(global_invocation_id) id: vec3u) {
     return;
   }
   let body = crates[i];
-  if (body.mass == 0) {
+  if (body.mass == 0 || body.asleep > 0) {
     return;
   }
   let start = starts[i];
@@ -1003,6 +1110,10 @@ fn learn(@builtin(global_invocation_id) id: vec3u) {
   if (i >= params.count) {
     return;
   }
+  let asleep = crates[i].asleep;
+  if (asleep > 1) {
+    return;
+  }
   let moved = movedOf(i);
   let turnedBy = turnedOf(i);
   for (var n = 0u; n <= LINKS; n++) {
@@ -1010,8 +1121,8 @@ fn learn(@builtin(global_invocation_id) id: vec3u) {
     if (which.x == NONE) {
       break;
     }
-    if (which.x / SLOTS != i) {
-      continue; // the other crate keeps this set
+    if (which.x / SLOTS != i || resting(asleep, which.y)) {
+      continue; // the other crate keeps this set, or both sleep
     }
     var movedOther = vec3f();
     var turnedOther = vec3f();
@@ -1050,7 +1161,7 @@ fn learn(@builtin(global_invocation_id) id: vec3u) {
 @compute @workgroup_size(64)
 fn finish(@builtin(global_invocation_id) id: vec3u) {
   let i = id.x;
-  if (i >= params.count || crates[i].mass == 0) {
+  if (i >= params.count || crates[i].mass == 0 || crates[i].asleep > 0) {
     return;
   }
   crates[i].fall = crates[i].velocity.y;

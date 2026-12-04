@@ -421,7 +421,8 @@
         "docs/logbook/083-a-die-on-the-table.md",
         "docs/logbook/086-who-moves-whom.md",
         "docs/logbook/088-crates-on-the-gpu.md",
-        "docs/logbook/089-crates-that-hold.md"
+        "docs/logbook/089-crates-that-hold.md",
+        "docs/logbook/090-what-a-step-costs.md"
       ],
       "code": ["examples/crates/crates.wgsl"]
     },
@@ -1770,7 +1771,8 @@
         "docs/logbook/084-a-particle-that-jumps-to-balance.md",
         "docs/logbook/085-two-engines-on-webgpu.md",
         "docs/logbook/088-crates-on-the-gpu.md",
-        "docs/logbook/089-crates-that-hold.md"
+        "docs/logbook/089-crates-that-hold.md",
+        "docs/logbook/090-what-a-step-costs.md"
       ]
     },
     {
@@ -1802,8 +1804,11 @@
         "docs/logbook/004-the-detour.md",
         "advanced-character-physics",
         "iterative-dynamics-paper",
-        "docs/logbook/027-the-stored-nudge.md"
-      ]
+        "docs/logbook/027-the-stored-nudge.md",
+        "docs/logbook/090-what-a-step-costs.md",
+        "docs/decisions/060-what-is-at-rest-sleeps.md"
+      ],
+      "code": ["examples/crates/crates.wgsl"]
     },
     {
       "id": "soft-step",
@@ -1897,7 +1902,8 @@
         "docs/logbook/084-a-particle-that-jumps-to-balance.md",
         "docs/logbook/085-two-engines-on-webgpu.md",
         "docs/logbook/088-crates-on-the-gpu.md",
-        "docs/logbook/089-crates-that-hold.md"
+        "docs/logbook/089-crates-that-hold.md",
+        "docs/logbook/090-what-a-step-costs.md"
       ],
       "code": [
         "examples/turn-sorting/main.ts",
@@ -1939,7 +1945,8 @@
       "citedIn": [
         "box3d-constraint-graph",
         "docs/logbook/083-a-die-on-the-table.md",
-        "docs/logbook/085-two-engines-on-webgpu.md"
+        "docs/logbook/085-two-engines-on-webgpu.md",
+        "docs/logbook/090-what-a-step-costs.md"
       ]
     },
     {
@@ -5358,7 +5365,8 @@
         "threejs-webgpu-backend",
         "docs/logbook/085-two-engines-on-webgpu.md",
         "docs/logbook/088-crates-on-the-gpu.md",
-        "docs/logbook/089-crates-that-hold.md"
+        "docs/logbook/089-crates-that-hold.md",
+        "docs/logbook/090-what-a-step-costs.md"
       ]
     },
     {
@@ -6798,7 +6806,8 @@
         "docs/logbook/086-who-moves-whom.md",
         "docs/logbook/087-a-row-for-each-material.md",
         "docs/logbook/088-crates-on-the-gpu.md",
-        "docs/logbook/089-crates-that-hold.md"
+        "docs/logbook/089-crates-that-hold.md",
+        "docs/logbook/090-what-a-step-costs.md"
       ],
       "url": "https://github.com/sbobyn/three-avbd",
       "claudeRead": "parts"
@@ -10713,7 +10722,8 @@
       "citedIn": [
         "docs/logbook/088-crates-on-the-gpu.md",
         "docs/decisions/057-short-threads.md",
-        "docs/logbook/089-crates-that-hold.md"
+        "docs/logbook/089-crates-that-hold.md",
+        "docs/logbook/090-what-a-step-costs.md"
       ],
       "code": ["examples/crates/crates.wgsl"]
     },
@@ -10807,7 +10817,8 @@
       "related": ["warm-starting"],
       "citedIn": [
         "docs/logbook/089-crates-that-hold.md",
-        "docs/decisions/058-contacts-of-blocks-begin-stiff.md"
+        "docs/decisions/058-contacts-of-blocks-begin-stiff.md",
+        "docs/logbook/090-what-a-step-costs.md"
       ],
       "code": ["examples/crates/main.ts"]
     },
@@ -10822,7 +10833,11 @@
         "seen": "2026-12-04"
       },
       "related": ["atomic-operations", "contact-manifold"],
-      "citedIn": ["docs/logbook/089-crates-that-hold.md", "three-avbd"],
+      "citedIn": [
+        "docs/logbook/089-crates-that-hold.md",
+        "three-avbd",
+        "docs/logbook/090-what-a-step-costs.md"
+      ],
       "code": ["examples/crates/crates.wgsl"]
     },
     {
@@ -10835,7 +10850,48 @@
       "since": {
         "seen": "2026-12-04"
       },
-      "citedIn": ["docs/logbook/089-crates-that-hold.md"]
+      "citedIn": ["docs/logbook/089-crates-that-hold.md", "docs/logbook/090-what-a-step-costs.md"]
+    },
+    {
+      "id": "simulation-island",
+      "kind": "concept",
+      "title": "Islands",
+      "summary": "The groups of bodies joined to each other by contacts or joints: engines put a whole island to sleep or wake it together",
+      "area": "engine",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-04"
+      },
+      "partOf": "sleeping",
+      "citedIn": ["docs/logbook/090-what-a-step-costs.md", "three-avbd"]
+    },
+    {
+      "id": "contact-reuse",
+      "kind": "concept",
+      "title": "Keeping the contacts of what did not move",
+      "summary": "A pair of bodies that moved less than a small distance since their contacts were found keeps them as they were, and nothing is found again: in a pile at rest that is almost every pair",
+      "area": "engine",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-04"
+      },
+      "related": ["contact-manifold", "narrow-phase"],
+      "citedIn": ["docs/logbook/090-what-a-step-costs.md", "three-avbd"],
+      "code": ["examples/crates/crates.wgsl"]
+    },
+    {
+      "id": "gpu-profile",
+      "kind": "concept",
+      "title": "A clock on every pass",
+      "summary": "Timing one step with each launch as a pass of its own, the GPU writing when it begins and ends, and summing the time of each kind: slower than a real step, but it shows where the time goes",
+      "area": "method",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-04"
+      },
+      "related": ["thread-length"],
+      "citedIn": ["docs/logbook/090-what-a-step-costs.md"],
+      "code": ["examples/crates/main.ts"]
     }
   ]
 }

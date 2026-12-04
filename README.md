@@ -205,7 +205,10 @@ Then we made them hold: in a pile no crate ends more than 1 cm into another, and
 stands still from its first step. And the page now runs 50 000 crates
 ([chapter 089](./docs/logbook/089-crates-that-hold.md)).
 
-**Next:** making the crates cheaper, from how another engine on WebGPU runs 110 000 of them; then
+And cheaper: what does not move is not looked at again, and what is at rest sleeps. A pile of
+20 000 crates at rest costs 5 ms a step ([chapter 090](./docs/logbook/090-what-a-step-costs.md)).
+
+**Next:** a rule for bounce, so that a crate landing on another stops; then
 our particles and the crates together
 ([decision 053](./docs/decisions/053-rigid-bodies-as-blocks-after-the-particles.md)), and letting
 the engine's user choose how each body is solved

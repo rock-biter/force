@@ -5,7 +5,7 @@
 Everything we have met while building FORCE, concepts and sources, and how far we went with each
 one. Use it to look up a term, to find what to read, or to pick what to explore next.
 
-- **370 concepts:** ● 33 studied · ◐ 203 seen · ○ 134 mentioned
+- **373 concepts:** ● 33 studied · ◐ 205 seen · ○ 135 mentioned
 - **219 sources:** ● 15 studied · ◐ 17 seen · ○ 187 mentioned · read by Claude: 106 parts, 47 in full
 
 | | Status | What it means |
@@ -614,7 +614,9 @@ How an engine is organized, measured and scaled across devices.
 | ○ | Determinism | Two runs from the same start give exactly the same numbers. On the GPU, threads adding floats to the same body in a different order each run can break it |  | [010](../logbook/010-the-ground.md) |
 | ○ | Entity component system (ECS) | Organizing a game as plain data components processed by systems, instead of objects with methods |  | [004](../logbook/004-the-detour.md) |
 | ○ | Frame budget | The slice of each frame the physics may use, for example 2 to 4 ms of the 16.7 ms available at 60 FPS |  | [004](../logbook/004-the-detour.md) |
+| ○ | Islands | The groups of bodies joined to each other by contacts or joints: engines put a whole island to sleep or wake it together | Sleeping | [090](../logbook/090-what-a-step-costs.md) |
 | ○ | Job system | Splitting the work of a step into small jobs spread over the CPU cores |  | [004](../logbook/004-the-detour.md) |
+| ◐ | Keeping the contacts of what did not move | A pair of bodies that moved less than a small distance since their contacts were found keeps them as they were, and nothing is found again: in a pile at rest that is almost every pair |  | [090](../logbook/090-what-a-step-costs.md) |
 | ◐ | Names for particles that change rows | When particles are moved in memory, a spring can name them by a number that never changes, looked up in a register of where each one is now, or keep rows that are rewritten at every move |  | [059](../logbook/059-a-name-or-a-corrected-list.md) |
 | ◐ | One list for all contacts | Contacts kept in one list where each body takes as many places as it has contacts, with a counter many threads add to, in place of a fixed number of places for each body; written anew at each step in a second copy, so a contact found again can take what it remembered from the old |  | [089](../logbook/089-crates-that-hold.md) |
 | ◐ | Overflow color | Where the constraints that fit no color go, to be solved one at a time: in Box3D, when one moving body touches many others | Constraint graph coloring | [Box3D, constraint_graph.c](https://github.com/erincatto/box3d/blob/main/src/constraint_graph.c) |
@@ -647,6 +649,7 @@ How we learn and write things down.
 
 | | Concept | In short | Part of | First cited in |
 | --- | --- | --- | --- | --- |
+| ◐ | A clock on every pass | Timing one step with each launch as a pass of its own, the GPU writing when it begins and ends, and summing the time of each kind: slower than a real step, but it shows where the time goes |  | [090](../logbook/090-what-a-step-costs.md) |
 | ◐ | Decision record | A short page per design choice: what we chose, why, and what we left out, so nobody has to accept or reverse it blindly |  | [006](../logbook/006-the-decision-log.md) |
 | ◐ | Kinds of documentation | Texts for learning, for doing, for looking up and for understanding work best kept apart |  | [002](../logbook/002-the-toolbox.md) |
 | ◐ | Measuring overlaps | Counting, by script, how deep every pair of bodies of a scene ends into each other: what the eye sees as crates sunk in a pile, as a number to compare before and after |  | [089](../logbook/089-crates-that-hold.md) |

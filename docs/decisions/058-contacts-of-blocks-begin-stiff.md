@@ -8,7 +8,9 @@
 
 A contact in AVBD, the solver of our blocks, pushes back by its stiffness times the overlap, and learns both its stiffness and its force as it goes ([chapter 084](../logbook/084-a-particle-that-jumps-to-balance.md)). Begun at 1, as in AVBD's demo, it held nothing at first: a tower of 10 crates sank 40 cm before its contacts had stiffened, one of 30 sank 2 m, and crates in a pile went through each other. Mass ÷ substep² is the stiffness that stops the lighter body in one substep. With it the tower of 10 sinks 3 cm, and in a rain of 400 crates no pair ends more than 1 cm into each other, where 3 pairs were deeper than 5 cm. three-avbd does the same ("massPenalty", on by default).
 
-α says how fast an old overlap is pushed out. With 0.95, right for our particles, a tower of 30 hopped 13 cm as it settled; with 0.99, three-avbd's value, it does not, and the pile ends more still.
+α says how fast an old overlap is pushed out. With 0.99, three-avbd's value, in place of the 0.95 of our particles, fewer crates bounce off a pile, 13 against 22 of 400, and the pile ends more still.
+
+**Corrected the same day** ([chapter 090](../logbook/090-what-a-step-costs.md)). This record said that with 0.95 a tower of 30 hopped 13 cm and with 0.99 it did not. The script that measured the hop was wrong: over a long run it missed a bounce at the start. Measured again, a tower whose crates start 1 cm apart bounces 15 cm with 0.95 and 17 cm with 0.99, and one built touching 1.7 and 0.8 cm: α changes the hop little. What took the hop out of the tower built touching is the rehearsal below.
 
 ## Not chosen
 

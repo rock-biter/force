@@ -71,6 +71,9 @@ const friction = Number(query.get('friction') ?? 0.5)
 const push = Number(query.get('push') ?? 0)
 const gap = Number(query.get('gap') ?? 0.01)
 const rehearsals = Number(query.get('rehearse') ?? 20)
+// Steps of calm after which a crate sleeps: ?sleep=45, or 0 for never.
+const sleepAfter = Number(query.get('sleep') ?? 45)
+const SPREADS = 7 // times a step the count of calm steps passes from neighbour to neighbour: odd
 const sceneName = query.get('scene') ?? 'rain'
 // How a step is cut: ?substeps=3 small steps, each solving every crate ?iterations=3 times.
 const SUBSTEPS = Math.max(1, Number(query.get('substeps') ?? 3))
@@ -177,6 +180,8 @@ async function start(): Promise<void> {
   const contacts = [storage(places * CONTACT_FLOATS), storage(places * CONTACT_FLOATS)]
   const used = storage(4) // how many places of the list are taken
   const anchors = storage(count * 8) // where each crate was when its contacts were last found
+  // For how many steps each crate has been calm: twice, as the colors.
+  const rest = [storage(count), storage(count)]
   let latest = 0 // which pair holds the contacts of the last step
   // The colors, twice: a round of coloring reads one and writes the other.
   const colors = [storage(count), storage(count)]
@@ -191,7 +196,7 @@ async function start(): Promise<void> {
   new Float32Array(values, 0, 2).set([STEP / SUBSTEPS, GRAVITY])
   new Uint32Array(values, 8, 2).set([count, tableCells])
   new Float32Array(values, 16, 2).set([friction, STEP])
-  new Uint32Array(values, 24, 1).set([COLORS])
+  new Uint32Array(values, 24, 2).set([COLORS, sleepAfter])
   device.queue.writeBuffer(params, 0, values)
 
   const restart = () => {
@@ -202,6 +207,7 @@ async function start(): Promise<void> {
     }
     for (const buffer of colors) device.queue.writeBuffer(buffer, 0, new Uint32Array(count))
     device.queue.writeBuffer(anchors, 0, new Float32Array(count * 8))
+    for (const buffer of rest) device.queue.writeBuffer(buffer, 0, new Uint32Array(count))
   }
   restart()
 
@@ -258,6 +264,9 @@ async function start(): Promise<void> {
   for (const name of gridPasses) kinds[name] = withGrid
   const names = [
     'mark',
+    'tire',
+    'spread',
+    'doze',
     'clear',
     'fill',
     'link',
@@ -305,6 +314,7 @@ async function start(): Promise<void> {
   )
   const grid = bind(gridLayout, { 0: cells, 1: used })
   const marking = bind(markLayout, { 0: anchors })
+  const resting = [group(1, [rest[0], rest[1]]), group(1, [rest[1], rest[0]])]
   // A round of coloring reads one buffer and writes the other; two rounds end where they began.
   const coloring = [group(1, [colors[0], colors[1]]), group(1, [colors[1], colors[0]])]
   const picks = Array.from({ length: COLORS }, (_, color) => {
@@ -358,6 +368,16 @@ async function start(): Promise<void> {
       set(0, worlds[before])
       set(1, marking)
       launch(pipelines.mark)
+      // The steps of calm: counted from the first buffer into the second, then passed around an
+      // odd number of times, so that they end in the first.
+      set(1, resting[0])
+      launch(pipelines.tire)
+      for (let round = 0; round < SPREADS; round++) {
+        set(1, resting[(round + 1) % 2])
+        launch(pipelines.spread)
+      }
+      set(1, resting[0])
+      launch(pipelines.doze)
       set(1, grid)
       launch(pipelines.clear, tableCells)
       launch(pipelines.fill)
@@ -561,6 +581,7 @@ async function printCrates(
       velocity: c.slice(8, 11),
       spin: c.slice(12, 15),
       half: c.slice(16, 19),
+      asleep: c[19],
     })
   }
   // The buffers of the contacts, as they are now.
