@@ -414,7 +414,8 @@
         "iterative-dynamics-paper",
         "docs/logbook/023-the-first-free-turn.md",
         "docs/logbook/058-how-engines-set-a-spring.md",
-        "docs/logbook/083-a-die-on-the-table.md"
+        "docs/logbook/083-a-die-on-the-table.md",
+        "docs/logbook/086-who-moves-whom.md"
       ]
     },
     {
@@ -1328,7 +1329,11 @@
         "seen": "2026-11-08"
       },
       "partOf": "rigid-body",
-      "citedIn": ["docs/logbook/004-the-detour.md", "advanced-character-physics"]
+      "citedIn": [
+        "docs/logbook/004-the-detour.md",
+        "advanced-character-physics",
+        "docs/logbook/086-who-moves-whom.md"
+      ]
     },
     {
       "id": "uniform-grid",
@@ -1491,7 +1496,12 @@
         "seen": "2026-12-03"
       },
       "partOf": "narrow-phase",
-      "citedIn": ["docs/logbook/004-the-detour.md", "docs/logbook/083-a-die-on-the-table.md"]
+      "citedIn": [
+        "docs/logbook/004-the-detour.md",
+        "docs/logbook/083-a-die-on-the-table.md",
+        "docs/logbook/086-who-moves-whom.md"
+      ],
+      "related": ["cloth-surface-contact"]
     },
     {
       "id": "continuous-collision-detection",
@@ -1952,7 +1962,8 @@
       "citedIn": [
         "docs/logbook/004-the-detour.md",
         "unified-particle-physics-paper",
-        "docs/logbook/083-a-die-on-the-table.md"
+        "docs/logbook/083-a-die-on-the-table.md",
+        "docs/logbook/086-who-moves-whom.md"
       ]
     },
     {
@@ -2144,14 +2155,15 @@
       "id": "two-way-coupling",
       "kind": "concept",
       "title": "Two-way coupling",
-      "summary": "Different materials pushing on each other both ways, like a ball floating on water",
+      "summary": "Different materials pushing on each other both ways, like a ball floating on water; in an engine, also which of them moves first in a step",
       "area": "physics",
-      "status": "mentioned",
+      "status": "seen",
       "since": {
-        "mentioned": "2026-11-05"
+        "mentioned": "2026-11-05",
+        "seen": "2026-12-04"
       },
-      "related": ["unified-particle-physics"],
-      "citedIn": ["docs/logbook/004-the-detour.md"]
+      "related": ["unified-particle-physics", "generalized-inverse-mass", "mass-splitting"],
+      "citedIn": ["docs/logbook/004-the-detour.md", "docs/logbook/086-who-moves-whom.md"]
     },
     {
       "id": "destruction",
@@ -2517,7 +2529,8 @@
         "gpu-gems-rigid-bodies",
         "docs/logbook/005-the-first-pages.md",
         "docs/logbook/012-the-family-tree.md",
-        "docs/logbook/083-a-die-on-the-table.md"
+        "docs/logbook/083-a-die-on-the-table.md",
+        "docs/logbook/086-who-moves-whom.md"
       ]
     },
     {
@@ -2969,7 +2982,9 @@
         "particle-reordering",
         "mixed-particle-sizes",
         "self-collision",
-        "cloth-surface-contact"
+        "cloth-surface-contact",
+        "sdf-collision",
+        "particle-rigid-bodies"
       ],
       "citedIn": [
         "docs/logbook/004-the-detour.md",
@@ -2985,7 +3000,8 @@
         "docs/logbook/071-the-gate.md",
         "docs/logbook/072-read-to-the-end.md",
         "docs/logbook/077-the-surface-of-a-cloth.md",
-        "docs/logbook/083-a-die-on-the-table.md"
+        "docs/logbook/083-a-die-on-the-table.md",
+        "docs/logbook/086-who-moves-whom.md"
       ],
       "url": "https://doi.org/10.1145/2601097.2601152",
       "authors": "Miles Macklin, Matthias Müller, Nuttapong Chentanez, Tae-Yong Kim",
@@ -3031,11 +3047,21 @@
       "since": {
         "mentioned": "2026-11-05"
       },
-      "about": ["xpbd", "rigid-body", "joint", "contact", "substepping", "float-precision"],
+      "about": [
+        "xpbd",
+        "rigid-body",
+        "joint",
+        "contact",
+        "substepping",
+        "float-precision",
+        "generalized-inverse-mass",
+        "two-way-coupling"
+      ],
       "citedIn": [
         "docs/logbook/004-the-detour.md",
         "docs/logbook/012-the-family-tree.md",
-        "docs/logbook/083-a-die-on-the-table.md"
+        "docs/logbook/083-a-die-on-the-table.md",
+        "docs/logbook/086-who-moves-whom.md"
       ],
       "url": "https://diglib.eg.org/items/114b20b0-8543-4c54-bd04-42ee60c71946",
       "authors": "Matthias Müller, Miles Macklin, Nuttapong Chentanez, Stefan Jeschke, Tae-Yong Kim",
@@ -3373,13 +3399,16 @@
         "ngs-solver",
         "graph-coloring",
         "substepping",
-        "soft-constraint"
+        "soft-constraint",
+        "two-way-coupling",
+        "soft-body"
       ],
       "citedIn": [
         "docs/logbook/004-the-detour.md",
         "docs/logbook/016-the-same-road.md",
         "docs/logbook/071-the-gate.md",
-        "docs/logbook/083-a-die-on-the-table.md"
+        "docs/logbook/083-a-die-on-the-table.md",
+        "docs/logbook/086-who-moves-whom.md"
       ],
       "url": "https://github.com/jrouwe/JoltPhysics/blob/master/Docs/Architecture.md",
       "claudeRead": "full"
@@ -5500,7 +5529,8 @@
         "docs/logbook/029-heavy-on-light.md",
         "docs/decisions/015-half-and-half-on-positions.md",
         "docs/logbook/048-big-and-small.md",
-        "docs/logbook/055-further-apart.md"
+        "docs/logbook/055-further-apart.md",
+        "docs/logbook/086-who-moves-whom.md"
       ]
     },
     {
@@ -6672,7 +6702,10 @@
         "warm-starting",
         "adaptive-initialization"
       ],
-      "citedIn": ["docs/logbook/084-a-particle-that-jumps-to-balance.md"],
+      "citedIn": [
+        "docs/logbook/084-a-particle-that-jumps-to-balance.md",
+        "docs/logbook/086-who-moves-whom.md"
+      ],
       "url": "https://github.com/savant117/avbd-demo3d",
       "authors": "Chris Giles",
       "year": 2025,
@@ -6706,10 +6739,11 @@
       "since": {
         "mentioned": "2026-12-03"
       },
-      "about": ["vertex-block-descent", "gpu-parallelism"],
+      "about": ["vertex-block-descent", "gpu-parallelism", "two-way-coupling"],
       "citedIn": [
         "docs/logbook/084-a-particle-that-jumps-to-balance.md",
-        "docs/logbook/085-two-engines-on-webgpu.md"
+        "docs/logbook/085-two-engines-on-webgpu.md",
+        "docs/logbook/086-who-moves-whom.md"
       ],
       "url": "https://github.com/sbobyn/three-avbd",
       "claudeRead": "parts"
@@ -7224,7 +7258,8 @@
         "docs/logbook/021-a-short-trip.md",
         "docs/logbook/023-the-first-free-turn.md",
         "docs/logbook/027-the-stored-nudge.md",
-        "docs/logbook/029-heavy-on-light.md"
+        "docs/logbook/029-heavy-on-light.md",
+        "docs/logbook/086-who-moves-whom.md"
       ]
     },
     {
@@ -9953,7 +9988,8 @@
         "docs/logbook/077-the-surface-of-a-cloth.md",
         "docs/decisions/047-pushed-by-the-surface.md",
         "docs/logbook/078-a-surface-for-each-cloth.md",
-        "docs/decisions/048-spheres-between-cloths.md"
+        "docs/decisions/048-spheres-between-cloths.md",
+        "docs/logbook/086-who-moves-whom.md"
       ],
       "code": ["examples/net-surface/round-cells-surface.wgsl", "examples/net-surface/normals.wgsl"]
     },
@@ -10493,6 +10529,33 @@
       "url": "http://graphics.berkeley.edu/resources/GarmentLibrary/",
       "file": "library/models/berkeley-garment-library",
       "authors": "Juan Miguel de Joya, Rahul Narain, James F. O'Brien, Armin Samii, Victor Zordan"
+    },
+    {
+      "id": "generalized-inverse-mass",
+      "kind": "concept",
+      "title": "Generalized inverse mass",
+      "summary": "How easily a rigid body gives where it is pushed: 1 over its mass, plus how much that push turns it, more far from its center; a contact with a particle is then shared as between two particles",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-04"
+      },
+      "partOf": "inverse-mass",
+      "related": ["two-way-coupling"],
+      "citedIn": ["rigid-body-xpbd-paper", "docs/logbook/086-who-moves-whom.md"]
+    },
+    {
+      "id": "separating-axis",
+      "kind": "concept",
+      "title": "Separating axes",
+      "summary": "Testing two boxes or other convex shapes along a few directions, such as the axes of their faces: along one where they do not overlap they do not touch, and the one where they overlap least gives the normal of the contact",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-04"
+      },
+      "partOf": "narrow-phase",
+      "citedIn": ["docs/logbook/086-who-moves-whom.md"]
     }
   ]
 }

@@ -20,6 +20,10 @@
 // α = 0.99, γ = 0.999, β = 10 000 as in solver.cpp; K starts at 1. No friction, no speed limit.
 //
 // All masses are 1 kg. Times are 8 s at 60 steps a second unless a scene says otherwise.
+//
+// Corrected in chapter 086: 1 − α now applies to overlaps only. Contacts here are found up to a
+// diameter apart, and applied to a gap as well it braked bodies before they touched; the authors'
+// code finds contacts only once shapes touch. CUSHION=1 gives back the numbers of chapter 084.
 
 import { convert } from '../../examples/tshirt/convert.ts'
 import { tshirt } from '../../examples/tshirt/pattern.ts'
@@ -343,7 +347,9 @@ function avbdStep(w, substeps = 1, iterations = 10, params = TUNED) {
     const contactC = (c) => {
       const dq = sub(x[c.i], start[c.i])
       const dqj = c.j >= 0 ? sub(x[c.j], start[c.j]) : [0, 0, 0]
-      return c.C0 * (1 - ALPHA) + dot(c.nrm, sub(dq, dqj))
+      // only an overlap is an error to put right slowly; a gap is no error at all (chapter 086)
+      const old = process.env.CUSHION || c.C0 < 0 ? c.C0 * (1 - ALPHA) : c.C0
+      return old + dot(c.nrm, sub(dq, dqj))
     }
     const edgeC = (k) => {
       const [i, j, rest] = w.springs[k]

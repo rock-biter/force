@@ -31,6 +31,8 @@ Groups that can move at once, *colors*, go on particles, not on springs: the T-s
 
 There is no friction in the script, so a body slides on the floor for as long as something pushed it sideways.
 
+*Corrected in [chapter 086](./086-who-moves-whom.md): this AVBD braked bodies before they touched. Without the brake the floating T-shirt drifts 0.4 and 1.4 cm, the net throws 24 and 10 grains over its edge, the cloths of the pile still slide at 138 and 102 cm/s, and the upright T-shirt stops with one step of 10 sweeps, not with 3 × 3; the column, the box and the hanging cloth do not change. `CUSHION=1` gives back the numbers above.*
+
 ### What surprised us
 
 **The drift is gone.** Our pushes move each particle by half the sum and half the average of what its contacts ask ([decision 015](../decisions/015-half-and-half-on-positions.md)). Two neighbours that touch different numbers of particles get different shares, and a leftover push moves the whole cloth: chapter 081's T-shirt. AVBD averages nothing.

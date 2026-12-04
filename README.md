@@ -15,7 +15,7 @@ documentation of the library will live there too.
 
 ## Where we are
 
-*Updated December 3, 2026*
+*Updated December 4, 2026*
 
 **Latest steps:** chapters [038](./docs/logbook/038-one-hundred-twenty-five-cells.md),
 [039](./docs/logbook/039-far-apart-in-memory.md) and [040](./docs/logbook/040-the-table.md). To find
@@ -185,8 +185,14 @@ Then how two open engines already run AVBD on WebGPU: it fits in a device's 8 st
 remembering contacts costs most of the memory; neither makes particles touch each other, which is
 what FORCE does ([chapter 085](./docs/logbook/085-two-engines-on-webgpu.md)).
 
-**Next:** a mix, our particles where they are enough and AVBD where rigid bodies touch. The T-shirt's limits wait until rigid
-bodies are in. Still on the list: the pages moved to blocks of 32, why cloths with the smooth push
+Then that mix, tried by script: our particles touching rigid crates, in eight ways on twelve scenes.
+A crate meets a particle as a particle of its own lightness, and the order counts: under a load,
+solving the rigid bodies last, and fixing at once the overlap the substep made, held best. A crate made of
+particles locks into whatever it lies on; pushed out along its true shape, it slides
+([chapter 086](./docs/logbook/086-who-moves-whom.md)).
+
+**Next:** how FORCE holds a rigid body, as a block of its own or as particles with their distance,
+for the user to decide from that table. The T-shirt's limits wait until rigid bodies are in. Still on the list: the pages moved to blocks of 32, why cloths with the smooth push
 tangle, springs for any net and lighter particles.
 
 Every step, with what we learned and what went wrong, is in the [logbook](./docs/README.md).
