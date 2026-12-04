@@ -95,6 +95,7 @@ This is where we tell how FORCE gets built, one step at a time. If you are new h
 | 086 | [Who Moves Whom](./logbook/086-who-moves-whom.md) | Our particles touching rigid crates, by script in eight ways on twelve scenes: under a load, rigid bodies solved last, fixing at once the overlap the substep made, held best; a crate of particles locks into what it lies on, and slides when pushed out along its true shape |
 | 087 | [A Row for Each Material](./logbook/087-a-row-for-each-material.md) | A particle's last free number becomes the number of a row in a small table of materials, kept in a uniform: friction, how its body is solved, and room for what we do not know yet |
 | 088 | [Crates on the GPU](./logbook/088-crates-on-the-gpu.md) | The first rigid bodies on the GPU: crates on a floor and on each other, solved by AVBD with friction. A remembered force that threw crates away, capped; a step that waited for long threads, from 10.3 to 2.8 ms; a grid of cells for the neighbours |
+| 089 | [Crates That Hold](./logbook/089-crates-that-hold.md) | Piles where no crate ends more than 1 cm into another, and towers that stand still from the first step: more places for neighbours, contacts that begin stiff, an old overlap pushed out slowly, a rehearsal before a scene starts; and the cost, from three-avbd's ways |
 
 ## For reference
 

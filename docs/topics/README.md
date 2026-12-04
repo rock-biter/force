@@ -5,7 +5,7 @@
 Everything we have met while building FORCE, concepts and sources, and how far we went with each
 one. Use it to look up a term, to find what to read, or to pick what to explore next.
 
-- **365 concepts:** ● 33 studied · ◐ 198 seen · ○ 134 mentioned
+- **370 concepts:** ● 33 studied · ◐ 203 seen · ○ 134 mentioned
 - **219 sources:** ● 15 studied · ◐ 17 seen · ○ 187 mentioned · read by Claude: 106 parts, 47 in full
 
 | | Status | What it means |
@@ -28,7 +28,8 @@ How things move, collide and stay together.
 
 | | Concept | In short | Part of | First cited in |
 | --- | --- | --- | --- | --- |
-| ◐ | A cap on the force a contact remembers | After an impact a contact holds a force far above a body's weight; taken into the next substep while the contact is still soft, it throws the body away. Cut to what the contact's stiffness takes back in 1 mm | Warm starting | [088](../logbook/088-crates-on-the-gpu.md) |
+| ◐ | A cap on the force a contact remembers | After an impact a contact holds a force far above a body's weight; taken into the next substep while the contact is still soft, it throws the body away. Cut to what the contact's stiffness takes back in 1 cm: at 1 mm a tower could not remember its own weight | Warm starting | [088](../logbook/088-crates-on-the-gpu.md) |
+| ◐ | A contact that begins stiff | Starting the stiffness of a new AVBD contact from the mass of the lighter body divided by the substep squared, which stops that body in one substep, so that things do not sink while the contact learns | Vertex block descent (VBD) | [089](../logbook/089-crates-that-hold.md) |
 | ◐ | A particle in every square | One more sphere at the middle of each square of a cloth, not simulated, that only collides and passes its pushes to its 4 corners: it closes the holes, and makes the cloth stiff and the step heavy | Self-collision | [074](../logbook/074-a-particle-in-every-square.md) |
 | ◐ | A push that changes in space | An acceleration that depends on where a particle is and on time, like wind or currents: here a drift made of sine waves, where gravity was |  | [067](../logbook/067-a-hand-on-the-cloth.md) |
 | ◐ | Accumulated impulse | Keeping the total push of a rule and clamping that, not each round alone, so a later round can take part of it back | Sequential impulses (PGS) | [Iterative Dynamics with Temporal Coherence](https://box2d.org/files/ErinCatto_IterativeDynamics_GDC2005.pdf) |
@@ -195,7 +196,7 @@ How things move, collide and stay together.
 | ● | **[Self-collision](self-collision.md)** | Cloth or a soft body hitting itself: with spheres on the vertices, a wall with thin spots and no side | Cloth | [004](../logbook/004-the-detour.md) |
 | ◐ | Semi-fixed timestep | Splitting long frames into steps no longer than a maximum: safer, but steps still differ in length | Fixed timestep | [Fix Your Timestep!](https://gafferongames.com/post/fix_your_timestep/) |
 | ● | **[Semi-implicit Euler](integration.md#semi-implicit-euler)** | Update the velocity first, then move with the new one: a small swap that keeps a spring's energy bounded when the step is small enough | Integration | [004](../logbook/004-the-detour.md) |
-| ○ | Separating axes | Testing two boxes or other convex shapes along a few directions, such as the axes of their faces: along one where they do not overlap they do not touch, and the one where they overlap least gives the normal of the contact | Narrow phase | [086](../logbook/086-who-moves-whom.md) |
+| ◐ | Separating axes | Testing two boxes or other convex shapes along a few directions, such as the axes of their faces: along one where they do not overlap they do not touch, and the one where they overlap least gives the normal of the contact | Narrow phase | [086](../logbook/086-who-moves-whom.md) |
 | ◐ | Sequential impulses (PGS) | Applying impulses to one contact or joint at a time, over several rounds: the classic rigid body solver | Iterative solver | [004](../logbook/004-the-detour.md) |
 | ○ | Sewing pattern | The flat pieces a garment is cut from and sewn together: they give its true rest shape, while its 3D shape may be stretched over a body | Rest shape | [080](../logbook/080-from-a-model-to-a-cloth.md) |
 | ◐ | Shape matching | Pulling a group of particles back toward the best rigid fit of their original shape |  | [004](../logbook/004-the-detour.md) |
@@ -392,6 +393,7 @@ The math behind motion: change over time, rotations, numbers on a computer.
 | --- | --- | --- | --- | --- |
 | ○ | Barycentric coordinates | A point described as a mix of the corners around it, with weights that sum to 1, like the interpolation of varyings in a fragment shader |  | [Advanced Character Physics](https://edelkas.github.io/n/files/bib/jakobsen.pdf) |
 | ◐ | Blended normal | The normals of the nearby points of a surface mixed by distance, so that a surface of flat pieces looks, or pushes, as a smooth one |  | [077](../logbook/077-the-surface-of-a-cloth.md) |
+| ○ | Clipping a polygon | Trimming an outline to one side of a line: going round it, corners inside are kept and a new corner is made where a side crosses. Used to find where a face of one box lies over a face of another |  | [089](../logbook/089-crates-that-hold.md) |
 | ○ | Complexity, O(N) | How the work grows with the number of objects: O(N) doubles when they double, O(N²) becomes four times |  | [Data structures and algorithms for contact detection in numerical simulation of discrete particle systems](https://www2.msm.ctw.utwente.nl/sluding/PAPERS/OgarkoWCPT2010.pdf) |
 | ○ | Conjugate gradient | A way to solve a big system of equations in rounds, where each round avoids undoing the ones before |  | [Advanced Character Physics](https://edelkas.github.io/n/files/bib/jakobsen.pdf) |
 | ○ | Delaunay triangulation | Joining points into triangles, or tetrahedra, so that near ones are joined: contacts are then looked for only along the edges. Weighted, it takes the radii into account; flipping updates it when points move |  | [Data structures and algorithms for contact detection in numerical simulation of discrete particle systems](https://www2.msm.ctw.utwente.nl/sluding/PAPERS/OgarkoWCPT2010.pdf) |
@@ -605,6 +607,7 @@ How an engine is organized, measured and scaled across devices.
 
 | | Concept | In short | Part of | First cited in |
 | --- | --- | --- | --- | --- |
+| ◐ | A rehearsal before the start | Running a few steps before a scene starts and putting the bodies back after each, so that contacts already hold the forces of rest when it does: a tower built touching no longer sinks for a moment |  | [089](../logbook/089-crates-that-hold.md) |
 | ◐ | A table of materials | A small table with a row for each material, holding what many particles share, such as friction: each particle keeps only the number of its row, like a pixel with a palette |  | [087](../logbook/087-a-row-for-each-material.md) |
 | ○ | Autotuning | Timing the ways of doing one job on the device itself, at start-up, and keeping the fastest, instead of choosing from a table of GPUs |  | [050-blocks-of-32-in-the-table](../decisions/050-blocks-of-32-in-the-table.md) |
 | ○ | Benchmark scenes | Standard test scenes, such as a stack of boxes or a dam break, to compare algorithms fairly |  | [004](../logbook/004-the-detour.md) |
@@ -613,6 +616,7 @@ How an engine is organized, measured and scaled across devices.
 | ○ | Frame budget | The slice of each frame the physics may use, for example 2 to 4 ms of the 16.7 ms available at 60 FPS |  | [004](../logbook/004-the-detour.md) |
 | ○ | Job system | Splitting the work of a step into small jobs spread over the CPU cores |  | [004](../logbook/004-the-detour.md) |
 | ◐ | Names for particles that change rows | When particles are moved in memory, a spring can name them by a number that never changes, looked up in a register of where each one is now, or keep rows that are rewritten at every move |  | [059](../logbook/059-a-name-or-a-corrected-list.md) |
+| ◐ | One list for all contacts | Contacts kept in one list where each body takes as many places as it has contacts, with a counter many threads add to, in place of a fixed number of places for each body; written anew at each step in a second copy, so a contact found again can take what it remembered from the old |  | [089](../logbook/089-crates-that-hold.md) |
 | ◐ | Overflow color | Where the constraints that fit no color go, to be solved one at a time: in Box3D, when one moving body touches many others | Constraint graph coloring | [Box3D, constraint_graph.c](https://github.com/erincatto/box3d/blob/main/src/constraint_graph.c) |
 | ◐ | Particle properties in one buffer | What a particle is and does not change in a step, four numbers each in one buffer, the radius first: one of a shader's 8 storage buffers for all of them |  | [049](../logbook/049-a-radius-each.md) |
 | ◐ | Quality tiers | The same simulation at different costs: fewer particles, substeps and solver rounds on weaker devices |  | [004](../logbook/004-the-detour.md) |
@@ -645,6 +649,7 @@ How we learn and write things down.
 | --- | --- | --- | --- | --- |
 | ◐ | Decision record | A short page per design choice: what we chose, why, and what we left out, so nobody has to accept or reverse it blindly |  | [006](../logbook/006-the-decision-log.md) |
 | ◐ | Kinds of documentation | Texts for learning, for doing, for looking up and for understanding work best kept apart |  | [002](../logbook/002-the-toolbox.md) |
+| ◐ | Measuring overlaps | Counting, by script, how deep every pair of bodies of a scene ends into each other: what the eye sees as crates sunk in a pile, as a number to compare before and after |  | [089](../logbook/089-crates-that-hold.md) |
 | ○ | Prompt injection | Text written by a stranger that speaks to an AI assistant as if it were its user: it must be read as data, never followed |  | [044](../logbook/044-the-first-devices.md) |
 | ◐ | Tracing energy | Following the height each body could reach, its own plus speed² ÷ 2g: friction and impacts only lower it, so a jump up is energy the solver made |  | [088](../logbook/088-crates-on-the-gpu.md) |
 

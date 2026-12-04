@@ -2,12 +2,17 @@
 // GPU by AVBD (crates.wgsl), the first trial of decision 053. Drawn by three.js on the same device,
 // straight from the buffer of the crates.
 //
-// ?scene=rain (crates dropped over a small floor, the default), stack (a tower), pair (crates
-// dropped one by one on a crate at rest) or grid (far apart, as in the first slice). ?count=200 sets how many crates, ?friction=0.5 the friction,
-// ?push=3 a speed along x at the start, in m/s. ?check=180 runs that many steps at once and prints
-// the crates as numbers, without drawing: how we test the page with no screen (&report=<address>
-// also sends them there). With it, &trace=10 follows the energy of the crates every 10 steps, from
-// step &from, and &dump=<crate> adds the neighbours and the contacts of one crate.
+// ?scene=rain (crates dropped over a small floor, the default), stack (a tower: ?gap=0.01 is how
+// far apart its crates start, in meters), pair (crates dropped one by one on a crate at rest) or
+// grid (far apart, as in the first slice). ?count=200 sets how many crates, ?friction=0.5 the
+// friction, ?push=3 a speed along x at the start, in m/s. ?substeps=3 and ?iterations=3 say how a
+// step is cut, ?rehearse=20 how many steps the contacts rehearse before the start, ?pool=16 how
+// many contacts are kept for each crate.
+//
+// ?check=180 runs that many steps at once and prints the crates as numbers, without drawing: how
+// we test the page with no screen (&report=<address> also sends them there). With it, &trace=10
+// follows the energy of the crates and the height of the last one every 10 steps, from step
+// &from; &dump=<crate> adds the neighbours and the contacts of one crate, &links those of all.
 
 import { requestGPUDevice } from 'force-gpu'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
@@ -39,17 +44,18 @@ import { showError } from '../debug/viewer.js'
 import code from './crates.wgsl?raw'
 
 const STEP = 1 / 60 // seconds
-const SUBSTEPS = 3
-const ITERATIONS = 3 // times each substep solves a crate
 const GRAVITY = 9.81 // m/s²
 const DENSITY = 400 // kg/m³, about a light wood
 const CRATE_FLOATS = 20 // five sets of four numbers: see the struct Crate in crates.wgsl
 const START_FLOATS = 16 // the struct Start
 const CONTACT_FLOATS = 28 // the struct Contact
-const LINKS = 8 // neighbours a crate can have
+const LINKS = 20 // neighbours a crate can have
 const SLOTS = LINKS + 1 // sets of contacts of a crate: one for each neighbour, and the floor
-const POINTS = 16 // contacts in a set
-const COLORS = LINKS + 1 // a crate with 8 neighbours may need a ninth color
+const SET_WORDS = 8 // the struct Set: a normal, how many contacts, where the first is
+// Places in the list of contacts for each crate, on average: ?pool=16. A crate in a pile uses
+// about ten, one alone on the floor four.
+const POOL = Number(new URLSearchParams(location.search).get('pool') ?? 16)
+const COLORS = LINKS + 1 // a crate may need one more color than it has neighbours
 const NONE = 0xffffffff
 // Rounds of coloring in a substep: an even number, so the colors end in the buffer they began in.
 const COLOR_ROUNDS = 2
@@ -61,7 +67,12 @@ const count = Math.max(1, Number(query.get('count') ?? 100))
 const check = Number(query.get('check') ?? 0)
 const friction = Number(query.get('friction') ?? 0.5)
 const push = Number(query.get('push') ?? 0)
+const gap = Number(query.get('gap') ?? 0.01)
+const rehearsals = Number(query.get('rehearse') ?? 20)
 const sceneName = query.get('scene') ?? 'rain'
+// How a step is cut: ?substeps=3 small steps, each solving every crate ?iterations=3 times.
+const SUBSTEPS = Math.max(1, Number(query.get('substeps') ?? 3))
+const ITERATIONS = Math.max(1, Number(query.get('iterations') ?? 3))
 
 /** The same numbers at every start: a small generator with a seed (mulberry32). */
 function seeded(seed: number): () => number {
@@ -86,9 +97,9 @@ function scene(): Float32Array<ArrayBuffer> {
     let turn = [0, 1, 2, 3].map(() => random() * 2 - 1) // any turn
     let spin = [0, 1, 2].map(() => (random() * 2 - 1) * 2) // up to 2 radians a second each way
     if (sceneName === 'stack') {
-      // A tower: equal crates, straight, one over the other with 1 cm between them.
+      // A tower: equal crates, straight, one over the other, ?gap=0.01 meters apart.
       half = [0.25, 0.25, 0.25]
-      position = [0, 0.26 + i * 0.51, 0]
+      position = [0, 0.25 + gap + i * (0.5 + gap), 0]
       turn = [0, 0, 0, 1]
       spin = [0, 0, 0]
     } else if (sceneName === 'pair') {
@@ -143,8 +154,18 @@ async function start(): Promise<void> {
     })
   const starts = storage(count * START_FLOATS)
   const links = storage(count * LINKS)
-  const normals = storage(count * SLOTS * 4)
-  const contacts = storage(count * SLOTS * POINTS * CONTACT_FLOATS)
+  // The sets and the list of contacts, twice: at each step one pair is written anew and the
+  // other, last step's, is read for what each contact remembered.
+  const places = count * POOL
+  if (places * CONTACT_FLOATS * 4 > device.limits.maxStorageBufferBindingSize) {
+    throw new Error(
+      `${count} crates with ${POOL} contacts each do not fit in a buffer of this device: try fewer, or a smaller ?pool`,
+    )
+  }
+  const sets = [storage(count * SLOTS * SET_WORDS), storage(count * SLOTS * SET_WORDS)]
+  const contacts = [storage(places * CONTACT_FLOATS), storage(places * CONTACT_FLOATS)]
+  const used = storage(4) // how many places of the list are taken
+  let latest = 0 // which pair holds the contacts of the last step
   // The colors, twice: a round of coloring reads one and writes the other.
   const colors = [storage(count), storage(count)]
   // The grid: a table of at least twice as many cells as crates, a power of 2.
@@ -157,14 +178,15 @@ async function start(): Promise<void> {
   const values = new ArrayBuffer(32)
   new Float32Array(values, 0, 2).set([STEP / SUBSTEPS, GRAVITY])
   new Uint32Array(values, 8, 2).set([count, tableCells])
-  new Float32Array(values, 16, 1).set([friction])
+  new Float32Array(values, 16, 2).set([friction, STEP])
   device.queue.writeBuffer(params, 0, values)
 
   const restart = () => {
     device.queue.writeBuffer(crates, 0, scene())
     device.queue.writeBuffer(links, 0, new Uint32Array(count * LINKS).fill(NONE))
-    device.queue.writeBuffer(normals, 0, new Float32Array(count * SLOTS * 4))
-    device.queue.writeBuffer(contacts, 0, new Float32Array(contacts.size / 4))
+    for (const buffer of sets) {
+      device.queue.writeBuffer(buffer, 0, new Float32Array(count * SLOTS * SET_WORDS))
+    }
     for (const buffer of colors) device.queue.writeBuffer(buffer, 0, new Uint32Array(count))
   }
   restart()
@@ -199,16 +221,30 @@ async function start(): Promise<void> {
   const layout = device.createPipelineLayout({ bindGroupLayouts: layouts })
   // The passes of the grid have a layout of their own: the grid in the place of the colors, so
   // that no pass asks for more storage buffers than it needs (decision 052).
-  const gridLayout = device.createBindGroupLayout({ entries: [entry(0, 'storage')] })
+  const gridLayout = device.createBindGroupLayout({
+    entries: [entry(0, 'storage'), entry(1, 'storage')],
+  })
   const withGrid = device.createPipelineLayout({ bindGroupLayouts: [layouts[0], gridLayout] })
   const gridPasses = ['clear', 'fill', 'link']
+  // And so has the pass that finds the contacts: the crates, their links and the new sets and
+  // contacts, then how much of the list is taken and last step's sets and contacts, to read.
+  const findLayouts = [
+    device.createBindGroupLayout({
+      entries: [entry(0, 'uniform'), ...[1, 3, 4, 5].map((b) => entry(b, 'storage'))],
+    }),
+    device.createBindGroupLayout({
+      entries: [entry(1, 'storage'), entry(2, 'read-only-storage'), entry(3, 'read-only-storage')],
+    }),
+  ]
+  const toFind = device.createPipelineLayout({ bindGroupLayouts: findLayouts })
   const names = [
-    'begin',
     'clear',
     'fill',
     'link',
     'color',
-    'manifold',
+    'find',
+    'begin',
+    'prepare',
     'solve',
     'learn',
     'finish',
@@ -216,7 +252,8 @@ async function start(): Promise<void> {
   const made = await Promise.all(
     names.map((entryPoint) =>
       device.createComputePipelineAsync({
-        layout: gridPasses.includes(entryPoint) ? withGrid : layout,
+        layout:
+          entryPoint === 'find' ? toFind : gridPasses.includes(entryPoint) ? withGrid : layout,
         compute: { module, entryPoint },
       }),
     ),
@@ -230,11 +267,23 @@ async function start(): Promise<void> {
       layout: layouts[at],
       entries: buffers.map((buffer, binding) => ({ binding, resource: { buffer } })),
     })
-  const world = group(0, [params, crates, starts, links, normals, contacts])
-  const grid = device.createBindGroup({
-    layout: gridLayout,
-    entries: [{ binding: 0, resource: { buffer: cells } }],
-  })
+  const bind = (layout: GPUBindGroupLayout, buffers: Record<number, GPUBuffer>) =>
+    device.createBindGroup({
+      layout,
+      entries: Object.entries(buffers).map(([binding, buffer]) => ({
+        binding: Number(binding),
+        resource: { buffer },
+      })),
+    })
+  // One of each for either pair of sets and contacts.
+  const worlds = [0, 1].map((k) => group(0, [params, crates, starts, links, sets[k], contacts[k]]))
+  const finding = [0, 1].map((k) =>
+    bind(findLayouts[0], { 0: params, 1: crates, 3: links, 4: sets[k], 5: contacts[k] }),
+  )
+  const remembered = [0, 1].map((k) =>
+    bind(findLayouts[1], { 1: used, 2: sets[k], 3: contacts[k] }),
+  )
+  const grid = bind(gridLayout, { 0: cells, 1: used })
   // A round of coloring reads one buffer and writes the other; two rounds end where they began.
   const coloring = [group(1, [colors[0], colors[1]]), group(1, [colors[1], colors[0]])]
   const picks = Array.from({ length: COLORS }, (_, color) => {
@@ -246,7 +295,7 @@ async function start(): Promise<void> {
     return group(2, [buffer])
   })
 
-  /** Runs whole steps: SUBSTEPS substeps each, a substep the passes listed in crates.wgsl. */
+  /** Runs whole steps, each the passes listed in crates.wgsl. */
   const run = (steps: number) => {
     const encoder = device.createCommandEncoder()
     const pass = encoder.beginComputePass()
@@ -254,11 +303,13 @@ async function start(): Promise<void> {
       pass.setPipeline(pipeline)
       pass.dispatchWorkgroups(Math.ceil(threads / 64))
     }
-    pass.setBindGroup(0, world)
-    pass.setBindGroup(1, coloring[0])
     pass.setBindGroup(2, picks[0])
-    for (let substep = 0; substep < steps * SUBSTEPS; substep++) {
-      launch(pipelines.begin)
+    for (let step = 0; step < steps; step++) {
+      // Once a step: who is near whom, the colors, the points of contact. The contacts are
+      // written in the pair of buffers that is not last step's, and from here on that is the one.
+      const before = latest
+      latest = 1 - latest
+      pass.setBindGroup(0, worlds[before])
       pass.setBindGroup(1, grid)
       launch(pipelines.clear, tableCells)
       launch(pipelines.fill)
@@ -267,23 +318,47 @@ async function start(): Promise<void> {
         pass.setBindGroup(1, coloring[round % 2])
         launch(pipelines.color)
       }
+      pass.setBindGroup(0, finding[latest])
+      pass.setBindGroup(1, remembered[before])
+      launch(pipelines.find)
+      pass.setBindGroup(0, worlds[latest])
       pass.setBindGroup(1, coloring[0])
-      launch(pipelines.manifold)
-      for (let round = 0; round < ITERATIONS; round++) {
-        for (const pick of picks) {
-          pass.setBindGroup(2, pick)
-          launch(pipelines.solve)
+      for (let substep = 0; substep < SUBSTEPS; substep++) {
+        launch(pipelines.begin)
+        launch(pipelines.prepare)
+        for (let round = 0; round < ITERATIONS; round++) {
+          for (const pick of picks) {
+            pass.setBindGroup(2, pick)
+            launch(pipelines.solve)
+          }
+          launch(pipelines.learn)
         }
-        launch(pipelines.learn)
+        launch(pipelines.finish)
       }
-      launch(pipelines.finish)
     }
     pass.end()
     device.queue.submit([encoder.finish()])
   }
 
+  // Before a scene starts, its contacts learn the forces they must hold: a few steps run, and
+  // after each the crates are put back where they began, at rest, while the contacts keep what
+  // they learned. Without it a tower built with its crates touching sinks for a moment, since no
+  // contact yet holds the weight above it. ?rehearse=0 turns it off.
+  const rehearse = () => {
+    for (let k = 0; k < rehearsals; k++) {
+      run(1)
+      device.queue.writeBuffer(crates, 0, scene())
+    }
+  }
+  rehearse()
+
   if (check > 0) {
-    await printCrates(device, crates, run, { links, normals, contacts })
+    await printCrates(device, crates, run, () => ({
+      links,
+      sets: sets[latest],
+      contacts: contacts[latest],
+      used,
+    }))
     return
   }
 
@@ -313,7 +388,10 @@ async function start(): Promise<void> {
   const button = document.createElement('button')
   button.textContent = 'restart'
   button.style.cssText = 'position:fixed;top:16px;right:16px'
-  button.addEventListener('click', restart)
+  button.addEventListener('click', () => {
+    restart()
+    rehearse()
+  })
   document.body.append(button)
 
   // The time of each frame is spent in whole steps; what is left waits for the next frame.
@@ -368,7 +446,7 @@ async function printCrates(
   device: GPUDevice,
   crates: GPUBuffer,
   run: (steps: number) => void,
-  inside: Record<string, GPUBuffer>,
+  inside: () => Record<string, GPUBuffer>,
 ): Promise<void> {
   const started = performance.now()
   const copy = device.createBuffer({
@@ -408,7 +486,13 @@ async function printCrates(
           who = i
         }
       }
-      trace.push([done, who, Math.round(most * 100) / 100])
+      // And how high the last crate is: the top of a tower.
+      trace.push([
+        done,
+        who,
+        Math.round(most * 100) / 100,
+        Math.round(now[(count - 1) * CRATE_FLOATS + 1] * 1000) / 1000,
+      ])
       before = now.slice()
       copy.unmap()
     }
@@ -427,40 +511,44 @@ async function printCrates(
       half: c.slice(16, 19),
     })
   }
+  // The buffers of the contacts, as they are now.
+  const fetched: Record<string, ArrayBuffer> = {}
+  for (const [name, buffer] of Object.entries(inside())) {
+    if (name !== 'used' && !query.has('dump')) continue
+    const mirror = device.createBuffer({
+      size: buffer.size,
+      usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+    })
+    const encoder = device.createCommandEncoder()
+    encoder.copyBufferToBuffer(buffer, 0, mirror, 0, buffer.size)
+    device.queue.submit([encoder.finish()])
+    await mirror.mapAsync(GPUMapMode.READ)
+    fetched[name] = mirror.getMappedRange().slice(0)
+  }
+  // How many places of the list of contacts the last step took, of how many there are.
+  const taken = [new Uint32Array(fetched.used)[0], count * POOL]
   // With ?dump=<crate>: its neighbours and every contact it is part of, as the buffers hold them.
   const dump: Record<string, unknown> = {}
   if (query.has('dump')) {
     const who = Number(query.get('dump'))
-    const fetched: Record<string, ArrayBuffer> = {}
-    for (const [name, buffer] of Object.entries(inside)) {
-      const mirror = device.createBuffer({
-        size: buffer.size,
-        usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
-      })
-      const encoder = device.createCommandEncoder()
-      encoder.copyBufferToBuffer(buffer, 0, mirror, 0, buffer.size)
-      device.queue.submit([encoder.finish()])
-      await mirror.mapAsync(GPUMapMode.READ)
-      fetched[name] = mirror.getMappedRange().slice(0)
-    }
     const links = new Uint32Array(fetched.links)
-    const normals = new Float32Array(fetched.normals)
+    const setFloats = new Float32Array(fetched.sets)
+    const setWords = new Uint32Array(fetched.sets)
     const contacts = new Float32Array(fetched.contacts)
-    const sets = []
+    const keys = new Uint32Array(fetched.contacts)
+    const found = []
     for (let i = 0; i < count; i++)
       for (let slot = 0; slot < SLOTS; slot++) {
         const other = slot === LINKS ? -1 : links[i * LINKS + slot]
         if (other === NONE || (slot < LINKS && other < i)) continue
         if (i !== who && other !== who) continue
-        const set = i * SLOTS + slot
+        const set = (i * SLOTS + slot) * SET_WORDS
         const points = []
-        for (let k = 0; k < POINTS; k++) {
-          const c = Array.from(
-            contacts.subarray((set * POINTS + k) * CONTACT_FLOATS).subarray(0, 28),
-          )
-          if (c[4] === 0) continue
+        for (let k = 0; k < setWords[set + 3]; k++) {
+          const at = (setWords[set + 4] + k) * CONTACT_FLOATS
+          const c = Array.from(contacts.subarray(at, at + CONTACT_FLOATS))
           points.push({
-            k,
+            k: keys[at + 7],
             force: c.slice(0, 3),
             stuck: c[3],
             stiffness: c.slice(4, 7),
@@ -469,21 +557,17 @@ async function printCrates(
             goal: c.slice(16, 19),
           })
         }
-        sets.push({
-          a: i,
-          b: other,
-          normal: Array.from(normals.subarray(set * 4, set * 4 + 4)),
-          points,
-        })
+        found.push({ a: i, b: other, normal: Array.from(setFloats.subarray(set, set + 3)), points })
       }
     dump.links = Array.from(links.subarray(who * LINKS, who * LINKS + LINKS))
-    dump.sets = sets
+    dump.sets = found
     // How many crates have no room for one more neighbour: those may be missing some.
     let full = 0
     for (let i = 0; i < count; i++) {
       if (!links.subarray(i * LINKS, (i + 1) * LINKS).includes(NONE)) full++
     }
     dump.full = full
+    if (query.has('links')) dump.allLinks = Array.from(links)
     dump.crate = rows[who]
   }
   const output = document.createElement('pre')
@@ -492,6 +576,7 @@ async function printCrates(
     steps: check,
     ms: performance.now() - started,
     trace,
+    taken,
     dump,
     rows,
   })

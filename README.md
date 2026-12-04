@@ -198,8 +198,12 @@ what rigid and soft bodies will need
 
 Then the first rigid bodies on the GPU: crates that fall on a floor and on each other, and come to
 rest in a pile or stand in a tower ([try it](https://rock-biter.github.io/force/crates/), once it
-is online). Rough still: in a pile the crates sink into each other, and 8000 of them are as many
-as it holds ([chapter 088](./docs/logbook/088-crates-on-the-gpu.md)).
+is online). At first, in a pile the crates sank into each other, and 8000 of them were as many
+as it held ([chapter 088](./docs/logbook/088-crates-on-the-gpu.md)).
+
+Then we made them hold: in a pile no crate ends more than 1 cm into another, and a tower of 30
+stands still from its first step. And the page now runs 50 000 crates
+([chapter 089](./docs/logbook/089-crates-that-hold.md)).
 
 **Next:** making the crates cheaper, from how another engine on WebGPU runs 110 000 of them; then
 our particles and the crates together

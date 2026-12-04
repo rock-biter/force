@@ -15,22 +15,31 @@
 // Two crates that touch cannot be solved at the same moment: each would move as if the other
 // stood still. So every crate has a color, different from those of the crates near it, and each
 // color is solved in a launch of its own, where a crate reads its neighbours and none of them
-// moves. A substep is these passes, each a launch over all crates:
+// moves. A step is these passes, each a launch over all crates. Once a step:
 //
-//   begin     keeps where the crate starts, and moves it on to its first guess
 //   clear     empties the grid of cells; this one is a launch over the cells
 //   fill      writes the crate in its cell
-//   link      finds the crates near it, in its cell and the 26 around: 8 at most, each kept in
-//             its place from substep to substep
+//   link      finds the crates near it, in its cell and the 26 around: LINKS at most, each kept in
+//             its place from step to step
 //   color     twice: the smallest color no neighbour of a lower number has
-//   manifold  finds the points of contact with the floor and with each neighbour of a higher
-//             number, which is the one that keeps the contacts of the pair
+//   find      finds the points of contact with the floor and with each neighbour of a higher
+//             number, which is the one that keeps the contacts of the pair: by separating axes,
+//             face against face cut to shape, or edge against edge
+//
+// Then at each substep:
+//
+//   begin     keeps where the crate starts, and moves it on to its first guess
+//   prepare   makes each contact ready: where its points are now, what it remembers
 //   solve     once for each color, a few times over: the system of 6 equations
 //   learn     after each round of solves: what each contact has learned
 //   finish    the new speed, from how far the crate moved and turned
 //
-// Still simple: a pair of crates touches only face to corner (no edge against edge), a cell
-// holds PLACES crates and no more, and one friction serves all.
+// Neighbours and points of contact were found at every substep at first: once a step is a third
+// of that work, and a pair that will meet within the step is found by its speed.
+//
+// Still simple: a cell holds PLACES crates and no more, a crate LINKS neighbours, and one
+// friction serves all. With 8 neighbours a crate in a pile had no place left for some it
+// touched, and sank into them: almost every deep overlap was such a pair.
 
 struct Params {
   h: f32, // the time of a substep, in seconds
@@ -38,6 +47,7 @@ struct Params {
   count: u32,
   cells: u32, // how many cells the table has: a power of 2
   friction: f32, // one for all, until materials have a table (decision 055)
+  step: f32, // the time of a whole step, in seconds
 }
 
 // 80 bytes: five sets of four numbers. The page draws from the first two and the last.
@@ -66,12 +76,21 @@ struct Start {
 struct Contact {
   force: vec3f, // what it remembers
   stuck: f32, // 1 if it did not slide one substep ago
-  stiffness: vec3f, // x is 0: no contact
+  stiffness: vec3f,
+  key: u32, // which point of the pair it is: how the boxes met and which corner, or which corner on the floor
   armA: vec3f, // from A's center to its point, in the world, when the substep began
   armB: vec3f, // the same for B; for the floor, the point itself
   goal: vec3f, // how wrong each rule was when the substep began, less what is left for later
   localA: vec3f, // A's point as A sees it, kept while it is stuck
   localB: vec3f,
+}
+
+// The contacts of a crate with one neighbour, or with the floor: their normal, and where they
+// are in the list of all contacts.
+struct Set {
+  normal: vec3f,
+  count: u32,
+  first: u32,
 }
 
 struct Pick {
@@ -84,10 +103,9 @@ struct Pick {
 // The crates near each crate: LINKS numbers each, NONE where there is none.
 @group(0) @binding(3) var<storage, read_write> links: array<u32>;
 // Each crate has SLOTS sets of contacts: one for each link, used when the neighbour has a higher
-// number, and a last one for the floor. A set is its normal and POINTS contacts: the 8 corners of
-// A against B, then the 8 corners of B against A. The w of the normal says which of them are
-// contacts now, a bit each, as a whole number: so a pass reads only those.
-@group(0) @binding(4) var<storage, read_write> normals: array<vec4f>;
+// number, and a last one for the floor. The contacts themselves are in one list for all crates,
+// each set a run of it: a crate takes as many places as it has contacts, and no more.
+@group(0) @binding(4) var<storage, read_write> sets: array<Set>;
 @group(0) @binding(5) var<storage, read_write> contacts: array<Contact>;
 @group(1) @binding(0) var<storage, read> colors: array<u32>;
 @group(1) @binding(1) var<storage, read_write> newColors: array<u32>;
@@ -98,24 +116,31 @@ struct Pick {
 // the same cell, so only atomic functions may touch it. Only clear, fill and link use it, with a
 // layout of their own where it takes the place of the colors: no pass needs both.
 @group(1) @binding(0) var<storage, read_write> cells: array<atomic<u32>>;
+// How many places of the list of contacts are taken: many threads take theirs at once.
+@group(1) @binding(1) var<storage, read_write> used: array<atomic<u32>>;
+// The sets and the contacts of one step ago, for `find`: the list is written anew at every step,
+// in a second pair of buffers, and a contact found again takes what it remembered from the old.
+@group(1) @binding(2) var<storage, read> oldSets: array<Set>;
+@group(1) @binding(3) var<storage, read> oldContacts: array<Contact>;
 
-const LINKS = 8u;
-const SLOTS = 9u; // LINKS and the floor
-const FLOOR = 8u; // the slot of the floor
-const POINTS = 16u;
+const LINKS = 20u;
+const SLOTS = 21u; // LINKS and the floor
+const FLOOR = 20u; // the slot of the floor
+const POINTS = 8u; // contacts a set can have
 const NONE = 0xffffffffu;
-const CELL = 1.7; // meters: no smaller than how far apart two crates that touch can be
+const CELL = 2.2; // meters: no smaller than how far apart two crates that may touch in a step can be
 const PLACES = 63u; // crates a cell can hold
 
-const ALPHA = 0.95; // the share of an overlap already there that is left for later
+const ALPHA = 0.99; // the share of an overlap already there that is left for later. With 0.95,
+// right for our particles (chapter 084), a tower of 30 crates hopped 13 cm as it settled
 const GAMMA = 0.999; // how much of what a contact remembers is kept
 const BETA = 1e6; // how fast a contact stiffens, for each meter still wrong
 const STIFFNESS_MIN = 1.0;
 const STIFFNESS_MAX = 1e10;
 const MARGIN = 0.1; // two things this near, in meters, have a contact
 const STUCK = 0.00001; // a contact that slid less than this, in meters, is stuck
-const SLACK = 0.001; // meters: see makeContact
-const OVER = 0.001; // a corner this far outside a face, in meters, is still over it
+const START = 1.0; // the share of mass ÷ substep² a new contact's stiffness starts from
+const SLACK = 0.01; // meters: see prepare. At 0.001 a tall tower sank under its own weight
 
 const UP = vec3f(0, 1, 0);
 const STILL = vec4f(0, 0, 0, 1); // the quaternion of no turn
@@ -222,55 +247,112 @@ fn turnedOf(j: u32) -> vec3f {
   return turned(crates[j].turn, starts[j].turn);
 }
 
-/** How far a box of these axes and half sizes reaches along n. */
-fn extent(axes: mat3x3f, half: vec3f, n: vec3f) -> f32 {
-  return dot(abs(n * axes), half);
-}
-
 /** The three axes of a box turned by q. */
 fn axesOf(q: vec4f) -> mat3x3f {
   return mat3x3f(rotate(q, vec3f(1, 0, 0)), rotate(q, vec3f(0, 1, 0)), rotate(q, vec3f(0, 0, 1)));
 }
 
-/**
- * Two boxes, A and B: the axis of a face, of either, along which they overlap least, from B to
- * A, and in w how far apart they are along it (negative: they overlap). A simpler form of what
- * engines do with their separating axes: no edge against edge.
- */
-fn separation(ca: vec3f, axesA: mat3x3f, halfA: vec3f, cb: vec3f, axesB: mat3x3f, halfB: vec3f) -> vec4f {
-  let between = ca - cb;
-  var n = vec3f();
-  var least = -1e30;
-  for (var a = 0u; a < 6; a++) {
-    var axis = axesB[a % 3];
-    if (a >= 3) {
-      axis = axesA[a - 3];
-    }
-    if (dot(axis, between) < 0) {
-      axis = -axis;
-    }
-    let apart = dot(axis, between) - extent(axesA, halfA, axis) - extent(axesB, halfB, axis);
-    if (apart > least) {
-      least = apart;
-      n = axis;
-    }
-  }
-  return vec4f(n, least);
+// How two boxes meet: the test of the separating axes, as books on collision give it. If two
+// boxes do not touch, there is a direction along which a gap shows between them, and it is one
+// of 15: the 3 axes of the faces of each, and the 9 made by an edge of one and an edge of the
+// other. Along each we measure how far apart the boxes are (negative: they overlap). The
+// direction where they are farthest apart, or overlap least, says how they touch: on a face of
+// A, on a face of B, or edge against edge.
+//
+// We work as A sees things: B's center and B's axes written along A's own axes, so that A's box
+// is straight and most of the sums are a few products. Studied in avbd-demo3d (collide.cpp, by
+// Chris Giles) and in three-avbd, and written here in our own way.
+struct Meeting {
+  normal: vec3f, // along that direction, from A to B
+  apart: f32, // how far apart along it
+  kind: u32, // FACE_A, FACE_B or EDGES
+  axisA: u32, // which of A's three axes: of the face, or of the edge
+  axisB: u32,
 }
 
-/** Whether the crates i and j were near enough to touch when the substep began. */
+const FACE_A = 0u;
+const FACE_B = 1u;
+const EDGES = 2u;
+
+/** 1, or −1 for a negative number: never 0, so a direction always has a side. */
+fn side(x: f32) -> f32 {
+  return select(-1.0, 1.0, x >= 0);
+}
+
+fn meet(ca: vec3f, axesA: mat3x3f, halfA: vec3f, cb: vec3f, axesB: mat3x3f, halfB: vec3f) -> Meeting {
+  // B as A sees it: `offset` is where its center is, `lies[j]` is its axis j, both along A's axes.
+  // `spread` is `lies` without signs: how much room an axis of one takes along an axis of the other.
+  let offset = (cb - ca) * axesA;
+  let lies = transpose(axesA) * axesB;
+  let spread = mat3x3f(abs(lies[0]), abs(lies[1]), abs(lies[2]));
+
+  // The faces: along an axis of A, B reaches as far as its three half sizes spread along it; and
+  // the other way round along an axis of B.
+  var faces: Meeting;
+  faces.apart = -1e30;
+  for (var k = 0u; k < 3; k++) {
+    let roomOfB = halfB.x * spread[0][k] + halfB.y * spread[1][k] + halfB.z * spread[2][k];
+    let gapA = abs(offset[k]) - halfA[k] - roomOfB;
+    if (gapA > faces.apart) {
+      faces = Meeting(axesA[k] * side(offset[k]), gapA, FACE_A, k, 0);
+    }
+    let along = dot(offset, lies[k]);
+    let gapB = abs(along) - dot(halfA, spread[k]) - halfB[k];
+    if (gapB > faces.apart) {
+      faces = Meeting(axesB[k] * side(along), gapB, FACE_B, 0, k);
+    }
+  }
+
+  // The edges: the direction at right angles to edge i of A and edge j of B. Its length is the
+  // sine of the angle between the two, so two edges almost along the same line make none.
+  var edges: Meeting;
+  edges.apart = -1e30;
+  for (var k = 0u; k < 9; k++) {
+    let i = k / 3;
+    let j = k % 3;
+    let i1 = (i + 1) % 3;
+    let i2 = (i + 2) % 3;
+    let j1 = (j + 1) % 3;
+    let j2 = (j + 2) % 3;
+    let sine = sqrt(max(1 - lies[j][i] * lies[j][i], 0));
+    if (sine < 0.001) {
+      continue;
+    }
+    let along = offset[i2] * lies[j][i1] - offset[i1] * lies[j][i2];
+    let roomOfA = halfA[i1] * spread[j][i2] + halfA[i2] * spread[j][i1];
+    let roomOfB = halfB[j1] * spread[j2][i] + halfB[j2] * spread[j1][i];
+    let gap = (abs(along) - roomOfA - roomOfB) / sine;
+    if (gap > edges.apart) {
+      edges = Meeting(cross(axesA[i], axesB[j]) * (side(along) / sine), gap, EDGES, i, j);
+    }
+  }
+  // A face gives several points and a steady contact, an edge one point: edge against edge only
+  // when the edges are clearly what touches, by more than a centimeter.
+  if (edges.apart > faces.apart + 0.01) {
+    return edges;
+  }
+  return faces;
+}
+
+/** How near two crates must be to get a contact: the margin, and how far they close in a step. */
+fn reachOf(i: u32, j: u32) -> f32 {
+  return MARGIN + distance(crates[i].velocity, crates[j].velocity) * params.step;
+}
+
+/** Whether the crates i and j are near enough to touch within this step. */
 fn near(i: u32, j: u32) -> bool {
   // First each as a ball around its corners, which costs little and rules out most; then the
   // boxes themselves, so that a crate's few places for neighbours go to those that may touch it.
-  let reach = length(crates[i].half) + length(crates[j].half) + MARGIN;
-  if (distance(starts[i].position, starts[j].position) >= reach) {
+  let reach = reachOf(i, j);
+  let balls = length(crates[i].half) + length(crates[j].half) + reach;
+  if (distance(crates[i].position, crates[j].position) >= balls) {
     return false;
   }
-  let between = separation(
-    starts[i].position, axesOf(starts[i].turn), crates[i].half,
-    starts[j].position, axesOf(starts[j].turn), crates[j].half,
+  let between = meet(
+    crates[i].position, axesOf(crates[i].turn), crates[i].half,
+    crates[j].position, axesOf(crates[j].turn), crates[j].half,
   );
-  return between.w < MARGIN;
+  return between.apart < reach;
 }
 
 /** The cell a point is in, as its place in the table. */
@@ -281,10 +363,7 @@ fn cellOf(coords: vec3i) -> u32 {
 
 /** Forgets every contact of a set. */
 fn clearSet(block: u32) {
-  normals[block] = vec4f();
-  for (var k = 0u; k < POINTS; k++) {
-    contacts[block * POINTS + k].stiffness = vec3f();
-  }
+  sets[block].count = 0;
 }
 
 @compute @workgroup_size(64)
@@ -318,6 +397,10 @@ fn clear(@builtin(global_invocation_id) id: vec3u) {
   if (id.x < params.cells) {
     atomicStore(&cells[id.x * (PLACES + 1)], 0u);
   }
+  // And the list of contacts is empty again: one thread says so.
+  if (id.x == 0) {
+    atomicStore(&used[0], 0u);
+  }
 }
 
 @compute @workgroup_size(64)
@@ -326,7 +409,7 @@ fn fill(@builtin(global_invocation_id) id: vec3u) {
   if (i >= params.count) {
     return;
   }
-  let cell = cellOf(vec3i(floor(starts[i].position / CELL)));
+  let cell = cellOf(vec3i(floor(crates[i].position / CELL)));
   // The ticket machine of chapter 024: the count before the addition is this crate's place.
   let place = atomicAdd(&cells[cell], 1u);
   if (place < PLACES) {
@@ -351,7 +434,7 @@ fn link(@builtin(global_invocation_id) id: vec3u) {
   }
   // Then the crates of its cell and of the 26 around it. Two cells may share a place in the
   // table, and then a crate is met twice: the second time it is already in the list.
-  let home = vec3i(floor(starts[i].position / CELL));
+  let home = vec3i(floor(crates[i].position / CELL));
   for (var around = 0; around < 27; around++) {
     let cell = cellOf(home + vec3i(around % 3, (around / 3) % 3, around / 9) - 1);
     let held = min(atomicLoad(&cells[cell]), PLACES);
@@ -396,125 +479,283 @@ fn color(@builtin(global_invocation_id) id: vec3u) {
   newColors[i] = countTrailingZeros(~used);
 }
 
+// The outline of a face of one box as it lies over a face of another: up to 8 corners, each as
+// three numbers measured on the face below, how far across it, how far up it, how high over it.
+struct Outline {
+  corners: array<vec3f, 8>,
+  count: u32,
+}
+
 /**
- * A contact between A at (ca, qa) and B at (cb, qb), with its points found now, armA and armB
- * from the centers; `old` is what was in its place one substep ago.
+ * Trims an outline to one side of the face below: keeps what lies within `limit` along `axis`
+ * (0 across, 1 up) on the side `way` (1 or −1). Going round the outline, a corner inside is kept,
+ * and where a side crosses the limit a new corner is made there: the usual way to clip a
+ * polygon, known as Sutherland and Hodgman's.
  */
-fn makeContact(old: Contact, along: mat3x3f, ca: vec3f, qa: vec4f, cb: vec3f, qb: vec4f, armA: vec3f, armB: vec3f) -> Contact {
-  var contact: Contact;
-  contact.armA = armA;
-  contact.armB = armB;
-  contact.stiffness = vec3f(STIFFNESS_MIN);
-  if (old.stiffness.x > 0) {
-    contact.force = old.force * ALPHA * GAMMA;
-    contact.stiffness = clamp(old.stiffness * GAMMA, vec3f(STIFFNESS_MIN), vec3f(STIFFNESS_MAX));
-    // A force learned in an impact is of no use once the impact is over, and with a contact
-    // still soft it would throw the crate away: keep no more force than the contact's stiffness
-    // takes back in SLACK of gap. A crate at rest keeps all of its own. Our own rule.
-    let most = contact.stiffness.x * SLACK;
-    let size = length(contact.force);
-    if (size > most) {
-      contact.force *= most / size;
+fn trim(shape: Outline, axis: u32, way: f32, limit: f32) -> Outline {
+  var kept: Outline;
+  for (var k = 0u; k < shape.count; k++) {
+    let here = shape.corners[k];
+    let next = shape.corners[(k + 1) % shape.count];
+    let past = way * here[axis] - limit; // above 0: outside
+    let pastNext = way * next[axis] - limit;
+    if (past <= 0 && kept.count < 8) {
+      kept.corners[kept.count] = here;
+      kept.count++;
     }
-    if (old.stuck > 0) {
-      // Still stuck: the two points that held, wherever the crates are now.
-      contact.armA = rotate(qa, old.localA);
-      contact.armB = rotate(qb, old.localB);
+    if ((past <= 0) != (pastNext <= 0) && kept.count < 8) {
+      kept.corners[kept.count] = mix(here, next, past / (past - pastNext));
+      kept.count++;
     }
   }
-  contact.localA = rotate(conjugate(qa), contact.armA);
-  contact.localB = rotate(conjugate(qb), contact.armB);
-  // Only an overlap is left in part for later; a gap is no error at all. A slide always is.
-  let wrong = ((ca + contact.armA) - (cb + contact.armB)) * along;
-  contact.goal = vec3f(wrong.x - ALPHA * min(wrong.x, 0), wrong.yz * (1 - ALPHA));
-  return contact;
+  return kept;
 }
 
-/** Whether the point p lies over the face that a box at (c, q) turns along ±n. */
-fn overFace(half: vec3f, c: vec3f, q: vec4f, n: vec3f, p: vec3f) -> bool {
-  let l = abs(rotate(conjugate(q), p - c));
-  let facing = abs(rotate(conjugate(q), n));
-  let room = half + OVER;
-  if (facing.x >= facing.y && facing.x >= facing.z) {
-    return l.y <= room.y && l.z <= room.z;
-  }
-  if (facing.y >= facing.z) {
-    return l.x <= room.x && l.z <= room.z;
-  }
-  return l.x <= room.x && l.y <= room.y;
+/** The middle of the edge of a box, along its axis `axis`, that lies farthest toward `toward`. */
+fn edgeMiddle(c: vec3f, axes: mat3x3f, half: vec3f, axis: u32, toward: vec3f) -> vec3f {
+  let one = (axis + 1) % 3;
+  let two = (axis + 2) % 3;
+  return c + axes[one] * (half[one] * side(dot(toward, axes[one]))) + axes[two] * (half[two] * side(dot(toward, axes[two])));
 }
 
+/**
+ * Writes a set: takes `total` places in the list of contacts and fills them with the points found
+ * now, each as its own crate sees it. A contact that was in the set one step ago, known by its
+ * key, keeps what it remembers, and if it was stuck the two points that held; a new one starts
+ * soft. With no place left in the list, the set stays empty.
+ */
+fn keepSet(
+  block: u32,
+  normal: vec3f,
+  total: u32,
+  lighter: f32,
+  keys: ptr<function, array<u32, POINTS>>,
+  pointsA: ptr<function, array<vec3f, POINTS>>,
+  pointsB: ptr<function, array<vec3f, POINTS>>,
+) {
+  var first = 0u;
+  var count = total;
+  if (total > 0) {
+    first = atomicAdd(&used[0], total);
+    if (first + total > arrayLength(&contacts)) {
+      count = 0;
+    }
+  }
+  let old = oldSets[block];
+  for (var k = 0u; k < count; k++) {
+    var contact: Contact;
+    contact.key = (*keys)[k];
+    contact.stiffness = vec3f(STIFFNESS_MIN);
+    // A new contact starts as stiff along its normal as it takes to stop the lighter of the two
+    // in one substep, mass ÷ substep², as three-avbd does: from the softest, a tower sank by a
+    // seventh of its height before its contacts had stiffened.
+    contact.stiffness.x = max(STIFFNESS_MIN, lighter / (params.h * params.h) * START);
+    contact.localA = (*pointsA)[k];
+    contact.localB = (*pointsB)[k];
+    for (var o = 0u; o < old.count; o++) {
+      if (oldContacts[old.first + o].key != contact.key) {
+        continue;
+      }
+      let before = oldContacts[old.first + o];
+      contact.force = before.force;
+      contact.stiffness = before.stiffness;
+      contact.stuck = before.stuck;
+      if (before.stuck > 0) {
+        contact.localA = before.localA;
+        contact.localB = before.localB;
+      }
+    }
+    contacts[first + k] = contact;
+  }
+  sets[block] = Set(normal, count, first);
+}
+
+// Once a step: the points of contact of a crate with the floor and with each neighbour of a
+// higher number, from where the crates are now. They are kept as each crate sees them, so they
+// follow the crates through the substeps of the step.
 @compute @workgroup_size(64)
-fn manifold(@builtin(global_invocation_id) id: vec3u) {
+fn find(@builtin(global_invocation_id) id: vec3u) {
+  let i = id.x;
+  if (i >= params.count) {
+    return;
+  }
+  let ca = crates[i].position;
+  let qa = crates[i].turn;
+  let halfA = crates[i].half;
+  let back = conjugate(qa);
+  var keys: array<u32, POINTS>;
+  var pointsA: array<vec3f, POINTS>;
+  var pointsB: array<vec3f, POINTS>;
+
+  // The floor: each corner near it, or that will be within the step, against the point of the
+  // floor under it.
+  let floorReach = MARGIN + max(-crates[i].velocity.y, 0) * params.step;
+  var total = 0u;
+  for (var k = 0u; k < 8; k++) {
+    let local = cornerOf(k, halfA);
+    let corner = ca + rotate(qa, local);
+    if (corner.y < floorReach) {
+      keys[total] = k;
+      pointsA[total] = local;
+      pointsB[total] = vec3f(corner.x, 0, corner.z);
+      total++;
+    }
+  }
+  keepSet(i * SLOTS + FLOOR, UP, total, crates[i].mass, &keys, &pointsA, &pointsB);
+
+  // Each neighbour of a higher number: how the two boxes meet, then the points where they do.
+  let axesA = axesOf(qa);
+  for (var s = 0u; s < LINKS; s++) {
+    let j = links[i * LINKS + s];
+    let block = i * SLOTS + s;
+    if (j == NONE || j < i) {
+      sets[block] = Set(vec3f(), 0, 0);
+      continue;
+    }
+    let cb = crates[j].position;
+    let qb = crates[j].turn;
+    let halfB = crates[j].half;
+    let backB = conjugate(qb);
+    let axesB = axesOf(qb);
+    let reach = reachOf(i, j);
+    let met = meet(ca, axesA, halfA, cb, axesB, halfB);
+    total = 0u;
+    if (met.apart > reach) {
+      // too far apart to touch within the step
+    } else if (met.kind == EDGES) {
+      // Edge against edge: one contact, where the two edges pass nearest each other. A point of
+      // each edge is its middle plus so far along its axis, s for A and t for B. The two that
+      // are nearest are joined by a line at right angles to both edges, which gives s and t; a
+      // point past the end of its edge is brought back to the end, and the other found again.
+      let p = edgeMiddle(ca, axesA, halfA, met.axisA, met.normal);
+      let q = edgeMiddle(cb, axesB, halfB, met.axisB, -met.normal);
+      let alongA = axesA[met.axisA];
+      let alongB = axesB[met.axisB];
+      let lean = dot(alongA, alongB);
+      let a = dot(q - p, alongA);
+      let b = dot(q - p, alongB);
+      let lengthA = halfA[met.axisA];
+      let lengthB = halfB[met.axisB];
+      var s = clamp((a - lean * b) / (1 - lean * lean), -lengthA, lengthA);
+      let t = clamp(lean * s - b, -lengthB, lengthB);
+      s = clamp(a + lean * t, -lengthA, lengthA);
+      keys[0] = (EDGES << 24) | (met.axisA << 8) | met.axisB;
+      pointsA[0] = rotate(back, p + alongA * s - ca);
+      pointsB[0] = rotate(backB, q + alongB * t - cb);
+      total = 1u;
+    } else {
+      // Face against face. Take the box whose face it is as the one below, and of the other box
+      // the face that looks down at it most. That face's four corners, measured on the face
+      // below, are trimmed to its four sides: what is left, up to 8 corners, are the points of
+      // contact, each against the point of the face below right under it.
+      let onA = met.kind == FACE_A;
+      var c = cb;
+      var axes = axesB;
+      var half = halfB;
+      var axis = met.axisB;
+      var normal = -met.normal; // out of the face below, toward the other box
+      var cAbove = ca;
+      var axesAbove = axesA;
+      var halfAbove = halfA;
+      if (onA) {
+        c = ca;
+        axes = axesA;
+        half = halfA;
+        axis = met.axisA;
+        normal = met.normal;
+        cAbove = cb;
+        axesAbove = axesB;
+        halfAbove = halfB;
+      }
+      let middle = c + normal * half[axis];
+      let across = axes[(axis + 1) % 3];
+      let up = axes[(axis + 2) % 3];
+      // Which face of the box above looks down most: the axis most along the normal.
+      let looks = normal * axesAbove;
+      var above = 2u;
+      if (abs(looks.x) >= abs(looks.y) && abs(looks.x) >= abs(looks.z)) {
+        above = 0u;
+      } else if (abs(looks.y) >= abs(looks.z)) {
+        above = 1u;
+      }
+      let middleAbove = cAbove - axesAbove[above] * (halfAbove[above] * side(looks[above]));
+      let sideOne = axesAbove[(above + 1) % 3] * halfAbove[(above + 1) % 3];
+      let sideTwo = axesAbove[(above + 2) % 3] * halfAbove[(above + 2) % 3];
+      var shape: Outline;
+      shape.count = 4;
+      for (var k = 0u; k < 4; k++) {
+        // round the face: + +, − +, − −, + −
+        let corner = middleAbove + sideOne * select(-1.0, 1.0, k == 0 || k == 3) + sideTwo * select(-1.0, 1.0, k < 2);
+        shape.corners[k] = (corner - middle) * mat3x3f(across, up, normal);
+      }
+      shape = trim(shape, 0, 1, half[(axis + 1) % 3]);
+      shape = trim(shape, 0, -1, half[(axis + 1) % 3]);
+      shape = trim(shape, 1, 1, half[(axis + 2) % 3]);
+      shape = trim(shape, 1, -1, half[(axis + 2) % 3]);
+      for (var k = 0u; k < shape.count; k++) {
+        let corner = shape.corners[k];
+        if (corner.z > reach) {
+          continue; // too high over the face to touch it within the step
+        }
+        let below = middle + across * corner.x + up * corner.y;
+        let over = below + normal * corner.z;
+        keys[total] = (met.kind << 24) | (axis << 16) | (above << 8) | k;
+        pointsA[total] = rotate(back, select(over, below, onA) - ca);
+        pointsB[total] = rotate(backB, select(below, over, onA) - cb);
+        total++;
+      }
+    }
+    // The normal of a set goes from B to A.
+    keepSet(block, -met.normal, total, min(crates[i].mass, crates[j].mass), &keys, &pointsA, &pointsB);
+  }
+}
+
+// Once a substep: each contact a crate keeps, made ready for the solve. Where its two points are
+// now, how wrong its rules are, and what it takes of the force and stiffness it remembers.
+@compute @workgroup_size(64)
+fn prepare(@builtin(global_invocation_id) id: vec3u) {
   let i = id.x;
   if (i >= params.count) {
     return;
   }
   let ca = starts[i].position;
   let qa = starts[i].turn;
-  let halfA = crates[i].half;
-
-  // The floor: each corner near it, against the point of the floor under it.
-  let floorSet = i * SLOTS + FLOOR;
-  let floorAlong = directions(UP);
-  var floorPoints = 0u;
-  for (var k = 0u; k < 8; k++) {
-    let at = floorSet * POINTS + k;
-    let arm = rotate(qa, cornerOf(k, halfA));
-    let corner = ca + arm;
-    if (corner.y >= MARGIN) {
-      contacts[at].stiffness = vec3f();
-      continue;
-    }
-    contacts[at] = makeContact(contacts[at], floorAlong, ca, qa, vec3f(), STILL, arm, vec3f(corner.x, 0, corner.z));
-    floorPoints |= 1u << k;
-  }
-  normals[floorSet] = vec4f(UP, f32(floorPoints));
-
-  // Each neighbour of a higher number: the axis along which the two overlap least, from B to A,
-  // then the corners of each near the other's face across that axis.
-  let axesA = axesOf(qa);
-  for (var s = 0u; s < LINKS; s++) {
-    let j = links[i * LINKS + s];
-    if (j == NONE || j < i) {
-      continue;
-    }
-    let block = i * SLOTS + s;
-    let cb = starts[j].position;
-    let qb = starts[j].turn;
-    let halfB = crates[j].half;
-    let axesB = axesOf(qb);
-    let found = separation(ca, axesA, halfA, cb, axesB, halfB);
-    let n = found.xyz;
-    let least = found.w;
-    let touching = least <= MARGIN;
-    var points = 0u;
-    let along = directions(n);
-    let faceB = dot(n, cb) + extent(axesB, halfB, n); // B's face toward A: n · p = faceB
-    let faceA = dot(n, ca) - extent(axesA, halfA, n); // A's face toward B
-    for (var k = 0u; k < 8; k++) {
-      // A's corner against B's face
-      let at = block * POINTS + k;
-      let p = ca + rotate(qa, cornerOf(k, halfA));
-      let gap = dot(n, p) - faceB;
-      if (touching && gap < MARGIN && overFace(halfB, cb, qb, n, p)) {
-        contacts[at] = makeContact(contacts[at], along, ca, qa, cb, qb, p - ca, p - n * gap - cb);
-        points |= 1u << k;
-      } else {
-        contacts[at].stiffness = vec3f();
+  for (var s = 0u; s < SLOTS; s++) {
+    var cb = vec3f();
+    var qb = STILL;
+    if (s != FLOOR) {
+      let j = links[i * LINKS + s];
+      if (j == NONE || j < i) {
+        continue;
       }
-      // B's corner against A's face
-      let atB = at + 8;
-      let pB = cb + rotate(qb, cornerOf(k, halfB));
-      let gapB = faceA - dot(n, pB);
-      if (touching && gapB < MARGIN && overFace(halfA, ca, qa, n, pB)) {
-        contacts[atB] = makeContact(contacts[atB], along, ca, qa, cb, qb, pB + n * gapB - ca, pB - cb);
-        points |= 1u << (k + 8);
-      } else {
-        contacts[atB].stiffness = vec3f();
-      }
+      cb = starts[j].position;
+      qb = starts[j].turn;
     }
-    normals[block] = vec4f(n, f32(points));
+    let held = sets[i * SLOTS + s];
+    let along = directions(held.normal);
+    for (var k = 0u; k < held.count; k++) {
+      let at = held.first + k;
+      let contact = contacts[at];
+      let armA = rotate(qa, contact.localA);
+      let armB = rotate(qb, contact.localB);
+      var force = contact.force * ALPHA * GAMMA;
+      let stiffness = clamp(contact.stiffness * GAMMA, vec3f(STIFFNESS_MIN), vec3f(STIFFNESS_MAX));
+      // A force learned in an impact is of no use once the impact is over, and with a contact
+      // still soft it would throw the crate away: keep no more force than the contact's stiffness
+      // takes back in SLACK of gap (decision 056).
+      let most = stiffness.x * SLACK;
+      let size = length(force);
+      if (size > most) {
+        force *= most / size;
+      }
+      // Only an overlap is left in part for later; a gap is no error at all. A slide always is.
+      let wrong = ((ca + armA) - (cb + armB)) * along;
+      contacts[at].armA = armA;
+      contacts[at].armB = armB;
+      contacts[at].force = force;
+      contacts[at].stiffness = stiffness;
+      contacts[at].goal = vec3f(wrong.x - ALPHA * min(wrong.x, 0), wrong.yz * (1 - ALPHA));
+    }
   }
 }
 
@@ -580,14 +821,10 @@ fn solve(@builtin(global_invocation_id) id: vec3u) {
       movedOther = movedOf(j);
       turnedOther = turnedOf(j);
     }
-    let normal = normals[block];
-    if (normal.w == 0) {
-      continue;
-    }
-    let along = directions(normal.xyz);
-    // Only the points that are contacts now: the bits of normal.w, from the lowest.
-    for (var points = u32(normal.w); points != 0; points &= points - 1) {
-      let contact = contacts[block * POINTS + countTrailingZeros(points)];
+    let held = sets[block];
+    let along = directions(held.normal);
+    for (var k = 0u; k < held.count; k++) {
+      let contact = contacts[held.first + k];
       var wrong: vec3f;
       var arm: vec3f;
       var side = 1.0;
@@ -643,14 +880,10 @@ fn learn(@builtin(global_invocation_id) id: vec3u) {
       movedOther = movedOf(j);
       turnedOther = turnedOf(j);
     }
-    let block = i * SLOTS + s;
-    let normal = normals[block];
-    if (normal.w == 0) {
-      continue;
-    }
-    let along = directions(normal.xyz);
-    for (var points = u32(normal.w); points != 0; points &= points - 1) {
-      let at = block * POINTS + countTrailingZeros(points);
+    let held = sets[i * SLOTS + s];
+    let along = directions(held.normal);
+    for (var k = 0u; k < held.count; k++) {
+      let at = held.first + k;
       let contact = contacts[at];
       // Its force, and more stiffness where a rule is still wrong.
       let wrong = wrongBy(contact, along, moved, turnedBy, movedOther, turnedOther);

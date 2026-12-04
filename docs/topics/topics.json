@@ -228,7 +228,8 @@
         "docs/logbook/004-the-detour.md",
         "docs/logbook/024-twenty-seven-cells.md",
         "ogarko-luding-contact-detection",
-        "docs/logbook/088-crates-on-the-gpu.md"
+        "docs/logbook/088-crates-on-the-gpu.md",
+        "docs/logbook/089-crates-that-hold.md"
       ]
     },
     {
@@ -262,7 +263,8 @@
         "docs/logbook/024-twenty-seven-cells.md",
         "ogarko-luding-contact-detection",
         "docs/logbook/083-a-die-on-the-table.md",
-        "docs/logbook/088-crates-on-the-gpu.md"
+        "docs/logbook/088-crates-on-the-gpu.md",
+        "docs/logbook/089-crates-that-hold.md"
       ]
     },
     {
@@ -418,7 +420,8 @@
         "docs/logbook/058-how-engines-set-a-spring.md",
         "docs/logbook/083-a-die-on-the-table.md",
         "docs/logbook/086-who-moves-whom.md",
-        "docs/logbook/088-crates-on-the-gpu.md"
+        "docs/logbook/088-crates-on-the-gpu.md",
+        "docs/logbook/089-crates-that-hold.md"
       ],
       "code": ["examples/crates/crates.wgsl"]
     },
@@ -1551,7 +1554,8 @@
         "docs/logbook/004-the-detour.md",
         "iterative-dynamics-paper",
         "docs/logbook/083-a-die-on-the-table.md",
-        "docs/logbook/088-crates-on-the-gpu.md"
+        "docs/logbook/088-crates-on-the-gpu.md",
+        "docs/logbook/089-crates-that-hold.md"
       ]
     },
     {
@@ -1765,7 +1769,8 @@
         "docs/logbook/083-a-die-on-the-table.md",
         "docs/logbook/084-a-particle-that-jumps-to-balance.md",
         "docs/logbook/085-two-engines-on-webgpu.md",
-        "docs/logbook/088-crates-on-the-gpu.md"
+        "docs/logbook/088-crates-on-the-gpu.md",
+        "docs/logbook/089-crates-that-hold.md"
       ]
     },
     {
@@ -1891,7 +1896,8 @@
         "docs/logbook/083-a-die-on-the-table.md",
         "docs/logbook/084-a-particle-that-jumps-to-balance.md",
         "docs/logbook/085-two-engines-on-webgpu.md",
-        "docs/logbook/088-crates-on-the-gpu.md"
+        "docs/logbook/088-crates-on-the-gpu.md",
+        "docs/logbook/089-crates-that-hold.md"
       ],
       "code": [
         "examples/turn-sorting/main.ts",
@@ -5351,7 +5357,8 @@
         "mdn-dispatch-workgroups",
         "threejs-webgpu-backend",
         "docs/logbook/085-two-engines-on-webgpu.md",
-        "docs/logbook/088-crates-on-the-gpu.md"
+        "docs/logbook/088-crates-on-the-gpu.md",
+        "docs/logbook/089-crates-that-hold.md"
       ]
     },
     {
@@ -5581,7 +5588,8 @@
         "docs/logbook/012-the-family-tree.md",
         "docs/logbook/084-a-particle-that-jumps-to-balance.md",
         "docs/logbook/085-two-engines-on-webgpu.md",
-        "docs/logbook/088-crates-on-the-gpu.md"
+        "docs/logbook/088-crates-on-the-gpu.md",
+        "docs/logbook/089-crates-that-hold.md"
       ],
       "code": ["docs/topics/avbd-trial.mjs", "examples/crates/crates.wgsl"]
     },
@@ -6740,7 +6748,8 @@
       "citedIn": [
         "docs/logbook/084-a-particle-that-jumps-to-balance.md",
         "docs/logbook/086-who-moves-whom.md",
-        "docs/logbook/088-crates-on-the-gpu.md"
+        "docs/logbook/088-crates-on-the-gpu.md",
+        "docs/logbook/089-crates-that-hold.md"
       ],
       "url": "https://github.com/savant117/avbd-demo3d",
       "authors": "Chris Giles",
@@ -6788,7 +6797,8 @@
         "docs/logbook/085-two-engines-on-webgpu.md",
         "docs/logbook/086-who-moves-whom.md",
         "docs/logbook/087-a-row-for-each-material.md",
-        "docs/logbook/088-crates-on-the-gpu.md"
+        "docs/logbook/088-crates-on-the-gpu.md",
+        "docs/logbook/089-crates-that-hold.md"
       ],
       "url": "https://github.com/sbobyn/three-avbd",
       "claudeRead": "parts"
@@ -6967,7 +6977,8 @@
         "jolt-physics-settings",
         "docs/logbook/027-the-stored-nudge.md",
         "docs/logbook/071-the-gate.md",
-        "docs/logbook/072-read-to-the-end.md"
+        "docs/logbook/072-read-to-the-end.md",
+        "docs/logbook/089-crates-that-hold.md"
       ]
     },
     {
@@ -10603,12 +10614,16 @@
       "title": "Separating axes",
       "summary": "Testing two boxes or other convex shapes along a few directions, such as the axes of their faces: along one where they do not overlap they do not touch, and the one where they overlap least gives the normal of the contact",
       "area": "physics",
-      "status": "mentioned",
+      "status": "seen",
       "since": {
-        "mentioned": "2026-12-04"
+        "seen": "2026-12-04"
       },
       "partOf": "narrow-phase",
-      "citedIn": ["docs/logbook/086-who-moves-whom.md", "docs/logbook/088-crates-on-the-gpu.md"],
+      "citedIn": [
+        "docs/logbook/086-who-moves-whom.md",
+        "docs/logbook/088-crates-on-the-gpu.md",
+        "docs/logbook/089-crates-that-hold.md"
+      ],
       "code": ["examples/crates/crates.wgsl"]
     },
     {
@@ -10695,7 +10710,11 @@
         "seen": "2026-12-04"
       },
       "related": ["indirect-dispatch", "gpu-parallelism"],
-      "citedIn": ["docs/logbook/088-crates-on-the-gpu.md", "docs/decisions/057-short-threads.md"],
+      "citedIn": [
+        "docs/logbook/088-crates-on-the-gpu.md",
+        "docs/decisions/057-short-threads.md",
+        "docs/logbook/089-crates-that-hold.md"
+      ],
       "code": ["examples/crates/crates.wgsl"]
     },
     {
@@ -10715,7 +10734,7 @@
       "id": "remembered-force-cap",
       "kind": "concept",
       "title": "A cap on the force a contact remembers",
-      "summary": "After an impact a contact holds a force far above a body's weight; taken into the next substep while the contact is still soft, it throws the body away. Cut to what the contact's stiffness takes back in 1 mm",
+      "summary": "After an impact a contact holds a force far above a body's weight; taken into the next substep while the contact is still soft, it throws the body away. Cut to what the contact's stiffness takes back in 1 cm: at 1 mm a tower could not remember its own weight",
       "area": "physics",
       "status": "seen",
       "since": {
@@ -10724,7 +10743,8 @@
       "partOf": "warm-starting",
       "citedIn": [
         "docs/logbook/088-crates-on-the-gpu.md",
-        "docs/decisions/056-a-cap-on-the-force-a-contact-remembers.md"
+        "docs/decisions/056-a-cap-on-the-force-a-contact-remembers.md",
+        "docs/logbook/089-crates-that-hold.md"
       ],
       "code": ["examples/crates/crates.wgsl"]
     },
@@ -10740,6 +10760,82 @@
       },
       "citedIn": ["docs/logbook/088-crates-on-the-gpu.md"],
       "code": ["examples/crates/main.ts"]
+    },
+    {
+      "id": "mass-based-stiffness",
+      "kind": "concept",
+      "title": "A contact that begins stiff",
+      "summary": "Starting the stiffness of a new AVBD contact from the mass of the lighter body divided by the substep squared, which stops that body in one substep, so that things do not sink while the contact learns",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-04"
+      },
+      "partOf": "vertex-block-descent",
+      "related": ["remembered-force-cap"],
+      "citedIn": [
+        "docs/logbook/089-crates-that-hold.md",
+        "docs/decisions/058-contacts-of-blocks-begin-stiff.md",
+        "three-avbd"
+      ],
+      "code": ["examples/crates/crates.wgsl"]
+    },
+    {
+      "id": "polygon-clipping",
+      "kind": "concept",
+      "title": "Clipping a polygon",
+      "summary": "Trimming an outline to one side of a line: going round it, corners inside are kept and a new corner is made where a side crosses. Used to find where a face of one box lies over a face of another",
+      "area": "math",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-04"
+      },
+      "related": ["contact-manifold"],
+      "citedIn": ["docs/logbook/089-crates-that-hold.md", "avbd-demo3d"],
+      "code": ["examples/crates/crates.wgsl"]
+    },
+    {
+      "id": "rehearsal",
+      "kind": "concept",
+      "title": "A rehearsal before the start",
+      "summary": "Running a few steps before a scene starts and putting the bodies back after each, so that contacts already hold the forces of rest when it does: a tower built touching no longer sinks for a moment",
+      "area": "engine",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-04"
+      },
+      "related": ["warm-starting"],
+      "citedIn": [
+        "docs/logbook/089-crates-that-hold.md",
+        "docs/decisions/058-contacts-of-blocks-begin-stiff.md"
+      ],
+      "code": ["examples/crates/main.ts"]
+    },
+    {
+      "id": "contact-list",
+      "kind": "concept",
+      "title": "One list for all contacts",
+      "summary": "Contacts kept in one list where each body takes as many places as it has contacts, with a counter many threads add to, in place of a fixed number of places for each body; written anew at each step in a second copy, so a contact found again can take what it remembered from the old",
+      "area": "engine",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-04"
+      },
+      "related": ["atomic-operations", "contact-manifold"],
+      "citedIn": ["docs/logbook/089-crates-that-hold.md", "three-avbd"],
+      "code": ["examples/crates/crates.wgsl"]
+    },
+    {
+      "id": "overlap-measure",
+      "kind": "concept",
+      "title": "Measuring overlaps",
+      "summary": "Counting, by script, how deep every pair of bodies of a scene ends into each other: what the eye sees as crates sunk in a pile, as a number to compare before and after",
+      "area": "method",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-04"
+      },
+      "citedIn": ["docs/logbook/089-crates-that-hold.md"]
     }
   ]
 }
