@@ -67,6 +67,8 @@ The choices that shape FORCE, one per page: what we decided, why, what we left o
 | 053 | [Rigid bodies as blocks, solved after the particles](./053-rigid-bodies-as-blocks-after-the-particles.md) | Accepted | December 4, 2026 |
 | 054 | [The user chooses how each body is solved](./054-the-user-chooses-how-each-body-is-solved.md) | Accepted | December 4, 2026 |
 | 055 | [A row for each material](./055-a-row-for-each-material.md) | Accepted | December 4, 2026 |
+| 056 | [A cap on the force a contact remembers](./056-a-cap-on-the-force-a-contact-remembers.md) | Proposed | December 4, 2026 |
+| 057 | [Short threads](./057-short-threads.md) | Proposed | December 4, 2026 |
 
 ## Rules
 

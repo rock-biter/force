@@ -5,7 +5,7 @@
 Everything we have met while building FORCE, concepts and sources, and how far we went with each
 one. Use it to look up a term, to find what to read, or to pick what to explore next.
 
-- **361 concepts:** ● 33 studied · ◐ 194 seen · ○ 134 mentioned
+- **365 concepts:** ● 33 studied · ◐ 198 seen · ○ 134 mentioned
 - **219 sources:** ● 15 studied · ◐ 17 seen · ○ 187 mentioned · read by Claude: 106 parts, 47 in full
 
 | | Status | What it means |
@@ -28,6 +28,7 @@ How things move, collide and stay together.
 
 | | Concept | In short | Part of | First cited in |
 | --- | --- | --- | --- | --- |
+| ◐ | A cap on the force a contact remembers | After an impact a contact holds a force far above a body's weight; taken into the next substep while the contact is still soft, it throws the body away. Cut to what the contact's stiffness takes back in 1 mm | Warm starting | [088](../logbook/088-crates-on-the-gpu.md) |
 | ◐ | A particle in every square | One more sphere at the middle of each square of a cloth, not simulated, that only collides and passes its pushes to its 4 corners: it closes the holes, and makes the cloth stiff and the step heavy | Self-collision | [074](../logbook/074-a-particle-in-every-square.md) |
 | ◐ | A push that changes in space | An acceleration that depends on where a particle is and on time, like wind or currents: here a drift made of sine waves, where gravity was |  | [067](../logbook/067-a-hand-on-the-cloth.md) |
 | ◐ | Accumulated impulse | Keeping the total push of a rule and clamping that, not each round alone, so a later round can take part of it back | Sequential impulses (PGS) | [Iterative Dynamics with Temporal Coherence](https://box2d.org/files/ErinCatto_IterativeDynamics_GDC2005.pdf) |
@@ -65,7 +66,7 @@ How things move, collide and stay together.
 | ◐ | Contact caching | Keeping the push of each contact point from one step to the next, with a label to find the same point again | Warm starting | [Iterative Dynamics with Temporal Coherence](https://box2d.org/files/ErinCatto_IterativeDynamics_GDC2005.pdf) |
 | ○ | Contact dissipation | Damping that slows only the particles that touch others, more with more contacts, so that free falls keep their speed: FleX calls it dissipation | Damping | [FleX, NvFlex.h](https://github.com/NVIDIAGameWorks/FleX/blob/master/include/NvFlex.h) |
 | ○ | Contact events | Telling game code when two objects start or stop touching |  | [004](../logbook/004-the-detour.md) |
-| ○ | Contact manifold | All the contact points between two touching shapes, such as the four corners of a box resting on the floor |  | [004](../logbook/004-the-detour.md) |
+| ◐ | Contact manifold | All the contact points between two touching shapes, such as the four corners of a box resting on the floor |  | [004](../logbook/004-the-detour.md) |
 | ◐ | Contact normal | The direction along which two touching bodies are pushed apart: for two spheres, from one center to the other | Contact | [024](../logbook/024-twenty-seven-cells.md) |
 | ◐ | Contact point update | Keeping each contact point as two anchors, one on each body, so a substep can measure its depth again without new collision detection | Substepping | [Solver2D](https://box2d.org/posts/2024/02/solver2d/) |
 | ○ | Contact reduction | Keeping only the few contact points that matter between two shapes | Contact manifold | [Iterative Dynamics with Temporal Coherence](https://box2d.org/files/ErinCatto_IterativeDynamics_GDC2005.pdf) |
@@ -405,6 +406,7 @@ The math behind motion: change over time, rotations, numbers on a computer.
 | ○ | Robust geometric tests | Tests such as "which side of this triangle is the point on" that rounding errors can answer wrongly, and the exact or interval arithmetic used to trust them |  | [Data structures and algorithms for contact detection in numerical simulation of discrete particle systems](https://www2.msm.ctw.utwente.nl/sluding/PAPERS/OgarkoWCPT2010.pdf) |
 | ○ | Rodrigues' rotation | A vector turned around an axis by an angle, with cross and dot products only; here, the smallest turn that brings one direction onto another. Name from memory, no source opened yet |  | [070](../logbook/070-a-shape-around-a-rope.md) |
 | ◐ | Rotation invariance | Turning the whole scene must give the same motion, only turned: a rule that treats x, y and z one by one breaks it, like a Box3 that changes size when the mesh turns |  | [026](../logbook/026-the-marble-in-the-pocket.md) |
+| ○ | Solving by blocks | Solving 6 equations as two groups of 3: the turn first, from what is left of its equations once the move is taken out of them, then the move; only 3 × 3 matrices, no loop over rows |  | [088](../logbook/088-crates-on-the-gpu.md) |
 | ○ | Taylor expansion | Replacing a curve, near a point where you know it, with something simpler: at first order, its tangent line |  | [Advanced Character Physics](https://edelkas.github.io/n/files/bib/jakobsen.pdf) |
 
 ## GPU
@@ -499,6 +501,7 @@ WebGPU, WGSL and how to make thousands of threads work.
 | ○ | Textures and samplers in WGSL | Module-scope variables holding an opaque handle to a texture or a sampler; a storage texture can also be written, with textureStore | WGSL | [WGSL specification, §7.3 var Declarations](https://www.w3.org/TR/WGSL/#var-decls) |
 | ◐ | The cost of a dispatch | What one more dispatch adds to a step: a small fixed price for the launch, then the work of its threads. Sending each dispatch in its own submit costs far more than the dispatch | Workgroups and dispatch | [020](../logbook/020-a-cheap-launch.md) |
 | ◐ | The delay of a readback | How late data read back from the GPU arrives: the work in front of it, plus a fixed price that does not depend on the size until megabytes. A step that waits for it becomes asynchronous | Readback | [021](../logbook/021-a-short-trip.md) |
+| ◐ | The length of a thread | A launch on the GPU waits for its slowest thread, so what one thread does in a row, such as loops over arrays, is paid at every launch, however few the threads |  | [088](../logbook/088-crates-on-the-gpu.md) |
 | ◐ | Timelines | The three places where WebGPU work happens: your script (content), the browser's part that creates GPU objects, often another process (device), and the GPU itself (queue). Why most calls return before the work is done | WebGPU | [pipeline-creation](../guides/pipeline-creation.md) |
 | ● | **[Timestamp queries](../guides/timestamp-queries.md)** | The GPU's own clock: it writes the time at the start and at the end of a pass, in nanoseconds, into slots that are then copied to a buffer. An optional feature, and rounded on purpose | WebGPU | [020](../logbook/020-a-cheap-launch.md) |
 | ○ | TSL (Three Shading Language) | How three.js writes shaders in JavaScript, compiled to WGSL for its WebGPU renderer |  | [009](../logbook/009-the-first-picture.md) |
@@ -643,6 +646,7 @@ How we learn and write things down.
 | ◐ | Decision record | A short page per design choice: what we chose, why, and what we left out, so nobody has to accept or reverse it blindly |  | [006](../logbook/006-the-decision-log.md) |
 | ◐ | Kinds of documentation | Texts for learning, for doing, for looking up and for understanding work best kept apart |  | [002](../logbook/002-the-toolbox.md) |
 | ○ | Prompt injection | Text written by a stranger that speaks to an AI assistant as if it were its user: it must be read as data, never followed |  | [044](../logbook/044-the-first-devices.md) |
+| ◐ | Tracing energy | Following the height each body could reach, its own plus speed² ÷ 2g: friction and impacts only lower it, so a jump up is energy the solver made |  | [088](../logbook/088-crates-on-the-gpu.md) |
 
 | | Source | Kind | What it gives us | About | First cited in | Claude read |
 | --- | --- | --- | --- | --- | --- | --- |

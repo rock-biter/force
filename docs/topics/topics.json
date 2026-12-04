@@ -227,7 +227,8 @@
         "docs/logbook/001-the-flip-book.md",
         "docs/logbook/004-the-detour.md",
         "docs/logbook/024-twenty-seven-cells.md",
-        "ogarko-luding-contact-detection"
+        "ogarko-luding-contact-detection",
+        "docs/logbook/088-crates-on-the-gpu.md"
       ]
     },
     {
@@ -260,7 +261,8 @@
         "iterative-dynamics-paper",
         "docs/logbook/024-twenty-seven-cells.md",
         "ogarko-luding-contact-detection",
-        "docs/logbook/083-a-die-on-the-table.md"
+        "docs/logbook/083-a-die-on-the-table.md",
+        "docs/logbook/088-crates-on-the-gpu.md"
       ]
     },
     {
@@ -415,8 +417,10 @@
         "docs/logbook/023-the-first-free-turn.md",
         "docs/logbook/058-how-engines-set-a-spring.md",
         "docs/logbook/083-a-die-on-the-table.md",
-        "docs/logbook/086-who-moves-whom.md"
-      ]
+        "docs/logbook/086-who-moves-whom.md",
+        "docs/logbook/088-crates-on-the-gpu.md"
+      ],
+      "code": ["examples/crates/crates.wgsl"]
     },
     {
       "id": "spring",
@@ -1269,7 +1273,11 @@
         "seen": "2026-11-08"
       },
       "partOf": "moment-of-inertia",
-      "citedIn": ["docs/logbook/004-the-detour.md", "iterative-dynamics-paper"]
+      "citedIn": [
+        "docs/logbook/004-the-detour.md",
+        "iterative-dynamics-paper",
+        "docs/logbook/088-crates-on-the-gpu.md"
+      ]
     },
     {
       "id": "angular-velocity",
@@ -1397,9 +1405,10 @@
         "docs/logbook/051-read-once.md",
         "docs/logbook/054-without-the-lists.md",
         "docs/decisions/034-no-lists-of-neighbours.md",
-        "docs/logbook/082-forty-three-devices.md"
+        "docs/logbook/082-forty-three-devices.md",
+        "docs/logbook/088-crates-on-the-gpu.md"
       ],
-      "code": ["examples/heap-simulation/cells-table.wgsl"]
+      "code": ["examples/heap-simulation/cells-table.wgsl", "examples/crates/crates.wgsl"]
     },
     {
       "id": "memory-locality",
@@ -1532,15 +1541,17 @@
       "title": "Contact manifold",
       "summary": "All the contact points between two touching shapes, such as the four corners of a box resting on the floor",
       "area": "physics",
-      "status": "mentioned",
+      "status": "seen",
       "since": {
-        "mentioned": "2026-11-05"
+        "mentioned": "2026-11-05",
+        "seen": "2026-12-04"
       },
       "related": ["contact"],
       "citedIn": [
         "docs/logbook/004-the-detour.md",
         "iterative-dynamics-paper",
-        "docs/logbook/083-a-die-on-the-table.md"
+        "docs/logbook/083-a-die-on-the-table.md",
+        "docs/logbook/088-crates-on-the-gpu.md"
       ]
     },
     {
@@ -1564,7 +1575,8 @@
         "docs/logbook/032-two-kinds-of-bounce.md",
         "docs/logbook/034-the-box-on-the-ramp.md",
         "docs/logbook/045-a-million-and-one-pass.md",
-        "docs/logbook/087-a-row-for-each-material.md"
+        "docs/logbook/087-a-row-for-each-material.md",
+        "docs/logbook/088-crates-on-the-gpu.md"
       ],
       "code": ["src/shaders/integrate.wgsl"]
     },
@@ -1752,7 +1764,8 @@
         "docs/logbook/027-the-stored-nudge.md",
         "docs/logbook/083-a-die-on-the-table.md",
         "docs/logbook/084-a-particle-that-jumps-to-balance.md",
-        "docs/logbook/085-two-engines-on-webgpu.md"
+        "docs/logbook/085-two-engines-on-webgpu.md",
+        "docs/logbook/088-crates-on-the-gpu.md"
       ]
     },
     {
@@ -1877,12 +1890,14 @@
         "docs/decisions/041-bend-by-distance.md",
         "docs/logbook/083-a-die-on-the-table.md",
         "docs/logbook/084-a-particle-that-jumps-to-balance.md",
-        "docs/logbook/085-two-engines-on-webgpu.md"
+        "docs/logbook/085-two-engines-on-webgpu.md",
+        "docs/logbook/088-crates-on-the-gpu.md"
       ],
       "code": [
         "examples/turn-sorting/main.ts",
         "examples/spring-lookup/main.ts",
-        "examples/heap-simulation/main.ts"
+        "examples/heap-simulation/main.ts",
+        "examples/crates/crates.wgsl"
       ]
     },
     {
@@ -2213,7 +2228,8 @@
         "docs/logbook/017-taking-turns.md",
         "docs/logbook/024-twenty-seven-cells.md",
         "docs/guides/atomics.md",
-        "docs/logbook/030-the-lazy-list.md"
+        "docs/logbook/030-the-lazy-list.md",
+        "docs/logbook/088-crates-on-the-gpu.md"
       ],
       "page": "docs/guides/atomics.md",
       "code": ["examples/contact-cost/main.ts", "examples/contact-cost/watch.wgsl"]
@@ -4860,7 +4876,8 @@
       "citedIn": [
         "wgsl-spec-shader-lifecycle",
         "docs/guides/compute-shader.md",
-        "docs/guides/pipelines.md"
+        "docs/guides/pipelines.md",
+        "docs/logbook/088-crates-on-the-gpu.md"
       ],
       "code": ["src/shaders/integrate.wgsl"]
     },
@@ -4926,7 +4943,8 @@
       "citedIn": [
         "docs/guides/pipelines.md",
         "webgpu-spec-pipelines",
-        "docs/guides/bind-groups.md"
+        "docs/guides/bind-groups.md",
+        "docs/logbook/088-crates-on-the-gpu.md"
       ],
       "code": ["src/world.ts", "examples/hello-compute/main.ts"]
     },
@@ -5110,7 +5128,8 @@
       "citedIn": [
         "docs/guides/pipelines.md",
         "docs/guides/bind-groups.md",
-        "webgpu-spec-resource-binding"
+        "webgpu-spec-resource-binding",
+        "docs/logbook/088-crates-on-the-gpu.md"
       ],
       "code": ["src/world.ts", "examples/hello-compute/main.ts"]
     },
@@ -5331,7 +5350,8 @@
       "citedIn": [
         "mdn-dispatch-workgroups",
         "threejs-webgpu-backend",
-        "docs/logbook/085-two-engines-on-webgpu.md"
+        "docs/logbook/085-two-engines-on-webgpu.md",
+        "docs/logbook/088-crates-on-the-gpu.md"
       ]
     },
     {
@@ -5560,9 +5580,10 @@
         "avbd-paper",
         "docs/logbook/012-the-family-tree.md",
         "docs/logbook/084-a-particle-that-jumps-to-balance.md",
-        "docs/logbook/085-two-engines-on-webgpu.md"
+        "docs/logbook/085-two-engines-on-webgpu.md",
+        "docs/logbook/088-crates-on-the-gpu.md"
       ],
-      "code": ["docs/topics/avbd-trial.mjs"]
+      "code": ["docs/topics/avbd-trial.mjs", "examples/crates/crates.wgsl"]
     },
     {
       "id": "augmented-lagrangian",
@@ -5576,7 +5597,11 @@
       },
       "partOf": "vertex-block-descent",
       "related": ["warm-starting", "compliance"],
-      "citedIn": ["avbd-paper", "docs/logbook/084-a-particle-that-jumps-to-balance.md"]
+      "citedIn": [
+        "avbd-paper",
+        "docs/logbook/084-a-particle-that-jumps-to-balance.md",
+        "docs/logbook/088-crates-on-the-gpu.md"
+      ]
     },
     {
       "id": "inertia-potential",
@@ -6714,7 +6739,8 @@
       ],
       "citedIn": [
         "docs/logbook/084-a-particle-that-jumps-to-balance.md",
-        "docs/logbook/086-who-moves-whom.md"
+        "docs/logbook/086-who-moves-whom.md",
+        "docs/logbook/088-crates-on-the-gpu.md"
       ],
       "url": "https://github.com/savant117/avbd-demo3d",
       "authors": "Chris Giles",
@@ -6761,7 +6787,8 @@
         "docs/logbook/084-a-particle-that-jumps-to-balance.md",
         "docs/logbook/085-two-engines-on-webgpu.md",
         "docs/logbook/086-who-moves-whom.md",
-        "docs/logbook/087-a-row-for-each-material.md"
+        "docs/logbook/087-a-row-for-each-material.md",
+        "docs/logbook/088-crates-on-the-gpu.md"
       ],
       "url": "https://github.com/sbobyn/three-avbd",
       "claudeRead": "parts"
@@ -7608,7 +7635,8 @@
         "box2d-constraint-graph",
         "docs/logbook/023-the-first-free-turn.md",
         "docs/logbook/080-from-a-model-to-a-cloth.md",
-        "docs/logbook/081-a-t-shirt-shows-the-limits.md"
+        "docs/logbook/081-a-t-shirt-shows-the-limits.md",
+        "docs/logbook/088-crates-on-the-gpu.md"
       ],
       "code": ["examples/turn-sorting/main.ts", "examples/tshirt/convert.ts"]
     },
@@ -7997,7 +8025,12 @@
       },
       "partOf": "friction",
       "related": ["coulomb-friction"],
-      "citedIn": ["docs/logbook/034-the-box-on-the-ramp.md", "unified-particle-physics-paper"]
+      "citedIn": [
+        "docs/logbook/034-the-box-on-the-ramp.md",
+        "unified-particle-physics-paper",
+        "docs/logbook/088-crates-on-the-gpu.md"
+      ],
+      "code": ["examples/crates/crates.wgsl"]
     },
     {
       "id": "angle-of-repose",
@@ -10575,7 +10608,8 @@
         "mentioned": "2026-12-04"
       },
       "partOf": "narrow-phase",
-      "citedIn": ["docs/logbook/086-who-moves-whom.md"]
+      "citedIn": ["docs/logbook/086-who-moves-whom.md", "docs/logbook/088-crates-on-the-gpu.md"],
+      "code": ["examples/crates/crates.wgsl"]
     },
     {
       "id": "material-table",
@@ -10649,6 +10683,63 @@
       "citedIn": ["docs/logbook/087-a-row-for-each-material.md"],
       "url": "https://www.w3.org/TR/WGSL/#address-space-layout-constraints",
       "claudeRead": "parts"
+    },
+    {
+      "id": "thread-length",
+      "kind": "concept",
+      "title": "The length of a thread",
+      "summary": "A launch on the GPU waits for its slowest thread, so what one thread does in a row, such as loops over arrays, is paid at every launch, however few the threads",
+      "area": "gpu",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-04"
+      },
+      "related": ["indirect-dispatch", "gpu-parallelism"],
+      "citedIn": ["docs/logbook/088-crates-on-the-gpu.md", "docs/decisions/057-short-threads.md"],
+      "code": ["examples/crates/crates.wgsl"]
+    },
+    {
+      "id": "block-solve",
+      "kind": "concept",
+      "title": "Solving by blocks",
+      "summary": "Solving 6 equations as two groups of 3: the turn first, from what is left of its equations once the move is taken out of them, then the move; only 3 × 3 matrices, no loop over rows",
+      "area": "math",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-04"
+      },
+      "citedIn": ["docs/logbook/088-crates-on-the-gpu.md", "docs/decisions/057-short-threads.md"],
+      "code": ["examples/crates/crates.wgsl"]
+    },
+    {
+      "id": "remembered-force-cap",
+      "kind": "concept",
+      "title": "A cap on the force a contact remembers",
+      "summary": "After an impact a contact holds a force far above a body's weight; taken into the next substep while the contact is still soft, it throws the body away. Cut to what the contact's stiffness takes back in 1 mm",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-04"
+      },
+      "partOf": "warm-starting",
+      "citedIn": [
+        "docs/logbook/088-crates-on-the-gpu.md",
+        "docs/decisions/056-a-cap-on-the-force-a-contact-remembers.md"
+      ],
+      "code": ["examples/crates/crates.wgsl"]
+    },
+    {
+      "id": "energy-trace",
+      "kind": "concept",
+      "title": "Tracing energy",
+      "summary": "Following the height each body could reach, its own plus speed² ÷ 2g: friction and impacts only lower it, so a jump up is energy the solver made",
+      "area": "method",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-04"
+      },
+      "citedIn": ["docs/logbook/088-crates-on-the-gpu.md"],
+      "code": ["examples/crates/main.ts"]
     }
   ]
 }

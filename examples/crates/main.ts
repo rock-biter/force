@@ -1,0 +1,508 @@
+// A trial: rigid crates that fall on a floor and on each other, each solved as one block on the
+// GPU by AVBD (crates.wgsl), the first trial of decision 053. Drawn by three.js on the same device,
+// straight from the buffer of the crates.
+//
+// ?scene=rain (crates dropped over a small floor, the default), stack (a tower), pair (crates
+// dropped one by one on a crate at rest) or grid (far apart, as in the first slice). ?count=200 sets how many crates, ?friction=0.5 the friction,
+// ?push=3 a speed along x at the start, in m/s. ?check=180 runs that many steps at once and prints
+// the crates as numbers, without drawing: how we test the page with no screen (&report=<address>
+// also sends them there). With it, &trace=10 follows the energy of the crates every 10 steps, from
+// step &from, and &dump=<crate> adds the neighbours and the contacts of one crate.
+
+import { requestGPUDevice } from 'force-gpu'
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import {
+  cameraViewMatrix,
+  cross,
+  instanceIndex,
+  normalGeometry,
+  positionGeometry,
+  storage,
+  varying,
+  vec3,
+  vec4,
+} from 'three/tsl'
+import {
+  BoxGeometry,
+  Color,
+  GridHelper,
+  InstancedMesh,
+  MeshBasicNodeMaterial,
+  type Node,
+  PerspectiveCamera,
+  Scene,
+  StorageInstancedBufferAttribute,
+  WebGPURenderer,
+} from 'three/webgpu'
+import { shade, useExternalBuffer } from '../debug/particles.js'
+import { showError } from '../debug/viewer.js'
+import code from './crates.wgsl?raw'
+
+const STEP = 1 / 60 // seconds
+const SUBSTEPS = 3
+const ITERATIONS = 3 // times each substep solves a crate
+const GRAVITY = 9.81 // m/s²
+const DENSITY = 400 // kg/m³, about a light wood
+const CRATE_FLOATS = 20 // five sets of four numbers: see the struct Crate in crates.wgsl
+const START_FLOATS = 16 // the struct Start
+const CONTACT_FLOATS = 28 // the struct Contact
+const LINKS = 8 // neighbours a crate can have
+const SLOTS = LINKS + 1 // sets of contacts of a crate: one for each neighbour, and the floor
+const POINTS = 16 // contacts in a set
+const COLORS = LINKS + 1 // a crate with 8 neighbours may need a ninth color
+const NONE = 0xffffffff
+// Rounds of coloring in a substep: an even number, so the colors end in the buffer they began in.
+const COLOR_ROUNDS = 2
+const PLACES = 63 // crates a cell of the grid can hold: as in crates.wgsl
+const SPACING = 1.8 // meters between two crates of the grid
+
+const query = new URLSearchParams(location.search)
+const count = Math.max(1, Number(query.get('count') ?? 100))
+const check = Number(query.get('check') ?? 0)
+const friction = Number(query.get('friction') ?? 0.5)
+const push = Number(query.get('push') ?? 0)
+const sceneName = query.get('scene') ?? 'rain'
+
+/** The same numbers at every start: a small generator with a seed (mulberry32). */
+function seeded(seed: number): () => number {
+  let state = seed
+  return () => {
+    state = (state + 0x6d2b79f5) | 0
+    let t = Math.imul(state ^ (state >>> 15), 1 | state)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+/** The crates at the start, as the buffer wants them: see the struct Crate in crates.wgsl. */
+function scene(): Float32Array<ArrayBuffer> {
+  const random = seeded(Number(query.get('seed') ?? 7))
+  const data = new Float32Array(count * CRATE_FLOATS)
+  const side = Math.ceil(Math.sqrt(count))
+  for (let i = 0; i < count; i++) {
+    const at = i * CRATE_FLOATS
+    let half = [0, 1, 2].map(() => 0.15 + random() * 0.3)
+    let position: number[]
+    let turn = [0, 1, 2, 3].map(() => random() * 2 - 1) // any turn
+    let spin = [0, 1, 2].map(() => (random() * 2 - 1) * 2) // up to 2 radians a second each way
+    if (sceneName === 'stack') {
+      // A tower: equal crates, straight, one over the other with 1 cm between them.
+      half = [0.25, 0.25, 0.25]
+      position = [0, 0.26 + i * 0.51, 0]
+      turn = [0, 0, 0, 1]
+      spin = [0, 0, 0]
+    } else if (sceneName === 'pair') {
+      // One crate at rest on the floor, the others dropped on it one after the other.
+      if (i === 0) {
+        half = [0.4, 0.3, 0.4]
+        turn = [0, 0, 0, 1]
+        spin = [0, 0, 0]
+      }
+      position = i === 0 ? [0, 0.3, 0] : [(random() - 0.5) * 0.6, 1 + i * 3, (random() - 0.5) * 0.6]
+    } else if (sceneName === 'grid') {
+      // Far apart, 1 to 5 m up: they never meet.
+      position = [
+        ((i % side) - (side - 1) / 2) * SPACING,
+        1 + random() * 4,
+        (Math.floor(i / side) - (side - 1) / 2) * SPACING,
+      ]
+    } else {
+      // Rain: over a floor a third as wide, one above the other, so they land on each other.
+      const wide = Math.ceil(side / 3)
+      const layer = Math.floor(i / (wide * wide))
+      position = [
+        ((i % wide) - (wide - 1) / 2) * 1.2 + (random() - 0.5) * 0.3,
+        1.5 + layer * 1.4,
+        ((Math.floor(i / wide) % wide) - (wide - 1) / 2) * 1.2 + (random() - 0.5) * 0.3,
+      ]
+    }
+    const length = Math.hypot(...turn)
+    data.set(position, at)
+    data[at + 3] = DENSITY * 8 * half[0] * half[1] * half[2] // its mass
+    data.set(
+      turn.map((v) => v / length),
+      at + 4,
+    )
+    data[at + 8] = push // its velocity: only that push along x
+    data.set(spin, at + 12)
+    data.set(half, at + 16)
+  }
+  return data
+}
+
+async function start(): Promise<void> {
+  const device = await requestGPUDevice()
+  const crates = device.createBuffer({
+    size: count * CRATE_FLOATS * 4,
+    usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST,
+  })
+  const storage = (floats: number) =>
+    device.createBuffer({
+      size: floats * 4,
+      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC,
+    })
+  const starts = storage(count * START_FLOATS)
+  const links = storage(count * LINKS)
+  const normals = storage(count * SLOTS * 4)
+  const contacts = storage(count * SLOTS * POINTS * CONTACT_FLOATS)
+  // The colors, twice: a round of coloring reads one and writes the other.
+  const colors = [storage(count), storage(count)]
+  // The grid: a table of at least twice as many cells as crates, a power of 2.
+  const tableCells = 2 ** Math.ceil(Math.log2(Math.max(128, count * 2)))
+  const cells = storage(tableCells * (PLACES + 1))
+  const params = device.createBuffer({
+    size: 32,
+    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+  })
+  const values = new ArrayBuffer(32)
+  new Float32Array(values, 0, 2).set([STEP / SUBSTEPS, GRAVITY])
+  new Uint32Array(values, 8, 2).set([count, tableCells])
+  new Float32Array(values, 16, 1).set([friction])
+  device.queue.writeBuffer(params, 0, values)
+
+  const restart = () => {
+    device.queue.writeBuffer(crates, 0, scene())
+    device.queue.writeBuffer(links, 0, new Uint32Array(count * LINKS).fill(NONE))
+    device.queue.writeBuffer(normals, 0, new Float32Array(count * SLOTS * 4))
+    device.queue.writeBuffer(contacts, 0, new Float32Array(contacts.size / 4))
+    for (const buffer of colors) device.queue.writeBuffer(buffer, 0, new Uint32Array(count))
+  }
+  restart()
+
+  const module = device.createShaderModule({ code })
+  // A shader that does not compile says why here; the pipeline's own error does not.
+  const { messages } = await module.getCompilationInfo()
+  const errors = messages.filter((message) => message.type === 'error')
+  if (errors.length > 0) {
+    throw new Error(
+      errors.map((e) => `crates.wgsl:${e.lineNum}:${e.linePos} ${e.message}`).join('\n'),
+    )
+  }
+
+  // One layout for every pass, written by hand: with 'auto' each pass would get its own, holding
+  // only the buffers it reads. Group 0: the crates and their contacts. Group 1: the colors, to
+  // read and to write. Group 2: the color a launch solves.
+  const entry = (binding: number, type: GPUBufferBindingType): GPUBindGroupLayoutEntry => ({
+    binding,
+    visibility: GPUShaderStage.COMPUTE,
+    buffer: { type },
+  })
+  const layouts = [
+    device.createBindGroupLayout({
+      entries: [entry(0, 'uniform'), ...[1, 2, 3, 4, 5].map((b) => entry(b, 'storage'))],
+    }),
+    device.createBindGroupLayout({
+      entries: [entry(0, 'read-only-storage'), entry(1, 'storage')],
+    }),
+    device.createBindGroupLayout({ entries: [entry(0, 'uniform')] }),
+  ]
+  const layout = device.createPipelineLayout({ bindGroupLayouts: layouts })
+  // The passes of the grid have a layout of their own: the grid in the place of the colors, so
+  // that no pass asks for more storage buffers than it needs (decision 052).
+  const gridLayout = device.createBindGroupLayout({ entries: [entry(0, 'storage')] })
+  const withGrid = device.createPipelineLayout({ bindGroupLayouts: [layouts[0], gridLayout] })
+  const gridPasses = ['clear', 'fill', 'link']
+  const names = [
+    'begin',
+    'clear',
+    'fill',
+    'link',
+    'color',
+    'manifold',
+    'solve',
+    'learn',
+    'finish',
+  ] as const
+  const made = await Promise.all(
+    names.map((entryPoint) =>
+      device.createComputePipelineAsync({
+        layout: gridPasses.includes(entryPoint) ? withGrid : layout,
+        compute: { module, entryPoint },
+      }),
+    ),
+  )
+  const pipelines = Object.fromEntries(names.map((name, k) => [name, made[k]])) as Record<
+    (typeof names)[number],
+    GPUComputePipeline
+  >
+  const group = (at: number, buffers: GPUBuffer[]) =>
+    device.createBindGroup({
+      layout: layouts[at],
+      entries: buffers.map((buffer, binding) => ({ binding, resource: { buffer } })),
+    })
+  const world = group(0, [params, crates, starts, links, normals, contacts])
+  const grid = device.createBindGroup({
+    layout: gridLayout,
+    entries: [{ binding: 0, resource: { buffer: cells } }],
+  })
+  // A round of coloring reads one buffer and writes the other; two rounds end where they began.
+  const coloring = [group(1, [colors[0], colors[1]]), group(1, [colors[1], colors[0]])]
+  const picks = Array.from({ length: COLORS }, (_, color) => {
+    const buffer = device.createBuffer({
+      size: 16,
+      usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+    })
+    device.queue.writeBuffer(buffer, 0, new Uint32Array([color]))
+    return group(2, [buffer])
+  })
+
+  /** Runs whole steps: SUBSTEPS substeps each, a substep the passes listed in crates.wgsl. */
+  const run = (steps: number) => {
+    const encoder = device.createCommandEncoder()
+    const pass = encoder.beginComputePass()
+    const launch = (pipeline: GPUComputePipeline, threads = count) => {
+      pass.setPipeline(pipeline)
+      pass.dispatchWorkgroups(Math.ceil(threads / 64))
+    }
+    pass.setBindGroup(0, world)
+    pass.setBindGroup(1, coloring[0])
+    pass.setBindGroup(2, picks[0])
+    for (let substep = 0; substep < steps * SUBSTEPS; substep++) {
+      launch(pipelines.begin)
+      pass.setBindGroup(1, grid)
+      launch(pipelines.clear, tableCells)
+      launch(pipelines.fill)
+      launch(pipelines.link)
+      for (let round = 0; round < COLOR_ROUNDS; round++) {
+        pass.setBindGroup(1, coloring[round % 2])
+        launch(pipelines.color)
+      }
+      pass.setBindGroup(1, coloring[0])
+      launch(pipelines.manifold)
+      for (let round = 0; round < ITERATIONS; round++) {
+        for (const pick of picks) {
+          pass.setBindGroup(2, pick)
+          launch(pipelines.solve)
+        }
+        launch(pipelines.learn)
+      }
+      launch(pipelines.finish)
+    }
+    pass.end()
+    device.queue.submit([encoder.finish()])
+  }
+
+  if (check > 0) {
+    await printCrates(device, crates, run, { links, normals, contacts })
+    return
+  }
+
+  const renderer = new WebGPURenderer({ device, antialias: true })
+  await renderer.init()
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+  renderer.setSize(window.innerWidth, window.innerHeight)
+  document.body.append(renderer.domElement)
+
+  const view = new Scene()
+  view.background = new Color(0xd8d8d8)
+  view.add(new GridHelper(40, 40, 0x888888, 0xb0b0b0)) // cells of 1 m
+  view.add(crateMesh(renderer, crates))
+
+  const camera = new PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 200)
+  const wide = Math.ceil(Math.sqrt(count)) * (sceneName === 'grid' ? SPACING : 0.7)
+  camera.position.set(wide * 0.6, wide * 0.5 + 2, wide * 0.9 + 3)
+  const orbit = new OrbitControls(camera, renderer.domElement)
+  orbit.target.set(0, 1, 0)
+  orbit.enableDamping = true
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight
+    camera.updateProjectionMatrix()
+    renderer.setSize(window.innerWidth, window.innerHeight)
+  })
+
+  const button = document.createElement('button')
+  button.textContent = 'restart'
+  button.style.cssText = 'position:fixed;top:16px;right:16px'
+  button.addEventListener('click', restart)
+  document.body.append(button)
+
+  // The time of each frame is spent in whole steps; what is left waits for the next frame.
+  let last: number | undefined
+  let waiting = 0
+  renderer.setAnimationLoop((now) => {
+    waiting = Math.min(waiting + (last === undefined ? 0 : (now - last) / 1000), 4 * STEP)
+    last = now
+    const steps = Math.floor(waiting / STEP + 1e-9)
+    waiting -= steps * STEP
+    if (steps > 0) run(steps)
+    orbit.update()
+    renderer.render(view, camera)
+  })
+}
+
+/**
+ * The crates as one mesh drawn `count` times: a box of side 2, which the vertex shader scales by
+ * the crate's half sizes, turns by its quaternion and moves to its center, all read from the
+ * buffer the simulation writes.
+ */
+function crateMesh(renderer: WebGPURenderer, crates: GPUBuffer): InstancedMesh {
+  const attribute = new StorageInstancedBufferAttribute(count * 5, 4)
+  useExternalBuffer(renderer, attribute, crates)
+  const data = storage(attribute, 'vec4', count * 5).toReadOnly()
+  const row = instanceIndex.mul(5)
+  const center = data.element(row).xyz
+  const turn = data.element(row.add(1))
+  const half = data.element(row.add(4)).xyz
+  /** v turned by the quaternion `turn`, as in crates.wgsl. */
+  const rotate = (v: Node<'vec3'>) =>
+    v.add(cross(turn.xyz, cross(turn.xyz, v).add(v.mul(turn.w))).mul(2))
+
+  const material = new MeshBasicNodeMaterial()
+  material.positionNode = rotate(positionGeometry.mul(half)).add(center)
+  const normal = varying(cameraViewMatrix.mul(vec4(rotate(normalGeometry), 0)).xyz)
+  const light = shade(normal.normalize())
+  // A color for each crate, from its number: shades of wood.
+  const tint = instanceIndex.toFloat().mul(0.618).fract().mul(0.35).add(0.65)
+  material.colorNode = vec3(0.8, 0.56, 0.3)
+    .mul(tint)
+    .mul(light.diffuse)
+    .add(light.specular.mul(0.3))
+
+  const mesh = new InstancedMesh(new BoxGeometry(2, 2, 2), material, count)
+  mesh.frustumCulled = false // three.js does not know where the shader puts the crates
+  return mesh
+}
+
+/** Runs `check` steps and prints what the crates are after them, for a test with no screen. */
+async function printCrates(
+  device: GPUDevice,
+  crates: GPUBuffer,
+  run: (steps: number) => void,
+  inside: Record<string, GPUBuffer>,
+): Promise<void> {
+  const started = performance.now()
+  const copy = device.createBuffer({
+    size: crates.size,
+    usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+  })
+  const read = async () => {
+    const encoder = device.createCommandEncoder()
+    encoder.copyBufferToBuffer(crates, 0, copy, 0, crates.size)
+    device.queue.submit([encoder.finish()])
+    await copy.mapAsync(GPUMapMode.READ)
+  }
+  // With ?trace=10, every 10 steps: the crate that gained the most energy since the last time, as
+  // a height: its own plus speed² / 2g. Friction and impacts only take energy away, so more than
+  // a little above 0 is energy the solver made up (or a push from a crate that had it).
+  const every = Number(query.get('trace') ?? 0)
+  const trace: number[][] = []
+  const reach = (now: Float32Array, i: number) => {
+    const at = i * CRATE_FLOATS
+    const speed2 = now[at + 8] ** 2 + now[at + 9] ** 2 + now[at + 10] ** 2
+    return now[at + 1] + speed2 / (2 * GRAVITY)
+  }
+  let before = scene()
+  for (let done = 0; done < check; ) {
+    const steps = Math.min(every || 60, check - done)
+    run(steps)
+    done += steps
+    if (every && done >= Number(query.get('from') ?? 0)) {
+      await read()
+      const now = new Float32Array(copy.getMappedRange())
+      let most = -Infinity
+      let who = 0
+      for (let i = 0; i < count; i++) {
+        const gained = reach(now, i) - reach(before, i)
+        if (!(gained <= most)) {
+          most = gained
+          who = i
+        }
+      }
+      trace.push([done, who, Math.round(most * 100) / 100])
+      before = now.slice()
+      copy.unmap()
+    }
+  }
+  await read()
+  const data = new Float32Array(copy.getMappedRange())
+  const rows = []
+  for (let i = 0; i < count; i++) {
+    const c = Array.from(data.subarray(i * CRATE_FLOATS, (i + 1) * CRATE_FLOATS))
+    rows.push({
+      position: c.slice(0, 3),
+      mass: c[3],
+      turn: c.slice(4, 8),
+      velocity: c.slice(8, 11),
+      spin: c.slice(12, 15),
+      half: c.slice(16, 19),
+    })
+  }
+  // With ?dump=<crate>: its neighbours and every contact it is part of, as the buffers hold them.
+  const dump: Record<string, unknown> = {}
+  if (query.has('dump')) {
+    const who = Number(query.get('dump'))
+    const fetched: Record<string, ArrayBuffer> = {}
+    for (const [name, buffer] of Object.entries(inside)) {
+      const mirror = device.createBuffer({
+        size: buffer.size,
+        usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+      })
+      const encoder = device.createCommandEncoder()
+      encoder.copyBufferToBuffer(buffer, 0, mirror, 0, buffer.size)
+      device.queue.submit([encoder.finish()])
+      await mirror.mapAsync(GPUMapMode.READ)
+      fetched[name] = mirror.getMappedRange().slice(0)
+    }
+    const links = new Uint32Array(fetched.links)
+    const normals = new Float32Array(fetched.normals)
+    const contacts = new Float32Array(fetched.contacts)
+    const sets = []
+    for (let i = 0; i < count; i++)
+      for (let slot = 0; slot < SLOTS; slot++) {
+        const other = slot === LINKS ? -1 : links[i * LINKS + slot]
+        if (other === NONE || (slot < LINKS && other < i)) continue
+        if (i !== who && other !== who) continue
+        const set = i * SLOTS + slot
+        const points = []
+        for (let k = 0; k < POINTS; k++) {
+          const c = Array.from(
+            contacts.subarray((set * POINTS + k) * CONTACT_FLOATS).subarray(0, 28),
+          )
+          if (c[4] === 0) continue
+          points.push({
+            k,
+            force: c.slice(0, 3),
+            stuck: c[3],
+            stiffness: c.slice(4, 7),
+            armA: c.slice(8, 11),
+            armB: c.slice(12, 15),
+            goal: c.slice(16, 19),
+          })
+        }
+        sets.push({
+          a: i,
+          b: other,
+          normal: Array.from(normals.subarray(set * 4, set * 4 + 4)),
+          points,
+        })
+      }
+    dump.links = Array.from(links.subarray(who * LINKS, who * LINKS + LINKS))
+    dump.sets = sets
+    // How many crates have no room for one more neighbour: those may be missing some.
+    let full = 0
+    for (let i = 0; i < count; i++) {
+      if (!links.subarray(i * LINKS, (i + 1) * LINKS).includes(NONE)) full++
+    }
+    dump.full = full
+    dump.crate = rows[who]
+  }
+  const output = document.createElement('pre')
+  output.id = 'check'
+  output.textContent = JSON.stringify({
+    steps: check,
+    ms: performance.now() - started,
+    trace,
+    dump,
+    rows,
+  })
+  document.body.append(output)
+  // A browser with no screen cannot be read from outside: with ?report=<address> it sends the text.
+  const report = query.get('report')
+  if (report) await fetch(report, { method: 'POST', body: output.textContent })
+}
+
+start().catch((error) => {
+  showError(error)
+  const report = query.get('report')
+  if (report) fetch(report, { method: 'POST', body: `FAILED: ${error}` })
+})

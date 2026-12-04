@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FORCE: crates</title>
+    <meta
+      name="description"
+      content="A trial: rigid crates fall on a floor and on each other, each solved as one block on the GPU by AVBD, with friction. Rough still: crates touch only face to corner, and sink into each other in a crowd."
+    />
+    <link rel="stylesheet" href="../site.css" />
+  </head>
+  <!-- A trial, the first of rigid bodies on the GPU (decision 053). ?scene=rain, stack, pair or grid;
+       ?count=200 sets how many; ?check=180 runs that many steps at once and prints the crates as
+       numbers instead of drawing. More in main.ts. -->
+  <body class="stage">
+    <nav class="crumb"><a href="../">← FORCE</a> · <a href="../lab/">lab</a> · crates</nav>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

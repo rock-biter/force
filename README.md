@@ -196,12 +196,19 @@ holds the number of a row in a small table of materials, where its friction live
 what rigid and soft bodies will need
 ([chapter 087](./docs/logbook/087-a-row-for-each-material.md)).
 
-**Next:** rigid bodies as blocks of their own, solved after the particles
-([decision 053](./docs/decisions/053-rigid-bodies-as-blocks-after-the-particles.md)); letting the
-engine's user choose another way for each body, built one kind at a time
+Then the first rigid bodies on the GPU: crates that fall on a floor and on each other, and come to
+rest in a pile or stand in a tower ([try it](https://rock-biter.github.io/force/crates/), once it
+is online). Rough still: in a pile the crates sink into each other, and 8000 of them are as many
+as it holds ([chapter 088](./docs/logbook/088-crates-on-the-gpu.md)).
+
+**Next:** making the crates cheaper, from how another engine on WebGPU runs 110 000 of them; then
+our particles and the crates together
+([decision 053](./docs/decisions/053-rigid-bodies-as-blocks-after-the-particles.md)), and letting
+the engine's user choose how each body is solved
 ([decision 054](./docs/decisions/054-the-user-chooses-how-each-body-is-solved.md)). Only crates so
-far: other shapes and joints are still to study. The T-shirt's limits wait until rigid bodies are in. Still on the list: the pages moved to blocks of 32, why cloths with the smooth push
-tangle, springs for any net and lighter particles.
+far: other shapes and joints are still to study. The T-shirt's limits wait until rigid bodies are
+in. Still on the list: the pages moved to blocks of 32, why cloths with the smooth push tangle,
+springs for any net and lighter particles.
 
 Every step, with what we learned and what went wrong, is in the [logbook](./docs/README.md).
 
