@@ -211,8 +211,10 @@ And cheaper: what does not move is not looked at again, and what is at rest slee
 A tower that landed came back up as if on a spring: now a contact that parts forgets the force it
 held ([chapter 091](./docs/logbook/091-a-column-on-a-spring.md)).
 
-**Next:** a hand on the pile, the pointer that pushes crates and wakes those asleep; then
-our particles and the crates together
+And the pile can be touched: a ball under the pointer pushes the crates and wakes those asleep
+([chapter 092](./docs/logbook/092-a-hand-on-the-pile.md)).
+
+**Next:** our particles and the crates together
 ([decision 053](./docs/decisions/053-rigid-bodies-as-blocks-after-the-particles.md)), and letting
 the engine's user choose how each body is solved
 ([decision 054](./docs/decisions/054-the-user-chooses-how-each-body-is-solved.md)). Only crates so

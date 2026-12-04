@@ -14,6 +14,10 @@
 // follows the energy of the crates and the height of the last one every 10 steps, from step
 // &from; &dump=<crate> adds the neighbours and the contacts of one crate, &links those of all;
 // &profile times one more step on the GPU, launch by launch, and sums the time of each pass.
+// &ball=x,z,radius,step puts the ball of the pointer there after that many steps.
+//
+// A mouse that hovers moves a ball over the floor, which pushes the crates and wakes those
+// asleep (?sleep=45 steps of calm, 0 for never); dragging turns the camera.
 
 import { requestGPUDevice } from 'force-gpu'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
@@ -22,6 +26,7 @@ import {
   cross,
   instanceIndex,
   normalGeometry,
+  normalView,
   positionGeometry,
   storage,
   varying,
@@ -33,11 +38,17 @@ import {
   Color,
   GridHelper,
   InstancedMesh,
+  Mesh,
   MeshBasicNodeMaterial,
   type Node,
   PerspectiveCamera,
+  Plane,
+  Raycaster,
   Scene,
+  SphereGeometry,
   StorageInstancedBufferAttribute,
+  Vector2,
+  Vector3,
   WebGPURenderer,
 } from 'three/webgpu'
 import { shade, useExternalBuffer } from '../debug/particles.js'
@@ -73,6 +84,10 @@ const gap = Number(query.get('gap') ?? 0.01)
 const rehearsals = Number(query.get('rehearse') ?? 20)
 // Steps of calm after which a crate sleeps: ?sleep=45, or 0 for never.
 const sleepAfter = Number(query.get('sleep') ?? 45)
+const BALL_RADIUS = 1 // meters
+const BALL_FOLLOW = 0.2 // the part of the way to the pointer the ball covers in a step
+const BALL_SPEED = 8 // m/s, at most
+const BALL_GROWTH = 4 // m/s: how fast the ball grows from nothing, and shrinks back
 const SPREADS = 7 // times a step the count of calm steps passes from neighbour to neighbour: odd
 const sceneName = query.get('scene') ?? 'rain'
 // How a step is cut: ?substeps=3 small steps, each solving every crate ?iterations=3 times.
@@ -189,10 +204,10 @@ async function start(): Promise<void> {
   const tableCells = 2 ** Math.ceil(Math.log2(Math.max(128, count * 2)))
   const cells = storage(tableCells * (PLACES + 1))
   const params = device.createBuffer({
-    size: 32,
+    size: 48,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   })
-  const values = new ArrayBuffer(32)
+  const values = new ArrayBuffer(48)
   new Float32Array(values, 0, 2).set([STEP / SUBSTEPS, GRAVITY])
   new Uint32Array(values, 8, 2).set([count, tableCells])
   new Float32Array(values, 16, 2).set([friction, STEP])
@@ -409,6 +424,11 @@ async function start(): Promise<void> {
     device.queue.submit([encoder.finish()])
   }
 
+  /** Tells the simulation where the ball under the pointer is: a radius of 0 is no ball. */
+  const setBall = (x: number, y: number, z: number, radius: number) => {
+    device.queue.writeBuffer(params, 32, new Float32Array([x, y, z, radius]))
+  }
+
   // Before a scene starts, its contacts learn the forces they must hold: a few steps run, and
   // after each the crates are put back where they began, at rest, while the contacts keep what
   // they learned. Without it a tower built with its crates touching sinks for a moment, since no
@@ -421,6 +441,12 @@ async function start(): Promise<void> {
   }
   rehearse()
 
+  // For a test with no screen: &ball=x,z,radius,step puts a ball there after that many steps.
+  if (check > 0 && query.has('ball')) {
+    const [x, z, radius, after] = (query.get('ball') ?? '').split(',').map(Number)
+    for (let done = 0; done < after; done += 60) run(Math.min(60, after - done))
+    setBall(x, 0, z, radius)
+  }
   if (check > 0) {
     await printCrates(device, crates, run, names.length, () => ({
       links,
@@ -437,10 +463,66 @@ async function start(): Promise<void> {
   renderer.setSize(window.innerWidth, window.innerHeight)
   document.body.append(renderer.domElement)
 
+  // A hand on the pile: a ball under the pointer, its center on the floor, that pushes the crates
+  // it meets and wakes those asleep. A mouse pushes while it hovers with no button down, since
+  // dragging turns the camera. The ball does not jump to the pointer: at each step it covers a
+  // part of the way, and it grows from nothing, so that it pushes crates and does not throw them.
+  const ball = { x: 0, z: 0, radius: 0 }
+  const aim = new Vector2()
+  let pointing = false
+  const point = (event: PointerEvent) => {
+    aim.set(
+      (event.clientX / window.innerWidth) * 2 - 1,
+      -(event.clientY / window.innerHeight) * 2 + 1,
+    )
+    pointing = event.pointerType === 'mouse' && event.buttons === 0
+  }
+  renderer.domElement.addEventListener('pointermove', point)
+  renderer.domElement.addEventListener('pointerup', point)
+  renderer.domElement.addEventListener('pointerdown', () => {
+    pointing = false
+  })
+  renderer.domElement.addEventListener('pointerleave', () => {
+    pointing = false
+  })
+  const raycaster = new Raycaster()
+  const floor = new Plane(new Vector3(0, 1, 0), 0)
+  const hit = new Vector3()
+  const ballLook = new MeshBasicNodeMaterial()
+  ballLook.colorNode = vec3(0.95, 0.76, 0).mul(shade(normalView).diffuse)
+  const ballMesh = new Mesh(
+    new SphereGeometry(1, 48, 12, 0, 2 * Math.PI, 0, Math.PI / 2), // its upper half
+    ballLook,
+  )
+  /** Moves the ball through the steps of a frame, and tells the simulation where it is. */
+  const moveBall = (steps: number) => {
+    raycaster.setFromCamera(aim, camera)
+    const on = pointing && raycaster.ray.intersectPlane(floor, hit) !== null
+    if (on && ball.radius === 0) {
+      ball.x = hit.x
+      ball.z = hit.z
+    }
+    for (let k = 0; k < steps; k++) {
+      if (on) {
+        const far = Math.hypot(hit.x - ball.x, hit.z - ball.z)
+        const move = far > 0 ? Math.min(BALL_FOLLOW, (BALL_SPEED * STEP) / far) : 0
+        ball.x += (hit.x - ball.x) * move
+        ball.z += (hit.z - ball.z) * move
+      }
+      const change = (on ? BALL_RADIUS : 0) - ball.radius
+      ball.radius += Math.min(Math.max(change, -BALL_GROWTH * STEP), BALL_GROWTH * STEP)
+    }
+    setBall(ball.x, 0, ball.z, ball.radius)
+    ballMesh.visible = ball.radius > 0
+    ballMesh.scale.setScalar(Math.max(ball.radius, 0.001))
+    ballMesh.position.set(ball.x, 0, ball.z)
+  }
+
   const view = new Scene()
   view.background = new Color(0xd8d8d8)
   view.add(new GridHelper(40, 40, 0x888888, 0xb0b0b0)) // cells of 1 m
   view.add(crateMesh(renderer, crates))
+  view.add(ballMesh)
 
   const camera = new PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 200)
   const wide = Math.ceil(Math.sqrt(count)) * (sceneName === 'grid' ? SPACING : 0.7)
@@ -471,7 +553,10 @@ async function start(): Promise<void> {
     last = now
     const steps = Math.floor(waiting / STEP + 1e-9)
     waiting -= steps * STEP
-    if (steps > 0) run(steps)
+    if (steps > 0) {
+      moveBall(steps)
+      run(steps)
+    }
     orbit.update()
     renderer.render(view, camera)
   })

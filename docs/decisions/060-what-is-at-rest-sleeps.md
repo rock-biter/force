@@ -20,7 +20,7 @@ The rule had to be tried twice. First a crate slept only when everything it was 
 
 - A pile stops for good where it was creeping: after 15 s, 4000 crates overlap less in all than without sleep, and the few crates still tumbling down the pile are gone. What is at rest for the eye is at rest.
 - Three more numbers that depend on our units: 3 cm/s, 30 cm/s, 45 steps ([decision 049](./049-the-user-sets-the-scale.md)).
-- Something that moves a sleeping block from outside, a pointer or a particle, must wake it: not written yet.
+- Something that moves a sleeping block from outside must wake it. The ball under the pointer does: a block it touches, or is within 10 cm of, counts as moving for real ([chapter 092](../logbook/092-a-hand-on-the-pile.md)). A particle does not yet.
 - A wake travels 7 crates a step: a very tall tower that loses its foot starts to fall a few steps late at its top. Not seen in what we tried.
 
 ## Still open

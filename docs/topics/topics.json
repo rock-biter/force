@@ -423,7 +423,8 @@
         "docs/logbook/088-crates-on-the-gpu.md",
         "docs/logbook/089-crates-that-hold.md",
         "docs/logbook/090-what-a-step-costs.md",
-        "docs/logbook/091-a-column-on-a-spring.md"
+        "docs/logbook/091-a-column-on-a-spring.md",
+        "docs/logbook/092-a-hand-on-the-pile.md"
       ],
       "code": ["examples/crates/crates.wgsl"]
     },
@@ -1809,7 +1810,8 @@
         "iterative-dynamics-paper",
         "docs/logbook/027-the-stored-nudge.md",
         "docs/logbook/090-what-a-step-costs.md",
-        "docs/decisions/060-what-is-at-rest-sleeps.md"
+        "docs/decisions/060-what-is-at-rest-sleeps.md",
+        "docs/logbook/092-a-hand-on-the-pile.md"
       ],
       "code": ["examples/crates/crates.wgsl"]
     },
@@ -6708,7 +6710,8 @@
         "docs/logbook/025-the-pillow.md",
         "docs/logbook/028-the-ranking.md",
         "docs/logbook/029-heavy-on-light.md",
-        "docs/decisions/015-half-and-half-on-positions.md"
+        "docs/decisions/015-half-and-half-on-positions.md",
+        "docs/logbook/092-a-hand-on-the-pile.md"
       ]
     },
     {

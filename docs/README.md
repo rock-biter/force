@@ -98,6 +98,7 @@ This is where we tell how FORCE gets built, one step at a time. If you are new h
 | 089 | [Crates That Hold](./logbook/089-crates-that-hold.md) | Piles where no crate ends more than 1 cm into another, and towers that stand still from the first step: more places for neighbours, contacts that begin stiff, an old overlap pushed out slowly, a rehearsal before a scene starts; and the cost, from three-avbd's ways |
 | 090 | [What a Step Costs](./logbook/090-what-a-step-costs.md) | A clock on every pass of the crates: contacts in 64 bytes, nothing found again for what did not move, sleep for what is at rest; a pile of 20 000 at rest from 36 to 5 ms a step. How to cut a step, and a measure of ours that was wrong |
 | 091 | [A Column on a Spring](./logbook/091-a-column-on-a-spring.md) | A tower of crates that landed and rose again by 17 cm: each contact kept pushing with the force that had stopped the crates above. A contact whose points move apart now forgets it: 6 cm |
+| 092 | [A Hand on the Pile](./logbook/092-a-hand-on-the-pile.md) | A ball under the pointer that pushes the crates it meets, at a point, so that it also turns them, and wakes those asleep |
 
 ## For reference
 

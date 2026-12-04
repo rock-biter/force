@@ -39,7 +39,8 @@
 //
 // Then at each substep:
 //
-//   begin     keeps where the crate starts, and moves it on to its first guess
+//   begin     keeps where the crate starts, and moves it on to its first guess; a crate the
+//             ball under the pointer is in gets its push first
 //   prepare   makes each contact ready: where its points are now, what it remembers
 //   solve     once for each color, a few times over: the system of 6 equations
 //   learn     after each round of solves: what each contact has learned
@@ -62,6 +63,7 @@ struct Params {
   step: f32, // the time of a whole step, in seconds
   colors: u32, // how many colors there are
   sleepAfter: u32, // steps of calm after which a crate sleeps; 0: never
+  ball: vec4f, // the ball under the pointer: its center, and in w its radius, 0 for no ball
 }
 
 // 80 bytes: five sets of four numbers. The page draws from the first two and the last.
@@ -173,6 +175,8 @@ const STIFFNESS_MAX = 1e10;
 const TOUCHING = 0.001; // meters: two points nearer than this along the normal are touching
 const SHARE = 0.2; // the share of how far a contact's force would push two things apart that is enough, once they part by it, for the contact to forget the force
 const LET_GO = 0.0002; // meters: the least of that, for a contact that holds almost nothing // meters: a contact whose points part by this much in a substep forgets its force
+const BALL_SUBSTEPS = 6.0; // substeps in which the ball pushes a crate out of itself
+const BALL_FASTEST = 6.0; // m/s: the most speed its push gives
 const CALM = 0.03; // m/s: a crate slower than this, at its center and at its corners, is calm
 const SAME = 0.002; // meters: a crate that moved less than this since its contacts were found has not moved
 const MARGIN = 0.1; // two things this near, in meters, have a contact
@@ -410,9 +414,28 @@ fn begin(@builtin(global_invocation_id) id: vec3u) {
   if (i >= params.count) {
     return;
   }
-  let body = crates[i];
+  var body = crates[i];
   if (body.asleep > 0) {
     return; // where it starts is where it is: doze wrote it
+  }
+  // The ball pushes a crate it is in out of itself, not at once but in a few substeps: a push
+  // at the point of the crate nearest to the ball's center, as large as it takes for the crate
+  // to leave at that pace, which moves it and turns it. The ball itself gives way to nothing.
+  let touch = ballTouch(body.position, body.turn, body.half);
+  if (touch.w > 0 && body.mass > 0) {
+    let pace = min(touch.w / (params.h * BALL_SUBSTEPS), BALL_FASTEST);
+    let lacking = pace - dot(body.velocity, touch.xyz);
+    if (lacking > 0) {
+      let push = touch.xyz * (lacking * body.mass); // an impulse, in kg m/s
+      let arm = params.ball.xyz + touch.xyz * (params.ball.w - touch.w) - body.position;
+      let sizes = body.half * body.half;
+      let moments = body.mass / 3 * vec3f(sizes.y + sizes.z, sizes.x + sizes.z, sizes.x + sizes.y);
+      let back = conjugate(body.turn);
+      body.velocity += push / body.mass;
+      body.spin += rotate(body.turn, rotate(back, cross(arm, push)) / moments);
+      crates[i].velocity = body.velocity;
+      crates[i].spin = body.spin;
+    }
   }
   var start: Start;
   start.position = body.position;
@@ -456,6 +479,35 @@ fn mark(@builtin(global_invocation_id) id: vec3u) {
   }
 }
 
+// The ball under the pointer: a hand on the pile. Where a crate is with respect to it: in xyz the
+// way out of the ball, from its center through the point of the crate nearest to it, in the
+// world; in w how deep that point is in the ball, negative if it is outside.
+fn ballTouch(position: vec3f, turn: vec4f, half: vec3f) -> vec4f {
+  if (params.ball.w == 0) {
+    return vec4f(0, 1, 0, -1);
+  }
+  // The center of the ball as the crate sees it, and the point of the crate nearest to it.
+  let center = rotate(conjugate(turn), params.ball.xyz - position);
+  let nearest = clamp(center, -half, half);
+  let away = nearest - center;
+  let far = length(away);
+  if (far > 0.0001) {
+    return vec4f(rotate(turn, away / far), params.ball.w - far);
+  }
+  // The center is inside the crate: out through the face it is nearest to.
+  let depth = half - abs(center);
+  var out = vec3f(0, 0, -side(center.z));
+  var least = depth.z;
+  if (depth.x <= depth.y && depth.x <= depth.z) {
+    out = vec3f(-side(center.x), 0, 0);
+    least = depth.x;
+  } else if (depth.y <= depth.z) {
+    out = vec3f(0, -side(center.y), 0);
+    least = depth.y;
+  }
+  return vec4f(rotate(turn, out), params.ball.w + least);
+}
+
 // Sleep. A heap at rest is most of a scene and needs no solving: nothing in it changes. A crate
 // sleeps when it has been calm for params.sleepAfter steps and no crate that has not is within a
 // few neighbours of it. So one crate that stirs keeps awake, or wakes, those around it, a few
@@ -476,12 +528,14 @@ fn tire(@builtin(global_invocation_id) id: vec3u) {
     return;
   }
   let body = crates[i];
-  let calm = length(body.velocity) < CALM && length(body.spin) * length(body.half) < CALM;
+  // A crate the ball touches, or is about to, is not calm: the hand wakes what it reaches.
+  let handled = ballTouch(body.position, body.turn, body.half).w > -MARGIN;
+  let calm = !handled && length(body.velocity) < CALM && length(body.spin) * length(body.half) < CALM;
   let steps = select(0u, min((restBefore[i] & 0xffffu) + 1, 0xffffu), calm);
   // At rest: nothing to tell. Moving for real: it counts as 0 away from itself, and is felt
   // REACH neighbours far. Only creeping, as crates in a large pile do for a long time: it starts
   // one short of REACH, and keeps awake itself and the crates next to it, no farther.
-  let brisk = length(body.velocity) > BRISK || length(body.spin) * length(body.half) > BRISK;
+  let brisk = handled || length(body.velocity) > BRISK || length(body.spin) * length(body.half) > BRISK;
   var away = select(REACH - 1, 0u, brisk);
   if (steps >= params.sleepAfter) {
     away = FAR;
