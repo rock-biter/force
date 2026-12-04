@@ -64,6 +64,8 @@ struct Params {
   colors: u32, // how many colors there are
   sleepAfter: u32, // steps of calm after which a crate sleeps; 0: never
   ball: vec4f, // the ball under the pointer: its center, and in w its radius, 0 for no ball
+  coverCells: u32, // how many cells the table of `cover` has: a power of 2
+  grain: f32, // meters: how near a crate a particle can be and still touch it
 }
 
 // 80 bytes: five sets of four numbers. The page draws from the first two and the last.
@@ -141,6 +143,11 @@ struct Pick {
 // the other.
 @group(1) @binding(0) var<storage, read> restBefore: array<u32>;
 @group(1) @binding(1) var<storage, read_write> restNow: array<u32>;
+// For `uncover` and `cover`, in the place of the colors: a second grid, of small cells, for the
+// particles that meet the crates (grains.wgsl). A crate is written in every cell its box reaches
+// into, so that a particle reads the one cell it is in and finds every crate it may touch. Each
+// cell is how many crates asked for a place, then COVER_PLACES crates.
+@group(1) @binding(0) var<storage, read_write> coverCells: array<atomic<u32>>;
 // For `mark` alone, in the place of the colors.
 @group(1) @binding(0) var<storage, read_write> anchors: array<Anchor>;
 // The grid: space cut into cells of CELL meters, kept in a table where a cell's place comes from
@@ -163,6 +170,8 @@ const POINTS = 8u; // contacts a set can have
 const NONE = 0xffffffffu;
 const HELD = 0x80000000u; // in a contact's key: the contact is stuck
 const CELL = 2.2; // meters: no smaller than how far apart two crates that may touch in a step can be
+const COVER = 0.6; // meters: the side of a cell of the second grid, as in grains.wgsl
+const COVER_PLACES = 8u; // crates a cell of it can hold
 const PLACES = 63u; // crates a cell can hold
 const STIRRED = 0x80000000u; // in a cell's count: a crate in it has moved
 
@@ -506,6 +515,46 @@ fn ballTouch(position: vec3f, turn: vec4f, half: vec3f) -> vec4f {
     least = depth.y;
   }
   return vec4f(rotate(turn, out), params.ball.w + least);
+}
+
+/** A cell of the second grid, as its place in the table. */
+fn coverOf(coords: vec3i) -> u32 {
+  let mixed = (u32(coords.x) * 73856093u) ^ (u32(coords.y) * 19349663u) ^ (u32(coords.z) * 83492791u);
+  return (mixed & (params.coverCells - 1)) * (COVER_PLACES + 1);
+}
+
+// This one is a launch over the cells of the second grid.
+@compute @workgroup_size(64)
+fn uncover(@builtin(global_invocation_id) id: vec3u) {
+  if (id.x < params.coverCells) {
+    atomicStore(&coverCells[id.x * (COVER_PLACES + 1)], 0u);
+  }
+}
+
+// At the end of a step: the crate writes itself in every cell that a box around it, straight
+// along the axes of the world and a particle wider, reaches into.
+@compute @workgroup_size(64)
+fn cover(@builtin(global_invocation_id) id: vec3u) {
+  let i = id.x;
+  if (i >= params.count) {
+    return;
+  }
+  let body = crates[i];
+  let axes = axesOf(body.turn);
+  let reach = abs(axes[0]) * body.half.x + abs(axes[1]) * body.half.y + abs(axes[2]) * body.half.z + params.grain;
+  let low = vec3i(floor((body.position - reach) / COVER));
+  let high = min(vec3i(floor((body.position + reach) / COVER)), low + 5); // 6 cells a side at most
+  for (var x = low.x; x <= high.x; x++) {
+    for (var y = low.y; y <= high.y; y++) {
+      for (var z = low.z; z <= high.z; z++) {
+        let cell = coverOf(vec3i(x, y, z));
+        let place = atomicAdd(&coverCells[cell], 1u);
+        if (place < COVER_PLACES) {
+          atomicStore(&coverCells[cell + 1 + place], i);
+        }
+      }
+    }
+  }
 }
 
 // Sleep. A heap at rest is most of a scene and needs no solving: nothing in it changes. A crate

@@ -59,6 +59,9 @@ import clearIfCode from '../contact-cost/clear-if.wgsl?raw'
 import commonCode from '../contact-cost/common.wgsl?raw'
 import predictCode from '../contact-cost/predict.wgsl?raw'
 import rebuildCode from '../contact-cost/rebuild.wgsl?raw'
+import grainsCode from '../crates/grains.wgsl?raw'
+import { type Crates, cratesScene, makeCrates } from '../crates/simulation.js'
+import { crateMesh } from '../crates/view.js'
 import { ClothView, MeshClothView } from '../debug/cloth.js'
 import { ParticleView, SUN } from '../debug/particles.js'
 import { type RopeLook, RopeView } from '../debug/rope.js'
@@ -217,6 +220,10 @@ const MAX_SIDE = 60 // particles on a side of a cloth of the pile: 12 m
 // data-drift="0.5" on a page's <body>: slow currents that push the particles around, this many m/s²
 // at most (../cloth-float/predict-drift.wgsl). The panel changes it.
 const DRIFT = document.body.dataset.drift !== undefined
+// A page with rigid crates among the particles: data-crates="40" on its <body> says how many,
+// data-crates-scene how they start (rain, stack, pair or grid, as on the page of the crates). A
+// first slice: the particles are pushed out of the crates, and the crates do not feel them.
+const CRATES = Number(document.body.dataset.crates) || 0
 // On the page of the T-shirt, the push of the currents when it floats, in m/s², and how narrow
 // they are, in radians per meter: weak enough to keep it in the middle of the box for a while,
 // narrow enough to make it wave.
@@ -1038,6 +1045,7 @@ function makeSimulation(
   handPath: GPUBuffer,
   ratio = 1,
   linksEach = 8,
+  meeting?: { pipeline: GPUComputePipeline; crates: Crates },
 ) {
   // The cube stands on the floor of the box, wherever the box is turned.
   const start = cube(count, masses)
@@ -1351,6 +1359,25 @@ function makeSimulation(
     predicted[ROUNDS % 2],
     limit,
   ])
+  // Where the particles meet the crates (grains.wgsl): on the positions the rounds leave.
+  let meetingGroup: GPUBindGroup | undefined
+  if (meeting) {
+    const grains = device.createBuffer({
+      size: 16,
+      usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+    })
+    buffers.push(grains)
+    const values = new ArrayBuffer(16)
+    new Uint32Array(values, 0, 1).set([meeting.crates.coverCells])
+    new Float32Array(values, 4, 1).set([RADIUS])
+    device.queue.writeBuffer(grains, 0, values)
+    meetingGroup = group(meeting.pipeline, [
+      grains,
+      predicted[ROUNDS % 2],
+      meeting.crates.crates,
+      meeting.crates.cover,
+    ])
+  }
   const workgroups = Math.ceil(count / 64)
   const cellWorkgroups = Math.ceil(cellCount / 64)
   const blockWorkgroups = Math.ceil(blockCount / 64)
@@ -1454,6 +1481,8 @@ function makeSimulation(
         if (normalsGroup && kit.normals) dispatch('normals', kit.normals, normalsGroup)
         if (levelsOn) dispatch('levels', levelsKit, levelGroups[parity])
         for (let r = 0; r < ROUNDS; r++) dispatch('rounds', roundKit, roundGroups[parity][r % 2])
+        // then out of the crates, where the page has them
+        if (meeting && meetingGroup) dispatch('crates', meeting.pipeline, meetingGroup)
         dispatch('finish', kit.finish, finishGroup)
         whole?.end()
         parity = 1 - parity
@@ -1591,6 +1620,24 @@ async function start() {
     seen.add(message)
   })
   const kit = await makePipelines(device, new URLSearchParams(location.search).get('hash') ?? '')
+  // The crates, where the page has them, on the same device: they run their own steps, and leave
+  // a grid where a particle finds those near it.
+  const crates = CRATES
+    ? await makeCrates(device, {
+        count: CRATES,
+        scene: () => cratesScene(CRATES, { sceneName: document.body.dataset.cratesScene }),
+        grain: 2 * RADIUS,
+      })
+    : undefined
+  const meeting = crates
+    ? {
+        crates,
+        pipeline: await device.createComputePipelineAsync({
+          layout: 'auto',
+          compute: { module: device.createShaderModule({ code: grainsCode }) },
+        }),
+      }
+    : undefined
 
   // three.js times its own drawing on the GPU clock too, for the "GPU draw" of the panel.
   const renderer = new WebGPURenderer({ device, antialias: true, trackTimestamp: hasClock })
@@ -1781,6 +1828,7 @@ async function start() {
   )
   stage.cast(ballMesh)
   world.add(ballMesh)
+  if (crates) world.add(crateMesh(renderer, crates.crates, CRATES))
   const raycaster = new Raycaster()
   const surface = new Plane(new Vector3(0, 1, 0), -BALL_HEIGHT) // the floor, or the ball's height
   const hit = new Vector3()
@@ -2428,7 +2476,9 @@ async function start() {
       handPath,
       settings.sizes,
       settings.links,
+      meeting,
     )
+    crates?.restart()
     simulation.setBox(world.quaternion)
     applySolver()
     redraw()
@@ -3269,6 +3319,9 @@ async function start() {
           ? { clock: profileClock, names: [] as string[] }
           : undefined
       if (profile && profiled.sent++ === 0) profiled.whole = stats.gpu
+      // The crates step first, in commands of their own: the particles then meet them where
+      // they have come to.
+      if (crates && steps > 0) crates.run(steps)
       const encoder = device.createCommandEncoder()
       for (let s = 0; s < steps; s++)
         sim.encode(

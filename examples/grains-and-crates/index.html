@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FORCE: grains and crates</title>
+    <meta
+      name="description"
+      content="A trial: our particles and rigid crates in one scene, on the GPU. A first slice: the grains are pushed out of the crates, and the crates do not feel them yet."
+    />
+    <link rel="stylesheet" href="../site.css" />
+  </head>
+  <!-- A trial, the first slice of particles and rigid bodies together (decision 053). The page of
+       the heap, with crates among the particles (data-crates): the particles meet them as walls
+       that move, in a pass of their own (crates/grains.wgsl); the crates run as on their own page
+       and feel nothing. -->
+  <body class="stage" data-crates="60" data-crates-scene="rain" data-particles="6000" data-friction="0.3">
+    <nav class="crumb">
+      <a href="../">← FORCE</a> · <a href="../lab/">lab</a> · grains and crates
+      <p>Move the pointer over the particles to push them.</p>
+      <p>Drag to turn the camera, two fingers on a phone.</p>
+    </nav>
+    <script type="module" src="../heap-simulation/main.ts"></script>
+  </body>
+</html>
