@@ -422,7 +422,8 @@
         "docs/logbook/086-who-moves-whom.md",
         "docs/logbook/088-crates-on-the-gpu.md",
         "docs/logbook/089-crates-that-hold.md",
-        "docs/logbook/090-what-a-step-costs.md"
+        "docs/logbook/090-what-a-step-costs.md",
+        "docs/logbook/091-a-column-on-a-spring.md"
       ],
       "code": ["examples/crates/crates.wgsl"]
     },
@@ -1603,7 +1604,8 @@
         "advanced-character-physics",
         "iterative-dynamics-paper",
         "box2d-contact-solver",
-        "docs/logbook/032-two-kinds-of-bounce.md"
+        "docs/logbook/032-two-kinds-of-bounce.md",
+        "docs/logbook/091-a-column-on-a-spring.md"
       ],
       "code": ["src/shaders/integrate.wgsl"]
     },
@@ -1772,7 +1774,8 @@
         "docs/logbook/085-two-engines-on-webgpu.md",
         "docs/logbook/088-crates-on-the-gpu.md",
         "docs/logbook/089-crates-that-hold.md",
-        "docs/logbook/090-what-a-step-costs.md"
+        "docs/logbook/090-what-a-step-costs.md",
+        "docs/logbook/091-a-column-on-a-spring.md"
       ]
     },
     {
@@ -5597,7 +5600,8 @@
         "docs/logbook/084-a-particle-that-jumps-to-balance.md",
         "docs/logbook/085-two-engines-on-webgpu.md",
         "docs/logbook/088-crates-on-the-gpu.md",
-        "docs/logbook/089-crates-that-hold.md"
+        "docs/logbook/089-crates-that-hold.md",
+        "docs/logbook/091-a-column-on-a-spring.md"
       ],
       "code": ["docs/topics/avbd-trial.mjs", "examples/crates/crates.wgsl"]
     },
@@ -10754,7 +10758,8 @@
       "citedIn": [
         "docs/logbook/088-crates-on-the-gpu.md",
         "docs/decisions/056-a-cap-on-the-force-a-contact-remembers.md",
-        "docs/logbook/089-crates-that-hold.md"
+        "docs/logbook/089-crates-that-hold.md",
+        "docs/logbook/091-a-column-on-a-spring.md"
       ],
       "code": ["examples/crates/crates.wgsl"]
     },
@@ -10892,6 +10897,24 @@
       "related": ["thread-length"],
       "citedIn": ["docs/logbook/090-what-a-step-costs.md"],
       "code": ["examples/crates/main.ts"]
+    },
+    {
+      "id": "force-forgetting",
+      "kind": "concept",
+      "title": "A contact that parts forgets its force",
+      "summary": "In AVBD a contact that stopped a column of bodies keeps pushing with the force it needed, and the column rises again as if on a spring; a contact whose two points move apart forgets that force, by how far they parted against how far the force could push them",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-04"
+      },
+      "partOf": "warm-starting",
+      "related": ["restitution", "remembered-force-cap"],
+      "citedIn": [
+        "docs/logbook/091-a-column-on-a-spring.md",
+        "docs/decisions/061-a-contact-that-parts-forgets-its-force.md"
+      ],
+      "code": ["examples/crates/crates.wgsl"]
     }
   ]
 }

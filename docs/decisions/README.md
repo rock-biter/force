@@ -73,6 +73,7 @@ The choices that shape FORCE, one per page: what we decided, why, what we left o
 | 058 | [Contacts of blocks begin stiff, and give back slowly](./058-contacts-of-blocks-begin-stiff.md) | Accepted | December 4, 2026 |
 | 059 | [Blocks are solved three times in each of three substeps](./059-blocks-are-solved-three-times-in-each-substep.md) | Accepted | December 4, 2026 |
 | 060 | [What is at rest sleeps](./060-what-is-at-rest-sleeps.md) | Proposed | December 4, 2026 |
+| 061 | [A contact that parts forgets its force](./061-a-contact-that-parts-forgets-its-force.md) | Proposed | December 4, 2026 |
 
 ## Rules
 

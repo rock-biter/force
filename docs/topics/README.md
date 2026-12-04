@@ -5,7 +5,7 @@
 Everything we have met while building FORCE, concepts and sources, and how far we went with each
 one. Use it to look up a term, to find what to read, or to pick what to explore next.
 
-- **373 concepts:** ● 33 studied · ◐ 205 seen · ○ 135 mentioned
+- **374 concepts:** ● 33 studied · ◐ 206 seen · ○ 135 mentioned
 - **219 sources:** ● 15 studied · ◐ 17 seen · ○ 187 mentioned · read by Claude: 106 parts, 47 in full
 
 | | Status | What it means |
@@ -30,6 +30,7 @@ How things move, collide and stay together.
 | --- | --- | --- | --- | --- |
 | ◐ | A cap on the force a contact remembers | After an impact a contact holds a force far above a body's weight; taken into the next substep while the contact is still soft, it throws the body away. We cut it to what the contact's stiffness takes back in 1 mm, then 1 cm, and took the cut out once contacts began stiff, which is what it needed | Warm starting | [088](../logbook/088-crates-on-the-gpu.md) |
 | ◐ | A contact that begins stiff | Starting the stiffness of a new AVBD contact from the mass of the lighter body divided by the substep squared, which stops that body in one substep, so that things do not sink while the contact learns | Vertex block descent (VBD) | [089](../logbook/089-crates-that-hold.md) |
+| ◐ | A contact that parts forgets its force | In AVBD a contact that stopped a column of bodies keeps pushing with the force it needed, and the column rises again as if on a spring; a contact whose two points move apart forgets that force, by how far they parted against how far the force could push them | Warm starting | [091](../logbook/091-a-column-on-a-spring.md) |
 | ◐ | A particle in every square | One more sphere at the middle of each square of a cloth, not simulated, that only collides and passes its pushes to its 4 corners: it closes the holes, and makes the cloth stiff and the step heavy | Self-collision | [074](../logbook/074-a-particle-in-every-square.md) |
 | ◐ | A push that changes in space | An acceleration that depends on where a particle is and on time, like wind or currents: here a drift made of sine waves, where gravity was |  | [067](../logbook/067-a-hand-on-the-cloth.md) |
 | ◐ | Accumulated impulse | Keeping the total push of a rule and clamping that, not each round alone, so a later round can take part of it back | Sequential impulses (PGS) | [Iterative Dynamics with Temporal Coherence](https://box2d.org/files/ErinCatto_IterativeDynamics_GDC2005.pdf) |

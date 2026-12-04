@@ -43,7 +43,8 @@
 //   prepare   makes each contact ready: where its points are now, what it remembers
 //   solve     once for each color, a few times over: the system of 6 equations
 //   learn     after each round of solves: what each contact has learned
-//   finish    the new speed, from how far the crate moved and turned
+//   finish    the new speed, from how far the crate moved and turned; and a contact whose two
+//             points are moving apart forgets the force it remembered, against bounce
 //
 // Neighbours and points of contact were found at every substep at first: once a step is a third
 // of that work, and a pair that will meet within the step is found by its speed.
@@ -169,6 +170,9 @@ const GAMMA = 0.999; // how much of what a contact remembers is kept
 const BETA = 1e6; // how fast a contact stiffens, for each meter still wrong
 const STIFFNESS_MIN = 1.0;
 const STIFFNESS_MAX = 1e10;
+const TOUCHING = 0.001; // meters: two points nearer than this along the normal are touching
+const SHARE = 0.2; // the share of how far a contact's force would push two things apart that is enough, once they part by it, for the contact to forget the force
+const LET_GO = 0.0002; // meters: the least of that, for a contact that holds almost nothing // meters: a contact whose points part by this much in a substep forgets its force
 const CALM = 0.03; // m/s: a crate slower than this, at its center and at its corners, is calm
 const SAME = 0.002; // meters: a crate that moved less than this since its contacts were found has not moved
 const MARGIN = 0.1; // two things this near, in meters, have a contact
@@ -1158,13 +1162,61 @@ fn learn(@builtin(global_invocation_id) id: vec3u) {
   }
 }
 
+// The last pass of a substep: the new speed of a crate, from how far it moved and turned. And a
+// rule against bounce. A contact that stopped a crate, or a column of them, remembers the force it
+// took, many times their weight, and at the next substeps pushes with it still: the crates leave
+// again, each a little faster than the one below, as if on a spring. So a contact whose two
+// points were touching when the substep began, and end it moving apart, forgets its force. How
+// much depends on how far they parted, against how far that force could push them, force ÷
+// stiffness: all of it at a fifth of that, less below, so that a tower breathing under its own
+// weight forgets almost nothing. A fixed distance would not do: half a millimeter stopped the
+// bounce of a tower of 30 and let one of 60 sink by more than a meter. Our own rule.
 @compute @workgroup_size(64)
 fn finish(@builtin(global_invocation_id) id: vec3u) {
   let i = id.x;
   if (i >= params.count || crates[i].mass == 0 || crates[i].asleep > 0) {
     return;
   }
+  let moved = movedOf(i);
+  let turnedBy = turnedOf(i);
   crates[i].fall = crates[i].velocity.y;
-  crates[i].velocity = movedOf(i) / params.h;
-  crates[i].spin = turnedOf(i) / params.h;
+  crates[i].velocity = moved / params.h;
+  crates[i].spin = turnedBy / params.h;
+
+  // The contacts this crate keeps: with the floor, and with its neighbours of a higher number.
+  let q0 = starts[i].turn;
+  for (var n = 0u; n <= LINKS; n++) {
+    let which = setOf(i, n);
+    if (which.x == NONE) {
+      break;
+    }
+    if (which.x / SLOTS != i) {
+      continue;
+    }
+    var movedOther = vec3f();
+    var turnedOther = vec3f();
+    var startOther = STILL;
+    if (which.y != NONE) {
+      movedOther = movedOf(which.y);
+      turnedOther = turnedOf(which.y);
+      startOther = starts[which.y].turn;
+    }
+    let held = sets[which.x];
+    for (var k = 0u; k < held.count; k++) {
+      let at = held.first + k;
+      let contact = contacts[at];
+      if (contact.goalNormal > TOUCHING || contact.force.x == 0) {
+        continue;
+      }
+      // How far this crate's point went from the other's along the normal, in this substep.
+      let gained = moved + cross(turnedBy, rotate(q0, contact.localA)) - movedOther - cross(turnedOther, rotate(startOther, contact.localB));
+      let parted = dot(held.normal, gained);
+      if (parted > 0) {
+        // How far its force would push the two apart, were nothing else to hold them: parting
+        // by a share of that, SHARE, is enough to forget it all.
+        let reach = max(-contact.force.x / contact.stiffness.x * SHARE, LET_GO);
+        contacts[at].force = contact.force * max(1 - parted / reach, 0);
+      }
+    }
+  }
 }

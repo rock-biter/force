@@ -97,6 +97,7 @@ This is where we tell how FORCE gets built, one step at a time. If you are new h
 | 088 | [Crates on the GPU](./logbook/088-crates-on-the-gpu.md) | The first rigid bodies on the GPU: crates on a floor and on each other, solved by AVBD with friction. A remembered force that threw crates away, capped; a step that waited for long threads, from 10.3 to 2.8 ms; a grid of cells for the neighbours |
 | 089 | [Crates That Hold](./logbook/089-crates-that-hold.md) | Piles where no crate ends more than 1 cm into another, and towers that stand still from the first step: more places for neighbours, contacts that begin stiff, an old overlap pushed out slowly, a rehearsal before a scene starts; and the cost, from three-avbd's ways |
 | 090 | [What a Step Costs](./logbook/090-what-a-step-costs.md) | A clock on every pass of the crates: contacts in 64 bytes, nothing found again for what did not move, sleep for what is at rest; a pile of 20 000 at rest from 36 to 5 ms a step. How to cut a step, and a measure of ours that was wrong |
+| 091 | [A Column on a Spring](./logbook/091-a-column-on-a-spring.md) | A tower of crates that landed and rose again by 17 cm: each contact kept pushing with the force that had stopped the crates above. A contact whose points move apart now forgets it: 6 cm |
 
 ## For reference
 

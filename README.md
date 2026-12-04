@@ -208,7 +208,10 @@ stands still from its first step. And the page now runs 50 000 crates
 And cheaper: what does not move is not looked at again, and what is at rest sleeps. A pile of
 20 000 crates at rest costs 5 ms a step ([chapter 090](./docs/logbook/090-what-a-step-costs.md)).
 
-**Next:** a rule for bounce, so that a crate landing on another stops; then
+A tower that landed came back up as if on a spring: now a contact that parts forgets the force it
+held ([chapter 091](./docs/logbook/091-a-column-on-a-spring.md)).
+
+**Next:** a hand on the pile, the pointer that pushes crates and wakes those asleep; then
 our particles and the crates together
 ([decision 053](./docs/decisions/053-rigid-bodies-as-blocks-after-the-particles.md)), and letting
 the engine's user choose how each body is solved
