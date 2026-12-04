@@ -191,6 +191,11 @@ solving the rigid bodies last, and fixing at once the overlap the substep made, 
 particles locks into whatever it lies on; pushed out along its true shape, it slides
 ([chapter 086](./docs/logbook/086-who-moves-whom.md)).
 
+Before the first rigid bodies on the GPU, a place for what a particle is made of: each particle
+holds the number of a row in a small table of materials, where its friction lives, with room for
+what rigid and soft bodies will need
+([chapter 087](./docs/logbook/087-a-row-for-each-material.md)).
+
 **Next:** rigid bodies as blocks of their own, solved after the particles
 ([decision 053](./docs/decisions/053-rigid-bodies-as-blocks-after-the-particles.md)); letting the
 engine's user choose another way for each body, built one kind at a time

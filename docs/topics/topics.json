@@ -1563,7 +1563,8 @@
         "docs/logbook/014-the-mirror.md",
         "docs/logbook/032-two-kinds-of-bounce.md",
         "docs/logbook/034-the-box-on-the-ramp.md",
-        "docs/logbook/045-a-million-and-one-pass.md"
+        "docs/logbook/045-a-million-and-one-pass.md",
+        "docs/logbook/087-a-row-for-each-material.md"
       ],
       "code": ["src/shaders/integrate.wgsl"]
     },
@@ -2350,7 +2351,8 @@
         "docs/logbook/030-the-lazy-list.md",
         "docs/logbook/049-a-radius-each.md",
         "docs/logbook/077-the-surface-of-a-cloth.md",
-        "docs/guides/uniform-buffers.md"
+        "docs/guides/uniform-buffers.md",
+        "docs/logbook/087-a-row-for-each-material.md"
       ],
       "code": ["src/world.ts"]
     },
@@ -2365,7 +2367,11 @@
         "mentioned": "2026-11-05"
       },
       "partOf": "webgpu",
-      "citedIn": ["docs/logbook/004-the-detour.md", "new-in-webgpu-146"]
+      "citedIn": [
+        "docs/logbook/004-the-detour.md",
+        "new-in-webgpu-146",
+        "docs/logbook/087-a-row-for-each-material.md"
+      ]
     },
     {
       "id": "quality-tiers",
@@ -2874,7 +2880,8 @@
         "docs/logbook/021-a-short-trip.md",
         "docs/guides/readback.md",
         "docs/logbook/046-a-promise-not-yet-kept.md",
-        "docs/logbook/069-three-walls.md"
+        "docs/logbook/069-three-walls.md",
+        "docs/logbook/087-a-row-for-each-material.md"
       ],
       "url": "https://www.w3.org/TR/webgpu/",
       "claudeRead": "parts"
@@ -2906,7 +2913,8 @@
         "docs/guides/buffers.md",
         "docs/guides/compute-shader.md",
         "docs/logbook/046-a-promise-not-yet-kept.md",
-        "docs/logbook/069-three-walls.md"
+        "docs/logbook/069-three-walls.md",
+        "docs/logbook/087-a-row-for-each-material.md"
       ],
       "url": "https://www.w3.org/TR/WGSL/",
       "claudeRead": "parts"
@@ -3930,7 +3938,8 @@
       "citedIn": [
         "docs/logbook/008-the-first-loop.md",
         "docs/guides/buffers.md",
-        "wgsl-spec-var-declarations"
+        "wgsl-spec-var-declarations",
+        "docs/logbook/087-a-row-for-each-material.md"
       ],
       "code": ["src/shaders/integrate.wgsl", "src/world.ts"]
     },
@@ -3953,7 +3962,8 @@
         "wgsl-spec-var-declarations",
         "docs/logbook/031-the-yellow-ball.md",
         "docs/logbook/077-the-surface-of-a-cloth.md",
-        "docs/guides/uniform-buffers.md"
+        "docs/guides/uniform-buffers.md",
+        "docs/logbook/087-a-row-for-each-material.md"
       ],
       "code": [
         "src/world.ts",
@@ -4783,7 +4793,7 @@
       },
       "partOf": "wgsl",
       "related": ["memory-alignment"],
-      "citedIn": ["wgsl-spec-var-declarations"]
+      "citedIn": ["wgsl-spec-var-declarations", "docs/logbook/087-a-row-for-each-material.md"]
     },
     {
       "id": "variable-lifetime",
@@ -6721,10 +6731,17 @@
       "since": {
         "mentioned": "2026-12-03"
       },
-      "about": ["vertex-block-descent", "gpu-parallelism"],
+      "about": [
+        "vertex-block-descent",
+        "gpu-parallelism",
+        "friction",
+        "friction-mixing",
+        "collision-groups"
+      ],
       "citedIn": [
         "docs/logbook/084-a-particle-that-jumps-to-balance.md",
-        "docs/logbook/085-two-engines-on-webgpu.md"
+        "docs/logbook/085-two-engines-on-webgpu.md",
+        "docs/logbook/087-a-row-for-each-material.md"
       ],
       "url": "https://github.com/jure/webphysics",
       "claudeRead": "parts"
@@ -6739,11 +6756,12 @@
       "since": {
         "mentioned": "2026-12-03"
       },
-      "about": ["vertex-block-descent", "gpu-parallelism", "two-way-coupling"],
+      "about": ["vertex-block-descent", "gpu-parallelism", "two-way-coupling", "friction"],
       "citedIn": [
         "docs/logbook/084-a-particle-that-jumps-to-balance.md",
         "docs/logbook/085-two-engines-on-webgpu.md",
-        "docs/logbook/086-who-moves-whom.md"
+        "docs/logbook/086-who-moves-whom.md",
+        "docs/logbook/087-a-row-for-each-material.md"
       ],
       "url": "https://github.com/sbobyn/three-avbd",
       "claudeRead": "parts"
@@ -8603,7 +8621,7 @@
       "since": {
         "seen": "2026-11-25"
       },
-      "related": ["storage-buffer", "device-limits", "mixed-particle-sizes"],
+      "related": ["storage-buffer", "device-limits", "mixed-particle-sizes", "material-table"],
       "code": [
         "examples/heap-simulation/main.ts",
         "examples/mixed-sizes/properties-move.wgsl",
@@ -8617,7 +8635,9 @@
         "docs/logbook/053-in-order-by-default.md",
         "docs/decisions/036-names-and-a-register.md",
         "docs/logbook/062-the-first-ropes.md",
-        "docs/decisions/038-the-name-is-a-property.md"
+        "docs/decisions/038-the-name-is-a-property.md",
+        "docs/logbook/087-a-row-for-each-material.md",
+        "docs/decisions/055-a-row-for-each-material.md"
       ]
     },
     {
@@ -10556,6 +10576,79 @@
       },
       "partOf": "narrow-phase",
       "citedIn": ["docs/logbook/086-who-moves-whom.md"]
+    },
+    {
+      "id": "material-table",
+      "kind": "concept",
+      "title": "A table of materials",
+      "summary": "A small table with a row for each material, holding what many particles share, such as friction: each particle keeps only the number of its row, like a pixel with a palette",
+      "area": "engine",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-04"
+      },
+      "related": ["uniform-buffer", "friction-mixing"],
+      "citedIn": [
+        "docs/logbook/087-a-row-for-each-material.md",
+        "docs/decisions/055-a-row-for-each-material.md"
+      ]
+    },
+    {
+      "id": "friction-mixing",
+      "kind": "concept",
+      "title": "Mixing two frictions",
+      "summary": "How the frictions of two materials that touch become one number for the pair, such as the square root of their product",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-04"
+      },
+      "partOf": "friction",
+      "citedIn": ["docs/logbook/087-a-row-for-each-material.md", "webphysics"]
+    },
+    {
+      "id": "collision-groups",
+      "kind": "concept",
+      "title": "Collision groups",
+      "summary": "A group and a mask of bits for each body, to say which bodies may touch which",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-04"
+      },
+      "citedIn": ["docs/logbook/087-a-row-for-each-material.md", "webphysics"]
+    },
+    {
+      "id": "webgpu-spec-limits",
+      "kind": "spec",
+      "title": "WebGPU specification, Limits",
+      "summary": "The table of what every device gives by default, and in compatibility mode: 8 storage buffers and 12 uniform buffers for a shader, 64 KiB for a uniform",
+      "area": "gpu",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-04"
+      },
+      "partOf": "webgpu-spec",
+      "about": ["device-limits", "uniform-buffer", "storage-buffer", "compatibility-mode"],
+      "citedIn": ["docs/logbook/087-a-row-for-each-material.md"],
+      "url": "https://www.w3.org/TR/webgpu/#limits",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "wgsl-spec-address-space-layout",
+      "kind": "spec",
+      "title": "WGSL specification, Address Space Layout Constraints",
+      "summary": "The extra rules for the layout of a uniform: in an array, each element takes a multiple of 16 bytes",
+      "area": "gpu",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-04"
+      },
+      "partOf": "wgsl-spec",
+      "about": ["uniform-buffer", "memory-alignment", "host-shareable-type"],
+      "citedIn": ["docs/logbook/087-a-row-for-each-material.md"],
+      "url": "https://www.w3.org/TR/WGSL/#address-space-layout-constraints",
+      "claudeRead": "parts"
     }
   ]
 }

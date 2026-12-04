@@ -25,7 +25,7 @@ A shader can read 8 storage buffers unless the device is asked for more ([guide]
 
 - The buffers of the cached lists of neighbours (the lists, the anchors, the counters): are they still worth their places, and can they be packed further? The user's question, the next study.
 - Where the springs between particles go.
-- What the three free numbers become, and what to do when four are not enough.
+- What the three free numbers become, and what to do when four are not enough. The fourth is settled by [decision 055](./055-a-row-for-each-material.md): the row of a table.
 
 ## Revisit if
 
