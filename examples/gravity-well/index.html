@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FORCE: gravity toward a point</title>
+    <meta
+      name="description"
+      content="Rigid crates, rigid balls and loose particles gather around a point that pulls them, on the GPU. Choose which are there and how many, and push them with a ball."
+    />
+    <link rel="stylesheet" href="../site.css" />
+  </head>
+  <!-- The page of the heap with a gravity that pulls toward a point 6 m up (data-well) and not
+       down: no floor, no walls. Crates, balls and particles start around the point; the panel
+       says which of the three are there and how many. -->
+  <body class="stage" data-well="6" data-particles="6000" data-max-particles="50000" data-friction="0.3" data-ball="1.5">
+    <nav class="crumb">
+      <a href="../">← FORCE</a> · Gravity toward a point
+      <p>Crates, balls and particles fall toward a point and gather around it. Move the pointer to push them with the ball: it moves on the plane that faces you, through that point. The panel says which of the three are there, and how many.</p>
+      <p>Drag to turn the camera, two fingers on a phone.</p>
+    </nav>
+    <script type="module" src="../heap-simulation/main.ts"></script>
+  </body>
+</html>

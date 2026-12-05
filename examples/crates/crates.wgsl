@@ -73,6 +73,9 @@ struct Params {
   // How much a ball resists rolling: the part of what presses it on what it touches that brakes
   // its turning, at its radius. 0: a ball on a floor rolls for ever.
   rolling: f32,
+  // A gravity that pulls toward a point and not down: the point, and in w more than 0 if it is
+  // on. Then there is no floor.
+  well: vec4f,
 }
 
 // 96 bytes: six sets of four numbers. The page draws from the first two and the last two.
@@ -81,7 +84,7 @@ struct Crate {
   mass: f32, // in kg; 0 for a crate that never moves
   turn: vec4f, // a quaternion, x y z w
   velocity: vec3f, // in m/s
-  fall: f32, // its velocity along y one substep ago
+  fall: f32, // its velocity upward, against the way things fall, one substep ago
   spin: vec3f, // how fast it turns, in radians a second, around the direction of the vector
   moved: f32, // 1 if it has moved since its contacts were last found: see mark
   half: vec3f, // its half sizes, in meters; for a ball, its radius three times
@@ -353,6 +356,16 @@ fn lighterOf(a: f32, b: f32) -> f32 {
   return min(a, b);
 }
 
+/** Which way things fall at a point, as a unit vector: down, or toward the well. */
+fn downAt(point: vec3f) -> vec3f {
+  if (params.well.w > 0) {
+    let toward = params.well.xyz - point;
+    let far = length(toward);
+    return select(vec3f(0, -1, 0), toward / far, far > 0.0001);
+  }
+  return vec3f(0, -1, 0);
+}
+
 /** How far the crate j has moved since the substep began. */
 fn movedOf(j: u32) -> vec3f {
   return crates[j].position - starts[j].position;
@@ -519,12 +532,13 @@ fn begin(@builtin(global_invocation_id) id: vec3u) {
   start.turnAlone = body.turn;
   if (body.mass > 0) {
     let h = params.h;
-    let gravity = vec3f(0, -params.gravity, 0);
+    let down = downAt(body.position);
+    let gravity = down * params.gravity;
     start.alone = body.position + body.velocity * h + gravity * (h * h);
     start.turnAlone = turnBy(body.turn, body.spin * h);
     // The first guess: with as much of gravity as it fell by one substep ago, so a crate at rest
     // starts from where it is (VBD, section 3.7).
-    let fell = clamp(-(body.velocity.y - body.fall) / h / params.gravity, 0, 1);
+    let fell = clamp((dot(body.velocity, down) + body.fall) / h / params.gravity, 0, 1);
     crates[i].position = body.position + body.velocity * h + gravity * (fell * h * h);
     crates[i].turn = start.turnAlone;
   }
@@ -949,10 +963,11 @@ fn find(@builtin(global_invocation_id) id: vec3u) {
   // The floor: each corner near it, or that will be within the step, against the point of the
   // floor under it.
   let floorReach = MARGIN + max(-crates[i].velocity.y, 0) * params.step;
-  let floorKept = unmoved(i * SLOTS + FLOOR, i, NONE);
+  let floorOn = params.well.w == 0; // with a well there is no floor
+  let floorKept = floorOn && unmoved(i * SLOTS + FLOOR, i, NONE);
   var total = 0u;
   let ballA = crates[i].shape == BALL;
-  for (var k = 0u; k < 8 * u32(!floorKept && !ballA); k++) {
+  for (var k = 0u; k < 8 * u32(floorOn && !floorKept && !ballA); k++) {
     let local = cornerOf(k, halfA);
     let corner = ca + rotate(qa, local);
     if (corner.y < floorReach) {
@@ -963,7 +978,7 @@ fn find(@builtin(global_invocation_id) id: vec3u) {
     }
   }
   // A ball: its lowest point, against the point of the floor under its center.
-  if (ballA && !floorKept && ca.y - halfA.x < floorReach) {
+  if (floorOn && ballA && !floorKept && ca.y - halfA.x < floorReach) {
     keys[0] = 0u;
     pointsA[0] = rotate(back, vec3f(0, -halfA.x, 0));
     pointsB[0] = vec3f(ca.x, 0, ca.z);
@@ -1479,7 +1494,7 @@ fn finish(@builtin(global_invocation_id) id: vec3u) {
   }
   let moved = movedOf(i);
   let turnedBy = turnedOf(i);
-  crates[i].fall = crates[i].velocity.y;
+  crates[i].fall = -dot(crates[i].velocity, downAt(crates[i].position));
   crates[i].velocity = moved / params.h;
   crates[i].spin = turnedBy / params.h;
 

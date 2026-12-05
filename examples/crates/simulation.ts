@@ -36,6 +36,10 @@ export interface SceneOptions {
   seed?: number
   /** How many of the bodies are balls, from 0, none, to 1, all: which ones, by chance. */
   balls?: number
+  /** Or: the first this many bodies are balls, the others crates. */
+  ballsFirst?: number
+  /** For the scene 'cloud': the point the bodies start around. */
+  center?: readonly [number, number, number]
 }
 
 export interface CratesOptions {
@@ -61,6 +65,8 @@ export interface CratesOptions {
   grain?: number
   /** A trial: the push of the particles stops a crate, and does not send it back. */
   softLanding?: boolean
+  /** A point gravity pulls toward, in meters: then nothing falls down, and there is no floor. */
+  well?: readonly [number, number, number]
   /** How much a ball resists rolling: see `finish` in crates.wgsl. */
   rolling?: number
 }
@@ -79,7 +85,15 @@ function seeded(seed: number): () => number {
 /** The crates at the start, as the buffer wants them: see the struct Crate in crates.wgsl. */
 export function cratesScene(
   count: number,
-  { sceneName = 'rain', gap = 0.01, push = 0, seed = 7, balls = 0 }: SceneOptions = {},
+  {
+    sceneName = 'rain',
+    gap = 0.01,
+    push = 0,
+    seed = 7,
+    balls = 0,
+    ballsFirst,
+    center = [0, 6, 0],
+  }: SceneOptions = {},
 ): Float32Array<ArrayBuffer> {
   const random = seeded(seed)
   const data = new Float32Array(count * CRATE_FLOATS)
@@ -93,6 +107,7 @@ export function cratesScene(
     let mass = -1 // worked out below from the shape, unless a scene says
     // A ball: one radius for its three half sizes. Not in a tower, which is made of crates.
     let ball = random() < balls && sceneName !== 'stack'
+    if (ballsFirst !== undefined) ball = i < ballsFirst
     if (sceneName === 'roll') {
       // A slope to roll down: a slab that never moves, 15° from level, and on its high end
       // bodies at rest, rows of five, a ball and a crate in turn. A ball rolls where a crate
@@ -120,6 +135,12 @@ export function cratesScene(
         const row = Math.floor((i - 1) / 5)
         position = onSlab(2.6 - (row % 4) * 0.7, 0.1 + size + 0.01, (((i - 1) % 5) - 2) * 0.8)
       }
+    } else if (sceneName === 'cloud') {
+      // Around a point, 3 to 7 m from it, any way: for a gravity that pulls toward that point.
+      const way = [0, 1, 2].map(() => random() * 2 - 1)
+      const far = (3 + random() * 4) / (Math.hypot(...way) || 1)
+      position = center.map((c, k) => c + way[k] * far)
+      spin = [0, 0, 0]
     } else if (sceneName === 'stack') {
       // A tower: equal crates, straight, one over the other, ?gap=0.01 meters apart.
       half = [0.25, 0.25, 0.25]
@@ -221,11 +242,12 @@ export async function makeCrates(device: GPUDevice, options: CratesOptions) {
   const tableCells = 2 ** Math.ceil(Math.log2(Math.max(128, count * 2)))
   const cells = storage(tableCells * (PLACES + 1))
   const params = device.createBuffer({
-    size: 64,
+    size: 80,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   })
   owned.push(params)
-  const values = new ArrayBuffer(64)
+  const values = new ArrayBuffer(80)
+  if (options.well) new Float32Array(values, 64, 4).set([...options.well, 1])
   new Float32Array(values, 0, 2).set([STEP / SUBSTEPS, GRAVITY])
   new Uint32Array(values, 8, 2).set([count, tableCells])
   new Float32Array(values, 16, 2).set([friction, STEP])

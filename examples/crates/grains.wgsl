@@ -23,7 +23,7 @@ struct Grains {
   cells: u32, // how many cells the table of the second grid has: a power of 2
   radius: f32, // of a particle, in meters
   half: f32, // half the side of the box the particles are in, in meters
-  height: f32, // and how tall it is
+  height: f32, // and how tall it is; below 0: as tall, and with no floor
   creeps: f32, // meters: a particle that moves more than this in a substep is not at rest
   moves: f32, // and more than this, it moves for real
   h: f32, // seconds in a substep
@@ -279,7 +279,9 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
   // No particle leaves the box of the particles: a crate lying on the floor would push a particle
   // caught under it down through the floor. Kept on the floor, it stays in the crate, which then
   // rests on it.
+  // A height below 0 says there is no floor either: a page where gravity pulls toward a point.
   let room = grains.half - radius;
-  p = vec4f(clamp(p.xyz, vec3f(-room, radius, -room), vec3f(room, grains.height - radius, room)), p.w);
+  let low = select(radius, -room, grains.height < 0);
+  p = vec4f(clamp(p.xyz, vec3f(-room, low, -room), vec3f(room, abs(grains.height) - radius, room)), p.w);
   positions[i] = p;
 }

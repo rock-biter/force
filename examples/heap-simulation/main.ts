@@ -139,7 +139,21 @@ const SMALLEST_HALF =
   HALF
 // data-open on a page's <body>: a floor with no walls around it, and no box drawn. The page of
 // the crates and particles has it: the crates know no walls, so the particles have none either.
-const OPEN = document.body.dataset.open !== undefined
+// data-well="6" on a page's <body>: gravity pulls toward a point that many meters up, over the
+// middle, and not down. No floor, no walls, no box drawn. The bodies start around the point, and
+// the address says how many of each: ?boxes=40&spheres=40, with ?particles= for the loose ones,
+// and ?mix=bsp which of the three are there, b for boxes, s for spheres, p for particles.
+const WELL = Number(document.body.dataset.well) || 0
+const WELL_CENTER = [0, WELL, 0] as const
+const MIX = new URLSearchParams(location.search).get('mix') ?? 'bsp'
+const wellCount = (name: string, letter: string, start: number) =>
+  MIX.includes(letter)
+    ? Math.max(Math.round(Number(new URLSearchParams(location.search).get(name) ?? start)), 0)
+    : 0
+const WELL_BOXES = WELL ? wellCount('boxes', 'b', 40) : 0
+const WELL_SPHERES = WELL ? wellCount('spheres', 's', 40) : 0
+const WELL_GRAINS = !WELL || MIX.includes('p')
+const OPEN = document.body.dataset.open !== undefined || WELL > 0
 const MOST_PARTICLES = Number(document.body.dataset.maxParticles) || MAX_PARTICLES
 // data-sizes="2" on a page's <body>: particles of different sizes, the largest this many times as
 // wide as the smallest at the start. 0, on the other pages: one size for all, and shaders that
@@ -282,7 +296,9 @@ const BALLS = Math.min(
   ),
   1,
 )
-const CRATES = Number(address.get('crates') ?? document.body.dataset.crates) || 0
+const CRATES = WELL
+  ? WELL_BOXES + WELL_SPHERES
+  : Number(address.get('crates') ?? document.body.dataset.crates) || 0
 // ?fold=5 in the address of a page with a pile of cloths, to measure: every cloth starts upright,
 // its lowest row 2 cm over the floor, tipped that many degrees so that it falls one way and
 // folds onto itself. With ?report=<address>, every 15 steps the closest two particles that no
@@ -414,7 +430,7 @@ const MASSES: Record<string, readonly [number, number]> = {
 // the side of the floor, in meters. With no gravity nothing keeps the particles down, and the box
 // has a ceiling too, `height` meters up.
 const planesOf = (half: number, height: number) => [
-  [0, 1, 0, 0],
+  ...(WELL ? [] : [[0, 1, 0, 0]]),
   ...(OPEN
     ? []
     : [
@@ -937,7 +953,15 @@ async function makePipelines(device: GPUDevice, hash: string) {
     })
   const [predict, clearIf, finish, ...book] = await Promise.all(
     [
-      DRIFT ? predictDriftCode : predictCode,
+      // a gravity toward a point: each particle falls toward it, as fast as it would fall down
+      WELL
+        ? predictCode.replace(
+            'params.gravity * params.step',
+            `(vec3f(0.0, ${WELL.toFixed(3)}, 0.0) - x.xyz) / max(distance(vec3f(0.0, ${WELL.toFixed(3)}, 0.0), x.xyz), 0.0001) * length(params.gravity) * params.step`,
+          )
+        : DRIFT
+          ? predictDriftCode
+          : predictCode,
       rebuildCode + clearIfCode,
       finishLimitCode,
       // the address book: the particles sorted by cell
@@ -1188,6 +1212,15 @@ function makeSimulation(
 ) {
   // The cube stands on the floor of the box, wherever the box is turned.
   const start = cube(count, masses)
+  // A gravity toward a point: the block of particles starts around it, not on a floor. And with
+  // no particles asked for, the few there must be stand far below, one by one, and never move.
+  if (WELL) {
+    const high = WELL - (blockSide(count) * (DIAMETER + GAP)) / 2
+    for (let i = 0; i < count; i++) {
+      if (WELL_GRAINS) start[i * 4 + 1] += high
+      else start.set([i * 3 * DIAMETER, -1000, 0, 0], i * 4)
+    }
+  }
   const two = TWO ? twoSizes(count, ratio, half) : undefined
   const clothed = CLOTH ? cloth(count, linksEach) : undefined
   const roped = ROPES ? ropes(count) : clothed
@@ -1529,7 +1562,12 @@ function makeSimulation(
     const values = new ArrayBuffer(32)
     new Uint32Array(values, 0, 1).set([meeting.crates.coverCells])
     // with no walls, the box a particle is kept in by grains.wgsl is far away on every side
-    new Float32Array(values, 4, 3).set([RADIUS, OPEN ? 1e6 : half, OPEN ? 1e6 : height])
+    // and with a gravity toward a point, no floor: a height below 0 says so
+    new Float32Array(values, 4, 3).set([
+      RADIUS,
+      OPEN ? 1e6 : half,
+      WELL ? -1e6 : OPEN ? 1e6 : height,
+    ])
     device.queue.writeBuffer(grains, 0, values)
     meetingGroups = ends((left) =>
       group(meeting.pipeline, [
@@ -1870,9 +1908,11 @@ async function start() {
             sceneName: address.get('cratesScene') ?? document.body.dataset.cratesScene,
             gap: Number(address.get('cratesGap') ?? document.body.dataset.cratesGap) || undefined,
             balls: BALLS,
+            ...(WELL ? { sceneName: 'cloud', ballsFirst: WELL_SPHERES, center: WELL_CENTER } : {}),
           }),
         grain: 2 * RADIUS,
         softLanding: SOFT_LANDING,
+        well: WELL ? WELL_CENTER : undefined,
       })
     : undefined
   // For a test with no screen: with ?cratesCheck=600&report=<address>, after that many steps the
@@ -1989,7 +2029,7 @@ async function start() {
         speedLine += `; mean height ${((heights / places.length) * 4).toFixed(3)} m`
         const bands: number[][] = [[], [], []]
         for (let i = 0; i < places.length; i += 4)
-          bands[Math.min(2, Math.floor((places[i + 1] / top) * 3))].push(
+          bands[Math.max(0, Math.min(2, Math.floor((places[i + 1] / (top || 1)) * 3)))].push(
             Math.hypot(moving[i], moving[i + 1], moving[i + 2]),
           )
         speedLine += `; 90% under, by height from the floor up: ${bands
@@ -2159,6 +2199,7 @@ async function start() {
   floor.position.y = -0.005
   floor.layers.set(SURFACES)
   world.add(floor)
+  floor.visible = !WELL // a gravity toward a point has no floor
   function fitBox(next: number, tall = HEIGHT) {
     if (next === half && tall === height) return
     height = tall
@@ -2176,7 +2217,7 @@ async function start() {
     )
     box.position.y = height / 2
     lines.push(new GridHelper(2 * next, 2 * next, 0xbcbcbc, 0xd4d4d4), box)
-    lines[0].visible = !floorLines
+    lines[0].visible = !floorLines && !WELL
     box.visible = !OPEN
     world.add(...lines)
     if (half) camera.position.multiplyScalar(next / half)
@@ -2187,7 +2228,8 @@ async function start() {
   fitBox(SMALLEST_HALF)
   const orbit = new OrbitControls(camera, renderer.domElement)
   // data-target="6" on a page's <body>: the camera looks at a point that high, for what hangs.
-  orbit.target.set(0, Number(document.body.dataset.target) || 0.5, 0)
+  orbit.target.set(0, WELL || Number(document.body.dataset.target) || 0.5, 0)
+  if (WELL) camera.position.set(0, WELL + 4, 24)
   orbit.enableDamping = true
   orbit.dampingFactor = 0.08
   // On a phone one finger pushes the particles, so the camera turns with two.
@@ -2258,7 +2300,7 @@ async function start() {
   // of lines, and the lower half would show through it. A page can lift the ball (BALL_HEIGHT), to
   // reach what hangs: its center then follows the pointer on a plane at that height, and the whole
   // ball is drawn.
-  const ball = { x: 0, z: 0, radius: 0 }
+  const ball = { x: 0, y: 0, z: 0, radius: 0 }
   // Two materials: three.js's own, lit by the lights of the scene, and one that takes its light
   // and its shadows from the last pass of the stage. The ball casts a shadow too.
   // matte yellow, or tomato red among the yellow ropes
@@ -2270,7 +2312,7 @@ async function start() {
   const ballShadowed = stage.matte(ballLit.color)
   const ballForward = stage.lit(ballLit.color)
   const ballMesh: Mesh = new Mesh(
-    BALL_HEIGHT > 0
+    BALL_HEIGHT > 0 || WELL
       ? new SphereGeometry(1, 48, 24)
       : new SphereGeometry(1, 48, 12, 0, 2 * Math.PI, 0, Math.PI / 2),
     ballLit,
@@ -2280,6 +2322,8 @@ async function start() {
   if (crates) world.add(crateMesh(renderer, crates.crates, CRATES))
   const raycaster = new Raycaster()
   const surface = new Plane(new Vector3(0, 1, 0), -BALL_HEIGHT) // the floor, or the ball's height
+  const facing = new Vector3() // which way the camera looks
+  const wellPoint = new Vector3(...WELL_CENTER)
   const hit = new Vector3()
   const inside = new Matrix4()
   const center = new Vector3()
@@ -2291,6 +2335,15 @@ async function start() {
     // a lifted ball stays clear of the floor, however large the panel makes it
     const lift = BALL_HEIGHT > 0 ? Math.max(BALL_HEIGHT, radius + 0.3) : 0
     surface.constant = -lift
+    // With a gravity toward a point the ball follows the pointer on the plane that faces the
+    // camera and passes through that point: it pushes the bodies gathered there from any side.
+    if (WELL) {
+      camera.getWorldDirection(facing)
+      surface.setFromNormalAndCoplanarPoint(facing, wellPoint)
+    } else {
+      surface.normal.set(0, 1, 0)
+      ball.y = lift
+    }
     raycaster.setFromCamera(screen, camera)
     // the ray as the box sees it, since the plane and the ball are the box's own
     raycaster.ray.applyMatrix4(inside.copy(world.matrixWorld).invert())
@@ -2305,6 +2358,7 @@ async function start() {
     if (on && ball.radius === 0) {
       ball.x = hit.x
       ball.z = hit.z
+      if (WELL) ball.y = hit.y
     }
     const h = STEP / substeps
     // the lerp of a substep, so that a whole step still covers BALL_FOLLOW of the way
@@ -2312,27 +2366,29 @@ async function start() {
     for (let k = 0; k < steps * substeps; k++) {
       if (on) {
         const dx = hit.x - ball.x
+        const dy = WELL ? hit.y - ball.y : 0
         const dz = hit.z - ball.z
-        const far = Math.hypot(dx, dz)
+        const far = Math.hypot(dx, dy, dz)
         const move = far > 0 ? Math.min(follow, (BALL_SPEED * h) / far) : 0
         ball.x += dx * move
+        ball.y += dy * move
         ball.z += dz * move
       }
       // The radius goes toward its target at BALL_GROWTH, also when the panel changes it.
       const change = (on ? radius : 0) - ball.radius
       ball.radius += Math.min(Math.max(change, -BALL_GROWTH * h), BALL_GROWTH * h)
       // the simulation wants the ball in the world, not in the box
-      center.set(ball.x, lift, ball.z).applyMatrix4(world.matrixWorld)
+      center.set(ball.x, ball.y, ball.z).applyMatrix4(world.matrixWorld)
       pathData.set([center.x, center.y, center.z, ball.radius], k * 4)
     }
     if (steps) device.queue.writeBuffer(ballPath, 0, pathData, 0, steps * substeps * 4)
     // The crates take the same ball, once a frame: where it is at the end of the frame, since
     // they keep one ball and not a path of them.
-    center.set(ball.x, lift, ball.z).applyMatrix4(world.matrixWorld)
+    center.set(ball.x, ball.y, ball.z).applyMatrix4(world.matrixWorld)
     crates?.setBall(center.x, center.y, center.z, ball.radius)
     ballMesh.visible = ball.radius > 0
     ballMesh.scale.setScalar(ball.radius)
-    ballMesh.position.set(ball.x, lift, ball.z)
+    ballMesh.position.set(ball.x, ball.y, ball.z)
   }
 
   // ---- the hand ------------------------------------------------------------------------------------
@@ -2830,7 +2886,7 @@ async function start() {
     floor.layers.set(forward() ? 0 : SURFACES)
     stage.shadows = shadowed()
     floorLines = deferred() || forward()
-    lines[0].visible = !floorLines
+    lines[0].visible = !floorLines && !WELL
     if (!simulation || settings.draw === 'none') return
     // A cloth as a surface or as its wires, in place of its particles.
     // Several cloths have a color each; one alone has the color of the particles.
@@ -3155,6 +3211,46 @@ async function start() {
   })
   // The crates of a page that has them: how many, which starts the page again with that many in
   // its address, since they are made once with the device; and the friction between two of them.
+  // A gravity toward a point: which of boxes, balls and particles are there, and how many boxes
+  // and balls. The crates are made once with the device, so each change starts the page again
+  // with it in its address. The particles have their own count below.
+  if (WELL) {
+    const wellPanel = {
+      mix: MIX,
+      boxes: Number(address.get('boxes') ?? 40),
+      balls: Number(address.get('spheres') ?? 40),
+    }
+    const again = (name: string, value: string) => {
+      const next = new URLSearchParams(location.search)
+      next.set(name, value)
+      location.search = next.toString()
+    }
+    const wellFolder = pane.addFolder({ title: 'Gravity toward a point' })
+    wellFolder
+      .addBinding(wellPanel, 'mix', {
+        label: 'what',
+        options: {
+          boxes: 'b',
+          balls: 's',
+          particles: 'p',
+          'boxes, balls': 'bs',
+          'boxes, particles': 'bp',
+          'balls, particles': 'sp',
+          'all three': 'bsp',
+        },
+      })
+      .on('change', () => again('mix', wellPanel.mix))
+    wellFolder
+      .addBinding(wellPanel, 'boxes', { min: 0, max: 300, step: 1, hidden: !MIX.includes('b') })
+      .on('change', (event) => {
+        if (event.last) again('boxes', String(wellPanel.boxes))
+      })
+    wellFolder
+      .addBinding(wellPanel, 'balls', { min: 0, max: 300, step: 1, hidden: !MIX.includes('s') })
+      .on('change', (event) => {
+        if (event.last) again('spheres', String(wellPanel.balls))
+      })
+  }
   if (crates) {
     const cratesPanel = { count: CRATES, friction: 0.5, balls: BALLS, rolling: ROLLING }
     const cratesFolder = pane.addFolder({ title: 'Crates' })
@@ -3164,6 +3260,7 @@ async function start() {
         min: 1,
         max: Math.max(CRATES, Number(document.body.dataset.maxCrates) || 200),
         step: 1,
+        hidden: WELL > 0, // there the folder above counts boxes and balls
       })
       .on('change', (event) => {
         if (!event.last || cratesPanel.count === CRATES) return
@@ -3173,7 +3270,13 @@ async function start() {
       })
     // how many of them are balls: like the count, a new page
     cratesFolder
-      .addBinding(cratesPanel, 'balls', { label: 'balls', min: 0, max: 1, step: 0.1 })
+      .addBinding(cratesPanel, 'balls', {
+        label: 'balls',
+        min: 0,
+        max: 1,
+        step: 0.1,
+        hidden: WELL > 0,
+      })
       .on('change', (event) => {
         if (!event.last || cratesPanel.balls === BALLS) return
         const next = new URLSearchParams(location.search)
@@ -3195,7 +3298,8 @@ async function start() {
       min: 1000,
       max: MOST_PARTICLES,
       step: 1000,
-      hidden: PILE || MESH, // a pile is sized by its cloths, below; a model by its own
+      // a pile is sized by its cloths, below; a model by its own; and none where none are asked
+      hidden: PILE || MESH || !WELL_GRAINS,
     })
     .on('change', (event) => {
       if (event.last) restart()
