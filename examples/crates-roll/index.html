@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FORCE: balls that roll</title>
+    <meta
+      name="description"
+      content="A trial: rigid balls and crates on a slope, on the GPU. The balls roll down, the crates of the same friction stay."
+    />
+    <link rel="stylesheet" href="../site.css" />
+  </head>
+  <!-- The page of the crates (crates/main.ts) with its slope: a slab that never moves, 15° from
+       level, with balls and crates in turn at rest on its high end (data-balls). -->
+  <body class="stage" data-scene="roll" data-count="21" data-max-count="21" data-friction="0.5" data-balls="0.5">
+    <nav class="crumb">
+      <a href="../">← FORCE</a> · <a href="../lab/">lab</a> · Balls that roll
+      <p>Balls and crates on a slope of 15°, with the same friction: the balls roll down, the crates stay. Lower the friction and the crates slide too.</p>
+      <p>Drag to turn the camera, two fingers on a phone.</p>
+    </nav>
+    <script type="module" src="../crates/main.ts"></script>
+  </body>
+</html>

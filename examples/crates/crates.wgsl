@@ -72,7 +72,7 @@ struct Params {
   soft: f32,
 }
 
-// 80 bytes: five sets of four numbers. The page draws from the first two and the last.
+// 96 bytes: six sets of four numbers. The page draws from the first two and the last two.
 struct Crate {
   position: vec3f, // of its center, in meters
   mass: f32, // in kg; 0 for a crate that never moves
@@ -81,9 +81,17 @@ struct Crate {
   fall: f32, // its velocity along y one substep ago
   spin: vec3f, // how fast it turns, in radians a second, around the direction of the vector
   moved: f32, // 1 if it has moved since its contacts were last found: see mark
-  half: vec3f, // its half sizes, in meters
+  half: vec3f, // its half sizes, in meters; for a ball, its radius three times
   asleep: f32, // 0 awake; 1 asleep next to a crate that is awake; 2 asleep among the asleep
+  shape: f32, // BOX or BALL
+  row: f32, // its row in the table of materials (decision 055): not read yet
+  free: vec2f,
 }
+
+// The shapes a body can have. A crate is a box; a ball touches everything at one point.
+const BOX = 0.0;
+const BALL = 1.0;
+const BALL_KEY = 0x10000000u; // the key of the one contact a ball has with another body
 
 // Where a crate was when the substep began, and where it would go alone.
 struct Start {
@@ -307,6 +315,41 @@ fn wrongBy(contact: Contact, along: mat3x3f, armA: vec3f, armB: vec3f, movedA: v
   return vec3f(contact.goalNormal, contact.goalAcross, contact.goalAcross2) + apart * along;
 }
 
+/**
+ * How hard a body is to turn about each of its own axes, in kg m²: a box of its half sizes, or a
+ * solid ball, 2/5 of its mass times its radius squared.
+ */
+fn momentsOf(body: Crate) -> vec3f {
+  if (body.shape == BALL) {
+    return vec3f(0.4 * body.mass * body.half.x * body.half.x);
+  }
+  let sizes = body.half * body.half;
+  return body.mass / 3 * vec3f(sizes.y + sizes.z, sizes.x + sizes.z, sizes.x + sizes.y);
+}
+
+/**
+ * From the center of the body j to its point of a contact, as the substep began: for a box the
+ * point it keeps, turned as the box was; for a ball the point of it that looks at the other
+ * body, a radius along `toOther`, whatever way the ball has turned. So a ball that rolls is
+ * always held at the point under it, and not at one that has turned away. NONE is the floor.
+ */
+fn armOf(j: u32, turn: vec4f, local: vec3f, toOther: vec3f) -> vec3f {
+  if (j != NONE) {
+    if (crates[j].shape == BALL) {
+      return toOther * crates[j].half.x;
+    }
+  }
+  return rotate(turn, local);
+}
+
+/** The lighter of two masses, for a new contact: one that never moves, a mass of 0, does not count. */
+fn lighterOf(a: f32, b: f32) -> f32 {
+  if (a == 0 || b == 0) {
+    return max(a, b);
+  }
+  return min(a, b);
+}
+
 /** How far the crate j has moved since the substep began. */
 fn movedOf(j: u32) -> vec3f {
   return crates[j].position - starts[j].position;
@@ -457,8 +500,7 @@ fn begin(@builtin(global_invocation_id) id: vec3u) {
     if (lacking > 0) {
       let push = touch.xyz * (lacking * body.mass); // an impulse, in kg m/s
       let arm = params.ball.xyz + touch.xyz * (params.ball.w - touch.w) - body.position;
-      let sizes = body.half * body.half;
-      let moments = body.mass / 3 * vec3f(sizes.y + sizes.z, sizes.x + sizes.z, sizes.x + sizes.y);
+      let moments = momentsOf(body);
       let back = conjugate(body.turn);
       body.velocity += push / body.mass;
       body.spin += rotate(body.turn, rotate(back, cross(arm, push)) / moments);
@@ -803,14 +845,15 @@ fn edgeMiddle(c: vec3f, axes: mat3x3f, half: vec3f, axis: u32, toward: vec3f) ->
 /**
  * Writes a set: takes `total` places in the list of contacts and fills them with the points found
  * now, each as its own crate sees it. A contact that was in the set one step ago, known by its
- * key, keeps what it remembers, and if it was stuck the two points that held; a new one starts
- * soft. With no place left in the list, the set stays empty.
+ * key, keeps what it remembers, and if it was stuck the two points that held (not with a ball,
+ * whose point of contact is another at every step); a new one starts soft. With no place left in the list, the set stays empty.
  */
 fn keepSet(
   block: u32,
   normal: vec3f,
   total: u32,
   lighter: f32,
+  fresh: bool, // with a ball: a contact keeps its force, never the two points that held
   keys: ptr<function, array<u32, POINTS>>,
   pointsA: ptr<function, array<vec3f, POINTS>>,
   pointsB: ptr<function, array<vec3f, POINTS>>,
@@ -841,7 +884,7 @@ fn keepSet(
       let before = oldContacts[old.first + o];
       contact.force = before.force;
       contact.stiffness = before.stiffness;
-      if ((before.key & HELD) != 0) {
+      if ((before.key & HELD) != 0 && !fresh) {
         contact.key = before.key;
         contact.localA = before.localA;
         contact.localB = before.localB;
@@ -899,7 +942,8 @@ fn find(@builtin(global_invocation_id) id: vec3u) {
   let floorReach = MARGIN + max(-crates[i].velocity.y, 0) * params.step;
   let floorKept = unmoved(i * SLOTS + FLOOR, i, NONE);
   var total = 0u;
-  for (var k = 0u; k < 8 * u32(!floorKept); k++) {
+  let ballA = crates[i].shape == BALL;
+  for (var k = 0u; k < 8 * u32(!floorKept && !ballA); k++) {
     let local = cornerOf(k, halfA);
     let corner = ca + rotate(qa, local);
     if (corner.y < floorReach) {
@@ -909,10 +953,17 @@ fn find(@builtin(global_invocation_id) id: vec3u) {
       total++;
     }
   }
+  // A ball: its lowest point, against the point of the floor under its center.
+  if (ballA && !floorKept && ca.y - halfA.x < floorReach) {
+    keys[0] = 0u;
+    pointsA[0] = rotate(back, vec3f(0, -halfA.x, 0));
+    pointsB[0] = vec3f(ca.x, 0, ca.z);
+    total = 1u;
+  }
   if (floorKept) {
     copySet(i * SLOTS + FLOOR);
   } else {
-    keepSet(i * SLOTS + FLOOR, UP, total, crates[i].mass, &keys, &pointsA, &pointsB);
+    keepSet(i * SLOTS + FLOOR, UP, total, crates[i].mass, ballA, &keys, &pointsA, &pointsB);
   }
 
   // Each neighbour of a higher number: how the two boxes meet, then the points where they do.
@@ -934,6 +985,63 @@ fn find(@builtin(global_invocation_id) id: vec3u) {
     let backB = conjugate(qb);
     let axesB = axesOf(qb);
     let reach = reachOf(i, j);
+    let ballB = crates[j].shape == BALL;
+    if (ballA || ballB) {
+      // With a ball there is one point of contact. `toA` is the normal of the set, from B to A.
+      var toA = UP;
+      var apart = 0.0;
+      total = 0u;
+      if (ballA && ballB) {
+        // Two balls: along the line between their centers.
+        let between = ca - cb;
+        let far = length(between);
+        toA = select(UP, between / far, far > 0);
+        apart = far - halfA.x - halfB.x;
+        pointsA[0] = rotate(back, -toA * halfA.x);
+        pointsB[0] = rotate(backB, toA * halfB.x);
+      } else {
+        // A ball and a box: the point of the box nearest to the ball's center, as the box sees
+        // it. A center inside the box leaves by the face it is least deep under.
+        let ballIsA = ballA;
+        let center = select(rotate(back, cb - ca), rotate(backB, ca - cb), ballIsA);
+        let box = select(halfA, halfB, ballIsA);
+        let radius = select(halfB.x, halfA.x, ballIsA);
+        var nearest = clamp(center, -box, box);
+        var out = center - nearest;
+        var far = length(out);
+        if (far > 0.000001) {
+          out = out / far;
+        } else {
+          let depth = box - abs(center);
+          out = vec3f(0, 0, side(center.z));
+          far = -depth.z;
+          if (depth.x <= depth.y && depth.x <= depth.z) {
+            out = vec3f(side(center.x), 0, 0);
+            far = -depth.x;
+          } else if (depth.y <= depth.z) {
+            out = vec3f(0, side(center.y), 0);
+            far = -depth.y;
+          }
+          nearest = center - out * far; // on that face
+        }
+        apart = far - radius;
+        if (ballIsA) {
+          toA = rotate(qb, out); // out of the box B, toward the ball A
+          pointsA[0] = rotate(back, -toA * radius);
+          pointsB[0] = nearest;
+        } else {
+          toA = -rotate(qa, out); // out of the box A is toward the ball B
+          pointsA[0] = nearest;
+          pointsB[0] = rotate(backB, toA * radius);
+        }
+      }
+      if (apart <= reach) {
+        keys[0] = BALL_KEY;
+        total = 1u;
+      }
+      keepSet(block, toA, total, lighterOf(crates[i].mass, crates[j].mass), true, &keys, &pointsA, &pointsB);
+      continue;
+    }
     let met = meet(ca, axesA, halfA, cb, axesB, halfB);
     total = 0u;
     if (met.apart > reach) {
@@ -1022,7 +1130,7 @@ fn find(@builtin(global_invocation_id) id: vec3u) {
       }
     }
     // The normal of a set goes from B to A.
-    keepSet(block, -met.normal, total, min(crates[i].mass, crates[j].mass), &keys, &pointsA, &pointsB);
+    keepSet(block, -met.normal, total, lighterOf(crates[i].mass, crates[j].mass), false, &keys, &pointsA, &pointsB);
   }
 }
 
@@ -1128,8 +1236,7 @@ fn shove(@builtin(global_invocation_id) id: vec3u) {
   }
   // A push moves the crate by push ÷ mass, and turns it by its twist over how hard it is to
   // turn, about each of its own axes.
-  let sizes = body.half * body.half;
-  let moments = body.mass / 3 * vec3f(sizes.y + sizes.z, sizes.x + sizes.z, sizes.x + sizes.y);
+  let moments = momentsOf(body);
   let shift = push / body.mass;
   let turn = rotate(body.turn, rotate(conjugate(body.turn), twist) / moments);
   // The push moves the crate out of the particles. How much of it also becomes speed: as much as
@@ -1184,8 +1291,8 @@ fn prepare(@builtin(global_invocation_id) id: vec3u) {
     for (var k = 0u; k < held.count; k++) {
       let at = held.first + k;
       let contact = contacts[at];
-      let armA = rotate(qa, contact.localA);
-      let armB = rotate(qb, contact.localB);
+      let armA = armOf(i, qa, contact.localA, -held.normal);
+      let armB = armOf(which.y, qb, contact.localB, held.normal);
       // What it remembers, a little less at every substep. We once cut the force to what the
       // stiffness takes back in 1 mm, then 1 cm, of the two moving apart, against crates thrown
       // off by a force learned in an impact: since contacts begin stiff it is not needed, and
@@ -1217,8 +1324,7 @@ fn solve(@builtin(global_invocation_id) id: vec3u) {
   let h2 = params.h * params.h;
 
   // How hard the crate is to turn, in the world: its moments about its own axes, turned with it.
-  let sizes = body.half * body.half;
-  let moments = body.mass / 3 * vec3f(sizes.y + sizes.z, sizes.x + sizes.z, sizes.x + sizes.y);
+  let moments = momentsOf(body);
   let q0 = start.turn;
   let axes = mat3x3f(rotate(q0, vec3f(1, 0, 0)), rotate(q0, vec3f(0, 1, 0)), rotate(q0, vec3f(0, 0, 1)));
   let inertia = axes * mat3x3f(vec3f(moments.x, 0, 0), vec3f(0, moments.y, 0), vec3f(0, 0, moments.z)) * transpose(axes);
@@ -1261,11 +1367,11 @@ fn solve(@builtin(global_invocation_id) id: vec3u) {
       var arm: vec3f;
       var side = 1.0;
       if (isA) {
-        arm = rotate(q0, contact.localA);
-        wrong = wrongBy(contact, along, arm, rotate(startOther, contact.localB), moved, turnedBy, movedOther, turnedOther);
+        arm = armOf(i, q0, contact.localA, -held.normal);
+        wrong = wrongBy(contact, along, arm, armOf(which.y, startOther, contact.localB, held.normal), moved, turnedBy, movedOther, turnedOther);
       } else {
-        arm = rotate(q0, contact.localB);
-        wrong = wrongBy(contact, along, rotate(startOther, contact.localA), arm, movedOther, turnedOther, moved, turnedBy);
+        arm = armOf(i, q0, contact.localB, held.normal);
+        wrong = wrongBy(contact, along, armOf(which.y, startOther, contact.localA, -held.normal), arm, movedOther, turnedOther, moved, turnedBy);
         side = -1.0;
       }
       let push = contactForce(contact.stiffness, wrong, contact.force);
@@ -1327,8 +1433,8 @@ fn learn(@builtin(global_invocation_id) id: vec3u) {
       let at = held.first + k;
       let contact = contacts[at];
       // Its force, and more stiffness where a rule is still wrong.
-      let armA = rotate(starts[i].turn, contact.localA);
-      let armB = rotate(startOther, contact.localB);
+      let armA = armOf(i, starts[i].turn, contact.localA, -held.normal);
+      let armB = armOf(which.y, startOther, contact.localB, held.normal);
       let wrong = wrongBy(contact, along, armA, armB, moved, turnedBy, movedOther, turnedOther);
       let push = contactForce(contact.stiffness, wrong, contact.force);
       var stiffness = contact.stiffness;
@@ -1394,7 +1500,7 @@ fn finish(@builtin(global_invocation_id) id: vec3u) {
         continue;
       }
       // How far this crate's point went from the other's along the normal, in this substep.
-      let gained = moved + cross(turnedBy, rotate(q0, contact.localA)) - movedOther - cross(turnedOther, rotate(startOther, contact.localB));
+      let gained = moved + cross(turnedBy, armOf(i, q0, contact.localA, -held.normal)) - movedOther - cross(turnedOther, armOf(which.y, startOther, contact.localB, held.normal));
       let parted = dot(held.normal, gained);
       if (parted > 0) {
         // How far its force would push the two apart, were nothing else to hold them: parting

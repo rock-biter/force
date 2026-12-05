@@ -60,7 +60,7 @@ import commonCode from '../contact-cost/common.wgsl?raw'
 import predictCode from '../contact-cost/predict.wgsl?raw'
 import rebuildCode from '../contact-cost/rebuild.wgsl?raw'
 import grainsCode from '../crates/grains.wgsl?raw'
-import { type Crates, cratesScene, makeCrates } from '../crates/simulation.js'
+import { CRATE_FLOATS, type Crates, cratesScene, makeCrates } from '../crates/simulation.js'
 import { crateMesh } from '../crates/view.js'
 import { ClothView, MeshClothView } from '../debug/cloth.js'
 import { CONE_SEGMENTS, ParticleView, SEGMENTS, type Shape, SUN } from '../debug/particles.js'
@@ -1893,7 +1893,7 @@ async function start() {
         const data = new Float32Array(copy.getMappedRange())
         const rows = []
         for (let i = 0; i < CRATES; i++) {
-          const c = Array.from(data.subarray(i * 20, i * 20 + 20))
+          const c = Array.from(data.subarray(i * CRATE_FLOATS, (i + 1) * CRATE_FLOATS))
           rows.push({
             position: c.slice(0, 3),
             mass: c[3],
@@ -2016,8 +2016,8 @@ async function start() {
         let farthest = 0
         let fastest = 0
         let spinning = 0
-        for (let i = 0; i + 20 <= boxes.length; i += 20) {
-          const c = Array.from(boxes.subarray(i, i + 20))
+        for (let i = 0; i + CRATE_FLOATS <= boxes.length; i += CRATE_FLOATS) {
+          const c = Array.from(boxes.subarray(i, i + CRATE_FLOATS))
           if (!c.every(Number.isFinite)) {
             badCrates++
             continue

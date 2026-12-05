@@ -30,6 +30,7 @@ import { normalView, vec3 } from 'three/tsl'
 import {
   Color,
   GridHelper,
+  type InstancedMesh,
   Mesh,
   MeshBasicNodeMaterial,
   PerspectiveCamera,
@@ -74,6 +75,8 @@ const settings = {
   gap: Number(query.get('gap') ?? page.gap ?? 0.01),
   ball: 1, // meters
   every: 0.4, // seconds between two crates, where they are dropped one by one
+  // how many of the bodies are balls, from 0 to 1: ?balls=0.5, or data-balls on the page
+  balls: Math.min(Math.max(Number(query.get('balls') ?? page.balls ?? 0) || 0, 0), 1),
 }
 const MOST = Math.max(settings.count, Number(page.maxCount) || 2000)
 const check = Number(query.get('check') ?? 0)
@@ -96,6 +99,7 @@ const whole = () =>
     gap: settings.gap,
     push,
     seed: Number(query.get('seed') ?? 7),
+    balls: settings.balls,
   })
 // Crates dropped one by one (?scene=drop) all begin at the same place. Until its turn each waits
 // out of sight, under the floor, as a crate that never moves (a mass of 0), 3 m from the next.
@@ -227,6 +231,9 @@ async function start(): Promise<void> {
       const tall = settings.count * (0.5 + settings.gap)
       orbit.target.set(0, tall / 2, 0)
       camera.position.set(tall * 0.5 + 3, tall * 0.6 + 1, tall * 0.9 + 4)
+    } else if (sceneName === 'roll') {
+      orbit.target.set(-1, 1.5, 0)
+      camera.position.set(3, 6, 11)
     } else if (sceneName === 'drop' || sceneName === 'pair') {
       orbit.target.set(0, 1.5, 0)
       camera.position.set(5, 4.5, 8)
@@ -253,7 +260,7 @@ async function start(): Promise<void> {
       const next = await make()
       const old = sim
       view.remove(mesh)
-      mesh.geometry.dispose()
+      for (const part of mesh.children as InstancedMesh[]) part.geometry.dispose()
       sim = next
       released = 0
       mesh = crateMesh(renderer, sim.crates, sim.count)
@@ -275,6 +282,12 @@ async function start(): Promise<void> {
   pane
     .addBinding(settings, 'friction', { label: 'friction µ', min: 0, max: 1, step: 0.05 })
     .on('change', () => sim.setFriction(settings.friction))
+  if (sceneName !== 'stack')
+    pane
+      .addBinding(settings, 'balls', { label: 'balls', min: 0, max: 1, step: 0.1 })
+      .on('change', (event) => {
+        if (event.last) remake().catch(showError)
+      })
   if (sceneName === 'stack')
     pane
       .addBinding(settings, 'gap', { label: 'gap (m)', min: 0, max: 0.05, step: 0.005 })
@@ -397,6 +410,7 @@ async function printCrates(
       spin: c.slice(12, 15),
       half: c.slice(16, 19),
       asleep: c[19],
+      shape: c[20],
     })
   }
   // The buffers of the contacts, as they are now.

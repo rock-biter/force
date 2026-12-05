@@ -6,7 +6,10 @@ import code from './crates.wgsl?raw'
 export const STEP = 1 / 60 // seconds
 export const GRAVITY = 9.81 // m/s²
 const DENSITY = 400 // kg/m³, about a light wood
-export const CRATE_FLOATS = 20 // five sets of four numbers: see the struct Crate in crates.wgsl
+export const CRATE_FLOATS = 24 // six sets of four numbers: see the struct Crate in crates.wgsl
+/** The shapes a body can have, as crates.wgsl names them. */
+export const BOX = 0
+export const BALL = 1
 const START_FLOATS = 16 // the struct Start
 export const CONTACT_FLOATS = 16 // the struct Contact
 export const LINKS = 20 // neighbours a crate can have
@@ -29,6 +32,8 @@ export interface SceneOptions {
   /** A speed along x at the start, in m/s. */
   push?: number
   seed?: number
+  /** How many of the bodies are balls, from 0, none, to 1, all: which ones, by chance. */
+  balls?: number
 }
 
 export interface CratesOptions {
@@ -70,7 +75,7 @@ function seeded(seed: number): () => number {
 /** The crates at the start, as the buffer wants them: see the struct Crate in crates.wgsl. */
 export function cratesScene(
   count: number,
-  { sceneName = 'rain', gap = 0.01, push = 0, seed = 7 }: SceneOptions = {},
+  { sceneName = 'rain', gap = 0.01, push = 0, seed = 7, balls = 0 }: SceneOptions = {},
 ): Float32Array<ArrayBuffer> {
   const random = seeded(seed)
   const data = new Float32Array(count * CRATE_FLOATS)
@@ -81,7 +86,37 @@ export function cratesScene(
     let position: number[]
     let turn = [0, 1, 2, 3].map(() => random() * 2 - 1) // any turn
     let spin = [0, 1, 2].map(() => (random() * 2 - 1) * 2) // up to 2 radians a second each way
-    if (sceneName === 'stack') {
+    let mass = -1 // worked out below from the shape, unless a scene says
+    // A ball: one radius for its three half sizes. Not in a tower, which is made of crates.
+    let ball = random() < balls && sceneName !== 'stack'
+    if (sceneName === 'roll') {
+      // A slope to roll down: a slab that never moves, 15° from level, and on its high end
+      // bodies at rest, rows of five, a ball and a crate in turn. A ball rolls where a crate
+      // of the same friction stays.
+      const lean = Math.PI / 12
+      const slab = [0, 0, Math.sin(lean / 2), Math.cos(lean / 2)]
+      const onSlab = (x: number, y: number, z: number) => [
+        x * Math.cos(lean) - y * Math.sin(lean),
+        3 + x * Math.sin(lean) + y * Math.cos(lean),
+        z,
+      ]
+      turn = slab
+      spin = [0, 0, 0]
+      if (i === 0) {
+        // No longer than this: a body is found by its neighbours from the cell of its center
+        // and the cells around it, 2.2 m each, and has 20 places for them.
+        half = [3.2, 0.1, 2.2]
+        position = [0, 3, 0]
+        mass = 0
+        ball = false
+      } else {
+        ball = balls > 0 && i % 2 === 1
+        const size = 0.25
+        half = [size, size, size]
+        const row = Math.floor((i - 1) / 5)
+        position = onSlab(2.6 - (row % 4) * 0.7, 0.1 + size + 0.01, (((i - 1) % 5) - 2) * 0.8)
+      }
+    } else if (sceneName === 'stack') {
       // A tower: equal crates, straight, one over the other, ?gap=0.01 meters apart.
       half = [0.25, 0.25, 0.25]
       position = [0, 0.25 + gap + i * (0.5 + gap), 0]
@@ -123,9 +158,12 @@ export function cratesScene(
       ]
     }
     const length = Math.hypot(...turn)
+    if (ball) half = [half[0], half[0], half[0]]
     data.set(position, at)
-    // its mass: 0 for one that never moves
-    data[at + 3] = sceneName === 'ramp' ? 0 : DENSITY * 8 * half[0] * half[1] * half[2]
+    // Its mass, from its volume: 0 for one that never moves.
+    const volume = ball ? (4 / 3) * Math.PI * half[0] ** 3 : 8 * half[0] * half[1] * half[2]
+    data[at + 3] = sceneName === 'ramp' ? 0 : mass >= 0 ? mass : DENSITY * volume
+    data[at + 20] = ball ? BALL : BOX
     data.set(
       turn.map((v) => v / length),
       at + 4,

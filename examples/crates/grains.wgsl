@@ -36,7 +36,7 @@ struct Grains {
   clothHalf: f32,
 }
 
-// As in crates.wgsl: 80 bytes.
+// As in crates.wgsl: 96 bytes. A ball is met as the box around it, for now.
 struct Crate {
   position: vec3f,
   mass: f32,
@@ -47,6 +47,9 @@ struct Crate {
   moved: f32,
   half: vec3f,
   asleep: f32,
+  shape: f32,
+  row: f32,
+  free: vec2f,
 }
 
 @group(0) @binding(0) var<uniform> grains: Grains;
