@@ -85,6 +85,10 @@ struct Crate {
 // Where a crate was when the substep began, and where it would go alone.
 struct Start {
   position: vec3f,
+  // Whether a particle that moves touched the crate in the last substep (grains.wgsl): 1 for one
+  // that creeps, 2 for one that moves for real. Not a part of where the crate starts: it is
+  // here because here four bytes were free.
+  stirred: f32,
   turn: vec4f,
   alone: vec3f,
   turnAlone: vec4f,
@@ -153,8 +157,9 @@ struct Pick {
 // substep pushed it by (grains.wgsl), 8 whole numbers for each crate. Many particles add to the
 // same crate at once, and only whole numbers can be added by many threads: so the pushes are kept
 // in units of 1 / PUSH_UNITS. First three: the sum of the pushes, each along its normal. Next
-// three: the sum of how each would turn the crate, its arm × the push. The last: how many
-// particles touch it, counted before they push.
+// three: the sum of how each would turn the crate, its arm × the push. Then whether a particle
+// that moves touches it, 1 for one that creeps and 2 for one that moves for real. The last: how
+// many particles touch it, counted before they push.
 @group(1) @binding(0) var<storage, read_write> pushes: array<atomic<i32>>;
 // For `mark` alone, in the place of the colors.
 @group(1) @binding(0) var<storage, read_write> anchors: array<Anchor>;
@@ -588,12 +593,15 @@ fn tire(@builtin(global_invocation_id) id: vec3u) {
   let body = crates[i];
   // A crate the ball touches, or is about to, is not calm: the hand wakes what it reaches.
   let handled = ballTouch(body.position, body.turn, body.half).w > -MARGIN;
-  let calm = !handled && length(body.velocity) < CALM && length(body.spin) * length(body.half) < CALM;
+  // So is a crate that a moving particle touches: the particles under a crate asleep hold it up,
+  // and when they go the crate must wake and fall, not hang where it was.
+  let stirred = starts[i].stirred;
+  let calm = !handled && stirred == 0 && length(body.velocity) < CALM && length(body.spin) * length(body.half) < CALM;
   let steps = select(0u, min((restBefore[i] & 0xffffu) + 1, 0xffffu), calm);
   // At rest: nothing to tell. Moving for real: it counts as 0 away from itself, and is felt
   // REACH neighbours far. Only creeping, as crates in a large pile do for a long time: it starts
   // one short of REACH, and keeps awake itself and the crates next to it, no farther.
-  let brisk = handled || length(body.velocity) > BRISK || length(body.spin) * length(body.half) > BRISK;
+  let brisk = handled || stirred > 1 || length(body.velocity) > BRISK || length(body.spin) * length(body.half) > BRISK;
   var away = select(REACH - 1, 0u, brisk);
   if (steps >= params.sleepAfter) {
     away = FAR;
@@ -643,7 +651,7 @@ fn doze(@builtin(global_invocation_id) id: vec3u) {
     crates[i].velocity = vec3f();
     crates[i].spin = vec3f();
     crates[i].fall = 0;
-    starts[i] = Start(body.position, body.turn, body.position, body.turn);
+    starts[i] = Start(body.position, 0, body.turn, body.position, body.turn);
   }
   crates[i].asleep = asleep;
 }
@@ -1093,6 +1101,11 @@ fn shove(@builtin(global_invocation_id) id: vec3u) {
   let push = vec3f(vec3i(atomicExchange(&pushes[at], 0), atomicExchange(&pushes[at + 1], 0), atomicExchange(&pushes[at + 2], 0))) / PUSH_UNITS;
   let twist = vec3f(vec3i(atomicExchange(&pushes[at + 3], 0), atomicExchange(&pushes[at + 4], 0), atomicExchange(&pushes[at + 5], 0))) / PUSH_UNITS;
   let pushers = atomicExchange(&pushes[at + 7], 0);
+  // A particle that moves touched it: the crate is told, asleep or not, and `tire` will see.
+  let stirred = atomicExchange(&pushes[at + 6], 0);
+  if (stirred > 0) {
+    starts[i].stirred = max(starts[i].stirred, f32(stirred));
+  }
   let body = crates[i];
   if (pushers == 0 || body.mass == 0 || body.asleep > 0) {
     return;

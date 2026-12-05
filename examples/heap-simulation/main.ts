@@ -1363,14 +1363,16 @@ function makeSimulation(
   ])
   // Where the particles meet the crates (grains.wgsl): on the positions the rounds leave.
   let meetingGroup: GPUBindGroup | undefined
+  let grainsBuffer: GPUBuffer | undefined
   let countingGroup: GPUBindGroup | undefined
   if (meeting) {
     const grains = device.createBuffer({
-      size: 16,
+      size: 32,
       usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
     })
     buffers.push(grains)
-    const values = new ArrayBuffer(16)
+    grainsBuffer = grains
+    const values = new ArrayBuffer(32)
     new Uint32Array(values, 0, 1).set([meeting.crates.coverCells])
     new Float32Array(values, 4, 3).set([RADIUS, half, height])
     device.queue.writeBuffer(grains, 0, values)
@@ -1387,6 +1389,7 @@ function makeSimulation(
       meeting.crates.crates,
       meeting.crates.cover,
       meeting.crates.pushes,
+      positions,
     ])
   }
   const workgroups = Math.ceil(count / 64)
@@ -1531,6 +1534,12 @@ function makeSimulation(
       substeps = count
       levelsOn = levelStrength > 0
       meeting?.crates.setSubsteps(count)
+      // A particle that touches a crate tells it if it moves: more than 10 cm/s is not at rest,
+      // more than 50 cm/s is moving for real. As distances in a substep.
+      if (grainsBuffer) {
+        const h = STEP / count
+        device.queue.writeBuffer(grainsBuffer, 16, new Float32Array([0.1 * h, 0.5 * h]))
+      }
       device.queue.writeBuffer(params, 3 * 4, new Float32Array([STEP / count]))
       device.queue.writeBuffer(params, 13 * 4, new Float32Array([alpha, levelStrength]))
       device.queue.writeBuffer(limit, 0, new Float32Array([maxSpeed]))
@@ -1668,7 +1677,7 @@ async function start() {
   // For a test with no screen: with ?cratesCheck=600&report=<address>, after that many steps the
   // crates are read back and sent there as numbers, as the page of the crates does.
   let cratesStepped = 0
-  const reportCrates = (steps: number) => {
+  const reportCrates = (steps: number, sim: Simulation) => {
     const after = Number(address.get('cratesCheck'))
     const report = address.get('report')
     if (!crates || !after || !report || cratesStepped >= after) return
@@ -1678,12 +1687,23 @@ async function start() {
       size: crates.crates.size,
       usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
     })
+    // and the particles, to see what holds each crate up
+    const grainsCopy = device.createBuffer({
+      size: sim.positionBuffer.size,
+      usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+    })
     const encoder = device.createCommandEncoder()
     encoder.copyBufferToBuffer(crates.crates, 0, copy, 0, copy.size)
+    encoder.copyBufferToBuffer(sim.positionBuffer, 0, grainsCopy, 0, grainsCopy.size)
     device.queue.submit([encoder.finish()])
-    copy
-      .mapAsync(GPUMapMode.READ)
+    Promise.all([copy.mapAsync(GPUMapMode.READ), grainsCopy.mapAsync(GPUMapMode.READ)])
       .then(() => {
+        const points = new Float32Array(grainsCopy.getMappedRange())
+        const grains: number[] = []
+        for (let k = 0; k < points.length; k += 4)
+          grains.push(
+            ...[points[k], points[k + 1], points[k + 2]].map((v) => Math.round(v * 1000) / 1000),
+          )
         const data = new Float32Array(copy.getMappedRange())
         const rows = []
         for (let i = 0; i < CRATES; i++) {
@@ -1700,7 +1720,7 @@ async function start() {
         }
         return fetch(report, {
           method: 'POST',
-          body: JSON.stringify({ steps: cratesStepped, rows }),
+          body: JSON.stringify({ steps: cratesStepped, radius: RADIUS, rows, grains }),
         })
       })
       .catch(showError)
@@ -3502,7 +3522,7 @@ async function start() {
       }
       device.queue.submit([encoder.finish()])
       if (sample && stamps) read()
-      if (crates && steps > 0) reportCrates(steps)
+      if (crates && steps > 0) reportCrates(steps, sim)
       if (crates && steps > 0) watchParticles(sim, steps)
       if (sample) readStretch(sim).catch(showError)
       // the copy the hand picks from, while it holds nothing

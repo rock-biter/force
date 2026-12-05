@@ -24,6 +24,8 @@ struct Grains {
   radius: f32, // of a particle, in meters
   half: f32, // half the side of the box the particles are in, in meters
   height: f32, // and how tall it is
+  creeps: f32, // meters: a particle that moves more than this in a substep is not at rest
+  moves: f32, // and more than this, it moves for real
 }
 
 // As in crates.wgsl: 80 bytes.
@@ -46,6 +48,8 @@ struct Crate {
 @group(0) @binding(3) var<storage, read> cover: array<u32>;
 // What the particles push each crate by: see `pushes` in crates.wgsl.
 @group(0) @binding(4) var<storage, read_write> pushes: array<atomic<i32>>;
+// For `count`: where each particle was when the substep began.
+@group(0) @binding(5) var<storage, read> began: array<vec4f>;
 
 const COVER = 0.6; // meters: the side of a cell, as in crates.wgsl
 const COVER_PLACES = 8u; // crates a cell can hold
@@ -78,6 +82,7 @@ fn count(@builtin(global_invocation_id) id: vec3u) {
   if (p.w == 0) {
     return;
   }
+  let gone = distance(p.xyz, began[i].xyz); // how far it has moved in this substep
   let cell = cellOf(p.xyz);
   let held = min(cover[cell], COVER_PLACES);
   for (var k = 0u; k < held; k++) {
@@ -86,6 +91,11 @@ fn count(@builtin(global_invocation_id) id: vec3u) {
     let half = crates[j].half;
     if (distance(local, clamp(local, -half, half)) < grains.radius) {
       atomicAdd(&pushes[j * 8 + 7], 1);
+      // A crate asleep is held up by the particles under it, and hit by those that fall on it:
+      // one that moves tells the crate, which will then wake (`tire` in crates.wgsl).
+      if (gone > grains.creeps) {
+        atomicMax(&pushes[j * 8 + 6], select(1, 2, gone > grains.moves));
+      }
     }
   }
 }
