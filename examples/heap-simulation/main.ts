@@ -955,7 +955,13 @@ fn repeated(home: vec3i, offset: vec3i, slots: u32) -> bool {
   // With the trial of the cloth's surface: the normals of the net.
   const normals = SURFACE ? await alone(normalsCode) : undefined
   // A trial: tethers from the corners of a net to each of its particles.
-  const tethers = SURFACE && TETHER > 0 ? await alone(tethersCode) : undefined
+  const nearly = Number(new URLSearchParams(location.search).get('taut')) || 1
+  const tethers =
+    SURFACE && TETHER > 0
+      ? await alone(
+          tethersCode.replace('const NEARLY = 1.0;', `const NEARLY = ${nearly.toFixed(4)};`),
+        )
+      : undefined
   const moveProperties = MIXED
     ? await Promise.all(
         [propertiesMoveCode, propertiesSettleCode].map((code) => make(rebuildCode + code)),

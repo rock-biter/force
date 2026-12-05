@@ -27,6 +27,10 @@ struct Tethers {
 @group(0) @binding(3) var<storage, read_write> predicted: array<vec4f>;
 @group(0) @binding(4) var<storage, read> nets: array<vec4u>; // first, columns, rows, surface on
 
+// How much of a tether a particle may use before it starts to give way less (?taut=0.98 on
+// the page): 1 is never, it stops giving way at the end all at once.
+const NEARLY = 1.0;
+
 @compute @workgroup_size(64)
 fn main(@builtin(global_invocation_id) id: vec3u) {
   let row = id.x;
@@ -43,6 +47,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
   let place = vec2f(f32(k % net.y), f32(k / net.y));
   var p = me.xyz;
   var taut = false;
+  var reached = 0.0; // the largest part of a tether it has used, 1 at its end
   // Twice round the corners: putting it back on one sphere can take it out of another.
   for (var turn = 0; turn < 2; turn++) {
     for (var c = 0u; c < 4u; c++) {
@@ -58,9 +63,19 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
         p = held.xyz + away * (most / far);
         taut = true;
       }
+      reached = max(reached, far / most);
     }
   }
+  // From NEARLY of a tether on, the particle gives way less and less, down to not at all at
+  // its end: with 1, only at the end, all at once.
+  var give = 1.0;
+  if (NEARLY < 1.0) {
+    give = clamp((1.0 - reached) / (1.0 - NEARLY), 0.0, 1.0);
+  }
   if (taut) {
-    predicted[row] = vec4f(p, 0.0);
+    give = 0.0;
+  }
+  if (give < 1.0) {
+    predicted[row] = vec4f(p, me.w * give);
   }
 }
