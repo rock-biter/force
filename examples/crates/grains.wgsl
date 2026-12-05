@@ -92,10 +92,7 @@ fn count(@builtin(global_invocation_id) id: vec3u) {
   if (i >= arrayLength(&positions)) {
     return;
   }
-  let p = positions[i];
-  if (p.w == 0) {
-    return;
-  }
+  let p = positions[i]; // one that never moves presses on a crate too
   let gone = distance(p.xyz, began[i].xyz); // how far it has moved in this substep
   var radius = grains.radius;
   if (OWN_RADIUS) {
@@ -126,9 +123,6 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
     return;
   }
   var p = positions[i];
-  if (p.w == 0) {
-    return;
-  }
   var radius = grains.radius;
   if (OWN_RADIUS) {
     radius = properties[i].x;
@@ -192,6 +186,9 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
       lightness = copies * (1 / crate_.mass + dot(lever, turned));
     }
     // How hard the two are pushed apart: the particle moves by it times its own lightness.
+    if (p.w + lightness == 0) {
+      continue; // neither of the two can give way
+    }
     let push = overlap / (p.w + lightness);
     var moved = normal * (push * p.w); // the particle, in meters
     var given = normal * -push; // and what the crate gets, to divide by its mass
@@ -216,7 +213,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
           let copies = f32(max(atomicLoad(&pushes[j * 8 + 7]), 1));
           lightBack = copies * (1 / crate_.mass + dot(leverBack, turned));
         }
-        let rub = min(grains.friction * overlap, far) / (p.w + lightBack);
+        let rub = min(grains.friction * overlap, far) / max(p.w + lightBack, 0.000001);
         moved += back * (rub * p.w);
         given -= back * rub;
         twist -= leverBack * rub;

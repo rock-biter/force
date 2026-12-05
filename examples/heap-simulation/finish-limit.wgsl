@@ -51,5 +51,6 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
     v *= finish.speedLimit / speed;
   }
   velocities[i] = vec4f(v, 0.0);
-  positions[i] = p;
+  // its own mass again: a tether may have marked it as one that never moves (tethers.wgsl)
+  positions[i] = vec4f(p.xyz, x.w);
 }

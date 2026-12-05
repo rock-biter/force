@@ -73,6 +73,7 @@ import propertiesSettleCode from '../mixed-sizes/properties-settle.wgsl?raw'
 import roundCellsSizedCode from '../mixed-sizes/round-cells-sized.wgsl?raw'
 import normalsCode from '../net-surface/normals.wgsl?raw'
 import roundCellsSurfaceCode from '../net-surface/round-cells-surface.wgsl?raw'
+import tethersCode from '../net-surface/tethers.wgsl?raw'
 import registerCode from '../ropes/register.wgsl?raw'
 import springsCode from '../ropes/springs.wgsl?raw'
 import { type RestShape, walk } from '../tshirt/convert.js'
@@ -109,10 +110,12 @@ const STEP = 1 / 60 // seconds
 // the T-shirt switches it on and off.
 let gravity = Number(document.body.dataset.gravity ?? 9.81)
 // decision 029. ?rounds=6 in the address, to measure: this many rounds per substep, from 1 to 12.
+// The panel changes it.
+const MAX_ROUNDS = 12
 const ROUNDS =
   Math.min(
     Math.max(Math.round(Number(new URLSearchParams(location.search).get('rounds'))), 0),
-    12,
+    MAX_ROUNDS,
   ) || 3
 let MARGIN = 0.05 * SCALE // a cell is 5 cm wider than a particle of 10 cm (decision 034)
 const NO_LEVEL = 0xffffffff
@@ -250,6 +253,10 @@ const DRIFT = document.body.dataset.drift !== undefined
 // ?crates=, ?cratesScene= and ?cratesGap= in the address say otherwise, for a trial.
 const address = new URLSearchParams(location.search)
 // ?meet=radii,normal in the address: trials of a cloth that must hold a crate (crates/grains.wgsl)
+// ?tether=1.05 in the address of a page with a net and a surface: a trial of tethers from the
+// held corners to every particle of the net, that much longer than when the net was made
+// (net-surface/tethers.wgsl). 0, the default: none.
+const TETHER = Number(new URLSearchParams(location.search).get('tether')) || 0
 const MEET = (new URLSearchParams(location.search).get('meet') ?? '').split(',')
 const CRATES = Number(address.get('crates') ?? document.body.dataset.crates) || 0
 // ?grainFriction=0: the friction between a particle and a crate, when not that of the particles
@@ -947,6 +954,8 @@ fn repeated(home: vec3i, offset: vec3i, slots: u32) -> bool {
   const grab = CLOTH ? await alone(grabCode) : undefined
   // With the trial of the cloth's surface: the normals of the net.
   const normals = SURFACE ? await alone(normalsCode) : undefined
+  // A trial: tethers from the corners of a net to each of its particles.
+  const tethers = SURFACE && TETHER > 0 ? await alone(tethersCode) : undefined
   const moveProperties = MIXED
     ? await Promise.all(
         [propertiesMoveCode, propertiesSettleCode].map((code) => make(rebuildCode + code)),
@@ -996,6 +1005,7 @@ fn repeated(home: vec3i, offset: vec3i, slots: u32) -> bool {
     springKit,
     grab,
     normals,
+    tethers,
   }
 }
 type Pipelines = Awaited<ReturnType<typeof makePipelines>>
@@ -1344,6 +1354,27 @@ function makeSimulation(
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   })
   buffers.push(surface)
+  const tetherValues = device.createBuffer({
+    size: 16,
+    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+  })
+  buffers.push(tetherValues)
+  device.queue.writeBuffer(tetherValues, 0, new Float32Array([netPitch(), TETHER]))
+  // The rounds leave the positions in one buffer or the other, as their number is even or odd:
+  // what comes after them has a bind group for each, and `ends` makes the two.
+  const ends = <T>(make: (left: GPUBuffer) => T) => [make(predicted[0]), make(predicted[1])]
+  const tetherGroups =
+    surfaced && kit.tethers
+      ? ends((left) =>
+          group(kit.tethers as GPUComputePipeline, [
+            tetherValues,
+            properties,
+            rowOf,
+            left,
+            netShapes,
+          ]),
+        )
+      : undefined
   const normalsGroup =
     surfaced && kit.normals
       ? group(kit.normals, [properties, rowOf, positions, normals, netShapes])
@@ -1390,17 +1421,13 @@ function makeSimulation(
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   })
   buffers.push(limit)
-  const finishGroup = group(kit.finish, [
-    params,
-    positions,
-    velocities,
-    predicted[ROUNDS % 2],
-    limit,
-  ])
+  const finishGroups = ends((left) =>
+    group(kit.finish, [params, positions, velocities, left, limit]),
+  )
   // Where the particles meet the crates (grains.wgsl): on the positions the rounds leave.
-  let meetingGroup: GPUBindGroup | undefined
+  let meetingGroups: GPUBindGroup[] | undefined
   let grainsBuffer: GPUBuffer | undefined
-  let countingGroup: GPUBindGroup | undefined
+  let countingGroups: GPUBindGroup[] | undefined
   if (meeting) {
     const grains = device.createBuffer({
       size: 32,
@@ -1413,31 +1440,36 @@ function makeSimulation(
     // with no walls, the box a particle is kept in by grains.wgsl is far away on every side
     new Float32Array(values, 4, 3).set([RADIUS, OPEN ? 1e6 : half, OPEN ? 1e6 : height])
     device.queue.writeBuffer(grains, 0, values)
-    meetingGroup = group(meeting.pipeline, [
-      grains,
-      predicted[ROUNDS % 2],
-      meeting.crates.crates,
-      meeting.crates.cover,
-      meeting.crates.pushes,
-      positions,
-      properties,
-      normals,
-    ])
-    countingGroup = group(meeting.counting, [
-      grains,
-      predicted[ROUNDS % 2],
-      meeting.crates.crates,
-      meeting.crates.cover,
-      meeting.crates.pushes,
-      positions,
-      properties,
-    ])
+    meetingGroups = ends((left) =>
+      group(meeting.pipeline, [
+        grains,
+        left,
+        meeting.crates.crates,
+        meeting.crates.cover,
+        meeting.crates.pushes,
+        positions,
+        properties,
+        normals,
+      ]),
+    )
+    countingGroups = ends((left) =>
+      group(meeting.counting, [
+        grains,
+        left,
+        meeting.crates.crates,
+        meeting.crates.cover,
+        meeting.crates.pushes,
+        positions,
+        properties,
+      ]),
+    )
   }
   const workgroups = Math.ceil(count / 64)
   const cellWorkgroups = Math.ceil(cellCount / 64)
   const blockWorkgroups = Math.ceil(blockCount / 64)
   let parity = 0
   let substeps = 1
+  let rounds = ROUNDS
   let levelsOn = true // the levels pass runs only when the rounds read the levels, c > 0
 
   return {
@@ -1548,19 +1580,21 @@ function makeSimulation(
         // the normals of the net, from where its particles began the substep, found by their names
         if (normalsGroup && kit.normals) dispatch('normals', kit.normals, normalsGroup)
         if (levelsOn) dispatch('levels', levelsKit, levelGroups[parity])
-        for (let r = 0; r < ROUNDS; r++) dispatch('rounds', roundKit, roundGroups[parity][r % 2])
+        for (let r = 0; r < rounds; r++) dispatch('rounds', roundKit, roundGroups[parity][r % 2])
+        const end = rounds % 2 // the buffer the last round wrote
+        if (tetherGroups && kit.tethers) dispatch('tethers', kit.tethers, tetherGroups[end])
         // Then the particles and the crates push each other, and the crates are solved, holding
         // to where the particles left them (decision 053). The particles finish after.
-        if (meeting && meetingGroup && cratePasses) {
-          dispatch('crates', meeting.counting, countingGroup as GPUBindGroup)
-          dispatch('crates', meeting.pipeline, meetingGroup)
+        if (meeting && meetingGroups && countingGroups && cratePasses) {
+          dispatch('crates', meeting.counting, countingGroups[end])
+          dispatch('crates', meeting.pipeline, meetingGroups[end])
           whole?.end()
           cratePasses.substepSolve()
           if (last) cratePasses.stepEnd()
           cratePasses.pause()
           if (!profile) whole = encoder.beginComputePass(timed(false, last))
         }
-        dispatch('finish', kit.finish, finishGroup)
+        dispatch('finish', kit.finish, finishGroups[end])
         whole?.end()
         parity = 1 - parity
         this.substepCount++
@@ -1586,6 +1620,11 @@ function makeSimulation(
       device.queue.writeBuffer(params, 3 * 4, new Float32Array([STEP / count]))
       device.queue.writeBuffer(params, 13 * 4, new Float32Array([alpha, levelStrength]))
       device.queue.writeBuffer(limit, 0, new Float32Array([maxSpeed]))
+    },
+
+    /** How many rounds of pushes in a substep, from the next step on: 1 to MAX_ROUNDS. */
+    setRounds(count: number) {
+      rounds = Math.min(Math.max(Math.round(count), 1), MAX_ROUNDS)
     },
 
     /** The floor and the walls, turned as the box is: only their normals change. */
@@ -1688,7 +1727,7 @@ type Simulation = ReturnType<typeof makeSimulation>
 type Profile = { clock: GPUQuerySet; names: string[] }
 // The most shaders a step runs: seventeen, the rounds, and the groups of springs in each of their
 // rounds, in every substep.
-const MAX_PASSES = (17 + ROUNDS + MAX_SPRING_GROUPS * MAX_SPRING_ROUNDS) * MAX_SUBSTEPS
+const MAX_PASSES = (17 + MAX_ROUNDS + MAX_SPRING_GROUPS * MAX_SPRING_ROUNDS) * MAX_SUBSTEPS
 
 async function start() {
   const adapter = await navigator.gpu?.requestAdapter()
@@ -2387,6 +2426,8 @@ async function start() {
     // address starts without.
     stays: query.get('rest') !== '0',
     ...FORCE_PLUS,
+    // The rounds of pushes in a substep: 3, or as ?rounds=6 in the address asks
+    rounds: ROUNDS,
     // ?substeps=4 in the address starts with that many; data-substeps="4" on a page's <body> too
     substeps: MathUtils.clamp(
       Math.round(Number(query.get('substeps') ?? document.body.dataset.substeps)) ||
@@ -2830,6 +2871,7 @@ async function start() {
   }
   const applySolver = () => {
     simulation?.setSolver(solverAlpha(), solverLevels(), settings.substeps, maxSpeed())
+    simulation?.setRounds(settings.rounds)
     simulation?.setFriction(settings.friction)
     simulation?.setSprings(
       settings.springRounds,
@@ -2928,6 +2970,11 @@ async function start() {
   // Each substep has its own rounds, so a step costs about as many times more.
   const substeps = solver
     .addBinding(settings, 'substeps', { min: MIN_SUBSTEPS, max: MAX_SUBSTEPS, step: 1 })
+    .on('change', applySolver)
+  // The rounds of pushes between particles in a substep: fewer cost less, and leave the
+  // particles more inside each other. The reset below leaves them as they are.
+  solver
+    .addBinding(settings, 'rounds', { min: 1, max: MAX_ROUNDS, step: 1 })
     .on('change', applySolver)
   // The speed limit: 1.5 × the safe one by default, the safe one, one radius per substep, or any
   // speed in m/s, at the risk of splashes above the safe one (decisions 017 to 019).
