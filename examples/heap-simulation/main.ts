@@ -1105,7 +1105,7 @@ function makeSimulation(
     return buffer
   }
   const positions = storage(bytes, GPUBufferUsage.COPY_SRC) // read back by ?profile
-  const velocities = storage(bytes)
+  const velocities = storage(bytes, GPUBufferUsage.COPY_SRC) // read back by a test
   const predicted = [storage(bytes), storage(bytes)]
   const counts = storage(cellCount * 4)
   // The address book: a row per particle, where each cell's rows begin, and the sums of the
@@ -1424,6 +1424,8 @@ function makeSimulation(
     // a cloth's shape, in particles: for who draws it as a surface
     cloths: clothed?.patches.map(({ first, columns, rows }) => ({ first, columns, rows })),
     positionBuffer: positions,
+    /** The speeds of the particles, in the same order: for a test. */
+    velocityBuffer: velocities,
     substepCount: 0,
 
     get substeps() {
@@ -1752,6 +1754,7 @@ async function start() {
   // in, and how many share the fullest cell of 20 cm.
   let watched = 0
   let watching = false
+  let lastPlaces: Float32Array | undefined
   const watchParticles = (sim: Simulation, steps: number) => {
     const every = Number(address.get('watch'))
     const report = address.get('report')
@@ -1769,13 +1772,67 @@ async function start() {
       size: crates?.crates.size ?? 4,
       usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
     })
+    const speedsCopy = device.createBuffer({
+      size: sim.velocityBuffer.size,
+      usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+    })
     const encoder = device.createCommandEncoder()
     encoder.copyBufferToBuffer(source, 0, copy, 0, copy.size)
+    encoder.copyBufferToBuffer(sim.velocityBuffer, 0, speedsCopy, 0, speedsCopy.size)
     if (crates) encoder.copyBufferToBuffer(crates.crates, 0, cratesCopy, 0, cratesCopy.size)
     device.queue.submit([encoder.finish()])
-    Promise.all([copy.mapAsync(GPUMapMode.READ), cratesCopy.mapAsync(GPUMapMode.READ)])
+    Promise.all([
+      copy.mapAsync(GPUMapMode.READ),
+      cratesCopy.mapAsync(GPUMapMode.READ),
+      speedsCopy.mapAsync(GPUMapMode.READ),
+    ])
       .then(() => {
+        // how fast the particles are: the middle one, 9 in 10, 99 in 100, the fastest, in cm/s
+        const moving = new Float32Array(speedsCopy.getMappedRange())
+        const speeds: number[] = []
+        for (let i = 0; i < moving.length; i += 4)
+          speeds.push(Math.hypot(moving[i], moving[i + 1], moving[i + 2]))
+        speeds.sort((a, b) => a - b)
+        const share = (part: number) =>
+          (speeds[Math.min(speeds.length - 1, Math.floor(part * speeds.length))] * 100).toFixed(1)
+        let speedLine = `speeds cm/s: half under ${share(0.5)}, 90% under ${share(0.9)}, 99% under ${share(0.99)}, fastest ${share(1)}`
+        // The same by height, in thirds of the pile: 9 particles in 10 are slower than this.
         const data = new Float32Array(copy.getMappedRange())
+        const places = data
+        let top = 0
+        for (let i = 1; i < places.length; i += 4) top = Math.max(top, places[i])
+        const bands: number[][] = [[], [], []]
+        for (let i = 0; i < places.length; i += 4)
+          bands[Math.min(2, Math.floor((places[i + 1] / top) * 3))].push(
+            Math.hypot(moving[i], moving[i + 1], moving[i + 2]),
+          )
+        speedLine += `; 90% under, by height from the floor up: ${bands
+          .map((band) => {
+            band.sort((a, b) => a - b)
+            return `${((band[Math.floor(0.9 * band.length)] ?? 0) * 100).toFixed(1)} (${band.length})`
+          })
+          .join(', ')}`
+        // With ?sorted=off a row is always the same particle: how far each went since the last
+        // look, in a straight line, whatever it did in between. In cm.
+        if (!IN_ORDER) {
+          if (lastPlaces && lastPlaces.length === places.length) {
+            const gone: number[] = []
+            for (let i = 0; i < places.length; i += 4)
+              gone.push(
+                Math.hypot(
+                  places[i] - lastPlaces[i],
+                  places[i + 1] - lastPlaces[i + 1],
+                  places[i + 2] - lastPlaces[i + 2],
+                ),
+              )
+            gone.sort((a, b) => a - b)
+            const part = (q: number) =>
+              (gone[Math.min(gone.length - 1, Math.floor(q * gone.length))] * 100).toFixed(2)
+            speedLine += `; gone in ${every} steps, cm: half under ${part(0.5)}, 90% under ${part(0.9)}, 99% under ${part(0.99)}, farthest ${part(1)}`
+          }
+          lastPlaces = places.slice()
+        }
+        speedsCopy.destroy()
         // the crates: how many are not numbers, how far the farthest is, how fast the fastest
         const boxes = new Float32Array(cratesCopy.getMappedRange())
         let badCrates = 0
@@ -1810,7 +1867,7 @@ async function start() {
           cells.set(key, (cells.get(key) ?? 0) + 1)
         }
         const fullest = Math.max(...cells.values())
-        const line = `step ${at}: particles not numbers ${bad}, from ${low.map((v) => v.toFixed(1))} to ${high.map((v) => v.toFixed(1))}, fullest cell ${fullest} | crates not numbers ${badCrates}, farthest ${farthest.toFixed(1)} m, fastest ${fastest.toFixed(1)} m/s, spin ${spinning.toFixed(0)} rad/s`
+        const line = `step ${at}: particles not numbers ${bad}, from ${low.map((v) => v.toFixed(1))} to ${high.map((v) => v.toFixed(1))}, fullest cell ${fullest} | ${speedLine} | crates not numbers ${badCrates}, farthest ${farthest.toFixed(1)} m, fastest ${fastest.toFixed(1)} m/s, spin ${spinning.toFixed(0)} rad/s`
         copy.destroy()
         cratesCopy.destroy()
         watching = false
@@ -2314,7 +2371,13 @@ async function start() {
         : Number(document.body.dataset.particles) || 20000,
     // On a page with sizes these are the densities: one material, where the weight follows the
     // size alone, or materials from 1 to 10 times as dense.
-    masses: MIXED ? '1 kg' : '1 to 100 kg',
+    // ?masses=1 or 10 in the address, for a test: the heaviest, in kg
+    masses:
+      MIXED || query.get('masses') === '1'
+        ? '1 kg'
+        : query.get('masses') === '10'
+          ? '1 to 10 kg'
+          : '1 to 100 kg',
     // The largest radius over the smallest, on a page with sizes: 1 is all the same.
     // ?sizes=3 in the address starts with that ratio.
     sizes: MathUtils.clamp(Number(query.get('sizes')) || SIZES, 1, MAX_SIZES),
@@ -3572,7 +3635,7 @@ async function start() {
       device.queue.submit([encoder.finish()])
       if (sample && stamps) read()
       if (crates && steps > 0) reportCrates(steps, sim)
-      if (crates && steps > 0) watchParticles(sim, steps)
+      if (steps > 0) watchParticles(sim, steps)
       if (sample) readStretch(sim).catch(showError)
       // the copy the hand picks from, while it holds nothing
       if (settings.pointer === 'grab' && holding === undefined) readCopy(sim).catch(showError)
