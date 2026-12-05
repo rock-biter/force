@@ -5,7 +5,7 @@
 Everything we have met while building FORCE, concepts and sources, and how far we went with each
 one. Use it to look up a term, to find what to read, or to pick what to explore next.
 
-- **390 concepts:** ● 33 studied · ◐ 207 seen · ○ 150 mentioned
+- **392 concepts:** ● 33 studied · ◐ 209 seen · ○ 150 mentioned
 - **222 sources:** ● 15 studied · ◐ 17 seen · ○ 190 mentioned · read by Claude: 107 parts, 48 in full
 
 | | Status | What it means |
@@ -198,6 +198,8 @@ How things move, collide and stay together.
 | ○ | Revolute joint | A joint that lets two bodies turn around one shared axis, like a door hinge | Joint | [Iterative Dynamics with Temporal Coherence](https://box2d.org/files/ErinCatto_IterativeDynamics_GDC2005.pdf) |
 | ◐ | Rigid body | An object that moves and rotates but never bends, like a box or a ball |  | [docs index](../README.md) |
 | ◐ | Rigid body from particles and sticks | A rigid body built from four particles and six distance constraints, with no rotation math: only as stiff as the solver makes it | Rigid body | [Advanced Character Physics](https://edelkas.github.io/n/files/bib/jakobsen.pdf) |
+| ◐ | Rolling resistance | What stops a ball that rolls: it and the floor give a little where they press, a brake on its turning as large as what presses it, times a small number | Friction | [101](../logbook/101-a-ball-that-rolls.md) |
+| ◐ | Rolling without slipping | A ball whose point of contact does not slide: its speed is its spin times its radius, and down a slope it gains 5/7 of what a thing that slides freely would | Friction | [101](../logbook/101-a-ball-that-rolls.md) |
 | ◐ | Runge-Kutta 4 (RK4) | Samples the rate of change four times per step: very accurate, but four times the work, and it slowly loses energy | Integration | [Integration Basics](https://gafferongames.com/post/integration_basics/) |
 | ○ | Segregation of grains | Shaken or poured grains of different sizes sort themselves, the large ones often ending on top |  | [Data structures and algorithms for contact detection in numerical simulation of discrete particle systems](https://www2.msm.ctw.utwente.nl/sluding/PAPERS/OgarkoWCPT2010.pdf) |
 | ● | **[Self-collision](self-collision.md)** | Cloth or a soft body hitting itself: with spheres on the vertices, a wall with thin spots and no side | Cloth | [004](../logbook/004-the-detour.md) |

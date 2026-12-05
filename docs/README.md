@@ -108,6 +108,7 @@ This is where we tell how FORCE gets built, one step at a time. If you are new h
 | 099 | [Their Fold, on Our Page](./logbook/099-their-fold-on-our-page.md) | The fold that three-avbd's cloth passes through at 60 steps a second, run on our page: ours holds with one substep, and breaks only with a cloth three times as tall and no speed limit |
 | 100 | [Their Pile, on Our Page](./logbook/100-their-pile-on-our-page.md) | The pile of cloths three-avbd drops on a ball and a cube, run on our page: level up to 8 cloths, then ours pass through each other where theirs hold 64; a ball and a cube made of held particles, since we have no fixed shapes |
 | 100 | [A Net in No Wind](./logbook/100-a-net-in-no-wind.md) | A net under crates at rest kept moving: more friction inside the cloth made it worse, a rest threshold of its own for a cloth's particles stopped it; a crate lies on the cloth at half its thickness |
+| 101 | [A Ball That Rolls](./logbook/101-a-ball-that-rolls.md) | A body says its shape, in 96 bytes; a rigid ball, one point of contact that does not turn with it; it rolls down a slope as the book says, by friction alone; and a rolling resistance, so that it stops |
 
 ## For reference
 

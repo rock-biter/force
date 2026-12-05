@@ -234,6 +234,9 @@ off it and shook on it, and each of the four has its remedy
 stands still, where it moved as in a wind
 ([chapter 100](./docs/logbook/100-a-net-in-no-wind.md)).
 
+Rigid bodies are no longer only crates: a ball rolls down a slope as the book says, and stops
+on a floor ([chapter 101](./docs/logbook/101-a-ball-that-rolls.md)).
+
 **Next:** cloth on cloth, other shapes for rigid bodies, and letting
 the engine's user choose how each body is solved
 ([decision 054](./docs/decisions/054-the-user-chooses-how-each-body-is-solved.md)). Only crates so

@@ -428,7 +428,8 @@
         "docs/logbook/089-crates-that-hold.md",
         "docs/logbook/090-what-a-step-costs.md",
         "docs/logbook/091-a-column-on-a-spring.md",
-        "docs/logbook/092-a-hand-on-the-pile.md"
+        "docs/logbook/092-a-hand-on-the-pile.md",
+        "docs/logbook/101-a-ball-that-rolls.md"
       ],
       "code": ["examples/crates/crates.wgsl"]
     },
@@ -1280,7 +1281,7 @@
       },
       "partOf": "rigid-body",
       "related": ["torque"],
-      "citedIn": ["docs/logbook/004-the-detour.md"]
+      "citedIn": ["docs/logbook/004-the-detour.md", "docs/logbook/101-a-ball-that-rolls.md"]
     },
     {
       "id": "inertia-tensor",
@@ -1600,7 +1601,8 @@
         "docs/logbook/045-a-million-and-one-pass.md",
         "docs/logbook/087-a-row-for-each-material.md",
         "docs/logbook/088-crates-on-the-gpu.md",
-        "docs/logbook/094-grains-that-stay-on-a-slope.md"
+        "docs/logbook/094-grains-that-stay-on-a-slope.md",
+        "docs/logbook/101-a-ball-that-rolls.md"
       ],
       "code": ["src/shaders/integrate.wgsl"]
     },
@@ -1833,7 +1835,8 @@
         "docs/logbook/093-grains-and-crates.md",
         "docs/logbook/095-crates-on-the-demos-page.md",
         "docs/logbook/096-a-pile-that-never-rests.md",
-        "docs/logbook/100-a-net-in-no-wind.md"
+        "docs/logbook/100-a-net-in-no-wind.md",
+        "docs/logbook/101-a-ball-that-rolls.md"
       ],
       "code": ["examples/crates/crates.wgsl", "examples/heap-simulation/finish-limit.wgsl"]
     },
@@ -5916,7 +5919,8 @@
         "box2d-contact-solver",
         "docs/logbook/015-the-stiff-spring.md",
         "docs/logbook/034-the-box-on-the-ramp.md",
-        "docs/logbook/094-grains-that-stay-on-a-slope.md"
+        "docs/logbook/094-grains-that-stay-on-a-slope.md",
+        "docs/logbook/101-a-ball-that-rolls.md"
       ]
     },
     {
@@ -11315,6 +11319,35 @@
         "three-avbd",
         "docs/topics/three-avbd-contacts-in-advance.md"
       ]
+    },
+    {
+      "id": "rolling-resistance",
+      "kind": "concept",
+      "title": "Rolling resistance",
+      "summary": "What stops a ball that rolls: it and the floor give a little where they press, a brake on its turning as large as what presses it, times a small number",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-05"
+      },
+      "partOf": "friction",
+      "related": ["coulomb-friction", "sleeping"],
+      "citedIn": ["docs/logbook/101-a-ball-that-rolls.md"],
+      "code": ["examples/crates/crates.wgsl"]
+    },
+    {
+      "id": "rolling-without-slipping",
+      "kind": "concept",
+      "title": "Rolling without slipping",
+      "summary": "A ball whose point of contact does not slide: its speed is its spin times its radius, and down a slope it gains 5/7 of what a thing that slides freely would",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-05"
+      },
+      "partOf": "friction",
+      "related": ["rolling-resistance", "coulomb-friction"],
+      "citedIn": ["docs/logbook/101-a-ball-that-rolls.md"]
     }
   ]
 }
