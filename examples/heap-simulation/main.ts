@@ -113,8 +113,11 @@ let SCALE = RADIUS / 0.1
 let CELL = DIAMETER // a cell as wide as a particle (chapter 024)
 const STEP = 1 / 60 // seconds
 // data-gravity="0" on a page's <body>: no gravity, or any other, in m/s² downward. The page of
-// the T-shirt switches it on and off.
-let gravity = Number(document.body.dataset.gravity ?? 9.81)
+// the T-shirt switches it on and off; the page of the gravity toward a point has a slider for it,
+// and keeps what it says in the address (?gravity=20).
+let gravity = Number(
+  new URLSearchParams(location.search).get('gravity') ?? document.body.dataset.gravity ?? 9.81,
+)
 // decision 029. ?rounds=6 in the address, to measure: this many rounds per substep, from 1 to 12.
 // The panel changes it.
 const MAX_ROUNDS = 12
@@ -1802,6 +1805,11 @@ function makeSimulation(
      * Rest: a particle that moved less than this part of g × h² in a substep stays where it was
      * (finish-limit.wgsl, decision 064). 0 is none.
      */
+    /** How strong gravity is, in m/s², from the next step on. */
+    setGravity(strength: number) {
+      device.queue.writeBuffer(params, 0, new Float32Array([0, -strength, 0]))
+    },
+
     setStill(part: number, ofBodies = 0) {
       // for the particles of a cloth or a rope, a part of their own: only where particles have
       // properties, on a page with sizes
@@ -1913,6 +1921,7 @@ async function start() {
         grain: 2 * RADIUS,
         softLanding: SOFT_LANDING,
         well: WELL ? WELL_CENTER : undefined,
+        gravity: WELL ? gravity : undefined,
       })
     : undefined
   // For a test with no screen: with ?cratesCheck=600&report=<address>, after that many steps the
@@ -3217,6 +3226,7 @@ async function start() {
   if (WELL) {
     const wellPanel = {
       mix: MIX,
+      gravity,
       boxes: Number(address.get('boxes') ?? 40),
       balls: Number(address.get('spheres') ?? 40),
     }
@@ -3240,13 +3250,25 @@ async function start() {
         },
       })
       .on('change', () => again('mix', wellPanel.mix))
+    // How strong the pull is: at once, with no new start. The address keeps it for the next one.
     wellFolder
-      .addBinding(wellPanel, 'boxes', { min: 0, max: 300, step: 1, hidden: !MIX.includes('b') })
+      .addBinding(wellPanel, 'gravity', { label: 'gravity (m/s²)', min: 0, max: 40 })
+      .on('change', (event) => {
+        gravity = wellPanel.gravity
+        simulation?.setGravity(gravity)
+        crates?.setGravity(gravity)
+        if (!event.last) return
+        const next = new URLSearchParams(location.search)
+        next.set('gravity', String(gravity))
+        history.replaceState(null, '', `?${next}`)
+      })
+    wellFolder
+      .addBinding(wellPanel, 'boxes', { min: 0, max: 1000, step: 1, hidden: !MIX.includes('b') })
       .on('change', (event) => {
         if (event.last) again('boxes', String(wellPanel.boxes))
       })
     wellFolder
-      .addBinding(wellPanel, 'balls', { min: 0, max: 300, step: 1, hidden: !MIX.includes('s') })
+      .addBinding(wellPanel, 'balls', { min: 0, max: 1000, step: 1, hidden: !MIX.includes('s') })
       .on('change', (event) => {
         if (event.last) again('spheres', String(wellPanel.balls))
       })

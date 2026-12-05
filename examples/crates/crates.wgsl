@@ -538,7 +538,7 @@ fn begin(@builtin(global_invocation_id) id: vec3u) {
     start.turnAlone = turnBy(body.turn, body.spin * h);
     // The first guess: with as much of gravity as it fell by one substep ago, so a crate at rest
     // starts from where it is (VBD, section 3.7).
-    let fell = clamp((dot(body.velocity, down) + body.fall) / h / params.gravity, 0, 1);
+    let fell = clamp((dot(body.velocity, down) + body.fall) / h / max(params.gravity, 0.000001), 0, 1);
     crates[i].position = body.position + body.velocity * h + gravity * (fell * h * h);
     crates[i].turn = start.turnAlone;
   }

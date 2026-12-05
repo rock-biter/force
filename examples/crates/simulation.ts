@@ -80,6 +80,8 @@ export interface CratesOptions {
   well?: readonly [number, number, number]
   /** How much a ball resists rolling: see `finish` in crates.wgsl. */
   rolling?: number
+  /** How strong gravity is, in m/s²: 9.81 when a page does not say. */
+  gravity?: number
 }
 
 /** The same numbers at every start: a small generator with a seed (mulberry32). */
@@ -315,7 +317,7 @@ export async function makeCrates(device: GPUDevice, options: CratesOptions) {
   owned.push(params)
   const values = new ArrayBuffer(80)
   if (options.well) new Float32Array(values, 64, 4).set([...options.well, 1])
-  new Float32Array(values, 0, 2).set([STEP / SUBSTEPS, GRAVITY])
+  new Float32Array(values, 0, 2).set([STEP / SUBSTEPS, options.gravity ?? GRAVITY])
   new Uint32Array(values, 8, 2).set([count, tableCells])
   new Float32Array(values, 16, 2).set([friction, STEP])
   new Uint32Array(values, 24, 2).set([COLORS, sleepAfter])
@@ -645,6 +647,10 @@ export async function makeCrates(device: GPUDevice, options: CratesOptions) {
     /** How much a ball resists rolling: 0 is not at all. */
     setRolling(rolling: number) {
       device.queue.writeBuffer(params, 60, new Float32Array([rolling]))
+    },
+    /** How strong gravity is, in m/s², from the next step on. */
+    setGravity(gravity: number) {
+      device.queue.writeBuffer(params, 4, new Float32Array([gravity]))
     },
     /** µ between two crates, and between a crate and the floor. */
     setFriction(mu: number) {
