@@ -53,6 +53,18 @@ struct Crate {
 // Where each particle was when the substep began.
 @group(0) @binding(5) var<storage, read> began: array<vec4f>;
 
+// For `main`, two trials of a cloth that must hold a crate (?meet= in the address of the page).
+// What each particle is: x its radius, on a page with sizes.
+@group(0) @binding(6) var<storage, read> properties: array<vec4f>;
+// The normal of the cloth at each of its particles, two places each (net-surface/normals.wgsl):
+// zero for a loose particle, and on a page with no surface.
+@group(0) @binding(7) var<storage, read> normals: array<vec4f>;
+// ?meet=radii: a particle meets a crate with its own radius, not the largest of the page.
+const OWN_RADIUS = false;
+// ?meet=normal: a particle of a cloth leaves a crate along the cloth's normal, on the side of the
+// cloth the crate's center is not on, and not by the shortest way out of the crate.
+const CLOTH_NORMAL = false;
+
 const COVER = 0.6; // meters: the side of a cell, as in crates.wgsl
 const COVER_PLACES = 8u; // crates a cell can hold
 const PUSH_UNITS = 100000.0; // as in crates.wgsl
@@ -85,13 +97,17 @@ fn count(@builtin(global_invocation_id) id: vec3u) {
     return;
   }
   let gone = distance(p.xyz, began[i].xyz); // how far it has moved in this substep
+  var radius = grains.radius;
+  if (OWN_RADIUS) {
+    radius = properties[i].x;
+  }
   let cell = cellOf(p.xyz);
   let held = min(cover[cell], COVER_PLACES);
   for (var k = 0u; k < held; k++) {
     let j = cover[cell + 1 + k];
     let local = rotate(conjugate(crates[j].turn), p.xyz - crates[j].position);
     let half = crates[j].half;
-    if (distance(local, clamp(local, -half, half)) < grains.radius) {
+    if (distance(local, clamp(local, -half, half)) < radius) {
       atomicAdd(&pushes[j * 8 + 7], 1);
       // A crate asleep is held up by the particles under it, and hit by those that fall on it:
       // one that moves tells the crate, which will then wake (`tire` in crates.wgsl).
@@ -113,6 +129,14 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
   if (p.w == 0) {
     return;
   }
+  var radius = grains.radius;
+  if (OWN_RADIUS) {
+    radius = properties[i].x;
+  }
+  var clothNormal = vec3f(0);
+  if (CLOTH_NORMAL) {
+    clothNormal = normals[2 * i].xyz;
+  }
   let cell = cellOf(p.xyz);
   let held = min(cover[cell], COVER_PLACES);
   for (var k = 0u; k < held; k++) {
@@ -123,23 +147,36 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
     let nearest = clamp(local, -crate_.half, crate_.half);
     let away = local - nearest;
     let far = length(away);
-    if (far >= grains.radius) {
+    let ofCloth = dot(clothNormal, clothNormal) > 0;
+    let reach = crate_.half + vec3f(radius);
+    if ((!ofCloth && far >= radius) || (ofCloth && any(abs(local) >= reach))) {
       continue; // clear of the crate
     }
     // The way out, as the crate sees it, and how far the particle is in.
     var out = away / max(far, 0.000001);
-    var overlap = grains.radius - far;
-    if (far <= 0.000001) {
+    var overlap = radius - far;
+    if (ofCloth) {
+      // Along the cloth's normal, away from the crate's center: as far as it takes to leave the
+      // crate's box, grown by the particle's radius.
+      let side = select(-1.0, 1.0, dot(p.xyz - crate_.position, clothNormal) >= 0);
+      out = rotate(conjugate(crate_.turn), clothNormal * side);
+      overlap = 1000000.0;
+      for (var a = 0; a < 3; a++) {
+        if (abs(out[a]) > 0.000001) {
+          overlap = min(overlap, (reach[a] * sign(out[a]) - local[a]) / out[a]);
+        }
+      }
+    } else if (far <= 0.000001) {
       // Inside the box: out through the face it is least deep under.
       let depth = crate_.half - abs(local);
       out = vec3f(0, 0, sign(local.z));
-      overlap = depth.z + grains.radius;
+      overlap = depth.z + radius;
       if (depth.x <= depth.y && depth.x <= depth.z) {
         out = vec3f(sign(local.x), 0, 0);
-        overlap = depth.x + grains.radius;
+        overlap = depth.x + radius;
       } else if (depth.y <= depth.z) {
         out = vec3f(0, sign(local.y), 0);
-        overlap = depth.y + grains.radius;
+        overlap = depth.y + radius;
       }
     }
     let normal = rotate(crate_.turn, out);
@@ -200,7 +237,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
   // No particle leaves the box of the particles: a crate lying on the floor would push a particle
   // caught under it down through the floor. Kept on the floor, it stays in the crate, which then
   // rests on it.
-  let room = grains.half - grains.radius;
-  p = vec4f(clamp(p.xyz, vec3f(-room, grains.radius, -room), vec3f(room, grains.height - grains.radius, room)), p.w);
+  let room = grains.half - radius;
+  p = vec4f(clamp(p.xyz, vec3f(-room, radius, -room), vec3f(room, grains.height - radius, room)), p.w);
   positions[i] = p;
 }

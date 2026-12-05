@@ -249,6 +249,8 @@ const DRIFT = document.body.dataset.drift !== undefined
 // first slice: the particles are pushed out of the crates, and the crates do not feel them.
 // ?crates=, ?cratesScene= and ?cratesGap= in the address say otherwise, for a trial.
 const address = new URLSearchParams(location.search)
+// ?meet=radii,normal in the address: trials of a cloth that must hold a crate (crates/grains.wgsl)
+const MEET = (new URLSearchParams(location.search).get('meet') ?? '').split(',')
 const CRATES = Number(address.get('crates') ?? document.body.dataset.crates) || 0
 // ?grainFriction=0: the friction between a particle and a crate, when not that of the particles
 const GRAIN_FRICTION = address.has('grainFriction')
@@ -1418,6 +1420,8 @@ function makeSimulation(
       meeting.crates.cover,
       meeting.crates.pushes,
       positions,
+      properties,
+      normals,
     ])
     countingGroup = group(meeting.counting, [
       grains,
@@ -1426,6 +1430,7 @@ function makeSimulation(
       meeting.crates.cover,
       meeting.crates.pushes,
       positions,
+      properties,
     ])
   }
   const workgroups = Math.ceil(count / 64)
@@ -1917,16 +1922,21 @@ async function start() {
         fetch(report, { method: 'POST', body: `watch failed: ${error}` }).catch(() => {})
       })
   }
+  let meetCode = grainsCode
+  if (MEET.includes('radii') && MIXED)
+    meetCode = meetCode.replace('const OWN_RADIUS = false;', 'const OWN_RADIUS = true;')
+  if (MEET.includes('normal') && SURFACE)
+    meetCode = meetCode.replace('const CLOTH_NORMAL = false;', 'const CLOTH_NORMAL = true;')
   const meeting = crates
     ? {
         crates,
         pipeline: await device.createComputePipelineAsync({
           layout: 'auto',
-          compute: { module: device.createShaderModule({ code: grainsCode }), entryPoint: 'main' },
+          compute: { module: device.createShaderModule({ code: meetCode }), entryPoint: 'main' },
         }),
         counting: await device.createComputePipelineAsync({
           layout: 'auto',
-          compute: { module: device.createShaderModule({ code: grainsCode }), entryPoint: 'count' },
+          compute: { module: device.createShaderModule({ code: meetCode }), entryPoint: 'count' },
         }),
       }
     : undefined
