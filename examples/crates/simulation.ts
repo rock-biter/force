@@ -12,8 +12,10 @@ export const CRATE_FLOATS = 24 // six sets of four numbers: see the struct Crate
 export const ROLLING = 0.03
 /** A brick of the scene 'wall': how long, how tall and how deep, in meters. */
 export const BRICK = [0.6, 0.3, 0.3] as const
+/** What a brick is made of, in kg/m³: fired clay, four and a half times the wood of a crate. */
+const BRICK_DENSITY = 1800
 /** How far the walls of the scene 'wall' are from each other, in meters. */
-export const WALL_GAP = 2.5
+export const WALL_GAP = 5
 export const BOX = 0
 export const BALL = 1
 const START_FLOATS = 16 // the struct Start
@@ -150,18 +152,19 @@ export function cratesScene(
     } else if (sceneName === 'wall') {
       // Walls of bricks laid as a mason does, each row half a brick aside from the one below,
       // one wall behind the other, WALL_GAP apart. The last `shots` bodies are no bricks: the
-      // balls a page shoots at the walls (crates/main.ts), which wait out of sight under the
-      // floor, 3 m from each other, as bodies that never move.
+      // balls a page shoots at the walls (crates/main.ts), which wait 5 km away, where no camera
+      // sees them, 3 m from each other, as bodies that never move.
       turn = [0, 0, 0, 1]
       spin = [0, 0, 0]
       const bricks = count - shots
       if (i >= bricks) {
         half = [0.4, 0.4, 0.4]
-        position = [(i - bricks) * 3, -20, 0]
+        position = [5000 + (i - bricks) * 3, -20, 0]
         mass = 0
         ball = true
       } else {
         half = BRICK.map((size) => size / 2)
+        mass = BRICK_DENSITY * BRICK[0] * BRICK[1] * BRICK[2]
         const perWall = Math.ceil(bricks / Math.max(1, walls))
         const perRow = Math.ceil(perWall / Math.max(1, rows))
         const k = i % perWall

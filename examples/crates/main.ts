@@ -22,7 +22,7 @@
 // ?scene=wall is a wall of ?count bricks in ?rows=10 rows, ?walls=1 such walls one behind the
 // other, and balls to shoot at them: a click or a tap sends one from the camera to the point under
 // the pointer. The balls are SHOTS more bodies after the bricks, and the oldest is shot again
-// when all are out: ?speed=25 m/s, ?size=0.4 m of radius, ?weight=50 kg. With ?check, &shoot=60 shoots
+// when all are out: ?speed=60 m/s, ?size=0.7 m of radius, ?weight=100 kg. With ?check, &shoot=60 shoots
 // it at the middle of the wall after that many steps (&volley=3: three, half a second apart).
 //
 // The demos made of crates alone are this page under other addresses: their <body> says which
@@ -92,9 +92,9 @@ const settings = {
   // of a wall: how many rows of bricks, and the ball shot at it
   rows: Math.max(1, Number(query.get('rows') ?? page.rows ?? 10)),
   walls: Math.max(1, Number(query.get('walls') ?? page.walls ?? 1)),
-  speed: Number(query.get('speed') ?? 25), // m/s
-  size: Number(query.get('size') ?? 0.4), // its radius, in meters
-  weight: Number(query.get('weight') ?? 50), // kg: a brick is 22
+  speed: Number(query.get('speed') ?? 60), // m/s
+  size: Number(query.get('size') ?? 0.7), // its radius, in meters
+  weight: Number(query.get('weight') ?? 100), // kg: a brick is 97
 }
 const MOST = Math.max(settings.count, Number(page.maxCount) || 2000)
 const check = Number(query.get('check') ?? 0)
@@ -289,7 +289,7 @@ async function start(): Promise<void> {
       const deep = (settings.walls - 1) * WALL_GAP
       const far = Math.max(wide, tall * 1.5, deep)
       orbit.target.set(0, tall / 2, -deep / 2)
-      camera.position.set(far * 0.45 + deep * 0.3, tall * 0.6 + 1 + deep * 0.2, far * 0.8 + 4)
+      camera.position.set(-far * 0.4 - deep * 0.2, tall * 1.3 + 2 + deep * 0.4, far * 0.75 + 4)
     } else if (sceneName === 'stack') {
       const tall = settings.count * (0.5 + settings.gap)
       orbit.target.set(0, tall / 2, 0)
@@ -377,13 +377,13 @@ async function start(): Promise<void> {
     })
   if (WALL)
     pane
-      .addBinding(settings, 'rows', { label: 'rows', min: 1, max: 30, step: 1 })
+      .addBinding(settings, 'rows', { label: 'rows', min: 1, max: 60, step: 1 })
       .on('change', (event) => {
         if (event.last) remake().catch(showError)
       })
   if (WALL)
     pane
-      .addBinding(settings, 'walls', { label: 'walls', min: 1, max: 6, step: 1 })
+      .addBinding(settings, 'walls', { label: 'walls', min: 1, max: 12, step: 1 })
       .on('change', (event) => {
         if (event.last) remake().catch(showError)
       })
@@ -410,9 +410,9 @@ async function start(): Promise<void> {
     pane.addBinding(settings, 'every', { label: 'one every (s)', min: 0.1, max: 2, step: 0.1 })
   if (WALL) {
     // The ball to shoot: the next shot takes what the panel says then.
-    pane.addBinding(settings, 'speed', { label: 'speed (m/s)', min: 5, max: 60, step: 1 })
-    pane.addBinding(settings, 'size', { label: 'radius (m)', min: 0.15, max: 1, step: 0.05 })
-    pane.addBinding(settings, 'weight', { label: 'weight (kg)', min: 1, max: 500, step: 1 })
+    pane.addBinding(settings, 'speed', { label: 'speed (m/s)', min: 5, max: 120, step: 1 })
+    pane.addBinding(settings, 'size', { label: 'radius (m)', min: 0.15, max: 2, step: 0.05 })
+    pane.addBinding(settings, 'weight', { label: 'weight (kg)', min: 1, max: 1000, step: 1 })
     pane.addButton({ title: 'shoot' }).on('click', () => shoot(muzzle(), middle()))
   } else {
     pane.addBinding(settings, 'ball', { label: 'ball (m)', min: 0.3, max: 2, step: 0.1 })
