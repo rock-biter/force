@@ -218,6 +218,37 @@ const catchSide = () => Math.round(CATCH * FINE)
 // ?kept=0 in the address, to compare: the pushes as they were before decision 046, along the line
 // two particles are on now.
 const SIDE_KEPT = new URLSearchParams(location.search).get('kept') !== '0'
+// ?try=avg,down in the address, for a study of why a pile never rests: each name changes one
+// line of the round of pushes. avg: the average of the pushes, not half the sum and half the
+// average. quarter: a quarter of the sum. down: the levels count by how upright a contact is, not
+// at all between two particles side by side. one: a difference of levels counts as 1 at most.
+const TRIES: Record<string, [string, string]> = {
+  avg: ['sum * (0.5 + 0.5 / n)', 'sum * (1.0 / n)'],
+  quarter: ['sum * (0.5 + 0.5 / n)', 'sum * (0.25 + 0.75 / n)'],
+  down: [
+    'exp(params.levelStrength * (f32(level) - f32(theirs)))',
+    'exp(params.levelStrength * abs(out.y) * (f32(level) - f32(theirs)))',
+  ],
+  // In the end of a substep: a particle that moved less than a part of what gravity alone moves
+  // one from rest in a substep, g × h², stays where it was, with no speed. still: half of it.
+  still: [
+    'velocities[i] = vec4f(v, 0.0);\n  positions[i] = p;',
+    'if (distance(p.xyz, x.xyz) < 0.5 * length(params.gravity) * params.step * params.step) { velocities[i] = vec4f(0.0); return; }\n  velocities[i] = vec4f(v, 0.0);\n  positions[i] = p;',
+  ],
+  still9: [
+    'velocities[i] = vec4f(v, 0.0);\n  positions[i] = p;',
+    'if (distance(p.xyz, x.xyz) < 0.9 * length(params.gravity) * params.step * params.step) { velocities[i] = vec4f(0.0); return; }\n  velocities[i] = vec4f(v, 0.0);\n  positions[i] = p;',
+  ],
+  one: [
+    'exp(params.levelStrength * (f32(level) - f32(theirs)))',
+    'exp(params.levelStrength * clamp(f32(level) - f32(theirs), -1.0, 1.0))',
+  ],
+}
+const tried = (code: string) =>
+  (new URLSearchParams(location.search).get('try') ?? '')
+    .split(',')
+    .filter((name) => TRIES[name])
+    .reduce((text, name) => text.replace(TRIES[name][0], TRIES[name][1]), code)
 const MAX_CLOTHS = 30 // in a pile
 const MAX_SIDE = 60 // particles on a side of a cloth of the pile: 12 m
 // data-drift="0.5" on a page's <body>: slow currents that push the particles around, this many m/s²
@@ -806,9 +837,11 @@ async function makePipelines(device: GPUDevice, hash: string) {
         module: device.createShaderModule({
           code:
             commonCode +
-            (SIDE_KEPT
-              ? code
-              : code.replace('const SIDE_KEPT = true;', 'const SIDE_KEPT = false;')),
+            tried(
+              SIDE_KEPT
+                ? code
+                : code.replace('const SIDE_KEPT = true;', 'const SIDE_KEPT = false;'),
+            ),
         }),
       },
     })
@@ -1801,6 +1834,9 @@ async function start() {
         const places = data
         let top = 0
         for (let i = 1; i < places.length; i += 4) top = Math.max(top, places[i])
+        let heights = 0
+        for (let i = 1; i < places.length; i += 4) heights += places[i]
+        speedLine += `; mean height ${((heights / places.length) * 4).toFixed(3)} m`
         const bands: number[][] = [[], [], []]
         for (let i = 0; i < places.length; i += 4)
           bands[Math.min(2, Math.floor((places[i + 1] / top) * 3))].push(
@@ -1817,6 +1853,12 @@ async function start() {
         if (!IN_ORDER) {
           if (lastPlaces && lastPlaces.length === places.length) {
             const gone: number[] = []
+            let fell = 0 // the sum of how far down each went
+            let aside = 0 // and of how far to the side
+            for (let i = 0; i < places.length; i += 4) {
+              fell += lastPlaces[i + 1] - places[i + 1]
+              aside += Math.hypot(places[i] - lastPlaces[i], places[i + 2] - lastPlaces[i + 2])
+            }
             for (let i = 0; i < places.length; i += 4)
               gone.push(
                 Math.hypot(
@@ -1828,7 +1870,7 @@ async function start() {
             gone.sort((a, b) => a - b)
             const part = (q: number) =>
               (gone[Math.min(gone.length - 1, Math.floor(q * gone.length))] * 100).toFixed(2)
-            speedLine += `; gone in ${every} steps, cm: half under ${part(0.5)}, 90% under ${part(0.9)}, 99% under ${part(0.99)}, farthest ${part(1)}`
+            speedLine += `; gone in ${every} steps, cm: half under ${part(0.5)}, 90% under ${part(0.9)}, 99% under ${part(0.99)}, farthest ${part(1)}; on average down ${((fell / gone.length) * 100).toFixed(2)}, aside ${((aside / gone.length) * 100).toFixed(2)}`
           }
           lastPlaces = places.slice()
         }
