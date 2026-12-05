@@ -29,7 +29,7 @@
 ## Open questions
 
 - With 20 crates most still leave the net. A crate at rest creeps: 10 cm in 4 seconds.
-- Whether a cloth should be in AVBD is not answered: the particles hold 8 crates, [decision 065](../decisions/065-a-cloth-stays-in-the-particles.md) proposes to stay.
+- Whether a cloth should be in AVBD is not answered: the particles hold 8 crates, by [decision 065](../decisions/065-a-cloth-stays-in-the-particles.md) the cloth stays there.
 - Tethers go to 4 held corners in a straight line: a cloth held another way, or folded, needs more.
 - One to three runs for each number, and they vary a lot.
 

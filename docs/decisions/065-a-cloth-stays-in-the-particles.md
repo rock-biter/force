@@ -1,6 +1,6 @@
 # 065 · A cloth stays in the particles, also under a crate
 
-*Proposed · December 5, 2026 · Claude, after the trials of a net that must hold crates ([chapter 097](../logbook/097-a-cloth-that-holds-a-crate.md)). Settles for cloths a point left open by [053](./053-rigid-bodies-as-blocks-after-the-particles.md)*
+*Accepted · December 5, 2026 · The user, on Claude's proposal, after the trials of a net that must hold crates ([chapter 097](../logbook/097-a-cloth-that-holds-a-crate.md)). Settles for cloths a point left open by [053](./053-rigid-bodies-as-blocks-after-the-particles.md)*
 
 **Decision:** we will keep cloths as particles joined by springs, solved with the particles, and make them hold rigid blocks with three rules in the pass where particles and blocks meet: a particle of a cloth leaves a block along the cloth's normal; a particle may not go farther from where its cloth is held than a tether allows, and gives way less and less near its end; and the push of the particles on a block becomes its speed only as far as it stops it.
 
