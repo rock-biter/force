@@ -1830,7 +1830,8 @@
         "docs/logbook/092-a-hand-on-the-pile.md",
         "docs/logbook/093-grains-and-crates.md",
         "docs/logbook/095-crates-on-the-demos-page.md",
-        "docs/logbook/096-a-pile-that-never-rests.md"
+        "docs/logbook/096-a-pile-that-never-rests.md",
+        "docs/logbook/100-a-net-in-no-wind.md"
       ],
       "code": ["examples/crates/crates.wgsl", "examples/heap-simulation/finish-limit.wgsl"]
     },
@@ -8020,7 +8021,8 @@
         "docs/logbook/035-the-grid-stays-still.md",
         "docs/logbook/045-a-million-and-one-pass.md",
         "docs/logbook/077-the-surface-of-a-cloth.md",
-        "docs/logbook/094-grains-that-stay-on-a-slope.md"
+        "docs/logbook/094-grains-that-stay-on-a-slope.md",
+        "docs/logbook/100-a-net-in-no-wind.md"
       ],
       "code": ["examples/heap-simulation/round-push.wgsl"]
     },
@@ -9375,7 +9377,8 @@
         "docs/topics/self-collision.md",
         "docs/logbook/072-read-to-the-end.md",
         "docs/logbook/073-eight-ways-to-close-a-net.md",
-        "docs/logbook/097-a-cloth-that-holds-a-crate.md"
+        "docs/logbook/097-a-cloth-that-holds-a-crate.md",
+        "docs/logbook/100-a-net-in-no-wind.md"
       ],
       "partOf": "tether-constraint",
       "code": ["examples/net-surface/tethers.wgsl"]
@@ -10143,7 +10146,8 @@
         "docs/logbook/078-a-surface-for-each-cloth.md",
         "docs/decisions/048-spheres-between-cloths.md",
         "docs/logbook/086-who-moves-whom.md",
-        "docs/logbook/097-a-cloth-that-holds-a-crate.md"
+        "docs/logbook/097-a-cloth-that-holds-a-crate.md",
+        "docs/logbook/100-a-net-in-no-wind.md"
       ],
       "code": ["examples/net-surface/round-cells-surface.wgsl", "examples/net-surface/normals.wgsl"]
     },
@@ -11250,7 +11254,11 @@
       },
       "partOf": "solver",
       "related": ["sleeping", "stiff-stacks"],
-      "citedIn": ["docs/logbook/096-a-pile-that-never-rests.md", "unified-particle-physics-paper"]
+      "citedIn": [
+        "docs/logbook/096-a-pile-that-never-rests.md",
+        "unified-particle-physics-paper",
+        "docs/logbook/100-a-net-in-no-wind.md"
+      ]
     },
     {
       "id": "relative-travel-pad",

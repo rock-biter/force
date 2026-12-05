@@ -230,9 +230,11 @@ that hardly moved in a step stays where it was
 
 A net now holds crates, as a trial: a crate went through it, stretched it to the floor, bounced
 off it and shook on it, and each of the four has its remedy
-([chapter 097](./docs/logbook/097-a-cloth-that-holds-a-crate.md)).
+([chapter 097](./docs/logbook/097-a-cloth-that-holds-a-crate.md)). And the net under them now
+stands still, where it moved as in a wind
+([chapter 100](./docs/logbook/100-a-net-in-no-wind.md)).
 
-**Next:** a check in Safari and on a phone, where a cloth should be solved, and letting
+**Next:** cloth on cloth, other shapes for rigid bodies, and letting
 the engine's user choose how each body is solved
 ([decision 054](./docs/decisions/054-the-user-chooses-how-each-body-is-solved.md)). Only crates so
 far: other shapes and joints are still to study. The T-shirt's limits wait until rigid bodies are
