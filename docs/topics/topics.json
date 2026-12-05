@@ -185,7 +185,11 @@
         "seen": "2026-11-08"
       },
       "partOf": "force",
-      "citedIn": ["docs/logbook/001-the-flip-book.md", "docs/logbook/004-the-detour.md"],
+      "citedIn": [
+        "docs/logbook/001-the-flip-book.md",
+        "docs/logbook/004-the-detour.md",
+        "docs/logbook/102-gravity-toward-a-point.md"
+      ],
       "code": [
         "examples/hello-compute/free-fall.wgsl",
         "src/shaders/integrate.wgsl",
@@ -1836,7 +1840,8 @@
         "docs/logbook/095-crates-on-the-demos-page.md",
         "docs/logbook/096-a-pile-that-never-rests.md",
         "docs/logbook/100-a-net-in-no-wind.md",
-        "docs/logbook/101-a-ball-that-rolls.md"
+        "docs/logbook/101-a-ball-that-rolls.md",
+        "docs/logbook/102-gravity-toward-a-point.md"
       ],
       "code": ["examples/crates/crates.wgsl", "examples/heap-simulation/finish-limit.wgsl"]
     },
@@ -2234,7 +2239,8 @@
         "docs/logbook/093-grains-and-crates.md",
         "docs/logbook/094-grains-that-stay-on-a-slope.md",
         "docs/logbook/095-crates-on-the-demos-page.md",
-        "docs/logbook/097-a-cloth-that-holds-a-crate.md"
+        "docs/logbook/097-a-cloth-that-holds-a-crate.md",
+        "docs/logbook/102-gravity-toward-a-point.md"
       ]
     },
     {
@@ -11348,6 +11354,20 @@
       "partOf": "friction",
       "related": ["rolling-resistance", "coulomb-friction"],
       "citedIn": ["docs/logbook/101-a-ball-that-rolls.md"]
+    },
+    {
+      "id": "radial-gravity",
+      "kind": "concept",
+      "title": "Gravity toward a point",
+      "summary": "A pull toward a point and not along one direction, as around a planet: each body has its own way down, and there is no floor",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-05"
+      },
+      "related": ["sleeping"],
+      "citedIn": ["docs/logbook/102-gravity-toward-a-point.md"],
+      "code": ["examples/crates/crates.wgsl", "examples/heap-simulation/main.ts"]
     }
   ]
 }

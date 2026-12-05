@@ -235,7 +235,9 @@ stands still, where it moved as in a wind
 ([chapter 100](./docs/logbook/100-a-net-in-no-wind.md)).
 
 Rigid bodies are no longer only crates: a ball rolls down a slope as the book says, and stops
-on a floor ([chapter 101](./docs/logbook/101-a-ball-that-rolls.md)).
+on a floor ([chapter 101](./docs/logbook/101-a-ball-that-rolls.md)). And in a new demo gravity
+pulls toward a point: crates, balls and particles gather into a lump
+([chapter 102](./docs/logbook/102-gravity-toward-a-point.md)).
 
 **Next:** cloth on cloth, other shapes for rigid bodies, and letting
 the engine's user choose how each body is solved

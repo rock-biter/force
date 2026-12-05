@@ -5,7 +5,7 @@
 Everything we have met while building FORCE, concepts and sources, and how far we went with each
 one. Use it to look up a term, to find what to read, or to pick what to explore next.
 
-- **392 concepts:** ● 33 studied · ◐ 209 seen · ○ 150 mentioned
+- **393 concepts:** ● 33 studied · ◐ 210 seen · ○ 150 mentioned
 - **222 sources:** ● 15 studied · ◐ 17 seen · ○ 190 mentioned · read by Claude: 107 parts, 48 in full
 
 | | Status | What it means |
@@ -111,6 +111,7 @@ How things move, collide and stay together.
 | ◐ | Grabbing with the pointer | A hand on a cloth: a weight per particle, 1 where the pointer picked and 0 a reach away along the cloth, and a handle that moves on a plane facing the camera |  | [067](../logbook/067-a-hand-on-the-cloth.md) |
 | ○ | Granular materials | Sand, snow and grains: solid up close, flowing in bulk |  | [004](../logbook/004-the-detour.md) |
 | ◐ | Gravity | The force that pulls everything down: on Earth it adds 9.81 m/s of downward speed every second | Forces | [001](../logbook/001-the-flip-book.md) |
+| ◐ | Gravity toward a point | A pull toward a point and not along one direction, as around a planet: each body has its own way down, and there is no floor |  | [102](../logbook/102-gravity-toward-a-point.md) |
 | ○ | Grid fluid (Eulerian) | A fluid simulated on a fixed grid, tracking what flows through each cell | Fluid | [Ten Minute Physics](https://matthias-research.github.io/pages/tenMinutePhysics/index.html) |
 | ○ | Gyroscopic torque | The term that makes a spinning body wobble when its mass is uneven: often dropped in games, because it can blow up |  | [Iterative Dynamics with Temporal Coherence](https://box2d.org/files/ErinCatto_IterativeDynamics_GDC2005.pdf) |
 | ● | **[Harmonic oscillator](spring.md#how-it-works)** | A weight on a spring: it swings back and forth at a pace set by stiffness and mass, √(k / m) / 2π times a second, forever unless something brakes it |  | [Solver2D](https://box2d.org/posts/2024/02/solver2d/) |
