@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FORCE: crates and balls dropped one by one</title>
+    <meta
+      name="description"
+      content="Rigid crates and balls of different sizes fall one after the other onto the same place on the GPU and pile up."
+    />
+    <link rel="stylesheet" href="../site.css" />
+  </head>
+  <!-- The page of the crates (crates/main.ts) with bodies of different sizes dropped one after the other, half of them balls (data-balls). -->
+  <body
+    class="stage"
+    data-scene="drop"
+    data-count="80"
+    data-max-count="400"
+    data-friction="0.5"
+    data-balls="0.5"
+  >
+    <nav class="crumb">
+      <a href="../">← FORCE</a> · Crates and balls dropped one by one
+      <p>Crates and balls of different sizes fall one after the other onto the same place. Set how many of them are balls, and how much a ball resists rolling.</p>
+      <p>Drag to turn the camera, two fingers on a phone.</p>
+    </nav>
+    <script type="module" src="../crates/main.ts"></script>
+  </body>
+</html>

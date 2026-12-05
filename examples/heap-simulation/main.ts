@@ -60,7 +60,13 @@ import commonCode from '../contact-cost/common.wgsl?raw'
 import predictCode from '../contact-cost/predict.wgsl?raw'
 import rebuildCode from '../contact-cost/rebuild.wgsl?raw'
 import grainsCode from '../crates/grains.wgsl?raw'
-import { CRATE_FLOATS, type Crates, cratesScene, makeCrates } from '../crates/simulation.js'
+import {
+  CRATE_FLOATS,
+  type Crates,
+  cratesScene,
+  makeCrates,
+  ROLLING,
+} from '../crates/simulation.js'
 import { crateMesh } from '../crates/view.js'
 import { ClothView, MeshClothView } from '../debug/cloth.js'
 import { CONE_SEGMENTS, ParticleView, SEGMENTS, type Shape, SUN } from '../debug/particles.js'
@@ -268,6 +274,14 @@ const TETHER = Number(fromPage('tether')) || 0
 const TAUT = Number(fromPage('taut')) || 1
 const MEET = fromPage('meet').split(',')
 const SOFT_LANDING = fromPage('landing') === 'soft'
+// How many of the crates are balls, from 0 to 1: ?balls=0.5, or data-balls on the page.
+const BALLS = Math.min(
+  Math.max(
+    Number(new URLSearchParams(location.search).get('balls') ?? document.body.dataset.balls) || 0,
+    0,
+  ),
+  1,
+)
 const CRATES = Number(address.get('crates') ?? document.body.dataset.crates) || 0
 // ?fold=5 in the address of a page with a pile of cloths, to measure: every cloth starts upright,
 // its lowest row 2 cm over the floor, tipped that many degrees so that it falls one way and
@@ -1855,6 +1869,7 @@ async function start() {
           cratesScene(CRATES, {
             sceneName: address.get('cratesScene') ?? document.body.dataset.cratesScene,
             gap: Number(address.get('cratesGap') ?? document.body.dataset.cratesGap) || undefined,
+            balls: BALLS,
           }),
         grain: 2 * RADIUS,
         softLanding: SOFT_LANDING,
@@ -2520,7 +2535,7 @@ async function start() {
     // The trials of a cloth that must hold crates: see TETHER above.
     byNormal: MEET.includes('normal'),
     tethers: TETHER > 0,
-    slack: TETHER || 1.05,
+    slack: TETHER || 1.15,
     taut: TAUT,
     softLanding: SOFT_LANDING,
     // The part of g × h² under which a particle of a cloth stays where it was, a trial: 0 is as
@@ -3141,7 +3156,7 @@ async function start() {
   // The crates of a page that has them: how many, which starts the page again with that many in
   // its address, since they are made once with the device; and the friction between two of them.
   if (crates) {
-    const cratesPanel = { count: CRATES, friction: 0.5 }
+    const cratesPanel = { count: CRATES, friction: 0.5, balls: BALLS, rolling: ROLLING }
     const cratesFolder = pane.addFolder({ title: 'Crates' })
     cratesFolder
       .addBinding(cratesPanel, 'count', {
@@ -3156,9 +3171,21 @@ async function start() {
         next.set('crates', String(cratesPanel.count))
         location.search = next.toString()
       })
+    // how many of them are balls: like the count, a new page
+    cratesFolder
+      .addBinding(cratesPanel, 'balls', { label: 'balls', min: 0, max: 1, step: 0.1 })
+      .on('change', (event) => {
+        if (!event.last || cratesPanel.balls === BALLS) return
+        const next = new URLSearchParams(location.search)
+        next.set('balls', String(cratesPanel.balls))
+        location.search = next.toString()
+      })
     cratesFolder
       .addBinding(cratesPanel, 'friction', { label: 'friction µ', min: 0, max: 1, step: 0.05 })
       .on('change', () => crates.setFriction(cratesPanel.friction))
+    cratesFolder
+      .addBinding(cratesPanel, 'rolling', { label: 'rolling', min: 0, max: 0.2, step: 0.005 })
+      .on('change', () => crates.setRolling(cratesPanel.rolling))
   }
   const particles = pane.addFolder({ title: 'Particles' })
   // A new count builds everything again, so only when the slider is let go.

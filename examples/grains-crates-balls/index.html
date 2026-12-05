@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FORCE: crates, balls and particles</title>
+    <meta
+      name="description"
+      content="Rigid crates, rigid balls and loose particles in one scene on the GPU: each pushes the others, with friction."
+    />
+    <link rel="stylesheet" href="../site.css" />
+  </head>
+  <!-- The page of the heap with crates among the particles, half of them balls (data-crates, data-balls): see grains-and-crates. -->
+  <body
+    class="stage"
+    data-open
+    data-crates="60"
+    data-max-crates="200"
+    data-balls="0.5"
+    data-crates-scene="rain"
+    data-particles="6000"
+    data-friction="0.3"
+  >
+    <nav class="crumb">
+      <a href="../">← FORCE</a> · Crates, balls and particles
+      <p>Crates and balls fall on a heap of particles: each pushes the others. Move the pointer to push them all with the ball.</p>
+      <p>Drag to turn the camera, two fingers on a phone.</p>
+    </nav>
+    <script type="module" src="../heap-simulation/main.ts"></script>
+  </body>
+</html>

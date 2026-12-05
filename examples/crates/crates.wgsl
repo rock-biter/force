@@ -496,7 +496,7 @@ fn begin(@builtin(global_invocation_id) id: vec3u) {
   // The ball pushes a crate it is in out of itself, not at once but in a few substeps: a push
   // at the point of the crate nearest to the ball's center, as large as it takes for the crate
   // to leave at that pace, which moves it and turns it. The ball itself gives way to nothing.
-  let touch = ballTouch(body.position, body.turn, body.half);
+  let touch = ballTouch(body.position, body.turn, body.half, body.shape);
   if (touch.w > 0 && body.mass > 0) {
     let pace = min(touch.w / (params.h * BALL_SUBSTEPS), BALL_FASTEST);
     let lacking = pace - dot(body.velocity, touch.xyz);
@@ -557,9 +557,15 @@ fn mark(@builtin(global_invocation_id) id: vec3u) {
 // The ball under the pointer: a hand on the pile. Where a crate is with respect to it: in xyz the
 // way out of the ball, from its center through the point of the crate nearest to it, in the
 // world; in w how deep that point is in the ball, negative if it is outside.
-fn ballTouch(position: vec3f, turn: vec4f, half: vec3f) -> vec4f {
+fn ballTouch(position: vec3f, turn: vec4f, half: vec3f, shape: f32) -> vec4f {
   if (params.ball.w == 0) {
     return vec4f(0, 1, 0, -1);
+  }
+  // A ball: along the line between the two centers.
+  if (shape == BALL) {
+    let between = position - params.ball.xyz;
+    let apart = length(between);
+    return vec4f(select(UP, between / apart, apart > 0), params.ball.w - (apart - half.x));
   }
   // The center of the ball as the crate sees it, and the point of the crate nearest to it.
   let center = rotate(conjugate(turn), params.ball.xyz - position);
@@ -644,7 +650,7 @@ fn tire(@builtin(global_invocation_id) id: vec3u) {
   }
   let body = crates[i];
   // A crate the ball touches, or is about to, is not calm: the hand wakes what it reaches.
-  let handled = ballTouch(body.position, body.turn, body.half).w > -MARGIN;
+  let handled = ballTouch(body.position, body.turn, body.half, body.shape).w > -MARGIN;
   // So is a crate that a moving particle touches: the particles under a crate asleep hold it up,
   // and when they go the crate must wake and fall, not hang where it was.
   let stirred = starts[i].stirred;

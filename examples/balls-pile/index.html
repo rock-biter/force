@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FORCE: a pile of crates and balls</title>
+    <meta
+      name="description"
+      content="Rigid crates and balls fall in a pile on the GPU, each solved as one body. The balls roll off it. Push the pile with a ball under the pointer."
+    />
+    <link rel="stylesheet" href="../site.css" />
+  </head>
+  <!-- The page of the crates (crates/main.ts) with its scene of bodies dropped over a small floor, half of them balls (data-balls). -->
+  <body
+    class="stage"
+    data-scene="rain"
+    data-count="300"
+    data-max-count="4000"
+    data-friction="0.5"
+    data-balls="0.5"
+  >
+    <nav class="crumb">
+      <a href="../">← FORCE</a> · A pile of crates and balls
+      <p>Rigid crates and balls fall in a pile: the balls roll down it and away, then stop. Move the pointer over the floor to push them with the ball.</p>
+      <p>Drag to turn the camera, two fingers on a phone.</p>
+    </nav>
+    <script type="module" src="../crates/main.ts"></script>
+  </body>
+</html>

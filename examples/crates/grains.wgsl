@@ -36,7 +36,7 @@ struct Grains {
   clothHalf: f32,
 }
 
-// As in crates.wgsl: 96 bytes. A ball is met as the box around it, for now.
+// As in crates.wgsl: 96 bytes.
 struct Crate {
   position: vec3f,
   mass: f32,
@@ -76,6 +76,17 @@ const COVER = 0.6; // meters: the side of a cell, as in crates.wgsl
 const COVER_PLACES = 8u; // crates a cell can hold
 const PUSH_UNITS = 100000.0; // as in crates.wgsl
 
+const BALL = 1.0; // a body's shape, as in crates.wgsl: a ball, not a box
+
+/** How hard a body is to turn about each of its own axes: as momentsOf in crates.wgsl. */
+fn momentsOf(body: Crate) -> vec3f {
+  if (body.shape == BALL) {
+    return vec3f(0.4 * body.mass * body.half.x * body.half.x);
+  }
+  let sizes = body.half * body.half;
+  return body.mass / 3 * vec3f(sizes.y + sizes.z, sizes.x + sizes.z, sizes.x + sizes.y);
+}
+
 fn conjugate(q: vec4f) -> vec4f {
   return vec4f(-q.xyz, q.w);
 }
@@ -114,7 +125,12 @@ fn count(@builtin(global_invocation_id) id: vec3u) {
     let j = cover[cell + 1 + k];
     let local = rotate(conjugate(crates[j].turn), p.xyz - crates[j].position);
     let half = crates[j].half;
-    if (distance(local, clamp(local, -half, half)) < radius) {
+    // how far from the body: from a ball's surface, or from the nearest point of a box
+    var far = distance(local, clamp(local, -half, half));
+    if (crates[j].shape == BALL) {
+      far = length(local) - half.x;
+    }
+    if (far < radius) {
       atomicAdd(&pushes[j * 8 + 7], 1);
       // A crate asleep is held up by the particles under it, and hit by those that fall on it:
       // one that moves tells the crate, which will then wake (`tire` in crates.wgsl).
@@ -151,18 +167,36 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
     let crate_ = crates[j];
     // The particle as the crate sees it, and the point of the crate nearest to it.
     let local = rotate(conjugate(crate_.turn), p.xyz - crate_.position);
-    let nearest = clamp(local, -crate_.half, crate_.half);
+    var nearest = clamp(local, -crate_.half, crate_.half);
     let away = local - nearest;
     let far = length(away);
     let ofCloth = dot(clothNormal, clothNormal) > 0;
     let reach = crate_.half + vec3f(radius);
-    if ((!ofCloth && far >= radius) || (ofCloth && any(abs(local) >= reach))) {
+    let ball = crate_.shape == BALL;
+    let fromCenter = length(local);
+    let both = crate_.half.x + radius; // a ball: the two radii
+    if (ball && fromCenter >= both) {
+      continue; // clear of the ball
+    }
+    if (!ball && ((!ofCloth && far >= radius) || (ofCloth && any(abs(local) >= reach)))) {
       continue; // clear of the crate
     }
     // The way out, as the crate sees it, and how far the particle is in.
     var out = away / max(far, 0.000001);
     var overlap = radius - far;
-    if (ofCloth) {
+    if (ball) {
+      // A ball: straight away from its center. A particle of a cloth, along the cloth's normal
+      // on the side the ball's center is not on, as far as it takes to leave the ball.
+      out = select(vec3f(0, 1, 0), local / fromCenter, fromCenter > 0.000001);
+      overlap = both - fromCenter;
+      if (ofCloth) {
+        let side = select(-1.0, 1.0, dot(p.xyz - crate_.position, clothNormal) >= 0);
+        out = rotate(conjugate(crate_.turn), clothNormal * side);
+        let along = dot(local, out);
+        overlap = -along + sqrt(max(along * along - fromCenter * fromCenter + both * both, 0));
+      }
+      nearest = out * crate_.half.x;
+    } else if (ofCloth) {
       // Along the cloth's normal, away from the crate's center: as far as it takes to leave the
       // crate's box, grown by the particle's radius.
       let side = select(-1.0, 1.0, dot(p.xyz - crate_.position, clothNormal) >= 0);
@@ -192,8 +226,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
     var lightness = 0.0;
     let lever = cross(arm, normal);
     if (crate_.mass > 0 && crate_.asleep == 0) {
-      let sizes = crate_.half * crate_.half;
-      let moments = crate_.mass / 3 * vec3f(sizes.y + sizes.z, sizes.x + sizes.z, sizes.x + sizes.y);
+      let moments = momentsOf(crate_);
       let turned = rotate(crate_.turn, rotate(conjugate(crate_.turn), lever) / moments);
       let copies = f32(max(atomicLoad(&pushes[j * 8 + 7]), 1));
       lightness = copies * (1 / crate_.mass + dot(lever, turned));
@@ -220,8 +253,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
         let leverBack = cross(arm, back);
         var lightBack = 0.0;
         if (lightness > 0) {
-          let sizes = crate_.half * crate_.half;
-          let moments = crate_.mass / 3 * vec3f(sizes.y + sizes.z, sizes.x + sizes.z, sizes.x + sizes.y);
+          let moments = momentsOf(crate_);
           let turned = rotate(crate_.turn, rotate(conjugate(crate_.turn), leverBack) / moments);
           let copies = f32(max(atomicLoad(&pushes[j * 8 + 7]), 1));
           lightBack = copies * (1 / crate_.mass + dot(leverBack, turned));

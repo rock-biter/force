@@ -15,6 +15,16 @@
     "text": "Rigid crates fall one after the other onto the same place and pile up."
   },
   {
+    "id": "balls-pile",
+    "title": "A pile of crates and balls",
+    "text": "Rigid crates and balls fall in a pile: the balls roll down it and away, then stop."
+  },
+  {
+    "id": "balls-drop",
+    "title": "Crates and balls dropped one by one",
+    "text": "Crates and balls of different sizes fall one after the other onto the same place."
+  },
+  {
     "id": "heap-simulation",
     "title": "A heap of particles",
     "text": "Up to a million particles pushed apart on the GPU, and pushed away by the pointer."
@@ -33,6 +43,11 @@
     "id": "grains-and-crates",
     "title": "Crates and particles",
     "text": "Rigid crates on a heap of loose particles: each pushes the other, with friction."
+  },
+  {
+    "id": "grains-crates-balls",
+    "title": "Crates, balls and particles",
+    "text": "Rigid crates and balls on a heap of loose particles: each pushes the others."
   },
   {
     "id": "ropes",
@@ -73,6 +88,21 @@
     "id": "net-cloths",
     "title": "A net that catches cloths",
     "text": "Square cloths fall in a pile on a net held by its four corners. Drag one out from under the others, or off the net."
+  },
+  {
+    "id": "net-crates",
+    "title": "Crates on a net",
+    "text": "A cloth held by its four corners catches the crates dropped on it, and holds them."
+  },
+  {
+    "id": "net-crates-grains",
+    "title": "Crates and particles on a net",
+    "text": "A cloth held by its four corners catches crates and loose particles together."
+  },
+  {
+    "id": "net-crates-balls-grains",
+    "title": "Crates, balls and particles on a net",
+    "text": "A cloth held by its four corners catches crates, balls and loose particles together."
   },
   {
     "id": "curtains-heap",
