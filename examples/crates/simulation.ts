@@ -93,6 +93,33 @@ function seeded(seed: number): () => number {
   }
 }
 
+/**
+ * A row of a wall two bricks thick, `groups` groups long: for each brick where it is along the
+ * wall, where across it, and whether it lies across. A group is two bricks along the wall, side
+ * by side, and one across. The second row begins half a brick later than the first and the third
+ * a whole brick later, and what would stick out at the end goes to the beginning, or the brick
+ * across of the first group to the end: so the ends of the wall are even, and no joint is over
+ * another for more than two rows.
+ */
+function brickRow(groups: number, shift: number): [number, number, boolean][] {
+  const pair = 'pair'
+  const one = 'one'
+  let pieces: string[] = Array.from({ length: groups }, () => [pair, one]).flat()
+  if (shift === 1) pieces = [one, ...pieces.slice(0, -1)]
+  if (shift === 2) pieces = [pair, ...pieces.slice(0, -2), one]
+  const row: [number, number, boolean][] = []
+  const side = BRICK[2] / 2 + 0.002
+  let at = (-groups * (BRICK[0] + BRICK[2])) / 2
+  for (const piece of pieces) {
+    const long = piece === pair ? BRICK[0] : BRICK[2]
+    const x = (at + long / 2) * 1.006 // a little room between a brick and the next
+    if (piece === pair) row.push([x, side, false], [x, -side, false])
+    else row.push([x, 0, true])
+    at += long
+  }
+  return row
+}
+
 /** The crates at the start, as the buffer wants them: see the struct Crate in crates.wgsl. */
 export function cratesScene(
   count: number,
@@ -150,10 +177,10 @@ export function cratesScene(
         position = onSlab(2.6 - (row % 4) * 0.7, 0.1 + size + 0.01, (((i - 1) % 5) - 2) * 0.8)
       }
     } else if (sceneName === 'wall') {
-      // Walls of bricks laid as a mason does, each row half a brick aside from the one below,
-      // one wall behind the other, WALL_GAP apart. The last `shots` bodies are no bricks: the
-      // balls a page shoots at the walls (crates/main.ts), which wait 5 km away, where no camera
-      // sees them, 3 m from each other, as bodies that never move.
+      // Walls of bricks laid as a mason does, two bricks thick. In every row: two bricks along
+      // the wall, side by side, then one across it, which ties the two sides together, and so
+      // on. A brick is twice as long as deep, so one across is as deep as two along. Each row is
+      // half a brick aside from the one below. One wall behind the other, WALL_GAP apart.
       turn = [0, 0, 0, 1]
       spin = [0, 0, 0]
       const bricks = count - shots
@@ -166,15 +193,13 @@ export function cratesScene(
         half = BRICK.map((size) => size / 2)
         mass = BRICK_DENSITY * BRICK[0] * BRICK[1] * BRICK[2]
         const perWall = Math.ceil(bricks / Math.max(1, walls))
-        const perRow = Math.ceil(perWall / Math.max(1, rows))
+        const perRow = Math.ceil(perWall / Math.max(1, rows) / 3) * 3 // whole groups of three
         const k = i % perWall
         const row = Math.floor(k / perRow)
-        const along = (k % perRow) - (perRow - 1) / 2 + (row % 2 === 0 ? -0.25 : 0.25)
-        position = [
-          along * (BRICK[0] + 0.004),
-          BRICK[1] / 2 + row * BRICK[1],
-          -Math.floor(i / perWall) * WALL_GAP,
-        ]
+        const place = k % perRow
+        const [x, z, across] = brickRow(perRow / 3, row % 3)[place]
+        if (across) turn = [0, Math.SQRT1_2, 0, Math.SQRT1_2] // a quarter around the vertical
+        position = [x, BRICK[1] / 2 + row * BRICK[1], z - Math.floor(i / perWall) * WALL_GAP]
         ball = false
       }
     } else if (sceneName === 'cloud') {

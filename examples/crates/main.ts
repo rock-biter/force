@@ -22,7 +22,7 @@
 // ?scene=wall is a wall of ?count bricks in ?rows=10 rows, ?walls=1 such walls one behind the
 // other, and balls to shoot at them: a click or a tap sends one from the camera to the point under
 // the pointer. The balls are SHOTS more bodies after the bricks, and the oldest is shot again
-// when all are out: ?speed=60 m/s, ?size=0.7 m of radius, ?weight=100 kg. With ?check, &shoot=60 shoots
+// when all are out: ?speed=60 m/s, ?size=0.7 m of radius, ?weight=50 kg. With ?check, &shoot=60 shoots
 // it at the middle of the wall after that many steps (&volley=3: three, half a second apart).
 //
 // The demos made of crates alone are this page under other addresses: their <body> says which
@@ -72,7 +72,10 @@ import { crateMesh } from './view.js'
 
 // Places in the list of contacts for each crate, on average: ?pool=16. A crate in a pile uses
 // about ten, one alone on the floor four.
-const POOL = Number(new URLSearchParams(location.search).get('pool') ?? 16)
+// A brick in a wall two bricks thick uses about eighteen: its page says so (data-pool).
+const POOL = Number(
+  new URLSearchParams(location.search).get('pool') ?? document.body.dataset.pool ?? 16,
+)
 // How many colors there are: ?colors=10. A crate that finds none free shares the last.
 const COLORS = Math.max(2, Number(new URLSearchParams(location.search).get('colors') ?? 10))
 
@@ -94,7 +97,7 @@ const settings = {
   walls: Math.max(1, Number(query.get('walls') ?? page.walls ?? 1)),
   speed: Number(query.get('speed') ?? 60), // m/s
   size: Number(query.get('size') ?? 0.7), // its radius, in meters
-  weight: Number(query.get('weight') ?? 100), // kg: a brick is 97
+  weight: Number(query.get('weight') ?? 50), // kg: a brick is 97
 }
 const MOST = Math.max(settings.count, Number(page.maxCount) || 2000)
 const check = Number(query.get('check') ?? 0)
@@ -285,7 +288,7 @@ async function start(): Promise<void> {
   const frame = () => {
     if (WALL) {
       const tall = settings.rows * BRICK[1]
-      const wide = Math.ceil(settings.count / settings.rows) * BRICK[0]
+      const wide = (Math.ceil(settings.count / settings.rows) * (BRICK[0] + BRICK[2])) / 3
       const deep = (settings.walls - 1) * WALL_GAP
       const far = Math.max(wide, tall * 1.5, deep)
       orbit.target.set(0, tall / 2, -deep / 2)
