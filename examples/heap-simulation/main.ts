@@ -1720,7 +1720,13 @@ async function start() {
         }
         return fetch(report, {
           method: 'POST',
-          body: JSON.stringify({ steps: cratesStepped, radius: RADIUS, rows, grains }),
+          body: JSON.stringify({
+            steps: cratesStepped,
+            radius: RADIUS,
+            rows,
+            grains,
+            ball: [ball.x, BALL_HEIGHT, ball.z, ball.radius],
+          }),
         })
       })
       .catch(showError)
@@ -2051,6 +2057,10 @@ async function start() {
       pathData.set([center.x, center.y, center.z, ball.radius], k * 4)
     }
     if (steps) device.queue.writeBuffer(ballPath, 0, pathData, 0, steps * substeps * 4)
+    // The crates take the same ball, once a frame: where it is at the end of the frame, since
+    // they keep one ball and not a path of them.
+    center.set(ball.x, lift, ball.z).applyMatrix4(world.matrixWorld)
+    crates?.setBall(center.x, center.y, center.z, ball.radius)
     ballMesh.visible = ball.radius > 0
     ballMesh.scale.setScalar(ball.radius)
     ballMesh.position.set(ball.x, lift, ball.z)
