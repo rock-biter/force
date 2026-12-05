@@ -99,6 +99,7 @@ This is where we tell how FORCE gets built, one step at a time. If you are new h
 | 090 | [What a Step Costs](./logbook/090-what-a-step-costs.md) | A clock on every pass of the crates: contacts in 64 bytes, nothing found again for what did not move, sleep for what is at rest; a pile of 20 000 at rest from 36 to 5 ms a step. How to cut a step, and a measure of ours that was wrong |
 | 091 | [A Column on a Spring](./logbook/091-a-column-on-a-spring.md) | A tower of crates that landed and rose again by 17 cm: each contact kept pushing with the force that had stopped the crates above. A contact whose points move apart now forgets it: 6 cm |
 | 092 | [A Hand on the Pile](./logbook/092-a-hand-on-the-pile.md) | A ball under the pointer that pushes the crates it meets, at a point, so that it also turns them, and wakes those asleep |
+| 093 | [Grains and Crates](./logbook/093-grains-and-crates.md) | Our particles and the crates in one page, each pushing the other; a page that broke one start in two, and how the cause was found by counting starts; particles that wake a crate |
 
 ## For reference
 

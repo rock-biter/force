@@ -15,7 +15,7 @@ documentation of the library will live there too.
 
 ## Where we are
 
-*Updated December 4, 2026*
+*Updated December 5, 2026*
 
 **Latest steps:** chapters [038](./docs/logbook/038-one-hundred-twenty-five-cells.md),
 [039](./docs/logbook/039-far-apart-in-memory.md) and [040](./docs/logbook/040-the-table.md). To find
@@ -214,8 +214,11 @@ held ([chapter 091](./docs/logbook/091-a-column-on-a-spring.md)).
 And the pile can be touched: a ball under the pointer pushes the crates and wakes those asleep
 ([chapter 092](./docs/logbook/092-a-hand-on-the-pile.md)).
 
-**Next:** our particles and the crates together
-([decision 053](./docs/decisions/053-rigid-bodies-as-blocks-after-the-particles.md)), and letting
+Now our particles and the crates share a page: grains pile on a crate, a crate rests on grains,
+each pushes the other, and grains that move wake a crate asleep
+([chapter 093](./docs/logbook/093-grains-and-crates.md)).
+
+**Next:** friction between grains and crates, a sleep for the particles too, and letting
 the engine's user choose how each body is solved
 ([decision 054](./docs/decisions/054-the-user-chooses-how-each-body-is-solved.md)). Only crates so
 far: other shapes and joints are still to study. The T-shirt's limits wait until rigid bodies are

@@ -1811,7 +1811,8 @@
         "docs/logbook/027-the-stored-nudge.md",
         "docs/logbook/090-what-a-step-costs.md",
         "docs/decisions/060-what-is-at-rest-sleeps.md",
-        "docs/logbook/092-a-hand-on-the-pile.md"
+        "docs/logbook/092-a-hand-on-the-pile.md",
+        "docs/logbook/093-grains-and-crates.md"
       ],
       "code": ["examples/crates/crates.wgsl"]
     },
@@ -2197,7 +2198,11 @@
         "seen": "2026-12-04"
       },
       "related": ["unified-particle-physics", "generalized-inverse-mass", "mass-splitting"],
-      "citedIn": ["docs/logbook/004-the-detour.md", "docs/logbook/086-who-moves-whom.md"]
+      "citedIn": [
+        "docs/logbook/004-the-detour.md",
+        "docs/logbook/086-who-moves-whom.md",
+        "docs/logbook/093-grains-and-crates.md"
+      ]
     },
     {
       "id": "destruction",
@@ -2247,7 +2252,8 @@
         "docs/logbook/024-twenty-seven-cells.md",
         "docs/guides/atomics.md",
         "docs/logbook/030-the-lazy-list.md",
-        "docs/logbook/088-crates-on-the-gpu.md"
+        "docs/logbook/088-crates-on-the-gpu.md",
+        "docs/logbook/093-grains-and-crates.md"
       ],
       "page": "docs/guides/atomics.md",
       "code": ["examples/contact-cost/main.ts", "examples/contact-cost/watch.wgsl"]
@@ -4088,7 +4094,7 @@
         "seen": "2026-11-11"
       },
       "partOf": "adapter-and-device",
-      "citedIn": ["docs/guides/adapter-and-device.md"]
+      "citedIn": ["docs/guides/adapter-and-device.md", "docs/logbook/093-grains-and-crates.md"]
     },
     {
       "id": "mdn-request-adapter",
@@ -7331,7 +7337,8 @@
         "docs/logbook/023-the-first-free-turn.md",
         "docs/logbook/027-the-stored-nudge.md",
         "docs/logbook/029-heavy-on-light.md",
-        "docs/logbook/086-who-moves-whom.md"
+        "docs/logbook/086-who-moves-whom.md",
+        "docs/logbook/093-grains-and-crates.md"
       ]
     },
     {
@@ -7441,7 +7448,8 @@
         "docs/logbook/022-the-bell-that-rang-early.md",
         "docs/logbook/038-one-hundred-twenty-five-cells.md",
         "docs/logbook/043-other-peoples-devices.md",
-        "docs/logbook/047-once-per-pixel.md"
+        "docs/logbook/047-once-per-pixel.md",
+        "docs/logbook/093-grains-and-crates.md"
       ],
       "code": ["examples/dispatch-cost/main.ts", "examples/heap-simulation/main.ts"],
       "page": "docs/guides/timestamp-queries.md"
@@ -10622,7 +10630,11 @@
       },
       "partOf": "inverse-mass",
       "related": ["two-way-coupling"],
-      "citedIn": ["rigid-body-xpbd-paper", "docs/logbook/086-who-moves-whom.md"]
+      "citedIn": [
+        "rigid-body-xpbd-paper",
+        "docs/logbook/086-who-moves-whom.md",
+        "docs/logbook/093-grains-and-crates.md"
+      ]
     },
     {
       "id": "separating-axis",

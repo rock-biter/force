@@ -74,6 +74,7 @@ The choices that shape FORCE, one per page: what we decided, why, what we left o
 | 059 | [Blocks are solved three times in each of three substeps](./059-blocks-are-solved-three-times-in-each-substep.md) | Accepted | December 4, 2026 |
 | 060 | [What is at rest sleeps](./060-what-is-at-rest-sleeps.md) | Accepted | December 4, 2026 |
 | 061 | [A contact that parts forgets its force](./061-a-contact-that-parts-forgets-its-force.md) | Accepted | December 4, 2026 |
+| 062 | [A particle that moves wakes a crate](./062-a-particle-that-moves-wakes-a-crate.md) | Accepted | December 5, 2026 |
 
 ## Rules
 
