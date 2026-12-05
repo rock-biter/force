@@ -1824,7 +1824,8 @@
         "docs/logbook/090-what-a-step-costs.md",
         "docs/decisions/060-what-is-at-rest-sleeps.md",
         "docs/logbook/092-a-hand-on-the-pile.md",
-        "docs/logbook/093-grains-and-crates.md"
+        "docs/logbook/093-grains-and-crates.md",
+        "docs/logbook/095-crates-on-the-demos-page.md"
       ],
       "code": ["examples/crates/crates.wgsl"]
     },
@@ -2216,7 +2217,8 @@
         "docs/logbook/004-the-detour.md",
         "docs/logbook/086-who-moves-whom.md",
         "docs/logbook/093-grains-and-crates.md",
-        "docs/logbook/094-grains-that-stay-on-a-slope.md"
+        "docs/logbook/094-grains-that-stay-on-a-slope.md",
+        "docs/logbook/095-crates-on-the-demos-page.md"
       ]
     },
     {
@@ -10659,7 +10661,8 @@
       "citedIn": [
         "rigid-body-xpbd-paper",
         "docs/logbook/086-who-moves-whom.md",
-        "docs/logbook/093-grains-and-crates.md"
+        "docs/logbook/093-grains-and-crates.md",
+        "docs/logbook/095-crates-on-the-demos-page.md"
       ]
     },
     {

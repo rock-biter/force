@@ -220,6 +220,10 @@ each pushes the other, and grains that move wake a crate asleep
 a tilted crate when it is rough enough
 ([chapter 094](./docs/logbook/094-grains-that-stay-on-a-slope.md)).
 
+The crates are now on the demos page: a pile, a tower, crates dropped one by one, and crates
+with particles ([chapter 095](./docs/logbook/095-crates-on-the-demos-page.md)). A crate still
+goes through a cloth.
+
 **Next:** a sleep for the particles too, and letting
 the engine's user choose how each body is solved
 ([decision 054](./docs/decisions/054-the-user-chooses-how-each-body-is-solved.md)). Only crates so
