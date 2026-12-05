@@ -106,6 +106,7 @@ This is where we tell how FORCE gets built, one step at a time. If you are new h
 | 097 | [A Cloth That Holds a Crate](./logbook/097-a-cloth-that-holds-a-crate.md) | A crate went through a net: four faults and a remedy for each, the cloth's normal, tethers, a push that only stops, a particle that gives way little by little; switches of a panel for now |
 | 098 | [A Contact Made in Advance](./logbook/098-a-contact-made-in-advance.md) | How three-avbd lets particles hit particles and stops fast bodies: a contact made before the two touch, that pushes only if the step would make them overlap; what it gained and what it broke |
 | 099 | [Their Fold, on Our Page](./logbook/099-their-fold-on-our-page.md) | The fold that three-avbd's cloth passes through at 60 steps a second, run on our page: ours holds with one substep, and breaks only with a cloth three times as tall and no speed limit |
+| 100 | [Their Pile, on Our Page](./logbook/100-their-pile-on-our-page.md) | The pile of cloths three-avbd drops on a ball and a cube, run on our page: level up to 8 cloths, then ours pass through each other where theirs hold 64; a ball and a cube made of held particles, since we have no fixed shapes |
 | 100 | [A Net in No Wind](./logbook/100-a-net-in-no-wind.md) | A net under crates at rest kept moving: more friction inside the cloth made it worse, a rest threshold of its own for a cloth's particles stopped it; a crate lies on the cloth at half its thickness |
 
 ## For reference

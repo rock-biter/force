@@ -242,7 +242,8 @@ const tried = (code: string) =>
     .split(',')
     .filter((name) => TRIES[name])
     .reduce((text, name) => text.replace(TRIES[name][0], TRIES[name][1]), code)
-const MAX_CLOTHS = 30 // in a pile
+// in a pile; the trial of ?drop= takes as many as the pile it copies
+const MAX_CLOTHS = new URLSearchParams(location.search).has('drop') ? 64 : 30
 const MAX_SIDE = 60 // particles on a side of a cloth of the pile: 12 m
 // data-drift="0.5" on a page's <body>: slow currents that push the particles around, this many m/s²
 // at most (../cloth-float/predict-drift.wgsl). The panel changes it.
@@ -273,6 +274,53 @@ const CRATES = Number(address.get('crates') ?? document.body.dataset.crates) || 
 // folds onto itself. With ?report=<address>, every 15 steps the closest two particles that no
 // spring joins are sent there: see watchFold.
 const FOLD = Number(address.get('fold')) || 0
+// ?drop=0.07 in the address of a page with a pile of cloths, to measure: the pile of three-avbd
+// (its examples/cloth-pile-scene.ts). Every cloth starts level, the first 0.75 m up and each one
+// that many meters over the last and turned 0.65 radians more, and they fall on a ball and a
+// cube that never move, made of held particles: see PROPS. With ?report=, see watchFold.
+const DROP = Number(address.get('drop')) || 0
+const DROP_BALL = { radius: 0.3, center: [-0.35, 0.3, 0] as Vec3 }
+const DROP_CUBE = { side: 0.5, center: [0.4, 0.25, 0] as Vec3 }
+/**
+ * Where the particles of the ball and of the cube of ?drop= are: a shell of spheres whose outer
+ * side is the surface of the ball, and the same on the top and the four sides of the cube. They
+ * touch each other. Closer, a radius apart, the cloths went into the cube and the positions
+ * stopped being numbers: not looked into.
+ */
+function dropProps(): Vec3[] {
+  if (!DROP) return []
+  const points: Vec3[] = []
+  const { radius, center } = DROP_BALL
+  const shell = radius - RADIUS
+  const rings = Math.round((Math.PI * shell) / DIAMETER)
+  for (let k = 0; k <= rings; k++) {
+    const polar = (Math.PI * k) / rings
+    const around = Math.max(Math.round((2 * Math.PI * shell * Math.sin(polar)) / DIAMETER), 1)
+    for (let m = 0; m < around; m++) {
+      const turn = (2 * Math.PI * (m + 0.5 * (k % 2))) / around
+      points.push([
+        center[0] + shell * Math.sin(polar) * Math.cos(turn),
+        center[1] + shell * Math.cos(polar),
+        center[2] + shell * Math.sin(polar) * Math.sin(turn),
+      ])
+    }
+  }
+  const inner = DROP_CUBE.side / 2 - RADIUS
+  const across = Math.floor((2 * inner) / DIAMETER)
+  for (let a = 0; a <= across; a++)
+    for (let b = 0; b <= across; b++)
+      for (let c = 0; c <= across; c++) {
+        // on the top or on a side, not inside and not on the bottom
+        if (c < across && a > 0 && a < across && b > 0 && b < across) continue
+        points.push([
+          DROP_CUBE.center[0] - inner + (2 * inner * a) / across,
+          DROP_CUBE.center[1] - inner + (2 * inner * c) / across,
+          DROP_CUBE.center[2] - inner + (2 * inner * b) / across,
+        ])
+      }
+  return points
+}
+const PROPS = dropProps()
 // ?grainFriction=0: the friction between a particle and a crate, when not that of the particles
 const GRAIN_FRICTION = address.has('grainFriction')
   ? Number(address.get('grainFriction')) || 0
@@ -338,8 +386,8 @@ const SAMPLE_EVERY = 30 // frames between two readings of the GPU's numbers
 const FORCE_PLUS = { alpha: 0.5, levels: 1.5, substeps: 2 } // decisions 015, 028 and 029
 // On a page with cloths, 3 substeps at least: with 2, a cloth that falls on itself from a few
 // meters passes through itself (docs/topics/self-collision-middles.mjs, part 9).
-// The trial of a fold (?fold=) measures with fewer.
-const MIN_SUBSTEPS = CLOTH && !FOLD ? 3 : 1
+// The trials of a fold and of a pile (?fold=, ?drop=) measure with fewer.
+const MIN_SUBSTEPS = CLOTH && !FOLD && !DROP ? 3 : 1
 // The choices of the masses menu: the lightest and the heaviest, in kg. Only their ratio changes
 // what the solver does: gravity pulls every mass alike, and a contact shares by w_i / (w_i + w_j).
 const MASSES: Record<string, readonly [number, number]> = {
@@ -564,7 +612,7 @@ function patchesOf(asked: number): Patch[] {
         held: (a, b) => Math.min(a, columns - 1 - a) < 2 && Math.min(b, rows - 1 - b) < 2,
       },
     ]
-  const cloths = Math.max(Math.floor((count - catchSide() ** 2) / each), 1)
+  const cloths = Math.max(Math.floor((count - catchSide() ** 2 - PROPS.length) / each), 1)
   const next = random(3)
   const inLine = Math.ceil(Math.sqrt(cloths)) // curtains in a line
   const lineCount = Math.ceil(cloths / inLine)
@@ -587,17 +635,20 @@ function patchesOf(asked: number): Patch[] {
     } else if (SPRINGS === 'pile') {
       // upright and tipped by FOLD degrees, for the trial of a fold; or almost level
       const lean = MathUtils.degToRad(FOLD)
-      const tilt = FOLD ? Math.PI / 2 - lean : (next() - 0.5) * (Math.PI / 7.5)
-      yaw = FOLD ? 0 : next() * 2 * Math.PI
+      const tilt = FOLD ? Math.PI / 2 - lean : DROP ? 0 : (next() - 0.5) * (Math.PI / 7.5)
+      yaw = FOLD ? 0 : DROP ? 0.65 * k : next() * 2 * Math.PI
+      const aside = 0.05 * Math.sin(1.7 * k) // of ?drop=: a little to the side, each its own way
       const wide = rows * DIAMETER
       const apart = 0.2 + 2 * (wide / 2) * Math.sin(Math.PI / 15)
       center = FOLD
         ? [k * 2 * wide, RADIUS + 0.02 + ((rows - 1) / 2) * DIAMETER * Math.cos(lean), 0]
-        : [
-            (next() - 0.5) * 0.8 * wide,
-            (CATCH ? NET_HEIGHT : 0) + apart * (k + 1),
-            (next() - 0.5) * 0.8 * wide,
-          ]
+        : DROP
+          ? [aside, 0.75 + DROP * k, -aside]
+          : [
+              (next() - 0.5) * 0.8 * wide,
+              (CATCH ? NET_HEIGHT : 0) + apart * (k + 1),
+              (next() - 0.5) * 0.8 * wide,
+            ]
       flat = (across, b) => {
         const along = (b - (rows - 1) / 2) * DIAMETER
         return [across, along * Math.sin(tilt), along * Math.cos(tilt)]
@@ -665,6 +716,7 @@ const clothFit = (count: number) => {
   const fit = patchesOf(count).reduce((sum, patch) => sum + patch.columns * patch.rows, 0)
   // a finer net has more particles: the loose ones stay as many as with the net of the page
   if (NET) return fit + Math.max(count - PATCH_COLUMNS * PATCH_ROWS, 0)
+  if (DROP) return fit + PROPS.length
   return LOOSE ? Math.max(count, fit) : fit
 }
 /** How far the cloths reach at the start, in meters: from the middle of the floor, and up. */
@@ -748,6 +800,12 @@ function cloth(count: number, linksEach: number) {
   const jitter = () => (next() - 0.5) * 0.01 // or they would stand in columns
   for (let i = taken; i < count; i++) {
     const k = i - taken
+    // the ball and the cube of ?drop=, which never move
+    if (k < PROPS.length) {
+      at.set(PROPS[k], i * 3)
+      held.push(i)
+      continue
+    }
     at.set(
       [
         ((k % side) - (side - 1) / 2) * pitch + jitter(),
@@ -2793,7 +2851,7 @@ async function start() {
         return each
       })
       // loose particles are drawn too, as particles
-      if (!NET && !LOOSE) return
+      if (!NET && !LOOSE && !DROP) return
     }
     // The ropes as solids, in place of their particles.
     if (settings.rope !== 'particles' && sim.ropeLength && registerBuffer) {
@@ -2848,7 +2906,7 @@ async function start() {
     if (PILE) {
       PATCH_COLUMNS = PATCH_ROWS = settings.side
       if (CATCH) FINE = settings.fine
-      settings.particles = settings.cloths * settings.side ** 2 + catchSide() ** 2
+      settings.particles = settings.cloths * settings.side ** 2 + catchSide() ** 2 + PROPS.length
     }
     if (NET) FINE = settings.fine
     simulation?.destroy()
@@ -3581,18 +3639,20 @@ async function start() {
     stats.stretch = sum / sim.springs.length
     stats.worst = worst
   }
-  // For a test with no screen: with ?fold=5&report=<address>, every 15 steps the positions and the
-  // names are read back, as readStretch does, and a line is sent there: the closest two
-  // particles that no spring joins, how many such pairs are closer than a radius, and how high
-  // the highest particle is.
+  // For a test with no screen: with ?fold=5 or ?drop=0.07, and &report=<address>, every 15 steps
+  // (?every=1: at every step) the positions and the names are read back, as readStretch does,
+  // and a line is sent there. About the particles of the cloths, in a grid of cells a diameter
+  // wide: the closest two that no spring joins, and how many such pairs are closer than a radius.
+  // The highest particle. And with ?drop=, over the cube: in each of 9 by 9 columns, how many
+  // cloths lie there and how high the top one is, as a part of the height of as many layers of
+  // touching spheres; the middle column's is sent.
   let foldSteps = 0
   let foldBusy = false
   let joined: Set<number> | undefined
   async function watchFold(sim: Simulation, steps: number) {
     const report = address.get('report')
-    if (!FOLD || !report || !sim.propertiesBuffer) return
+    if (!(FOLD || DROP) || !report || !sim.propertiesBuffer) return
     foldSteps += steps
-    // ?every=1 in the address: at every step, not every 15
     const every = Number(address.get('every')) || 15
     if (foldBusy || foldSteps % every >= steps) return
     foldBusy = true
@@ -3611,35 +3671,82 @@ async function start() {
     const both = new Float32Array(back.getMappedRange().slice(0))
     back.destroy()
     joined ??= new Set(sim.springs.map(([a, b]) => Math.min(a, b) * n + Math.max(a, b)))
-    let closest = Number.POSITIVE_INFINITY
-    let pair = [0, 0]
-    let under = 0
+    const inCloths = n - PROPS.length // the names under this are particles of a cloth
+    const nameOf = (row: number) => both[(n + row) * 4 + 1]
+    const cells = new Map<number, number[]>()
+    const cellOf = (row: number, dx = 0, dy = 0, dz = 0) =>
+      (Math.floor(both[row * 4] / DIAMETER) + dx + 512) * 1048576 +
+      (Math.floor(both[row * 4 + 1] / DIAMETER) + dy + 512) * 1024 +
+      (Math.floor(both[row * 4 + 2] / DIAMETER) + dz + 512)
     let top = 0
     let bad = 0
-    for (let i = 0; i < n; i++) {
-      const a = both[(n + i) * 4 + 1]
-      if (!Number.isFinite(both[i * 4 + 1])) bad++
-      top = Math.max(top, both[i * 4 + 1])
-      for (let j = i + 1; j < n; j++) {
-        const far = Math.hypot(
-          both[i * 4] - both[j * 4],
-          both[i * 4 + 1] - both[j * 4 + 1],
-          both[i * 4 + 2] - both[j * 4 + 2],
-        )
-        if (far >= DIAMETER) continue
-        const b = both[(n + j) * 4 + 1]
-        if (joined.has(Math.min(a, b) * n + Math.max(a, b))) continue
-        if (far < RADIUS) under++
-        if (far < closest) {
-          closest = far
-          pair = [a, b]
-        }
+    for (let row = 0; row < n; row++) {
+      if (nameOf(row) >= inCloths) continue
+      if (!Number.isFinite(both[row * 4] + both[row * 4 + 1] + both[row * 4 + 2])) {
+        bad++
+        continue
       }
+      top = Math.max(top, both[row * 4 + 1])
+      const key = cellOf(row)
+      const list = cells.get(key)
+      if (list) list.push(row)
+      else cells.set(key, [row])
+    }
+    let closest = Number.POSITIVE_INFINITY
+    let under = 0
+    for (const [, list] of cells)
+      for (const i of list)
+        for (let dx = -1; dx <= 1; dx++)
+          for (let dy = -1; dy <= 1; dy++)
+            for (let dz = -1; dz <= 1; dz++)
+              for (const j of cells.get(cellOf(i, dx, dy, dz)) ?? []) {
+                if (j <= i) continue
+                const far = Math.hypot(
+                  both[i * 4] - both[j * 4],
+                  both[i * 4 + 1] - both[j * 4 + 1],
+                  both[i * 4 + 2] - both[j * 4 + 2],
+                )
+                if (far >= DIAMETER) continue
+                const [a, b] = [nameOf(i), nameOf(j)]
+                if (joined.has(Math.min(a, b) * n + Math.max(a, b))) continue
+                if (far < RADIUS) under++
+                closest = Math.min(closest, far)
+              }
+    // Over the cube: the cloths in each column, and how high the top one is.
+    let height: number | undefined
+    let layers: number | undefined
+    if (DROP) {
+      const each = settings.side ** 2
+      const cubeTop = DROP_CUBE.center[1] + DROP_CUBE.side / 2
+      const inset = DROP_CUBE.side / 2 - RADIUS
+      const columns: { lying: Set<number>; top: number }[] = []
+      for (let a = 0; a < 9; a++)
+        for (let b = 0; b < 9; b++) columns.push({ lying: new Set(), top: 0 })
+      for (let row = 0; row < n; row++) {
+        const name = nameOf(row)
+        if (name >= inCloths) continue
+        // the columns this particle is within three quarters of a diameter of
+        const u = ((both[row * 4] - DROP_CUBE.center[0] + inset) / (2 * inset)) * 8
+        const v = ((both[row * 4 + 2] - DROP_CUBE.center[2] + inset) / (2 * inset)) * 8
+        const reach = ((0.75 * DIAMETER) / (2 * inset)) * 8
+        for (let a = Math.max(Math.ceil(u - reach), 0); a <= Math.min(u + reach, 8); a++)
+          for (let b = Math.max(Math.ceil(v - reach), 0); b <= Math.min(v + reach, 8); b++) {
+            const column = columns[a * 9 + b]
+            column.lying.add(Math.floor(name / each))
+            column.top = Math.max(column.top, both[row * 4 + 1])
+          }
+      }
+      const parts = columns
+        .filter((column) => column.lying.size > 0)
+        .map((column) => (column.top - cubeTop) / (RADIUS + (column.lying.size - 1) * DIAMETER))
+        .sort((x, y) => x - y)
+      height = parts[Math.floor(parts.length / 2)]
+      layers = Math.max(...columns.map((column) => column.lying.size))
     }
     foldBusy = false
     await fetch(report, {
       method: 'POST',
-      body: JSON.stringify({ step: at, radius: RADIUS, closest, pair, under, top, bad }),
+      body: JSON.stringify({ step: at, radius: RADIUS, closest, under, top, bad, height, layers }),
     })
   }
   function read() {

@@ -497,7 +497,8 @@
         "docs/logbook/071-the-gate.md",
         "docs/logbook/076-cloths-and-loose-particles.md",
         "docs/logbook/077-the-surface-of-a-cloth.md",
-        "docs/decisions/047-pushed-by-the-surface.md"
+        "docs/decisions/047-pushed-by-the-surface.md",
+        "docs/logbook/100-their-pile-on-our-page.md"
       ],
       "code": ["examples/cloth/index.html"]
     },
@@ -1124,7 +1125,8 @@
         "docs/logbook/074-a-particle-in-every-square.md",
         "docs/logbook/075-which-side-you-came-from.md",
         "forged-lab-squishies",
-        "docs/logbook/099-their-fold-on-our-page.md"
+        "docs/logbook/099-their-fold-on-our-page.md",
+        "docs/logbook/100-their-pile-on-our-page.md"
       ],
       "page": "docs/topics/integration.md#substeps",
       "code": ["src/world.ts"]
@@ -2112,7 +2114,8 @@
         "docs/logbook/077-the-surface-of-a-cloth.md",
         "docs/logbook/081-a-t-shirt-shows-the-limits.md",
         "docs/logbook/098-a-contact-made-in-advance.md",
-        "docs/logbook/099-their-fold-on-our-page.md"
+        "docs/logbook/099-their-fold-on-our-page.md",
+        "docs/logbook/100-their-pile-on-our-page.md"
       ],
       "related": [
         "tunneling",
@@ -2124,7 +2127,7 @@
         "triangle-net"
       ],
       "page": "docs/topics/self-collision.md",
-      "code": ["docs/topics/fold-trial.mjs"]
+      "code": ["docs/topics/fold-trial.mjs", "docs/topics/pile-trial.mjs"]
     },
     {
       "id": "sph",
@@ -6867,7 +6870,8 @@
         "docs/logbook/090-what-a-step-costs.md",
         "docs/logbook/098-a-contact-made-in-advance.md",
         "docs/topics/three-avbd-contacts-in-advance.md",
-        "docs/logbook/099-their-fold-on-our-page.md"
+        "docs/logbook/099-their-fold-on-our-page.md",
+        "docs/logbook/100-their-pile-on-our-page.md"
       ],
       "url": "https://github.com/sbobyn/three-avbd",
       "claudeRead": "parts"
