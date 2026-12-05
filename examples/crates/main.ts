@@ -19,6 +19,12 @@
 // A mouse that hovers moves a ball over the floor, which pushes the crates and wakes those
 // asleep (?sleep=45 steps of calm, 0 for never); dragging turns the camera.
 //
+// ?scene=wall is a wall of ?count bricks in ?rows=10 rows, ?walls=1 such walls one behind the
+// other, and balls to shoot at them: a click or a tap sends one from the camera to the point under
+// the pointer. The balls are SHOTS more bodies after the bricks, and the oldest is shot again
+// when all are out: ?speed=25 m/s, ?size=0.4 m of radius, ?weight=50 kg. With ?check, &shoot=60 shoots
+// it at the middle of the wall after that many steps (&volley=3: three, half a second apart).
+//
 // The demos made of crates alone are this page under other addresses: their <body> says which
 // scene (data-scene), how many crates at the start and at most (data-count, data-max-count),
 // the friction (data-friction) and, for a tower, how far apart its crates start (data-gap). The
@@ -46,6 +52,8 @@ import { Pane } from 'tweakpane'
 import { shade } from '../debug/particles.js'
 import { showError } from '../debug/viewer.js'
 import {
+  BALL,
+  BRICK,
   CONTACT_FLOATS,
   CRATE_FLOATS,
   cratesScene,
@@ -58,6 +66,7 @@ import {
   SLOTS,
   SPACING,
   STEP,
+  WALL_GAP,
 } from './simulation.js'
 import { crateMesh } from './view.js'
 
@@ -80,6 +89,12 @@ const settings = {
   rolling: Number(query.get('rolling') ?? page.rolling ?? ROLLING),
   // how many of the bodies are balls, from 0 to 1: ?balls=0.5, or data-balls on the page
   balls: Math.min(Math.max(Number(query.get('balls') ?? page.balls ?? 0) || 0, 0), 1),
+  // of a wall: how many rows of bricks, and the ball shot at it
+  rows: Math.max(1, Number(query.get('rows') ?? page.rows ?? 10)),
+  walls: Math.max(1, Number(query.get('walls') ?? page.walls ?? 1)),
+  speed: Number(query.get('speed') ?? 25), // m/s
+  size: Number(query.get('size') ?? 0.4), // its radius, in meters
+  weight: Number(query.get('weight') ?? 50), // kg: a brick is 22
 }
 const MOST = Math.max(settings.count, Number(page.maxCount) || 2000)
 const check = Number(query.get('check') ?? 0)
@@ -91,14 +106,21 @@ const BALL_FOLLOW = 0.2 // the part of the way to the pointer the ball covers in
 const BALL_SPEED = 8 // m/s, at most
 const BALL_GROWTH = 4 // m/s: how fast the ball grows from nothing, and shrinks back
 const sceneName = query.get('scene') ?? page.scene ?? 'rain'
+const WALL = sceneName === 'wall'
+const SHOTS = 24 // balls that can be in a scene of walls at once
+/** How many bodies the simulation has: with walls, the bricks of each and the balls shot at them. */
+const bodies = () => (WALL ? settings.count * settings.walls + SHOTS : settings.count)
 // How a step is cut: ?substeps=3 small steps, each solving every crate ?iterations=3 times.
 const SUBSTEPS = Math.max(1, Number(query.get('substeps') ?? 3))
 const ITERATIONS = Math.max(1, Number(query.get('iterations') ?? 3))
 
 /** The crates at the start: the scene the address asks for. */
 const whole = () =>
-  cratesScene(settings.count, {
+  cratesScene(bodies(), {
     sceneName,
+    rows: settings.rows,
+    walls: settings.walls,
+    shots: SHOTS,
     gap: settings.gap,
     push,
     seed: Number(query.get('seed') ?? 7),
@@ -129,11 +151,10 @@ async function start(): Promise<void> {
   } else {
     device = await requestGPUDevice()
   }
-  const count = settings.count
   /** The crates, as many as the panel says now. */
   const make = () =>
     makeCrates(device, {
-      count: settings.count,
+      count: bodies(),
       scene,
       friction: settings.friction,
       rolling: settings.rolling,
@@ -152,6 +173,37 @@ async function start(): Promise<void> {
     const [x, z, radius, after] = (query.get('ball') ?? '').split(',').map(Number)
     for (let done = 0; done < after; done += 60) run(Math.min(60, after - done))
     setBall(x, 0, z, radius)
+  }
+  /**
+   * Shoots a ball from a point toward another, the one shot longest ago: it leaves at the speed of the panel,
+   * a little upward, by as much as it will fall on the way, so that it lands where it was aimed.
+   */
+  const shoot = (from: Vector3, toward: Vector3) => {
+    const way = toward.clone().sub(from)
+    const far = way.length()
+    if (far < 1e-3) return
+    const velocity = way.multiplyScalar(settings.speed / far)
+    velocity.y += (GRAVITY * far) / settings.speed / 2
+    const one = new Float32Array(CRATE_FLOATS)
+    one.set([from.x, from.y, from.z, settings.weight, 0, 0, 0, 1], 0)
+    one.set([velocity.x, velocity.y, velocity.z, velocity.y], 8)
+    one.set([settings.size, settings.size, settings.size, 0, BALL], 16)
+    device.queue.writeBuffer(sim.crates, (sim.count - SHOTS + shot) * CRATE_FLOATS * 4, one)
+    shot = (shot + 1) % SHOTS
+  }
+  let shot = 0 // which ball is shot next
+  /** The middle of the first wall: its bricks are `rows` rows, as many in each. */
+  const middle = () => new Vector3(0, (settings.rows * BRICK[1]) / 2, 0)
+  if (check > 0 && WALL && query.has('shoot')) {
+    const after = Number(query.get('shoot'))
+    for (let done = 0; done < after; done += 60) run(Math.min(60, after - done))
+    // &volley=3 shoots that many, half a second apart, each a meter to the side of the last.
+    const volley = Number(query.get('volley') ?? 1)
+    for (let k = 0; k < volley; k++) {
+      const aside = new Vector3(k - (volley - 1) / 2, 0, 0)
+      shoot(new Vector3(0, middle().y, 10).add(aside), middle().add(aside))
+      if (k < volley - 1) run(30)
+    }
   }
   if (check > 0) {
     await printCrates(device, crates, run, names.length, sim.inside)
@@ -198,7 +250,7 @@ async function start(): Promise<void> {
   /** Moves the ball through the steps of a frame, and tells the simulation where it is. */
   const moveBall = (steps: number) => {
     raycaster.setFromCamera(aim, camera)
-    const on = pointing && raycaster.ray.intersectPlane(floor, hit) !== null
+    const on = pointing && !WALL && raycaster.ray.intersectPlane(floor, hit) !== null
     if (on && ball.radius === 0) {
       ball.x = hit.x
       ball.z = hit.z
@@ -222,7 +274,7 @@ async function start(): Promise<void> {
   const view = new Scene()
   view.background = new Color(0xd8d8d8)
   view.add(new GridHelper(40, 40, 0x888888, 0xb0b0b0)) // cells of 1 m
-  let mesh = crateMesh(renderer, crates, count)
+  let mesh = crateMesh(renderer, crates, sim.count)
   view.add(mesh)
   view.add(ballMesh)
 
@@ -231,7 +283,14 @@ async function start(): Promise<void> {
   orbit.enableDamping = true
   /** Puts the camera where the whole scene is in view: a tower is tall, a pile is wide. */
   const frame = () => {
-    if (sceneName === 'stack') {
+    if (WALL) {
+      const tall = settings.rows * BRICK[1]
+      const wide = Math.ceil(settings.count / settings.rows) * BRICK[0]
+      const deep = (settings.walls - 1) * WALL_GAP
+      const far = Math.max(wide, tall * 1.5, deep)
+      orbit.target.set(0, tall / 2, -deep / 2)
+      camera.position.set(far * 0.45 + deep * 0.3, tall * 0.6 + 1 + deep * 0.2, far * 0.8 + 4)
+    } else if (sceneName === 'stack') {
       const tall = settings.count * (0.5 + settings.gap)
       orbit.target.set(0, tall / 2, 0)
       camera.position.set(tall * 0.5 + 3, tall * 0.6 + 1, tall * 0.9 + 4)
@@ -254,14 +313,42 @@ async function start(): Promise<void> {
     renderer.setSize(window.innerWidth, window.innerHeight)
   })
 
+  // A wall is shot at: a click or a tap, with no drag in between, sends the ball from just in
+  // front of the camera to what is under the pointer, on the plane of the wall or on the floor.
+  const muzzle = () => camera.getWorldDirection(new Vector3()).add(camera.position)
+  if (WALL) {
+    const wallPlane = new Plane(new Vector3(0, 0, 1), 0)
+    const down = new Vector2()
+    const target = new Vector3()
+    renderer.domElement.addEventListener('pointerdown', (event) => {
+      down.set(event.clientX, event.clientY)
+    })
+    renderer.domElement.addEventListener('pointerup', (event) => {
+      if (Math.hypot(event.clientX - down.x, event.clientY - down.y) > 5) return // a drag
+      aim.set(
+        (event.clientX / window.innerWidth) * 2 - 1,
+        -(event.clientY / window.innerHeight) * 2 + 1,
+      )
+      raycaster.setFromCamera(aim, camera)
+      const onWall = raycaster.ray.intersectPlane(wallPlane, target)
+      if (!onWall || target.y < 0) {
+        if (!raycaster.ray.intersectPlane(floor, target)) raycaster.ray.at(20, target)
+      }
+      shoot(muzzle(), target)
+    })
+  }
+
   // The panel: the few things worth changing by hand. More crates or fewer is a new simulation,
   // made when the slider is let go; the old one gives its buffers back once the new one is drawn.
   let making = false
+  let rowsNow = settings.rows // the rows of the wall that is there now
   const remake = async () => {
     if (making) return
     making = true
     try {
+      const rowsNext = settings.rows
       const next = await make()
+      rowsNow = rowsNext
       const old = sim
       view.remove(mesh)
       for (const part of mesh.children as InstancedMesh[]) part.geometry.dispose()
@@ -275,22 +362,39 @@ async function start(): Promise<void> {
     } finally {
       making = false
     }
-    if (sim.count !== settings.count) await remake() // the slider moved again meanwhile
+    if (sim.count !== bodies() || rowsNow !== settings.rows) await remake() // the slider moved again meanwhile
   }
   const pane = new Pane({ title: 'Crates', expanded: window.innerWidth >= 600 })
   pane
-    .addBinding(settings, 'count', { label: 'crates', min: 1, max: MOST, step: 1 })
+    .addBinding(settings, 'count', {
+      label: WALL ? 'bricks' : 'crates',
+      min: 1,
+      max: MOST,
+      step: 1,
+    })
     .on('change', (event) => {
       if (event.last) remake().catch(showError)
     })
+  if (WALL)
+    pane
+      .addBinding(settings, 'rows', { label: 'rows', min: 1, max: 30, step: 1 })
+      .on('change', (event) => {
+        if (event.last) remake().catch(showError)
+      })
+  if (WALL)
+    pane
+      .addBinding(settings, 'walls', { label: 'walls', min: 1, max: 6, step: 1 })
+      .on('change', (event) => {
+        if (event.last) remake().catch(showError)
+      })
   pane
     .addBinding(settings, 'friction', { label: 'friction µ', min: 0, max: 1, step: 0.05 })
     .on('change', () => sim.setFriction(settings.friction))
-  if (sceneName !== 'stack')
+  if (sceneName !== 'stack' && !WALL)
     pane
       .addBinding(settings, 'rolling', { label: 'rolling', min: 0, max: 0.2, step: 0.005 })
       .on('change', () => sim.setRolling(settings.rolling))
-  if (sceneName !== 'stack')
+  if (sceneName !== 'stack' && !WALL)
     pane
       .addBinding(settings, 'balls', { label: 'balls', min: 0, max: 1, step: 0.1 })
       .on('change', (event) => {
@@ -304,7 +408,15 @@ async function start(): Promise<void> {
       })
   if (ONE_BY_ONE)
     pane.addBinding(settings, 'every', { label: 'one every (s)', min: 0.1, max: 2, step: 0.1 })
-  pane.addBinding(settings, 'ball', { label: 'ball (m)', min: 0.3, max: 2, step: 0.1 })
+  if (WALL) {
+    // The ball to shoot: the next shot takes what the panel says then.
+    pane.addBinding(settings, 'speed', { label: 'speed (m/s)', min: 5, max: 60, step: 1 })
+    pane.addBinding(settings, 'size', { label: 'radius (m)', min: 0.15, max: 1, step: 0.05 })
+    pane.addBinding(settings, 'weight', { label: 'weight (kg)', min: 1, max: 500, step: 1 })
+    pane.addButton({ title: 'shoot' }).on('click', () => shoot(muzzle(), middle()))
+  } else {
+    pane.addBinding(settings, 'ball', { label: 'ball (m)', min: 0.3, max: 2, step: 0.1 })
+  }
   pane.addButton({ title: 'restart' }).on('click', () => {
     sim.restart()
     released = 0
@@ -353,7 +465,7 @@ async function printCrates(
   kinds: number,
   inside: () => Record<string, GPUBuffer>,
 ): Promise<void> {
-  const count = settings.count
+  const count = bodies()
   // What was sent before, such as the rehearsal, is done before the clock starts.
   await device.queue.onSubmittedWorkDone()
   const started = performance.now()

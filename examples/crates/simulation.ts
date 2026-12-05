@@ -10,6 +10,10 @@ export const CRATE_FLOATS = 24 // six sets of four numbers: see the struct Crate
 /** The shapes a body can have, as crates.wgsl names them. */
 /** How much a ball resists rolling, when a page does not say: about a ball on a carpet. */
 export const ROLLING = 0.03
+/** A brick of the scene 'wall': how long, how tall and how deep, in meters. */
+export const BRICK = [0.6, 0.3, 0.3] as const
+/** How far the walls of the scene 'wall' are from each other, in meters. */
+export const WALL_GAP = 2.5
 export const BOX = 0
 export const BALL = 1
 const START_FLOATS = 16 // the struct Start
@@ -38,6 +42,11 @@ export interface SceneOptions {
   balls?: number
   /** Or: the first this many bodies are balls, the others crates. */
   ballsFirst?: number
+  /** For the scene 'wall': how many rows of bricks it has. */
+  rows?: number
+  /** For the scene 'wall': how many walls, one behind the other, and how many balls to shoot. */
+  walls?: number
+  shots?: number
   /** For the scene 'cloud': the point the bodies start around. */
   center?: readonly [number, number, number]
 }
@@ -92,6 +101,9 @@ export function cratesScene(
     seed = 7,
     balls = 0,
     ballsFirst,
+    rows = 8,
+    walls = 1,
+    shots = 1,
     center = [0, 6, 0],
   }: SceneOptions = {},
 ): Float32Array<ArrayBuffer> {
@@ -134,6 +146,33 @@ export function cratesScene(
         half = [size, size, size]
         const row = Math.floor((i - 1) / 5)
         position = onSlab(2.6 - (row % 4) * 0.7, 0.1 + size + 0.01, (((i - 1) % 5) - 2) * 0.8)
+      }
+    } else if (sceneName === 'wall') {
+      // Walls of bricks laid as a mason does, each row half a brick aside from the one below,
+      // one wall behind the other, WALL_GAP apart. The last `shots` bodies are no bricks: the
+      // balls a page shoots at the walls (crates/main.ts), which wait out of sight under the
+      // floor, 3 m from each other, as bodies that never move.
+      turn = [0, 0, 0, 1]
+      spin = [0, 0, 0]
+      const bricks = count - shots
+      if (i >= bricks) {
+        half = [0.4, 0.4, 0.4]
+        position = [(i - bricks) * 3, -20, 0]
+        mass = 0
+        ball = true
+      } else {
+        half = BRICK.map((size) => size / 2)
+        const perWall = Math.ceil(bricks / Math.max(1, walls))
+        const perRow = Math.ceil(perWall / Math.max(1, rows))
+        const k = i % perWall
+        const row = Math.floor(k / perRow)
+        const along = (k % perRow) - (perRow - 1) / 2 + (row % 2 === 0 ? -0.25 : 0.25)
+        position = [
+          along * (BRICK[0] + 0.004),
+          BRICK[1] / 2 + row * BRICK[1],
+          -Math.floor(i / perWall) * WALL_GAP,
+        ]
+        ball = false
       }
     } else if (sceneName === 'cloud') {
       // Around a point, 3 to 7 m from it, any way: for a gravity that pulls toward that point.
@@ -456,6 +495,13 @@ export async function makeCrates(device: GPUDevice, options: CratesOptions) {
         set(0, worlds[before])
         set(1, marking)
         launch(pipelines.mark)
+        // Who is near whom, before who sleeps: a body that comes fast is the neighbour of what
+        // it will reach within this step, and wakes it now. One step later is too late: what it
+        // hits would still be asleep, something that does not move, and would stop it dead.
+        set(1, grid)
+        launch(pipelines.clear, tableCells)
+        launch(pipelines.fill)
+        launch(pipelines.link)
         // The steps of calm: counted from the first buffer into the second, then passed around an
         // odd number of times, so that they end in the first.
         set(1, resting[0])
@@ -466,10 +512,6 @@ export async function makeCrates(device: GPUDevice, options: CratesOptions) {
         }
         set(1, resting[0])
         launch(pipelines.doze)
-        set(1, grid)
-        launch(pipelines.clear, tableCells)
-        launch(pipelines.fill)
-        launch(pipelines.link)
         for (let round = 0; round < COLOR_ROUNDS; round++) {
           set(1, coloring[round % 2])
           launch(pipelines.color)
