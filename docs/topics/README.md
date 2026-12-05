@@ -5,8 +5,8 @@
 Everything we have met while building FORCE, concepts and sources, and how far we went with each
 one. Use it to look up a term, to find what to read, or to pick what to explore next.
 
-- **374 concepts:** ● 33 studied · ◐ 206 seen · ○ 135 mentioned
-- **219 sources:** ● 15 studied · ◐ 17 seen · ○ 187 mentioned · read by Claude: 106 parts, 47 in full
+- **386 concepts:** ● 33 studied · ◐ 206 seen · ○ 147 mentioned
+- **222 sources:** ● 15 studied · ◐ 17 seen · ○ 190 mentioned · read by Claude: 107 parts, 48 in full
 
 | | Status | What it means |
 | --- | --- | --- |
@@ -48,6 +48,7 @@ How things move, collide and stay together.
 | ◐ | Bounding box | An invisible box around an object: testing two boxes is much cheaper than testing two real shapes |  | [001](../logbook/001-the-flip-book.md) |
 | ○ | Bounding volume hierarchy (BVH) | Boxes nested inside boxes: a tree that skips whole groups of far-away objects at once | Broad phase | [Ten Minute Physics](https://matthias-research.github.io/pages/tenMinutePhysics/index.html) |
 | ◐ | Broad phase | A rough check that discards pairs of objects too far apart to touch | Collision detection | [001](../logbook/001-the-flip-book.md) |
+| ○ | Bulk modulus | How hard a material resists a change of volume, written κ and measured in pascals | Stiffness | [[LAB] Squishies](https://casestudies.forged.build/lab-squishies/) |
 | ○ | Capsule | A cylinder with round caps: a cheap collision shape for limbs and characters |  | [Advanced Character Physics](https://edelkas.github.io/n/files/bib/jakobsen.pdf) |
 | ○ | Center of mass | The balance point of an object: a rigid body's position, and the point it spins around when free | Rigid body | [004](../logbook/004-the-detour.md) |
 | ◐ | Cloth | A sheet that bends and folds, like a flag or a curtain |  | [docs index](../README.md) |
@@ -124,6 +125,7 @@ How things move, collide and stay together.
 | ○ | Intersection contour minimization | Undoing a crossing by moving the vertices so that the line where two surfaces cross gets shorter, until it vanishes: no inside or outside needed | Untangling | [072](../logbook/072-read-to-the-end.md) |
 | ○ | Inverse kinematics | Fixing where a hand or foot must be and letting the rest of the chain follow |  | [Advanced Character Physics](https://edelkas.github.io/n/files/bib/jakobsen.pdf) |
 | ◐ | Inverse mass | Storing 1/m instead of m: no divisions in hot loops, and zero means a body that never moves | Rigid body | [004](../logbook/004-the-detour.md) |
+| ○ | Inverted element | A tetrahedron squashed flat or turned inside out: many material rules break there, with huge forces or NaN | Tetrahedral mesh | [[LAB] Squishies](https://casestudies.forged.build/lab-squishies/) |
 | ○ | Islands | Groups of bodies that touch each other, solved apart from the rest | Solver | [004](../logbook/004-the-detour.md) |
 | ◐ | Iterative solver | Fixing one constraint at a time, going over all of them a few rounds, and stopping when it looks right | Solver | [001](../logbook/001-the-flip-book.md) |
 | ◐ | Jacobi | Fixing every constraint at once from the same old state, then combining: parallel, but slower to converge | Iterative solver | [004](../logbook/004-the-detour.md) |
@@ -150,6 +152,7 @@ How things move, collide and stay together.
 | ◐ | Momentum | Mass times velocity: the push a body carries, which a contact moves from one body to another without losing any |  | [018](../logbook/018-half-a-box.md) |
 | ◐ | Narrow phase | A precise check, on the real shapes, of the pairs that survived the broad phase | Collision detection | [001](../logbook/001-the-flip-book.md) |
 | ○ | Neighbour search | Finding the particles near each particle: a major cost of particle fluids |  | [004](../logbook/004-the-detour.md) |
+| ○ | Neo-Hookean material | A rule for how a rubbery solid pushes back: one part resists a change of shape, one a change of volume | Soft body | [[LAB] Squishies](https://casestudies.forged.build/lab-squishies/) |
 | ◐ | Net of triangles | A cloth whose rows are shifted by half a spacing, so each particle has six neighbours: its holes are smaller than those of a net of squares | Cloth | [073](../logbook/073-eight-ways-to-close-a-net.md) |
 | ◐ | Newton's second law | Force equals mass times acceleration (F = ma): the same push moves a light object more | Forces | [004](../logbook/004-the-detour.md) |
 | ◐ | Nonlinear Gauss-Seidel (NGS) | A second solver pass that moves positions directly, apart from the velocities: Box2D before version 3, and Jolt today | Solver | [Solver2D](https://box2d.org/posts/2024/02/solver2d/) |
@@ -202,10 +205,13 @@ How things move, collide and stay together.
 | ○ | Sewing pattern | The flat pieces a garment is cut from and sewn together: they give its true rest shape, while its 3D shape may be stretched over a body | Rest shape | [080](../logbook/080-from-a-model-to-a-cloth.md) |
 | ◐ | Shape matching | Pulling a group of particles back toward the best rigid fit of their original shape |  | [004](../logbook/004-the-detour.md) |
 | ◐ | Shear link | A link along the diagonal of a square of cloth, which keeps the square from leaning into a diamond | Cloth | [058](../logbook/058-how-engines-set-a-spring.md) |
+| ○ | Shear modulus | How hard a material resists a change of shape at the same volume, written µ and measured in pascals: low for jelly | Stiffness | [[LAB] Squishies](https://casestudies.forged.build/lab-squishies/) |
 | ○ | Shock propagation | A solver variation for stacks that Catto lists as still to try: only the name so far | Solver | [Solver2D](https://box2d.org/posts/2024/02/solver2d/) |
 | ◐ | Signed distance field collision | Describing a shape by the distance from it at every point of space, so a contact test becomes a lookup | Narrow phase | [004](../logbook/004-the-detour.md) |
+| ○ | Simulation cage | A coarse mesh around a detailed model: only the cage is simulated, and the model follows it | Soft body | [[LAB] Squishies](https://casestudies.forged.build/lab-squishies/) |
 | ◐ | Simulation step | What an engine repeats over and over: apply forces, find contacts, fix them, move everything | Physics engine | [001](../logbook/001-the-flip-book.md) |
 | ◐ | Sleeping | Pausing bodies that have come to rest, until something wakes them up |  | [004](../logbook/004-the-detour.md) |
+| ○ | Sliver element | A tetrahedron almost flat at rest: the least push moves it a lot, and it shakes | Tetrahedral mesh | [[LAB] Squishies](https://casestudies.forged.build/lab-squishies/) |
 | ○ | Soft body | An object that squashes and bounces back, like jelly |  | [Ten Minute Physics](https://matthias-research.github.io/pages/tenMinutePhysics/index.html) |
 | ◐ | Soft constraint | A constraint allowed to give a little, like a spring with a damper, instead of being perfectly rigid | Constraint | [Solver2D](https://box2d.org/posts/2024/02/solver2d/) |
 | ○ | Soft spheres | Spheres allowed to overlap a little, pushed apart by a force that grows with the overlap, as an elastic ball would |  | [Data structures and algorithms for contact detection in numerical simulation of discrete particle systems](https://www2.msm.ctw.utwente.nl/sluding/PAPERS/OgarkoWCPT2010.pdf) |
@@ -230,6 +236,7 @@ How things move, collide and stay together.
 | ◐ | Symplectic integrator | An integrator that keeps energy steady on average over long runs, such as semi-implicit Euler or Verlet | Integration | [Integration Basics](https://gafferongames.com/post/integration_basics/) |
 | ◐ | Temporal coherence | A scene changes little from one step to the next, so the last answer is a good first guess |  | [Iterative Dynamics with Temporal Coherence](https://box2d.org/files/ErinCatto_IterativeDynamics_GDC2005.pdf) |
 | ◐ | Tether | A link that only resists being pulled, like a thread, and does nothing when its ends come closer | Distance constraint | [058](../logbook/058-how-engines-set-a-spring.md) |
+| ○ | Tetrahedral mesh | A solid filled with small pyramids of four corners, as a surface is made of triangles: each one resists being squashed or stretched | Soft body | [[LAB] Squishies](https://casestudies.forged.build/lab-squishies/) |
 | ◐ | TGS solver | PhysX's solver with substeps: one round over the rules in each, and the rounds without correction at the end of the step | Solver | [004](../logbook/004-the-detour.md) |
 | ◐ | The body of a particle | A number each particle carries that says which cloth or rope it is part of, 0 for none: it tells the pushes, the drawing and the colors what belongs to what |  | [075](../logbook/075-which-side-you-came-from.md) |
 | ◐ | Thickness of a cloth | How far from its middle a cloth stops what touches it: a number of its own, apart from the radius of its particles | Cloth | [077](../logbook/077-the-surface-of-a-cloth.md) |
@@ -255,6 +262,8 @@ How things move, collide and stay together.
 
 | | Source | Kind | What it gives us | About | First cited in | Claude read |
 | --- | --- | --- | --- | --- | --- | --- |
+| ○ | [[LAB] Squishies](https://casestudies.forged.build/lab-squishies/)<br>*Michael Modena, 2026* | Article | Seven jelly cubes in the browser: a cage of 13 785 tetrahedra solved with XPBD and a stable Neo-Hookean material, 16 substeps at 60 Hz in 4 to 7.5 ms on one CPU thread (Rust to WebAssembly with SIMD), the skin bound to the cage; WebGPU only draws. For when we get to soft bodies | Soft body, Tetrahedral mesh, Simulation cage, Neo-Hookean material, Deformation gradient, Shear modulus, Bulk modulus, Inverted element, Sliver element, Signed distance field, Surface Nets, XPBD, Substepping, Constraint graph coloring, Gauss-Seidel, SIMD, Structure of arrays (SoA), WebAssembly, Model drawn on the particles, Barycentric coordinates, Point against triangle, Grabbing with the pointer, Critical damping, Uniform grid, Prefix sum (scan) | [094](../logbook/094-grains-that-stay-on-a-slope.md) | In full |
+| ○ | [A Constraint-based Formulation of Stable Neo-Hookean Materials](https://doi.org/10.1145/3487983.3488289)<br>*Miles Macklin, Matthias Müller, 2021* | Paper | The material rule the Squishies article names by its authors: Neo-Hookean solids as two XPBD constraints for each tetrahedron. Not opened yet | Neo-Hookean material, XPBD, Tetrahedral mesh, Soft body | [[LAB] Squishies](https://casestudies.forged.build/lab-squishies/) |  |
 | ○ | [A fast multilevel algorithm for contact detection of arbitrarily polydisperse objects](https://doi.org/10.1016/j.cpc.2011.12.019)<br>*V. Ogarko, S. Luding, 2012* | Paper | The grid in several levels in full: which cells to check, and how to choose the levels for a given spread of sizes | Hierarchical grid, Polydispersity | [Data structures and algorithms for contact detection in numerical simulation of discrete particle systems](https://www2.msm.ctw.utwente.nl/sluding/PAPERS/OgarkoWCPT2010.pdf) |  |
 | ○ | [A hierarchical O(N log N) force-calculation algorithm](https://doi.org/10.1038/324446a0)<br>*J. Barnes, P. Hut, 1986* | Paper | A tree of cubes that lets far groups of bodies count as one: the origin of octrees in simulation | Octree, Complexity, O(N) | [Data structures and algorithms for contact detection in numerical simulation of discrete particle systems](https://www2.msm.ctw.utwente.nl/sluding/PAPERS/OgarkoWCPT2010.pdf) |  |
 | ○ | [A Material Point Method for Snow Simulation](https://doi.org/10.1145/2461912.2461948)<br>*Alexey Stomakhin, Craig Schroeder, Lawrence Chai, Joseph Teran, Andrew Selle, 2013* | Paper | The material point method applied to snow | Material point method (MPM), Granular materials | [004](../logbook/004-the-detour.md) |  |
@@ -397,6 +406,7 @@ The math behind motion: change over time, rotations, numbers on a computer.
 | ○ | Clipping a polygon | Trimming an outline to one side of a line: going round it, corners inside are kept and a new corner is made where a side crosses. Used to find where a face of one box lies over a face of another |  | [089](../logbook/089-crates-that-hold.md) |
 | ○ | Complexity, O(N) | How the work grows with the number of objects: O(N) doubles when they double, O(N²) becomes four times |  | [Data structures and algorithms for contact detection in numerical simulation of discrete particle systems](https://www2.msm.ctw.utwente.nl/sluding/PAPERS/OgarkoWCPT2010.pdf) |
 | ○ | Conjugate gradient | A way to solve a big system of equations in rounds, where each round avoids undoing the ones before |  | [Advanced Character Physics](https://edelkas.github.io/n/files/bib/jakobsen.pdf) |
+| ○ | Deformation gradient | A 3×3 matrix, written F, that says how a small piece of a solid is stretched, sheared and turned from its rest shape; its determinant is how much the volume changed |  | [[LAB] Squishies](https://casestudies.forged.build/lab-squishies/) |
 | ○ | Delaunay triangulation | Joining points into triangles, or tetrahedra, so that near ones are joined: contacts are then looked for only along the edges. Weighted, it takes the radii into account; flipping updates it when points move |  | [Data structures and algorithms for contact detection in numerical simulation of discrete particle systems](https://www2.msm.ctw.utwente.nl/sluding/PAPERS/OgarkoWCPT2010.pdf) |
 | ◐ | Derivative | How fast a quantity changes at an instant: velocity is the derivative of position, acceleration that of velocity |  | [004](../logbook/004-the-detour.md) |
 | ◐ | Floating point precision | Numbers on a computer have a limited number of digits: 32-bit floats are fast on the GPU, but rounding errors add up |  | [004](../logbook/004-the-detour.md) |
@@ -409,7 +419,9 @@ The math behind motion: change over time, rotations, numbers on a computer.
 | ○ | Robust geometric tests | Tests such as "which side of this triangle is the point on" that rounding errors can answer wrongly, and the exact or interval arithmetic used to trust them |  | [Data structures and algorithms for contact detection in numerical simulation of discrete particle systems](https://www2.msm.ctw.utwente.nl/sluding/PAPERS/OgarkoWCPT2010.pdf) |
 | ○ | Rodrigues' rotation | A vector turned around an axis by an angle, with cross and dot products only; here, the smallest turn that brings one direction onto another. Name from memory, no source opened yet |  | [070](../logbook/070-a-shape-around-a-rope.md) |
 | ◐ | Rotation invariance | Turning the whole scene must give the same motion, only turned: a rule that treats x, y and z one by one breaks it, like a Box3 that changes size when the mesh turns |  | [026](../logbook/026-the-marble-in-the-pocket.md) |
+| ○ | Signed distance field | A function that gives, for each point, how far the surface of a shape is: negative inside, zero on the surface. The SDF of GLSL raymarching |  | [[LAB] Squishies](https://casestudies.forged.build/lab-squishies/) |
 | ○ | Solving by blocks | Solving 6 equations as two groups of 3: the turn first, from what is left of its equations once the move is taken out of them, then the move; only 3 × 3 matrices, no loop over rows |  | [088](../logbook/088-crates-on-the-gpu.md) |
+| ○ | Surface Nets | A way to get a mesh from a signed distance field: one vertex in each cell of a grid that the surface crosses |  | [[LAB] Squishies](https://casestudies.forged.build/lab-squishies/) |
 | ○ | Taylor expansion | Replacing a curve, near a point where you know it, with something simpler: at first order, its tangent line |  | [Advanced Character Physics](https://edelkas.github.io/n/files/bib/jakobsen.pdf) |
 
 ## GPU
@@ -565,6 +577,7 @@ WebGPU, WGSL and how to make thousands of threads work.
 | ○ | [PhysX, gpusolver](https://github.com/NVIDIA-Omniverse/PhysX/tree/main/physx/source/gpusolver) | Source code | The GPU solver of PhysX: rules sorted into groups on the CPU, one launch per group, and an average for bodies with too many rules | Constraint graph coloring, Mass splitting, TGS solver, Parallel work on the GPU, Islands | [017](../logbook/017-taking-turns.md) | Parts |
 | ◐ | [Real-Time Rigid Body Simulation on GPUs](https://developer.nvidia.com/gpugems/gpugems3/part-v-physics-simulation/chapter-29-real-time-rigid-body-simulation-gpus)<br>*Takahiro Harada, 2007* | Book | Rigid bodies built from particles: collisions found on a uniform grid and pushed apart with springs and dampers, all on the GPU | Rigid body, Inertia tensor, Parallel work on the GPU, Particle-based rigid bodies, Uniform grid, Discrete element method (DEM) | [004](../logbook/004-the-detour.md) | Parts |
 | ○ | [Spartan Engine, WebGPU and the web](https://github.com/PanosK92/SpartanEngine/blob/master/docs/webgpu.md)<br>*Panos Karabelas* | Documentation | What a large engine had to make up for to run on WebGPU: no bindless resources, no buffer mapped for good, a vec3 that takes 16 bytes in an array | Bindless resources, Buffer mapping, Memory alignment | [079](../logbook/079-engines-made-by-one-person.md) | Parts |
+| ○ | [Swarm](https://casestudies.forged.build/swarm/)<br>*Michael Modena, 2026* | Article | More than a million grains on WebGPU that fill a shape given as a signed distance field, on a fixed 120 Hz step, stirred by a fluid simulation under the fingers; mostly about how they are lit and drawn | Particle, Signed distance field, Fixed timestep, Fluid, Parallel sorting | [094](../logbook/094-grains-that-stay-on-a-slope.md) | Parts |
 | ○ | [Taichi](https://github.com/taichi-dev/taichi) | Project | A language embedded in Python for writing parallel simulations that run on the GPU | Parallel work on the GPU | [004](../logbook/004-the-detour.md) |  |
 | ○ | [three.js](https://github.com/mrdoob/three.js) | Project | The 3D library for the web; its WebGPU renderer draws our debug viewer, on the same device as FORCE | Adapter and device, Buffer, Instancing, TSL (Three Shading Language) | [010-device-from-outside](../decisions/010-device-from-outside.md) | Parts |
 | ○ | [three.js r187, ComputeNode.js](https://github.com/mrdoob/three.js/blob/r187/src/nodes/gpgpu/ComputeNode.js) | Source code | compute() in the node system: a default workgroup size of 64, and an early return added for the threads past the count | Workgroups and dispatch | [dispatch-and-workgroups](../guides/dispatch-and-workgroups.md) | Parts |
@@ -623,8 +636,10 @@ How an engine is organized, measured and scaled across devices.
 | ◐ | Overflow color | Where the constraints that fit no color go, to be solved one at a time: in Box3D, when one moving body touches many others | Constraint graph coloring | [Box3D, constraint_graph.c](https://github.com/erincatto/box3d/blob/main/src/constraint_graph.c) |
 | ◐ | Particle properties in one buffer | What a particle is and does not change in a step, four numbers each in one buffer, the radius first: one of a shader's 8 storage buffers for all of them |  | [049](../logbook/049-a-radius-each.md) |
 | ◐ | Quality tiers | The same simulation at different costs: fewer particles, substeps and solver rounds on weaker devices |  | [004](../logbook/004-the-detour.md) |
+| ○ | SIMD | Single Instruction, Multiple Data: a CPU instruction that does the same sum on 4 or 8 numbers at once |  | [[LAB] Squishies](https://casestudies.forged.build/lab-squishies/) |
 | ◐ | The precision of a page's clock | Browsers round the clocks a page can read, so they cannot be used to spy: performance.now() moved in steps of 0.1 ms in Chrome on our Mac and of 1 ms on an iPhone. Averaging many runs still measures below the step |  | [020](../logbook/020-a-cheap-launch.md) |
 | ○ | Thermal throttling | Phones slow down as they heat up, so speed must be measured over minutes, not seconds |  | [004](../logbook/004-the-detour.md) |
+| ○ | WebAssembly | Compiled code (from Rust or C++) that a browser runs on the CPU at near native speed, also in a worker thread: the other road to physics on the web, next to the GPU |  | [[LAB] Squishies](https://casestudies.forged.build/lab-squishies/) |
 
 | | Source | Kind | What it gives us | About | First cited in | Claude read |
 | --- | --- | --- | --- | --- | --- | --- |

@@ -154,7 +154,8 @@
         "fix-your-timestep",
         "docs/logbook/004-the-detour.md",
         "docs/logbook/008-the-first-loop.md",
-        "iterative-dynamics-paper"
+        "iterative-dynamics-paper",
+        "forged-swarm"
       ],
       "page": "docs/topics/fixed-timestep.md",
       "code": ["src/fixed-timestep.ts", "src/world.ts"]
@@ -394,7 +395,8 @@
         "docs/logbook/000-the-launch.md",
         "docs/logbook/004-the-detour.md",
         "docs/logbook/023-the-first-free-turn.md",
-        "docs/logbook/024-twenty-seven-cells.md"
+        "docs/logbook/024-twenty-seven-cells.md",
+        "forged-swarm"
       ],
       "code": ["examples/hello-compute/free-fall.wgsl"]
     },
@@ -508,7 +510,12 @@
         "mentioned": "2026-11-05"
       },
       "related": ["particle"],
-      "citedIn": ["docs/README.md", "ten-minute-physics", "docs/logbook/004-the-detour.md"]
+      "citedIn": [
+        "docs/README.md",
+        "ten-minute-physics",
+        "docs/logbook/004-the-detour.md",
+        "forged-swarm"
+      ]
     },
     {
       "id": "gpu-parallelism",
@@ -811,7 +818,8 @@
       "citedIn": [
         "ten-minute-physics",
         "docs/logbook/004-the-detour.md",
-        "docs/logbook/058-how-engines-set-a-spring.md"
+        "docs/logbook/058-how-engines-set-a-spring.md",
+        "forged-lab-squishies"
       ]
     },
     {
@@ -1112,7 +1120,8 @@
         "docs/logbook/060-one-by-one-or-all-at-once.md",
         "docs/logbook/071-the-gate.md",
         "docs/logbook/074-a-particle-in-every-square.md",
-        "docs/logbook/075-which-side-you-came-from.md"
+        "docs/logbook/075-which-side-you-came-from.md",
+        "forged-lab-squishies"
       ],
       "page": "docs/topics/integration.md#substeps",
       "code": ["src/world.ts"]
@@ -1378,7 +1387,8 @@
         "docs/logbook/041-next-to-each-other.md",
         "docs/logbook/042-no-best-way.md",
         "docs/logbook/048-big-and-small.md",
-        "docs/logbook/082-forty-three-devices.md"
+        "docs/logbook/082-forty-three-devices.md",
+        "forged-lab-squishies"
       ],
       "code": ["examples/contact-cost/main.ts", "examples/contact-cost/grid.wgsl"]
     },
@@ -1583,7 +1593,8 @@
         "docs/logbook/034-the-box-on-the-ramp.md",
         "docs/logbook/045-a-million-and-one-pass.md",
         "docs/logbook/087-a-row-for-each-material.md",
-        "docs/logbook/088-crates-on-the-gpu.md"
+        "docs/logbook/088-crates-on-the-gpu.md",
+        "docs/logbook/094-grains-that-stay-on-a-slope.md"
       ],
       "code": ["src/shaders/integrate.wgsl"]
     },
@@ -1697,7 +1708,8 @@
         "docs/logbook/060-one-by-one-or-all-at-once.md",
         "docs/logbook/061-a-dispatch-per-group.md",
         "docs/decisions/037-springs-one-by-one-in-groups.md",
-        "docs/logbook/062-the-first-ropes.md"
+        "docs/logbook/062-the-first-ropes.md",
+        "forged-lab-squishies"
       ],
       "code": ["docs/topics/spring-rounds.mjs"]
     },
@@ -1909,7 +1921,8 @@
         "docs/logbook/085-two-engines-on-webgpu.md",
         "docs/logbook/088-crates-on-the-gpu.md",
         "docs/logbook/089-crates-that-hold.md",
-        "docs/logbook/090-what-a-step-costs.md"
+        "docs/logbook/090-what-a-step-costs.md",
+        "forged-lab-squishies"
       ],
       "code": [
         "examples/turn-sorting/main.ts",
@@ -1978,7 +1991,8 @@
         "docs/logbook/064-as-soft-as-asked.md",
         "docs/decisions/039-a-running-total-for-each-spring.md",
         "docs/logbook/065-two-kinds-of-brake.md",
-        "docs/decisions/040-damping-and-drag.md"
+        "docs/decisions/040-damping-and-drag.md",
+        "forged-lab-squishies"
       ],
       "page": "docs/topics/spring-simulation.md#way-3-move-the-ends-part-of-the-way"
     },
@@ -2201,7 +2215,8 @@
       "citedIn": [
         "docs/logbook/004-the-detour.md",
         "docs/logbook/086-who-moves-whom.md",
-        "docs/logbook/093-grains-and-crates.md"
+        "docs/logbook/093-grains-and-crates.md",
+        "docs/logbook/094-grains-that-stay-on-a-slope.md"
       ]
     },
     {
@@ -2285,7 +2300,8 @@
       "citedIn": [
         "docs/logbook/004-the-detour.md",
         "docs/logbook/036-the-address-book.md",
-        "docs/logbook/037-the-lonely-thread.md"
+        "docs/logbook/037-the-lonely-thread.md",
+        "forged-lab-squishies"
       ],
       "code": [
         "examples/heap-simulation/book-blocks.wgsl",
@@ -2336,7 +2352,8 @@
         "docs/logbook/004-the-detour.md",
         "particle-simulation-cuda",
         "docs/logbook/024-twenty-seven-cells.md",
-        "docs/logbook/036-the-address-book.md"
+        "docs/logbook/036-the-address-book.md",
+        "forged-swarm"
       ]
     },
     {
@@ -2350,7 +2367,11 @@
         "mentioned": "2026-11-05",
         "seen": "2026-11-11"
       },
-      "citedIn": ["docs/logbook/004-the-detour.md", "docs/logbook/008-the-first-loop.md"],
+      "citedIn": [
+        "docs/logbook/004-the-detour.md",
+        "docs/logbook/008-the-first-loop.md",
+        "forged-lab-squishies"
+      ],
       "related": ["memory-alignment"],
       "code": ["src/world.ts", "src/shaders/integrate.wgsl"]
     },
@@ -5877,7 +5898,8 @@
         "docs/logbook/014-the-mirror.md",
         "box2d-contact-solver",
         "docs/logbook/015-the-stiff-spring.md",
-        "docs/logbook/034-the-box-on-the-ramp.md"
+        "docs/logbook/034-the-box-on-the-ramp.md",
+        "docs/logbook/094-grains-that-stay-on-a-slope.md"
       ]
     },
     {
@@ -6404,7 +6426,7 @@
       "since": {
         "mentioned": "2026-11-17"
       },
-      "citedIn": ["advanced-character-physics"]
+      "citedIn": ["advanced-character-physics", "forged-lab-squishies"]
     },
     {
       "id": "joint-limit",
@@ -7967,7 +7989,8 @@
         "docs/logbook/034-the-box-on-the-ramp.md",
         "docs/logbook/035-the-grid-stays-still.md",
         "docs/logbook/045-a-million-and-one-pass.md",
-        "docs/logbook/077-the-surface-of-a-cloth.md"
+        "docs/logbook/077-the-surface-of-a-cloth.md",
+        "docs/logbook/094-grains-that-stay-on-a-slope.md"
       ],
       "code": ["examples/heap-simulation/round-push.wgsl"]
     },
@@ -8763,7 +8786,8 @@
         "docs/topics/spring.md",
         "docs/logbook/056-what-a-spring-is.md",
         "docs/logbook/065-two-kinds-of-brake.md",
-        "docs/decisions/040-damping-and-drag.md"
+        "docs/decisions/040-damping-and-drag.md",
+        "forged-lab-squishies"
       ]
     },
     {
@@ -9142,7 +9166,8 @@
       "citedIn": [
         "docs/logbook/067-a-hand-on-the-cloth.md",
         "docs/logbook/074-a-particle-in-every-square.md",
-        "docs/logbook/081-a-t-shirt-shows-the-limits.md"
+        "docs/logbook/081-a-t-shirt-shows-the-limits.md",
+        "forged-lab-squishies"
       ]
     },
     {
@@ -9374,7 +9399,8 @@
         "docs/topics/self-collision.md",
         "docs/logbook/072-read-to-the-end.md",
         "docs/logbook/073-eight-ways-to-close-a-net.md",
-        "docs/logbook/077-the-surface-of-a-cloth.md"
+        "docs/logbook/077-the-surface-of-a-cloth.md",
+        "forged-lab-squishies"
       ],
       "partOf": "self-collision"
     },
@@ -10472,7 +10498,7 @@
         "mentioned": "2026-12-03"
       },
       "partOf": "mesh-to-cloth",
-      "citedIn": ["docs/logbook/080-from-a-model-to-a-cloth.md"]
+      "citedIn": ["docs/logbook/080-from-a-model-to-a-cloth.md", "forged-lab-squishies"]
     },
     {
       "id": "rest-shape",
@@ -10930,6 +10956,246 @@
         "docs/decisions/061-a-contact-that-parts-forgets-its-force.md"
       ],
       "code": ["examples/crates/crates.wgsl"]
+    },
+    {
+      "id": "tetrahedral-mesh",
+      "kind": "concept",
+      "title": "Tetrahedral mesh",
+      "summary": "A solid filled with small pyramids of four corners, as a surface is made of triangles: each one resists being squashed or stretched",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-05"
+      },
+      "partOf": "soft-body",
+      "related": ["finite-element-method"],
+      "citedIn": ["forged-lab-squishies"]
+    },
+    {
+      "id": "simulation-cage",
+      "kind": "concept",
+      "title": "Simulation cage",
+      "summary": "A coarse mesh around a detailed model: only the cage is simulated, and the model follows it",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-05"
+      },
+      "partOf": "soft-body",
+      "related": ["render-mesh-binding", "barycentric-coordinates"],
+      "citedIn": ["forged-lab-squishies"]
+    },
+    {
+      "id": "neo-hookean",
+      "kind": "concept",
+      "title": "Neo-Hookean material",
+      "summary": "A rule for how a rubbery solid pushes back: one part resists a change of shape, one a change of volume",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-05"
+      },
+      "partOf": "soft-body",
+      "related": ["hookes-law", "xpbd"],
+      "citedIn": ["forged-lab-squishies"]
+    },
+    {
+      "id": "deformation-gradient",
+      "kind": "concept",
+      "title": "Deformation gradient",
+      "summary": "A 3×3 matrix, written F, that says how a small piece of a solid is stretched, sheared and turned from its rest shape; its determinant is how much the volume changed",
+      "area": "math",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-05"
+      },
+      "related": ["neo-hookean"],
+      "citedIn": ["forged-lab-squishies"]
+    },
+    {
+      "id": "shear-modulus",
+      "kind": "concept",
+      "title": "Shear modulus",
+      "summary": "How hard a material resists a change of shape at the same volume, written µ and measured in pascals: low for jelly",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-05"
+      },
+      "partOf": "stiffness",
+      "related": ["neo-hookean"],
+      "citedIn": ["forged-lab-squishies"]
+    },
+    {
+      "id": "bulk-modulus",
+      "kind": "concept",
+      "title": "Bulk modulus",
+      "summary": "How hard a material resists a change of volume, written κ and measured in pascals",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-05"
+      },
+      "partOf": "stiffness",
+      "related": ["neo-hookean"],
+      "citedIn": ["forged-lab-squishies"]
+    },
+    {
+      "id": "element-inversion",
+      "kind": "concept",
+      "title": "Inverted element",
+      "summary": "A tetrahedron squashed flat or turned inside out: many material rules break there, with huge forces or NaN",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-05"
+      },
+      "partOf": "tetrahedral-mesh",
+      "related": ["neo-hookean"],
+      "citedIn": ["forged-lab-squishies"]
+    },
+    {
+      "id": "sliver-element",
+      "kind": "concept",
+      "title": "Sliver element",
+      "summary": "A tetrahedron almost flat at rest: the least push moves it a lot, and it shakes",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-05"
+      },
+      "partOf": "tetrahedral-mesh",
+      "citedIn": ["forged-lab-squishies"]
+    },
+    {
+      "id": "signed-distance-field",
+      "kind": "concept",
+      "title": "Signed distance field",
+      "summary": "A function that gives, for each point, how far the surface of a shape is: negative inside, zero on the surface. The SDF of GLSL raymarching",
+      "area": "math",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-05"
+      },
+      "related": ["sdf-collision"],
+      "citedIn": ["forged-lab-squishies"]
+    },
+    {
+      "id": "surface-nets",
+      "kind": "concept",
+      "title": "Surface Nets",
+      "summary": "A way to get a mesh from a signed distance field: one vertex in each cell of a grid that the surface crosses",
+      "area": "math",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-05"
+      },
+      "related": ["signed-distance-field", "remeshing"],
+      "citedIn": ["forged-lab-squishies"]
+    },
+    {
+      "id": "simd",
+      "kind": "concept",
+      "title": "SIMD",
+      "summary": "Single Instruction, Multiple Data: a CPU instruction that does the same sum on 4 or 8 numbers at once",
+      "area": "engine",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-05"
+      },
+      "related": ["structure-of-arrays", "graph-coloring"],
+      "citedIn": ["forged-lab-squishies"]
+    },
+    {
+      "id": "webassembly",
+      "kind": "concept",
+      "title": "WebAssembly",
+      "summary": "Compiled code (from Rust or C++) that a browser runs on the CPU at near native speed, also in a worker thread: the other road to physics on the web, next to the GPU",
+      "area": "engine",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-05"
+      },
+      "related": ["simd"],
+      "citedIn": ["forged-lab-squishies"]
+    },
+    {
+      "id": "forged-lab-squishies",
+      "kind": "article",
+      "title": "[LAB] Squishies",
+      "summary": "Seven jelly cubes in the browser: a cage of 13 785 tetrahedra solved with XPBD and a stable Neo-Hookean material, 16 substeps at 60 Hz in 4 to 7.5 ms on one CPU thread (Rust to WebAssembly with SIMD), the skin bound to the cage; WebGPU only draws. For when we get to soft bodies",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-05"
+      },
+      "about": [
+        "soft-body",
+        "tetrahedral-mesh",
+        "simulation-cage",
+        "neo-hookean",
+        "deformation-gradient",
+        "shear-modulus",
+        "bulk-modulus",
+        "element-inversion",
+        "sliver-element",
+        "signed-distance-field",
+        "surface-nets",
+        "xpbd",
+        "substepping",
+        "graph-coloring",
+        "gauss-seidel",
+        "simd",
+        "structure-of-arrays",
+        "webassembly",
+        "render-mesh-binding",
+        "barycentric-coordinates",
+        "point-triangle-contact",
+        "grab",
+        "critical-damping",
+        "uniform-grid",
+        "prefix-sum"
+      ],
+      "related": ["stable-neo-hookean-paper"],
+      "citedIn": ["docs/logbook/094-grains-that-stay-on-a-slope.md"],
+      "url": "https://casestudies.forged.build/lab-squishies/",
+      "authors": "Michael Modena",
+      "year": 2026,
+      "claudeRead": "full"
+    },
+    {
+      "id": "stable-neo-hookean-paper",
+      "kind": "paper",
+      "title": "A Constraint-based Formulation of Stable Neo-Hookean Materials",
+      "summary": "The material rule the Squishies article names by its authors: Neo-Hookean solids as two XPBD constraints for each tetrahedron. Not opened yet",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-05"
+      },
+      "about": ["neo-hookean", "xpbd", "tetrahedral-mesh", "soft-body"],
+      "citedIn": ["forged-lab-squishies"],
+      "url": "https://doi.org/10.1145/3487983.3488289",
+      "authors": "Miles Macklin, Matthias Müller",
+      "year": 2021
+    },
+    {
+      "id": "forged-swarm",
+      "kind": "article",
+      "title": "Swarm",
+      "summary": "More than a million grains on WebGPU that fill a shape given as a signed distance field, on a fixed 120 Hz step, stirred by a fluid simulation under the fingers; mostly about how they are lit and drawn",
+      "area": "gpu",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-05"
+      },
+      "about": ["particle", "signed-distance-field", "fixed-timestep", "fluid", "parallel-sort"],
+      "related": ["forged-lab-squishies"],
+      "citedIn": ["docs/logbook/094-grains-that-stay-on-a-slope.md"],
+      "url": "https://casestudies.forged.build/swarm/",
+      "authors": "Michael Modena",
+      "year": 2026,
+      "claudeRead": "parts"
     }
   ]
 }

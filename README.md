@@ -216,9 +216,11 @@ And the pile can be touched: a ball under the pointer pushes the crates and wake
 
 Now our particles and the crates share a page: grains pile on a crate, a crate rests on grains,
 each pushes the other, and grains that move wake a crate asleep
-([chapter 093](./docs/logbook/093-grains-and-crates.md)).
+([chapter 093](./docs/logbook/093-grains-and-crates.md)). And they have friction: grains stay on
+a tilted crate when it is rough enough
+([chapter 094](./docs/logbook/094-grains-that-stay-on-a-slope.md)).
 
-**Next:** friction between grains and crates, a sleep for the particles too, and letting
+**Next:** a sleep for the particles too, and letting
 the engine's user choose how each body is solved
 ([decision 054](./docs/decisions/054-the-user-chooses-how-each-body-is-solved.md)). Only crates so
 far: other shapes and joints are still to study. The T-shirt's limits wait until rigid bodies are
