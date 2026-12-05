@@ -70,6 +70,9 @@ struct Params {
   // More than 0, a trial: the push of the particles stops a crate, and does not send it back.
   // See `shove`.
   soft: f32,
+  // How much a ball resists rolling: the part of what presses it on what it touches that brakes
+  // its turning, at its radius. 0: a ball on a floor rolls for ever.
+  rolling: f32,
 }
 
 // 96 bytes: six sets of four numbers. The page draws from the first two and the last two.
@@ -1476,10 +1479,16 @@ fn finish(@builtin(global_invocation_id) id: vec3u) {
 
   // The contacts this crate keeps: with the floor, and with its neighbours of a higher number.
   let q0 = starts[i].turn;
+  var pressed = 0.0;
   for (var n = 0u; n <= LINKS; n++) {
     let which = setOf(i, n);
     if (which.x == NONE) {
       break;
+    }
+    let held = sets[which.x];
+    // How hard this body is pressed on what it touches, in newtons: every set it is part of.
+    for (var k = 0u; k < held.count; k++) {
+      pressed += max(-contacts[held.first + k].force.x, 0);
     }
     if (which.x / SLOTS != i) {
       continue;
@@ -1492,7 +1501,6 @@ fn finish(@builtin(global_invocation_id) id: vec3u) {
       turnedOther = turnedOf(which.y);
       startOther = starts[which.y].turn;
     }
-    let held = sets[which.x];
     for (var k = 0u; k < held.count; k++) {
       let at = held.first + k;
       let contact = contacts[at];
@@ -1508,6 +1516,20 @@ fn finish(@builtin(global_invocation_id) id: vec3u) {
         let reach = max(-contact.force.x / contact.stiffness.x * SHARE, LET_GO);
         contacts[at].force = contact.force * max(1 - parted / reach, 0);
       }
+    }
+  }
+  // Rolling resistance. A ball on a floor would roll for ever: friction acts where two things
+  // slide, and a ball that rolls does not slide. A real one stops, since it and the floor give a
+  // little where they press. So what presses a ball brakes its turning: a torque of `rolling` ×
+  // that force × its radius, against its spin, which can stop it and not turn it back. The
+  // friction of the contact then slows the ball itself, by 5/7 of rolling × g on a level floor.
+  let body = crates[i];
+  if (body.shape == BALL && params.rolling > 0 && pressed > 0) {
+    let fast = length(body.spin);
+    if (fast > 0) {
+      let radius = body.half.x;
+      let slower = params.rolling * pressed * radius / (0.4 * body.mass * radius * radius) * params.h;
+      crates[i].spin = body.spin * max(1 - slower / fast, 0);
     }
   }
 }

@@ -8,6 +8,8 @@ export const GRAVITY = 9.81 // m/s²
 const DENSITY = 400 // kg/m³, about a light wood
 export const CRATE_FLOATS = 24 // six sets of four numbers: see the struct Crate in crates.wgsl
 /** The shapes a body can have, as crates.wgsl names them. */
+/** How much a ball resists rolling, when a page does not say: about a ball on a carpet. */
+export const ROLLING = 0.03
 export const BOX = 0
 export const BALL = 1
 const START_FLOATS = 16 // the struct Start
@@ -59,6 +61,8 @@ export interface CratesOptions {
   grain?: number
   /** A trial: the push of the particles stops a crate, and does not send it back. */
   softLanding?: boolean
+  /** How much a ball resists rolling: see `finish` in crates.wgsl. */
+  rolling?: number
 }
 
 /** The same numbers at every start: a small generator with a seed (mulberry32). */
@@ -230,7 +234,11 @@ export async function makeCrates(device: GPUDevice, options: CratesOptions) {
   const coverCells = 2 ** Math.ceil(Math.log2(Math.max(1024, count * 64)))
   const cover = storage(options.grain ? coverCells * (COVER_PLACES + 1) : 4)
   new Uint32Array(values, 48, 1).set([coverCells])
-  new Float32Array(values, 52, 2).set([options.grain ?? 0, options.softLanding ? 1 : 0])
+  new Float32Array(values, 52, 3).set([
+    options.grain ?? 0,
+    options.softLanding ? 1 : 0,
+    options.rolling ?? ROLLING,
+  ])
   device.queue.writeBuffer(params, 0, values)
 
   const restart = () => {
@@ -541,6 +549,10 @@ export async function makeCrates(device: GPUDevice, options: CratesOptions) {
     /** A trial: the push of the particles stops a crate, and does not send it back (`shove`). */
     setSoftLanding(on: boolean) {
       device.queue.writeBuffer(params, 56, new Float32Array([on ? 1 : 0]))
+    },
+    /** How much a ball resists rolling: 0 is not at all. */
+    setRolling(rolling: number) {
+      device.queue.writeBuffer(params, 60, new Float32Array([rolling]))
     },
     /** µ between two crates, and between a crate and the floor. */
     setFriction(mu: number) {

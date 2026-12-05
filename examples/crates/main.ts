@@ -53,6 +53,7 @@ import {
   LINKS,
   makeCrates,
   NONE,
+  ROLLING,
   SET_WORDS,
   SLOTS,
   SPACING,
@@ -75,6 +76,8 @@ const settings = {
   gap: Number(query.get('gap') ?? page.gap ?? 0.01),
   ball: 1, // meters
   every: 0.4, // seconds between two crates, where they are dropped one by one
+  // how much a ball resists rolling: ?rolling=0.03, or data-rolling on the page
+  rolling: Number(query.get('rolling') ?? page.rolling ?? ROLLING),
   // how many of the bodies are balls, from 0 to 1: ?balls=0.5, or data-balls on the page
   balls: Math.min(Math.max(Number(query.get('balls') ?? page.balls ?? 0) || 0, 0), 1),
 }
@@ -133,6 +136,7 @@ async function start(): Promise<void> {
       count: settings.count,
       scene,
       friction: settings.friction,
+      rolling: settings.rolling,
       sleepAfter,
       rehearsals,
       pool: POOL,
@@ -282,6 +286,10 @@ async function start(): Promise<void> {
   pane
     .addBinding(settings, 'friction', { label: 'friction µ', min: 0, max: 1, step: 0.05 })
     .on('change', () => sim.setFriction(settings.friction))
+  if (sceneName !== 'stack')
+    pane
+      .addBinding(settings, 'rolling', { label: 'rolling', min: 0, max: 0.2, step: 0.005 })
+      .on('change', () => sim.setRolling(settings.rolling))
   if (sceneName !== 'stack')
     pane
       .addBinding(settings, 'balls', { label: 'balls', min: 0, max: 1, step: 0.1 })
