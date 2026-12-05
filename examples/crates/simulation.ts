@@ -157,6 +157,8 @@ export async function makeCrates(device: GPUDevice, options: CratesOptions) {
   // For how many steps each crate has been calm: twice, as the colors.
   const rest = [storage(count), storage(count)]
   let latest = 0 // which pair holds the contacts of the last step
+  // What the particles push each crate by: 8 whole numbers a crate.
+  const pushes = storage(count * 8)
   // The colors, twice: a round of coloring reads one and writes the other.
   const colors = [storage(count), storage(count)]
   // The grid: a table of at least twice as many cells as crates, a power of 2.
@@ -187,6 +189,7 @@ export async function makeCrates(device: GPUDevice, options: CratesOptions) {
     for (const buffer of colors) device.queue.writeBuffer(buffer, 0, new Uint32Array(count))
     device.queue.writeBuffer(anchors, 0, new Float32Array(count * 8))
     for (const buffer of rest) device.queue.writeBuffer(buffer, 0, new Uint32Array(count))
+    device.queue.writeBuffer(pushes, 0, new Int32Array(count * 8))
   }
   restart()
 
@@ -244,6 +247,7 @@ export async function makeCrates(device: GPUDevice, options: CratesOptions) {
     mark: toMark,
     uncover: toMark,
     cover: toMark,
+    shove: toMark,
   }
   for (const name of gridPasses) kinds[name] = withGrid
   const names = [
@@ -264,6 +268,7 @@ export async function makeCrates(device: GPUDevice, options: CratesOptions) {
     'finish',
     'uncover',
     'cover',
+    'shove',
   ] as const
   const made = await Promise.all(
     names.map((entryPoint) =>
@@ -301,6 +306,7 @@ export async function makeCrates(device: GPUDevice, options: CratesOptions) {
   const grid = bind(gridLayout, { 0: cells, 1: used })
   const marking = bind(markLayout, { 0: anchors })
   const covering = bind(markLayout, { 0: cover })
+  const shoving = bind(markLayout, { 0: pushes })
   const resting = [group(1, [rest[0], rest[1]]), group(1, [rest[1], rest[0]])]
   // A round of coloring reads one buffer and writes the other; two rounds end where they began.
   const coloring = [group(1, [colors[0], colors[1]]), group(1, [colors[1], colors[0]])]
@@ -314,73 +320,99 @@ export async function makeCrates(device: GPUDevice, options: CratesOptions) {
   })
 
   /**
-   * Runs whole steps, each the passes listed in crates.wgsl. With `timed`, every launch is a
-   * compute pass of its own, and the GPU writes when it begins and ends: `timed.names` gets the
-   * name of each launch, in order. Slower than a step really is, but it shows where the time goes.
+   * Writes the passes of the crates into an encoder, in a compute pass of its own, part by part:
+   * so that a page with particles can put its own passes between the parts. With `timed`, every
+   * launch is a compute pass of its own, and the GPU writes when it begins and ends:
+   * `timed.names` gets the name of each launch, in order.
    */
-  const run = (steps: number, timed?: { clocks: GPUQuerySet; names: string[] }) => {
-    const encoder = device.createCommandEncoder()
-    let pass = encoder.beginComputePass()
-    // What is bound, to bind it again when a launch opens a pass of its own.
+  const record = (encoder: GPUCommandEncoder, timed?: { clocks: GPUQuerySet; names: string[] }) => {
+    let pass: GPUComputePassEncoder | undefined
+    // What is bound, to bind it again when a pass opens.
     const bound: GPUBindGroup[] = []
-    const set = (index: number, group: GPUBindGroup) => {
-      bound[index] = group
-      pass.setBindGroup(index, group)
-    }
-    const launch = (pipeline: GPUComputePipeline, threads = count) => {
-      if (timed) {
-        pass.end()
-        const at = timed.names.length * 2
-        timed.names.push(names[made.indexOf(pipeline)])
-        pass = encoder.beginComputePass({
+    const open = () => {
+      if (pass) return pass
+      const at = (timed?.names.length ?? 0) * 2
+      pass = encoder.beginComputePass(
+        timed && {
           timestampWrites: {
             querySet: timed.clocks,
             beginningOfPassWriteIndex: at,
             endOfPassWriteIndex: at + 1,
           },
-        })
-        bound.forEach((group, index) => {
-          pass.setBindGroup(index, group)
-        })
-      }
-      pass.setPipeline(pipeline)
-      pass.dispatchWorkgroups(Math.ceil(threads / 64))
+        },
+      )
+      bound.forEach((group, index) => {
+        pass?.setBindGroup(index, group)
+      })
+      return pass
+    }
+    const close = () => {
+      pass?.end()
+      pass = undefined
+    }
+    const set = (index: number, group: GPUBindGroup) => {
+      bound[index] = group
+      pass?.setBindGroup(index, group)
+    }
+    const launch = (pipeline: GPUComputePipeline, threads = count) => {
+      if (timed) close()
+      const here = open()
+      timed?.names.push(names[made.indexOf(pipeline)])
+      here.setPipeline(pipeline)
+      here.dispatchWorkgroups(Math.ceil(threads / 64))
     }
     set(2, picks[0])
-    for (let step = 0; step < steps; step++) {
-      // Once a step: who is near whom, the colors, the points of contact. The contacts are
-      // written in the pair of buffers that is not last step's, and from here on that is the one.
-      const before = latest
-      latest = 1 - latest
-      set(0, worlds[before])
-      set(1, marking)
-      launch(pipelines.mark)
-      // The steps of calm: counted from the first buffer into the second, then passed around an
-      // odd number of times, so that they end in the first.
-      set(1, resting[0])
-      launch(pipelines.tire)
-      for (let round = 0; round < SPREADS; round++) {
-        set(1, resting[(round + 1) % 2])
-        launch(pipelines.spread)
-      }
-      set(1, resting[0])
-      launch(pipelines.doze)
-      set(1, grid)
-      launch(pipelines.clear, tableCells)
-      launch(pipelines.fill)
-      launch(pipelines.link)
-      for (let round = 0; round < COLOR_ROUNDS; round++) {
-        set(1, coloring[round % 2])
-        launch(pipelines.color)
-      }
-      set(0, finding[latest])
-      set(1, remembered[before])
-      launch(pipelines.find)
-      set(0, worlds[latest])
-      set(1, coloring[0])
-      launch(pipelines.gather)
-      for (let substep = 0; substep < SUBSTEPS; substep++) {
+    return {
+      /** Once a step: who is near whom, the colors, the points of contact. */
+      stepStart() {
+        // The contacts are written in the pair of buffers that is not last step's, and from here
+        // on that is the one.
+        const before = latest
+        latest = 1 - latest
+        set(0, worlds[before])
+        set(1, marking)
+        launch(pipelines.mark)
+        // The steps of calm: counted from the first buffer into the second, then passed around an
+        // odd number of times, so that they end in the first.
+        set(1, resting[0])
+        launch(pipelines.tire)
+        for (let round = 0; round < SPREADS; round++) {
+          set(1, resting[(round + 1) % 2])
+          launch(pipelines.spread)
+        }
+        set(1, resting[0])
+        launch(pipelines.doze)
+        set(1, grid)
+        launch(pipelines.clear, tableCells)
+        launch(pipelines.fill)
+        launch(pipelines.link)
+        for (let round = 0; round < COLOR_ROUNDS; round++) {
+          set(1, coloring[round % 2])
+          launch(pipelines.color)
+        }
+        set(0, finding[latest])
+        set(1, remembered[before])
+        launch(pipelines.find)
+        set(0, worlds[latest])
+        set(1, coloring[0])
+        launch(pipelines.gather)
+      },
+      /** The start of a substep: each crate moves on by its speed and gravity. */
+      substepBegin() {
+        set(0, worlds[latest])
+        set(1, coloring[0])
         launch(pipelines.begin)
+      },
+      /**
+       * The rest of a substep: the crates take what the particles pushed them by, where there are
+       * particles, and are solved against each other and the floor.
+       */
+      substepSolve() {
+        if (options.grain) {
+          set(1, shoving)
+          launch(pipelines.shove)
+          set(1, coloring[0])
+        }
         launch(pipelines.prepare)
         for (let round = 0; round < ITERATIONS; round++) {
           for (const pick of picks) {
@@ -390,15 +422,32 @@ export async function makeCrates(device: GPUDevice, options: CratesOptions) {
           launch(pipelines.learn)
         }
         launch(pipelines.finish)
-      }
-      // Where the crates are now, for the particles that will meet them.
-      if (options.grain) {
+      },
+      /** The end of a step: where the crates are now, for the particles that will meet them. */
+      stepEnd() {
+        if (!options.grain) return
         set(1, covering)
         launch(pipelines.uncover, coverCells)
         launch(pipelines.cover)
-      }
+      },
+      /** Closes the compute pass that is open, so that the page can open one of its own. */
+      pause: close,
     }
-    pass.end()
+  }
+
+  /** Runs whole steps, each the passes listed in crates.wgsl, and sends them to the GPU. */
+  const run = (steps: number, timed?: { clocks: GPUQuerySet; names: string[] }) => {
+    const encoder = device.createCommandEncoder()
+    const passes = record(encoder, timed)
+    for (let step = 0; step < steps; step++) {
+      passes.stepStart()
+      for (let substep = 0; substep < SUBSTEPS; substep++) {
+        passes.substepBegin()
+        passes.substepSolve()
+      }
+      passes.stepEnd()
+    }
+    passes.pause()
     device.queue.submit([encoder.finish()])
   }
 
@@ -426,6 +475,14 @@ export async function makeCrates(device: GPUDevice, options: CratesOptions) {
     /** The names of the passes, for a profile. */
     names,
     run,
+    /** The passes of the crates, to write part by part among those of a page with particles. */
+    record,
+    /** What the particles push each crate by: grains.wgsl adds to it. */
+    pushes,
+    /** Into how many substeps a step is cut, when the page that runs the crates decides it. */
+    setSubsteps(substeps: number) {
+      device.queue.writeBuffer(params, 0, new Float32Array([STEP / substeps]))
+    },
     setBall,
     /** Starts the scene again. */
     restart() {

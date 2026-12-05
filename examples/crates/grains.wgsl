@@ -1,6 +1,18 @@
-// Our particles meet the crates: a first slice, one way only. After the rounds of pushes between
-// particles, each particle that is in a crate, or nearer to it than its radius, is pushed out of
-// it, along the shortest way out of the crate's box. The crate feels nothing yet.
+// Our particles meet the crates (decision 053). After the rounds of pushes between particles, each
+// particle that is in a crate, or nearer to it than its radius, is pushed out of it, along the
+// shortest way out of the crate's box; and the crate is pushed back.
+//
+// The two share the overlap by lightness. A particle's is 1 ÷ its mass. A crate's, at the point
+// it is touched and along the push, is 1 ÷ its mass plus how easily that push turns it, more
+// the farther the point is from its center (Müller and others 2020, as chapter 086 tried it). A
+// crate touched by N particles in a substep meets each as a copy of itself N times lighter, and
+// moves by the average of what its copies moved: with one copy as heavy as the crate each
+// particle would push it as if it were alone, and all together too far. So there are two passes:
+// `count`, where each particle only says which crates it touches, and `main`, where it pushes.
+//
+// Many particles push the same crate at once, so its pushes are summed with atomic additions,
+// which only whole numbers have: in units of 1 / PUSH_UNITS. The crate takes them in the pass
+// `shove` of crates.wgsl.
 //
 // A particle finds the crates near it in the second grid of crates.wgsl, where each crate is
 // written in every cell its box reaches into: one cell to read, the one the particle is in.
@@ -10,6 +22,8 @@
 struct Grains {
   cells: u32, // how many cells the table of the second grid has: a power of 2
   radius: f32, // of a particle, in meters
+  half: f32, // half the side of the box the particles are in, in meters
+  height: f32, // and how tall it is
 }
 
 // As in crates.wgsl: 80 bytes.
@@ -30,9 +44,12 @@ struct Crate {
 @group(0) @binding(1) var<storage, read_write> positions: array<vec4f>;
 @group(0) @binding(2) var<storage, read> crates: array<Crate>;
 @group(0) @binding(3) var<storage, read> cover: array<u32>;
+// What the particles push each crate by: see `pushes` in crates.wgsl.
+@group(0) @binding(4) var<storage, read_write> pushes: array<atomic<i32>>;
 
 const COVER = 0.6; // meters: the side of a cell, as in crates.wgsl
 const COVER_PLACES = 8u; // crates a cell can hold
+const PUSH_UNITS = 100000.0; // as in crates.wgsl
 
 fn conjugate(q: vec4f) -> vec4f {
   return vec4f(-q.xyz, q.w);
@@ -43,6 +60,37 @@ fn rotate(q: vec4f, v: vec3f) -> vec3f {
   return v + 2 * cross(q.xyz, cross(q.xyz, v) + q.w * v);
 }
 
+/** The cell of the second grid a point is in, as its place in the table. */
+fn cellOf(point: vec3f) -> u32 {
+  let coords = vec3i(floor(point / COVER));
+  let mixed = (u32(coords.x) * 73856093u) ^ (u32(coords.y) * 19349663u) ^ (u32(coords.z) * 83492791u);
+  return (mixed & (grains.cells - 1)) * (COVER_PLACES + 1);
+}
+
+// First each particle tells the crates it touches that it does: one more for each.
+@compute @workgroup_size(64)
+fn count(@builtin(global_invocation_id) id: vec3u) {
+  let i = id.x;
+  if (i >= arrayLength(&positions)) {
+    return;
+  }
+  let p = positions[i];
+  if (p.w == 0) {
+    return;
+  }
+  let cell = cellOf(p.xyz);
+  let held = min(cover[cell], COVER_PLACES);
+  for (var k = 0u; k < held; k++) {
+    let j = cover[cell + 1 + k];
+    let local = rotate(conjugate(crates[j].turn), p.xyz - crates[j].position);
+    let half = crates[j].half;
+    if (distance(local, clamp(local, -half, half)) < grains.radius) {
+      atomicAdd(&pushes[j * 8 + 7], 1);
+    }
+  }
+}
+
+// Then they push each other.
 @compute @workgroup_size(64)
 fn main(@builtin(global_invocation_id) id: vec3u) {
   let i = id.x;
@@ -53,12 +101,11 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
   if (p.w == 0) {
     return;
   }
-  let coords = vec3i(floor(p.xyz / COVER));
-  let mixed = (u32(coords.x) * 73856093u) ^ (u32(coords.y) * 19349663u) ^ (u32(coords.z) * 83492791u);
-  let cell = (mixed & (grains.cells - 1)) * (COVER_PLACES + 1);
+  let cell = cellOf(p.xyz);
   let held = min(cover[cell], COVER_PLACES);
   for (var k = 0u; k < held; k++) {
-    let crate_ = crates[cover[cell + 1 + k]];
+    let j = cover[cell + 1 + k];
+    let crate_ = crates[j];
     // The particle as the crate sees it, and the point of the crate nearest to it.
     let local = rotate(conjugate(crate_.turn), p.xyz - crate_.position);
     let nearest = clamp(local, -crate_.half, crate_.half);
@@ -67,23 +114,52 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
     if (far >= grains.radius) {
       continue; // clear of the crate
     }
-    if (far > 0.000001) {
-      // Outside the box, nearer than a radius: out along the line from the nearest point.
-      p = vec4f(p.xyz + rotate(crate_.turn, away / far) * (grains.radius - far), p.w);
-      continue;
+    // The way out, as the crate sees it, and how far the particle is in.
+    var out = away / max(far, 0.000001);
+    var overlap = grains.radius - far;
+    if (far <= 0.000001) {
+      // Inside the box: out through the face it is least deep under.
+      let depth = crate_.half - abs(local);
+      out = vec3f(0, 0, sign(local.z));
+      overlap = depth.z + grains.radius;
+      if (depth.x <= depth.y && depth.x <= depth.z) {
+        out = vec3f(sign(local.x), 0, 0);
+        overlap = depth.x + grains.radius;
+      } else if (depth.y <= depth.z) {
+        out = vec3f(0, sign(local.y), 0);
+        overlap = depth.y + grains.radius;
+      }
     }
-    // Inside the box: out through the face it is least deep under.
-    let depth = crate_.half - abs(local);
-    var out = vec3f(0, 0, sign(local.z));
-    var least = depth.z;
-    if (depth.x <= depth.y && depth.x <= depth.z) {
-      out = vec3f(sign(local.x), 0, 0);
-      least = depth.x;
-    } else if (depth.y <= depth.z) {
-      out = vec3f(0, sign(local.y), 0);
-      least = depth.y;
+    let normal = rotate(crate_.turn, out);
+    let arm = rotate(crate_.turn, nearest);
+    // The crate's lightness at that point, along that push: none if it never moves, or sleeps.
+    var lightness = 0.0;
+    let lever = cross(arm, normal);
+    if (crate_.mass > 0 && crate_.asleep == 0) {
+      let sizes = crate_.half * crate_.half;
+      let moments = crate_.mass / 3 * vec3f(sizes.y + sizes.z, sizes.x + sizes.z, sizes.x + sizes.y);
+      let turned = rotate(crate_.turn, rotate(conjugate(crate_.turn), lever) / moments);
+      let copies = f32(max(atomicLoad(&pushes[j * 8 + 7]), 1));
+      lightness = copies * (1 / crate_.mass + dot(lever, turned));
     }
-    p = vec4f(p.xyz + rotate(crate_.turn, out) * (least + grains.radius), p.w);
+    // How hard the two are pushed apart: the particle moves by it times its own lightness.
+    let push = overlap / (p.w + lightness);
+    p = vec4f(p.xyz + normal * (push * p.w), p.w);
+    if (lightness > 0) {
+      let given = vec3i(round(normal * (-push * PUSH_UNITS)));
+      let twist = vec3i(round(lever * (-push * PUSH_UNITS)));
+      atomicAdd(&pushes[j * 8], given.x);
+      atomicAdd(&pushes[j * 8 + 1], given.y);
+      atomicAdd(&pushes[j * 8 + 2], given.z);
+      atomicAdd(&pushes[j * 8 + 3], twist.x);
+      atomicAdd(&pushes[j * 8 + 4], twist.y);
+      atomicAdd(&pushes[j * 8 + 5], twist.z);
+    }
   }
+  // No particle leaves the box of the particles: a crate lying on the floor would push a particle
+  // caught under it down through the floor. Kept on the floor, it stays in the crate, which then
+  // rests on it.
+  let room = grains.half - grains.radius;
+  p = vec4f(clamp(p.xyz, vec3f(-room, grains.radius, -room), vec3f(room, grains.height - grains.radius, room)), p.w);
   positions[i] = p;
 }

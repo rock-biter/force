@@ -223,7 +223,9 @@ const DRIFT = document.body.dataset.drift !== undefined
 // A page with rigid crates among the particles: data-crates="40" on its <body> says how many,
 // data-crates-scene how they start (rain, stack, pair or grid, as on the page of the crates). A
 // first slice: the particles are pushed out of the crates, and the crates do not feel them.
-const CRATES = Number(document.body.dataset.crates) || 0
+// ?crates=, ?cratesScene= and ?cratesGap= in the address say otherwise, for a trial.
+const address = new URLSearchParams(location.search)
+const CRATES = Number(address.get('crates') ?? document.body.dataset.crates) || 0
 // On the page of the T-shirt, the push of the currents when it floats, in m/s², and how narrow
 // they are, in radians per meter: weak enough to keep it in the middle of the box for a while,
 // narrow enough to make it wave.
@@ -1045,7 +1047,7 @@ function makeSimulation(
   handPath: GPUBuffer,
   ratio = 1,
   linksEach = 8,
-  meeting?: { pipeline: GPUComputePipeline; crates: Crates },
+  meeting?: { pipeline: GPUComputePipeline; counting: GPUComputePipeline; crates: Crates },
 ) {
   // The cube stands on the floor of the box, wherever the box is turned.
   const start = cube(count, masses)
@@ -1361,6 +1363,7 @@ function makeSimulation(
   ])
   // Where the particles meet the crates (grains.wgsl): on the positions the rounds leave.
   let meetingGroup: GPUBindGroup | undefined
+  let countingGroup: GPUBindGroup | undefined
   if (meeting) {
     const grains = device.createBuffer({
       size: 16,
@@ -1369,13 +1372,21 @@ function makeSimulation(
     buffers.push(grains)
     const values = new ArrayBuffer(16)
     new Uint32Array(values, 0, 1).set([meeting.crates.coverCells])
-    new Float32Array(values, 4, 1).set([RADIUS])
+    new Float32Array(values, 4, 3).set([RADIUS, half, height])
     device.queue.writeBuffer(grains, 0, values)
     meetingGroup = group(meeting.pipeline, [
       grains,
       predicted[ROUNDS % 2],
       meeting.crates.crates,
       meeting.crates.cover,
+      meeting.crates.pushes,
+    ])
+    countingGroup = group(meeting.counting, [
+      grains,
+      predicted[ROUNDS % 2],
+      meeting.crates.crates,
+      meeting.crates.cover,
+      meeting.crates.pushes,
     ])
   }
   const workgroups = Math.ceil(count / 64)
@@ -1418,25 +1429,36 @@ function makeSimulation(
       clock?: GPUQuerySet,
       profile?: Profile,
     ) {
+      // The crates, where the page has them, take their turns among the passes of the particles:
+      // their passes are written by the crates' own code, in compute passes of their own.
+      const cratePasses = meeting?.crates.record(encoder)
       for (let s = 0; s < substeps; s++) {
         const first = s === 0
         const last = s === substeps - 1
+        // Once a step, who is near whom among the crates; then each moves on by its speed.
+        if (cratePasses) {
+          if (first) cratePasses.stepStart()
+          cratePasses.substepBegin()
+          cratePasses.pause()
+        }
         encoder.copyBufferToBuffer(path, (from + s) * 16, pointer, 0, 16)
         if (grabbing) encoder.copyBufferToBuffer(handPath, (from + s) * 16, handle, 0, 16)
         encoder.clearBuffer(control, 8, 4) // the largest move, measured again at every substep
-        const whole = profile
+        // The clock is read when the first pass of the step begins and when its last ends. With
+        // crates a substep is two passes, with theirs in between: the second is the one that ends.
+        const timed = (begins: boolean, ends: boolean): GPUComputePassDescriptor | undefined =>
+          clock && (begins || ends)
+            ? {
+                timestampWrites: {
+                  querySet: clock,
+                  beginningOfPassWriteIndex: begins ? 0 : undefined,
+                  endOfPassWriteIndex: ends ? 1 : undefined,
+                },
+              }
+            : undefined
+        let whole = profile
           ? undefined
-          : encoder.beginComputePass(
-              clock && (first || last)
-                ? {
-                    timestampWrites: {
-                      querySet: clock,
-                      beginningOfPassWriteIndex: first ? 0 : undefined,
-                      endOfPassWriteIndex: last ? 1 : undefined,
-                    },
-                  }
-                : undefined,
-            )
+          : encoder.beginComputePass(timed(first, last && !cratePasses))
         const dispatch = (name: string, p: GPUComputePipeline, g: GPUBindGroup, n = workgroups) => {
           const k = profile?.names.push(name) ?? 0
           const pass =
@@ -1481,8 +1503,17 @@ function makeSimulation(
         if (normalsGroup && kit.normals) dispatch('normals', kit.normals, normalsGroup)
         if (levelsOn) dispatch('levels', levelsKit, levelGroups[parity])
         for (let r = 0; r < ROUNDS; r++) dispatch('rounds', roundKit, roundGroups[parity][r % 2])
-        // then out of the crates, where the page has them
-        if (meeting && meetingGroup) dispatch('crates', meeting.pipeline, meetingGroup)
+        // Then the particles and the crates push each other, and the crates are solved, holding
+        // to where the particles left them (decision 053). The particles finish after.
+        if (meeting && meetingGroup && cratePasses) {
+          dispatch('crates', meeting.counting, countingGroup as GPUBindGroup)
+          dispatch('crates', meeting.pipeline, meetingGroup)
+          whole?.end()
+          cratePasses.substepSolve()
+          if (last) cratePasses.stepEnd()
+          cratePasses.pause()
+          if (!profile) whole = encoder.beginComputePass(timed(false, last))
+        }
         dispatch('finish', kit.finish, finishGroup)
         whole?.end()
         parity = 1 - parity
@@ -1499,6 +1530,7 @@ function makeSimulation(
     setSolver(alpha: number, levelStrength: number, count: number, maxSpeed: number) {
       substeps = count
       levelsOn = levelStrength > 0
+      meeting?.crates.setSubsteps(count)
       device.queue.writeBuffer(params, 3 * 4, new Float32Array([STEP / count]))
       device.queue.writeBuffer(params, 13 * 4, new Float32Array([alpha, levelStrength]))
       device.queue.writeBuffer(limit, 0, new Float32Array([maxSpeed]))
@@ -1625,16 +1657,138 @@ async function start() {
   const crates = CRATES
     ? await makeCrates(device, {
         count: CRATES,
-        scene: () => cratesScene(CRATES, { sceneName: document.body.dataset.cratesScene }),
+        scene: () =>
+          cratesScene(CRATES, {
+            sceneName: address.get('cratesScene') ?? document.body.dataset.cratesScene,
+            gap: Number(address.get('cratesGap')) || undefined,
+          }),
         grain: 2 * RADIUS,
       })
     : undefined
+  // For a test with no screen: with ?cratesCheck=600&report=<address>, after that many steps the
+  // crates are read back and sent there as numbers, as the page of the crates does.
+  let cratesStepped = 0
+  const reportCrates = (steps: number) => {
+    const after = Number(address.get('cratesCheck'))
+    const report = address.get('report')
+    if (!crates || !after || !report || cratesStepped >= after) return
+    cratesStepped += steps
+    if (cratesStepped < after) return
+    const copy = device.createBuffer({
+      size: crates.crates.size,
+      usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+    })
+    const encoder = device.createCommandEncoder()
+    encoder.copyBufferToBuffer(crates.crates, 0, copy, 0, copy.size)
+    device.queue.submit([encoder.finish()])
+    copy
+      .mapAsync(GPUMapMode.READ)
+      .then(() => {
+        const data = new Float32Array(copy.getMappedRange())
+        const rows = []
+        for (let i = 0; i < CRATES; i++) {
+          const c = Array.from(data.subarray(i * 20, i * 20 + 20))
+          rows.push({
+            position: c.slice(0, 3),
+            mass: c[3],
+            turn: c.slice(4, 8),
+            velocity: c.slice(8, 11),
+            spin: c.slice(12, 15),
+            half: c.slice(16, 19),
+            asleep: c[19],
+          })
+        }
+        return fetch(report, {
+          method: 'POST',
+          body: JSON.stringify({ steps: cratesStepped, rows }),
+        })
+      })
+      .catch(showError)
+  }
+  // For a test with no screen: with ?watch=20&report=<address>, every 20 steps the particles are
+  // read back and a line about them is sent there: how many are not numbers, the box they are
+  // in, and how many share the fullest cell of 20 cm.
+  let watched = 0
+  let watching = false
+  const watchParticles = (sim: Simulation, steps: number) => {
+    const every = Number(address.get('watch'))
+    const report = address.get('report')
+    if (!every || !report) return
+    watched += steps
+    if (watching || watched % every >= steps) return
+    watching = true
+    const at = watched
+    const source = sim.positionBuffer
+    const copy = device.createBuffer({
+      size: source.size,
+      usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+    })
+    const cratesCopy = device.createBuffer({
+      size: crates?.crates.size ?? 4,
+      usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+    })
+    const encoder = device.createCommandEncoder()
+    encoder.copyBufferToBuffer(source, 0, copy, 0, copy.size)
+    if (crates) encoder.copyBufferToBuffer(crates.crates, 0, cratesCopy, 0, cratesCopy.size)
+    device.queue.submit([encoder.finish()])
+    Promise.all([copy.mapAsync(GPUMapMode.READ), cratesCopy.mapAsync(GPUMapMode.READ)])
+      .then(() => {
+        const data = new Float32Array(copy.getMappedRange())
+        // the crates: how many are not numbers, how far the farthest is, how fast the fastest
+        const boxes = new Float32Array(cratesCopy.getMappedRange())
+        let badCrates = 0
+        let farthest = 0
+        let fastest = 0
+        let spinning = 0
+        for (let i = 0; i + 20 <= boxes.length; i += 20) {
+          const c = Array.from(boxes.subarray(i, i + 20))
+          if (!c.every(Number.isFinite)) {
+            badCrates++
+            continue
+          }
+          farthest = Math.max(farthest, Math.hypot(c[0], c[1], c[2]))
+          fastest = Math.max(fastest, Math.hypot(c[8], c[9], c[10]))
+          spinning = Math.max(spinning, Math.hypot(c[12], c[13], c[14]))
+        }
+        let bad = 0
+        const low = [Infinity, Infinity, Infinity]
+        const high = [-Infinity, -Infinity, -Infinity]
+        const cells = new Map<string, number>()
+        for (let i = 0; i < data.length; i += 4) {
+          const p = [data[i], data[i + 1], data[i + 2]]
+          if (!p.every(Number.isFinite)) {
+            bad++
+            continue
+          }
+          p.forEach((v, k) => {
+            low[k] = Math.min(low[k], v)
+            high[k] = Math.max(high[k], v)
+          })
+          const key = p.map((v) => Math.floor(v / 0.2)).join(',')
+          cells.set(key, (cells.get(key) ?? 0) + 1)
+        }
+        const fullest = Math.max(...cells.values())
+        const line = `step ${at}: particles not numbers ${bad}, from ${low.map((v) => v.toFixed(1))} to ${high.map((v) => v.toFixed(1))}, fullest cell ${fullest} | crates not numbers ${badCrates}, farthest ${farthest.toFixed(1)} m, fastest ${fastest.toFixed(1)} m/s, spin ${spinning.toFixed(0)} rad/s`
+        copy.destroy()
+        cratesCopy.destroy()
+        watching = false
+        return fetch(report, { method: 'POST', body: line })
+      })
+      .catch((error) => {
+        watching = false
+        fetch(report, { method: 'POST', body: `watch failed: ${error}` }).catch(() => {})
+      })
+  }
   const meeting = crates
     ? {
         crates,
         pipeline: await device.createComputePipelineAsync({
           layout: 'auto',
-          compute: { module: device.createShaderModule({ code: grainsCode }) },
+          compute: { module: device.createShaderModule({ code: grainsCode }), entryPoint: 'main' },
+        }),
+        counting: await device.createComputePipelineAsync({
+          layout: 'auto',
+          compute: { module: device.createShaderModule({ code: grainsCode }), entryPoint: 'count' },
         }),
       }
     : undefined
@@ -3319,16 +3473,17 @@ async function start() {
           ? { clock: profileClock, names: [] as string[] }
           : undefined
       if (profile && profiled.sent++ === 0) profiled.whole = stats.gpu
-      // The crates step first, in commands of their own: the particles then meet them where
-      // they have come to.
-      if (crates && steps > 0) crates.run(steps)
+      // On a page with crates the step is not timed by the GPU clock: with their passes between
+      // the pass where the clock starts and the one where it stops, Chrome on a Mac lost the device
+      // at the start about one time in two ("Metal command buffer failed: Insufficient Memory").
+      // Without the clock, never in 12 starts. The panel then shows no GPU step.
       const encoder = device.createCommandEncoder()
       for (let s = 0; s < steps; s++)
         sim.encode(
           encoder,
           ballPath,
           s * sim.substeps,
-          sample && s === 0 && !profile ? stamps : undefined,
+          sample && s === 0 && !profile && !crates ? stamps : undefined,
           s === 0 ? profile : undefined,
         )
       let profileBack: GPUBuffer | undefined
@@ -3347,6 +3502,8 @@ async function start() {
       }
       device.queue.submit([encoder.finish()])
       if (sample && stamps) read()
+      if (crates && steps > 0) reportCrates(steps)
+      if (crates && steps > 0) watchParticles(sim, steps)
       if (sample) readStretch(sim).catch(showError)
       // the copy the hand picks from, while it holds nothing
       if (settings.pointer === 'grab' && holding === undefined) readCopy(sim).catch(showError)

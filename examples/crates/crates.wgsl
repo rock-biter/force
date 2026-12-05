@@ -41,6 +41,7 @@
 //
 //   begin     keeps where the crate starts, and moves it on to its first guess; a crate the
 //             ball under the pointer is in gets its push first
+//   shove     where there are particles: the crate takes what they pushed it by
 //   prepare   makes each contact ready: where its points are now, what it remembers
 //   solve     once for each color, a few times over: the system of 6 equations
 //   learn     after each round of solves: what each contact has learned
@@ -148,6 +149,13 @@ struct Pick {
 // into, so that a particle reads the one cell it is in and finds every crate it may touch. Each
 // cell is how many crates asked for a place, then COVER_PLACES crates.
 @group(1) @binding(0) var<storage, read_write> coverCells: array<atomic<u32>>;
+// For `shove`, in the place of the colors: what the particles that touched a crate in this
+// substep pushed it by (grains.wgsl), 8 whole numbers for each crate. Many particles add to the
+// same crate at once, and only whole numbers can be added by many threads: so the pushes are kept
+// in units of 1 / PUSH_UNITS. First three: the sum of the pushes, each along its normal. Next
+// three: the sum of how each would turn the crate, its arm × the push. The last: how many
+// particles touch it, counted before they push.
+@group(1) @binding(0) var<storage, read_write> pushes: array<atomic<i32>>;
 // For `mark` alone, in the place of the colors.
 @group(1) @binding(0) var<storage, read_write> anchors: array<Anchor>;
 // The grid: space cut into cells of CELL meters, kept in a table where a cell's place comes from
@@ -170,6 +178,7 @@ const POINTS = 8u; // contacts a set can have
 const NONE = 0xffffffffu;
 const HELD = 0x80000000u; // in a contact's key: the contact is stuck
 const CELL = 2.2; // meters: no smaller than how far apart two crates that may touch in a step can be
+const PUSH_UNITS = 100000.0; // as in grains.wgsl
 const COVER = 0.6; // meters: the side of a cell of the second grid, as in grains.wgsl
 const COVER_PLACES = 8u; // crates a cell of it can hold
 const PLACES = 63u; // crates a cell can hold
@@ -1067,6 +1076,37 @@ fn resting(asleep: f32, other: u32) -> bool {
     return false;
   }
   return other == NONE || crates[other].asleep > 0;
+}
+
+// Once a substep, where there are particles, after they have pushed each other and the crates: the
+// crate takes what they pushed it by. It moves and turns by it, and so does where it would go
+// alone: the solve that follows holds the crate to where the particles left it, and adds only
+// its contacts (decision 053).
+@compute @workgroup_size(64)
+fn shove(@builtin(global_invocation_id) id: vec3u) {
+  let i = id.x;
+  if (i >= params.count) {
+    return;
+  }
+  let at = i * 8;
+  // Read and emptied in one go, for the next substep.
+  let push = vec3f(vec3i(atomicExchange(&pushes[at], 0), atomicExchange(&pushes[at + 1], 0), atomicExchange(&pushes[at + 2], 0))) / PUSH_UNITS;
+  let twist = vec3f(vec3i(atomicExchange(&pushes[at + 3], 0), atomicExchange(&pushes[at + 4], 0), atomicExchange(&pushes[at + 5], 0))) / PUSH_UNITS;
+  let pushers = atomicExchange(&pushes[at + 7], 0);
+  let body = crates[i];
+  if (pushers == 0 || body.mass == 0 || body.asleep > 0) {
+    return;
+  }
+  // A push moves the crate by push ÷ mass, and turns it by its twist over how hard it is to
+  // turn, about each of its own axes.
+  let sizes = body.half * body.half;
+  let moments = body.mass / 3 * vec3f(sizes.y + sizes.z, sizes.x + sizes.z, sizes.x + sizes.y);
+  let shift = push / body.mass;
+  let turn = rotate(body.turn, rotate(conjugate(body.turn), twist) / moments);
+  crates[i].position = body.position + shift;
+  crates[i].turn = turnBy(body.turn, turn);
+  starts[i].alone += shift;
+  starts[i].turnAlone = turnBy(starts[i].turnAlone, turn);
 }
 
 // Once a substep: each contact a crate keeps, made ready for the solve. Where its two points are
