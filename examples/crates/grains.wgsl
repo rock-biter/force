@@ -26,6 +26,8 @@ struct Grains {
   height: f32, // and how tall it is
   creeps: f32, // meters: a particle that moves more than this in a substep is not at rest
   moves: f32, // and more than this, it moves for real
+  h: f32, // seconds in a substep
+  friction: f32, // µ between a particle and a crate, 0 for none
 }
 
 // As in crates.wgsl: 80 bytes.
@@ -48,7 +50,7 @@ struct Crate {
 @group(0) @binding(3) var<storage, read> cover: array<u32>;
 // What the particles push each crate by: see `pushes` in crates.wgsl.
 @group(0) @binding(4) var<storage, read_write> pushes: array<atomic<i32>>;
-// For `count`: where each particle was when the substep began.
+// Where each particle was when the substep began.
 @group(0) @binding(5) var<storage, read> began: array<vec4f>;
 
 const COVER = 0.6; // meters: the side of a cell, as in crates.wgsl
@@ -154,16 +156,45 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
     }
     // How hard the two are pushed apart: the particle moves by it times its own lightness.
     let push = overlap / (p.w + lightness);
-    p = vec4f(p.xyz + normal * (push * p.w), p.w);
+    var moved = normal * (push * p.w); // the particle, in meters
+    var given = normal * -push; // and what the crate gets, to divide by its mass
+    var twist = lever * -push;
+    // Friction, as between two particles (decision 020): how far the particle slid in this substep
+    // over the point of the crate it touches, which moves and turns with the crate. Of the part of
+    // that slide across the way out, the contact takes back all if it is shorter than µ × overlap,
+    // and µ × overlap of it otherwise. The two share it by lightness, as they do the overlap.
+    if (grains.friction > 0) {
+      let carried = (crate_.velocity + cross(crate_.spin, arm)) * grains.h;
+      let slide = p.xyz - began[i].xyz - carried;
+      let across = slide - normal * dot(slide, normal);
+      let far = length(across);
+      if (far > 0.0000001) {
+        let back = -across / far;
+        let leverBack = cross(arm, back);
+        var lightBack = 0.0;
+        if (lightness > 0) {
+          let sizes = crate_.half * crate_.half;
+          let moments = crate_.mass / 3 * vec3f(sizes.y + sizes.z, sizes.x + sizes.z, sizes.x + sizes.y);
+          let turned = rotate(crate_.turn, rotate(conjugate(crate_.turn), leverBack) / moments);
+          let copies = f32(max(atomicLoad(&pushes[j * 8 + 7]), 1));
+          lightBack = copies * (1 / crate_.mass + dot(leverBack, turned));
+        }
+        let rub = min(grains.friction * overlap, far) / (p.w + lightBack);
+        moved += back * (rub * p.w);
+        given -= back * rub;
+        twist -= leverBack * rub;
+      }
+    }
+    p = vec4f(p.xyz + moved, p.w);
     if (lightness > 0) {
-      let given = vec3i(round(normal * (-push * PUSH_UNITS)));
-      let twist = vec3i(round(lever * (-push * PUSH_UNITS)));
-      atomicAdd(&pushes[j * 8], given.x);
-      atomicAdd(&pushes[j * 8 + 1], given.y);
-      atomicAdd(&pushes[j * 8 + 2], given.z);
-      atomicAdd(&pushes[j * 8 + 3], twist.x);
-      atomicAdd(&pushes[j * 8 + 4], twist.y);
-      atomicAdd(&pushes[j * 8 + 5], twist.z);
+      let units = vec3i(round(given * PUSH_UNITS));
+      let twists = vec3i(round(twist * PUSH_UNITS));
+      atomicAdd(&pushes[j * 8], units.x);
+      atomicAdd(&pushes[j * 8 + 1], units.y);
+      atomicAdd(&pushes[j * 8 + 2], units.z);
+      atomicAdd(&pushes[j * 8 + 3], twists.x);
+      atomicAdd(&pushes[j * 8 + 4], twists.y);
+      atomicAdd(&pushes[j * 8 + 5], twists.z);
     }
   }
   // No particle leaves the box of the particles: a crate lying on the floor would push a particle

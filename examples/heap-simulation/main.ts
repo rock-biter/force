@@ -226,6 +226,10 @@ const DRIFT = document.body.dataset.drift !== undefined
 // ?crates=, ?cratesScene= and ?cratesGap= in the address say otherwise, for a trial.
 const address = new URLSearchParams(location.search)
 const CRATES = Number(address.get('crates') ?? document.body.dataset.crates) || 0
+// ?grainFriction=0: the friction between a particle and a crate, when not that of the particles
+const GRAIN_FRICTION = address.has('grainFriction')
+  ? Number(address.get('grainFriction')) || 0
+  : undefined
 // On the page of the T-shirt, the push of the currents when it floats, in m/s², and how narrow
 // they are, in radians per meter: weak enough to keep it in the middle of the box for a while,
 // narrow enough to make it wave.
@@ -1382,6 +1386,7 @@ function makeSimulation(
       meeting.crates.crates,
       meeting.crates.cover,
       meeting.crates.pushes,
+      positions,
     ])
     countingGroup = group(meeting.counting, [
       grains,
@@ -1538,7 +1543,7 @@ function makeSimulation(
       // more than 50 cm/s is moving for real. As distances in a substep.
       if (grainsBuffer) {
         const h = STEP / count
-        device.queue.writeBuffer(grainsBuffer, 16, new Float32Array([0.1 * h, 0.5 * h]))
+        device.queue.writeBuffer(grainsBuffer, 16, new Float32Array([0.1 * h, 0.5 * h, h]))
       }
       device.queue.writeBuffer(params, 3 * 4, new Float32Array([STEP / count]))
       device.queue.writeBuffer(params, 13 * 4, new Float32Array([alpha, levelStrength]))
@@ -1623,6 +1628,9 @@ function makeSimulation(
     /** µ, how much of their slide two touching particles take back: 0 is none (decision 020). */
     setFriction(mu: number) {
       device.queue.writeBuffer(rub, 0, new Float32Array([mu]))
+      // between a particle and a crate too, unless ?grainFriction= asks for another
+      if (grainsBuffer)
+        device.queue.writeBuffer(grainsBuffer, 28, new Float32Array([GRAIN_FRICTION ?? mu]))
     },
 
     destroy() {

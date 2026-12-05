@@ -93,6 +93,12 @@ export function cratesScene(
         spin = [0, 0, 0]
       }
       position = i === 0 ? [0, 0.3, 0] : [(random() - 0.5) * 0.6, 1 + i * 3, (random() - 0.5) * 0.6]
+    } else if (sceneName === 'ramp') {
+      // A slab that never moves, 20° from level: what is put on it slides, or friction holds it.
+      half = [1.5, 0.1, 1.5]
+      position = [0, 2 + i * 3, 0]
+      turn = [0, 0, Math.sin(Math.PI / 18), Math.cos(Math.PI / 18)]
+      spin = [0, 0, 0]
     } else if (sceneName === 'grid') {
       // Far apart, 1 to 5 m up: they never meet.
       position = [
@@ -112,7 +118,8 @@ export function cratesScene(
     }
     const length = Math.hypot(...turn)
     data.set(position, at)
-    data[at + 3] = DENSITY * 8 * half[0] * half[1] * half[2] // its mass
+    // its mass: 0 for one that never moves
+    data[at + 3] = sceneName === 'ramp' ? 0 : DENSITY * 8 * half[0] * half[1] * half[2]
     data.set(
       turn.map((v) => v / length),
       at + 4,
