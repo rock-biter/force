@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FORCE: crates and particles on a net</title>
+    <meta
+      name="description"
+      content="A cloth of particles held by its four corners catches rigid crates and loose particles together, on the GPU."
+    />
+    <link rel="stylesheet" href="../site.css" />
+  </head>
+  <!-- The page of the net (data-springs="net") with its loose particles, and crates dropped on it one after the other (data-crates). -->
+  <body
+    class="stage"
+    data-springs="net"
+    data-sizes="1"
+    data-particles="4600"
+    data-max-particles="30000"
+    data-half="8"
+    data-ball="1.5"
+    data-ball-height="1.6"
+    data-friction="0.3"
+    data-drag="0.5"
+    data-cloth="slab"
+    data-fine="3"
+    data-crates="8"
+    data-max-crates="40"
+    data-crates-scene="drop"
+    data-crates-gap="1.2"
+  >
+    <nav class="crumb">
+      <a href="../">← FORCE</a> · <a href="../lab/">lab</a> · Crates and particles on a net
+      <p>A cloth held by its four corners catches crates and loose particles together. Move the pointer under it to push it with the ball.</p>
+      <p>A trial: a cloth is light and a crate heavy, and some crates still go through it.</p>
+      <p>Drag to turn the camera, two fingers on a phone.</p>
+    </nav>
+    <script type="module" src="../heap-simulation/main.ts"></script>
+  </body>
+</html>

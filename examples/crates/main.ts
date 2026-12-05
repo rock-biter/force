@@ -18,6 +18,11 @@
 //
 // A mouse that hovers moves a ball over the floor, which pushes the crates and wakes those
 // asleep (?sleep=45 steps of calm, 0 for never); dragging turns the camera.
+//
+// The demos made of crates alone are this page under other addresses: their <body> says which
+// scene (data-scene), how many crates at the start and at most (data-count, data-max-count),
+// the friction (data-friction) and, for a tower, how far apart its crates start (data-gap). The
+// address wins over them. A small panel changes the same few things.
 
 import { requestGPUDevice } from 'force-gpu'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
@@ -36,6 +41,7 @@ import {
   Vector3,
   WebGPURenderer,
 } from 'three/webgpu'
+import { Pane } from 'tweakpane'
 import { shade } from '../debug/particles.js'
 import { showError } from '../debug/viewer.js'
 import {
@@ -60,26 +66,50 @@ const POOL = Number(new URLSearchParams(location.search).get('pool') ?? 16)
 const COLORS = Math.max(2, Number(new URLSearchParams(location.search).get('colors') ?? 10))
 
 const query = new URLSearchParams(location.search)
-const count = Math.max(1, Number(query.get('count') ?? 100))
+const page = document.body.dataset
+// What the panel changes: how many crates, their friction, the gap of a tower, the ball's radius.
+const settings = {
+  count: Math.max(1, Number(query.get('count') ?? page.count ?? 100)),
+  friction: Number(query.get('friction') ?? page.friction ?? 0.5),
+  gap: Number(query.get('gap') ?? page.gap ?? 0.01),
+  ball: 1, // meters
+  every: 0.4, // seconds between two crates, where they are dropped one by one
+}
+const MOST = Math.max(settings.count, Number(page.maxCount) || 2000)
 const check = Number(query.get('check') ?? 0)
-const friction = Number(query.get('friction') ?? 0.5)
 const push = Number(query.get('push') ?? 0)
-const gap = Number(query.get('gap') ?? 0.01)
 const rehearsals = Number(query.get('rehearse') ?? 20)
 // Steps of calm after which a crate sleeps: ?sleep=45, or 0 for never.
 const sleepAfter = Number(query.get('sleep') ?? 45)
-const BALL_RADIUS = 1 // meters
 const BALL_FOLLOW = 0.2 // the part of the way to the pointer the ball covers in a step
 const BALL_SPEED = 8 // m/s, at most
 const BALL_GROWTH = 4 // m/s: how fast the ball grows from nothing, and shrinks back
-const sceneName = query.get('scene') ?? 'rain'
+const sceneName = query.get('scene') ?? page.scene ?? 'rain'
 // How a step is cut: ?substeps=3 small steps, each solving every crate ?iterations=3 times.
 const SUBSTEPS = Math.max(1, Number(query.get('substeps') ?? 3))
 const ITERATIONS = Math.max(1, Number(query.get('iterations') ?? 3))
 
 /** The crates at the start: the scene the address asks for. */
-const scene = () =>
-  cratesScene(count, { sceneName, gap, push, seed: Number(query.get('seed') ?? 7) })
+const whole = () =>
+  cratesScene(settings.count, {
+    sceneName,
+    gap: settings.gap,
+    push,
+    seed: Number(query.get('seed') ?? 7),
+  })
+// Crates dropped one by one (?scene=drop) all begin at the same place. Until its turn each waits
+// out of sight, under the floor, as a crate that never moves (a mass of 0), 3 m from the next.
+const ONE_BY_ONE = sceneName === 'drop' && check === 0
+const scene = () => {
+  const data = whole()
+  if (!ONE_BY_ONE) return data
+  for (let i = 0; i < settings.count; i++) {
+    const at = i * CRATE_FLOATS
+    data.set([(i % 32) * 3, -20, Math.floor(i / 32) * 3, 0], at)
+    data.fill(0, at + 8, at + 16) // no speed and no spin
+  }
+  return data
+}
 
 async function start(): Promise<void> {
   // With ?profile the device must be able to time its passes: a feature to ask for by name.
@@ -92,17 +122,21 @@ async function start(): Promise<void> {
   } else {
     device = await requestGPUDevice()
   }
-  const sim = await makeCrates(device, {
-    count,
-    scene,
-    friction,
-    sleepAfter,
-    rehearsals,
-    pool: POOL,
-    colors: COLORS,
-    substeps: SUBSTEPS,
-    iterations: ITERATIONS,
-  })
+  const count = settings.count
+  /** The crates, as many as the panel says now. */
+  const make = () =>
+    makeCrates(device, {
+      count: settings.count,
+      scene,
+      friction: settings.friction,
+      sleepAfter,
+      rehearsals,
+      pool: POOL,
+      colors: COLORS,
+      substeps: SUBSTEPS,
+      iterations: ITERATIONS,
+    })
+  let sim = await make()
   const { crates, run, setBall, names } = sim
 
   // For a test with no screen: &ball=x,z,radius,step puts a ball there after that many steps.
@@ -168,10 +202,10 @@ async function start(): Promise<void> {
         ball.x += (hit.x - ball.x) * move
         ball.z += (hit.z - ball.z) * move
       }
-      const change = (on ? BALL_RADIUS : 0) - ball.radius
+      const change = (on ? settings.ball : 0) - ball.radius
       ball.radius += Math.min(Math.max(change, -BALL_GROWTH * STEP), BALL_GROWTH * STEP)
     }
-    setBall(ball.x, 0, ball.z, ball.radius)
+    sim.setBall(ball.x, 0, ball.z, ball.radius)
     ballMesh.visible = ball.radius > 0
     ballMesh.scale.setScalar(Math.max(ball.radius, 0.001))
     ballMesh.position.set(ball.x, 0, ball.z)
@@ -180,26 +214,97 @@ async function start(): Promise<void> {
   const view = new Scene()
   view.background = new Color(0xd8d8d8)
   view.add(new GridHelper(40, 40, 0x888888, 0xb0b0b0)) // cells of 1 m
-  view.add(crateMesh(renderer, crates, count))
+  let mesh = crateMesh(renderer, crates, count)
+  view.add(mesh)
   view.add(ballMesh)
 
-  const camera = new PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 200)
-  const wide = Math.ceil(Math.sqrt(count)) * (sceneName === 'grid' ? SPACING : 0.7)
-  camera.position.set(wide * 0.6, wide * 0.5 + 2, wide * 0.9 + 3)
+  const camera = new PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 400)
   const orbit = new OrbitControls(camera, renderer.domElement)
-  orbit.target.set(0, 1, 0)
   orbit.enableDamping = true
+  /** Puts the camera where the whole scene is in view: a tower is tall, a pile is wide. */
+  const frame = () => {
+    if (sceneName === 'stack') {
+      const tall = settings.count * (0.5 + settings.gap)
+      orbit.target.set(0, tall / 2, 0)
+      camera.position.set(tall * 0.5 + 3, tall * 0.6 + 1, tall * 0.9 + 4)
+    } else if (sceneName === 'drop' || sceneName === 'pair') {
+      orbit.target.set(0, 1.5, 0)
+      camera.position.set(5, 4.5, 8)
+    } else {
+      const wide = Math.ceil(Math.sqrt(settings.count)) * (sceneName === 'grid' ? SPACING : 0.7)
+      orbit.target.set(0, 1, 0)
+      camera.position.set(wide * 0.6, wide * 0.5 + 2, wide * 0.9 + 3)
+    }
+  }
+  frame()
   window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight
     camera.updateProjectionMatrix()
     renderer.setSize(window.innerWidth, window.innerHeight)
   })
 
-  const button = document.createElement('button')
-  button.textContent = 'restart'
-  button.style.cssText = 'position:fixed;top:16px;right:16px'
-  button.addEventListener('click', sim.restart)
-  document.body.append(button)
+  // The panel: the few things worth changing by hand. More crates or fewer is a new simulation,
+  // made when the slider is let go; the old one gives its buffers back once the new one is drawn.
+  let making = false
+  const remake = async () => {
+    if (making) return
+    making = true
+    try {
+      const next = await make()
+      const old = sim
+      view.remove(mesh)
+      mesh.geometry.dispose()
+      sim = next
+      released = 0
+      mesh = crateMesh(renderer, sim.crates, sim.count)
+      view.add(mesh)
+      frame()
+      await device.queue.onSubmittedWorkDone()
+      old.destroy()
+    } finally {
+      making = false
+    }
+    if (sim.count !== settings.count) await remake() // the slider moved again meanwhile
+  }
+  const pane = new Pane({ title: 'Crates', expanded: window.innerWidth >= 600 })
+  pane
+    .addBinding(settings, 'count', { label: 'crates', min: 1, max: MOST, step: 1 })
+    .on('change', (event) => {
+      if (event.last) remake().catch(showError)
+    })
+  pane
+    .addBinding(settings, 'friction', { label: 'friction µ', min: 0, max: 1, step: 0.05 })
+    .on('change', () => sim.setFriction(settings.friction))
+  if (sceneName === 'stack')
+    pane
+      .addBinding(settings, 'gap', { label: 'gap (m)', min: 0, max: 0.05, step: 0.005 })
+      .on('change', (event) => {
+        if (event.last) sim.restart()
+      })
+  if (ONE_BY_ONE)
+    pane.addBinding(settings, 'every', { label: 'one every (s)', min: 0.1, max: 2, step: 0.1 })
+  pane.addBinding(settings, 'ball', { label: 'ball (m)', min: 0.3, max: 2, step: 0.1 })
+  pane.addButton({ title: 'restart' }).on('click', () => {
+    sim.restart()
+    released = 0
+    sinceLast = 0
+  })
+  // One by one: when its turn comes a crate is written where it is dropped from, with its mass,
+  // already falling at 1 m/s, so that it does not count as a crate at rest.
+  let released = 0
+  let sinceLast = Number.POSITIVE_INFINITY // seconds since the last crate was let go
+  let drops = whole()
+  const letGo = (steps: number) => {
+    if (!ONE_BY_ONE) return
+    if (drops.length !== sim.count * CRATE_FLOATS) drops = whole()
+    sinceLast += steps * STEP
+    if (released >= sim.count || sinceLast < settings.every) return
+    const one = drops.slice(released * CRATE_FLOATS, (released + 1) * CRATE_FLOATS)
+    one[9] = -1
+    device.queue.writeBuffer(sim.crates, released * CRATE_FLOATS * 4, one)
+    released++
+    sinceLast = 0
+  }
 
   // The time of each frame is spent in whole steps; what is left waits for the next frame.
   let last: number | undefined
@@ -209,9 +314,10 @@ async function start(): Promise<void> {
     last = now
     const steps = Math.floor(waiting / STEP + 1e-9)
     waiting -= steps * STEP
-    if (steps > 0) {
+    if (steps > 0 && !making) {
       moveBall(steps)
-      run(steps)
+      letGo(steps)
+      sim.run(steps)
     }
     orbit.update()
     renderer.render(view, camera)
@@ -226,6 +332,7 @@ async function printCrates(
   kinds: number,
   inside: () => Record<string, GPUBuffer>,
 ): Promise<void> {
+  const count = settings.count
   // What was sent before, such as the rehearsal, is done before the clock starts.
   await device.queue.onSubmittedWorkDone()
   const started = performance.now()

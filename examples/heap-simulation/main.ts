@@ -128,6 +128,9 @@ const SMALLEST_HALF =
   Number(new URLSearchParams(location.search).get('half')) ||
   Number(document.body.dataset.half) ||
   HALF
+// data-open on a page's <body>: a floor with no walls around it, and no box drawn. The page of
+// the crates and particles has it: the crates know no walls, so the particles have none either.
+const OPEN = document.body.dataset.open !== undefined
 const MOST_PARTICLES = Number(document.body.dataset.maxParticles) || MAX_PARTICLES
 // data-sizes="2" on a page's <body>: particles of different sizes, the largest this many times as
 // wide as the smallest at the start. 0, on the other pages: one size for all, and shaders that
@@ -305,10 +308,14 @@ const MASSES: Record<string, readonly [number, number]> = {
 // has a ceiling too, `height` meters up.
 const planesOf = (half: number, height: number) => [
   [0, 1, 0, 0],
-  [1, 0, 0, -half],
-  [-1, 0, 0, -half],
-  [0, 0, 1, -half],
-  [0, 0, -1, -half],
+  ...(OPEN
+    ? []
+    : [
+        [1, 0, 0, -half],
+        [-1, 0, 0, -half],
+        [0, 0, 1, -half],
+        [0, 0, -1, -half],
+      ]),
   ...(gravity === 0 ? [[0, -1, 0, -height]] : []),
 ]
 
@@ -1378,7 +1385,8 @@ function makeSimulation(
     grainsBuffer = grains
     const values = new ArrayBuffer(32)
     new Uint32Array(values, 0, 1).set([meeting.crates.coverCells])
-    new Float32Array(values, 4, 3).set([RADIUS, half, height])
+    // with no walls, the box a particle is kept in by grains.wgsl is far away on every side
+    new Float32Array(values, 4, 3).set([RADIUS, OPEN ? 1e6 : half, OPEN ? 1e6 : height])
     device.queue.writeBuffer(grains, 0, values)
     meetingGroup = group(meeting.pipeline, [
       grains,
@@ -1677,7 +1685,7 @@ async function start() {
         scene: () =>
           cratesScene(CRATES, {
             sceneName: address.get('cratesScene') ?? document.body.dataset.cratesScene,
-            gap: Number(address.get('cratesGap')) || undefined,
+            gap: Number(address.get('cratesGap') ?? document.body.dataset.cratesGap) || undefined,
           }),
         grain: 2 * RADIUS,
       })
@@ -1917,6 +1925,7 @@ async function start() {
     box.position.y = height / 2
     lines.push(new GridHelper(2 * next, 2 * next, 0xbcbcbc, 0xd4d4d4), box)
     lines[0].visible = !floorLines
+    box.visible = !OPEN
     world.add(...lines)
     if (half) camera.position.multiplyScalar(next / half)
     camera.far = (200 * next) / HALF
@@ -2831,6 +2840,28 @@ async function start() {
     substeps.refresh()
     applySolver()
   })
+  // The crates of a page that has them: how many, which starts the page again with that many in
+  // its address, since they are made once with the device; and the friction between two of them.
+  if (crates) {
+    const cratesPanel = { count: CRATES, friction: 0.5 }
+    const cratesFolder = pane.addFolder({ title: 'Crates' })
+    cratesFolder
+      .addBinding(cratesPanel, 'count', {
+        label: 'count',
+        min: 1,
+        max: Math.max(CRATES, Number(document.body.dataset.maxCrates) || 200),
+        step: 1,
+      })
+      .on('change', (event) => {
+        if (!event.last || cratesPanel.count === CRATES) return
+        const next = new URLSearchParams(location.search)
+        next.set('crates', String(cratesPanel.count))
+        location.search = next.toString()
+      })
+    cratesFolder
+      .addBinding(cratesPanel, 'friction', { label: 'friction µ', min: 0, max: 1, step: 0.05 })
+      .on('change', () => crates.setFriction(cratesPanel.friction))
+  }
   const particles = pane.addFolder({ title: 'Particles' })
   // A new count builds everything again, so only when the slider is let go.
   particles

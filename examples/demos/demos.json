@@ -1,5 +1,20 @@
 [
   {
+    "id": "crates-pile",
+    "title": "A pile of crates",
+    "text": "Rigid crates fall in a pile and come to rest, each solved as one block. Push them with a ball."
+  },
+  {
+    "id": "crates-tower",
+    "title": "A tower of crates",
+    "text": "A tower of rigid crates that stands. Knock it down with a ball, and set how tall it is."
+  },
+  {
+    "id": "crates-drop",
+    "title": "Crates dropped one by one",
+    "text": "Rigid crates fall one after the other onto the same place and pile up."
+  },
+  {
     "id": "heap-simulation",
     "title": "A heap of particles",
     "text": "Up to a million particles pushed apart on the GPU, and pushed away by the pointer."
@@ -13,6 +28,11 @@
     "id": "mixed-sizes",
     "title": "Different sizes",
     "text": "Particles of different sizes, the largest up to four times the smallest."
+  },
+  {
+    "id": "grains-and-crates",
+    "title": "Crates and particles",
+    "text": "Rigid crates on a heap of loose particles: each pushes the other, with friction."
   },
   {
     "id": "ropes",
@@ -53,11 +73,6 @@
     "id": "net-cloths",
     "title": "A net that catches cloths",
     "text": "Square cloths fall in a pile on a net held by its four corners. Drag one out from under the others, or off the net."
-  },
-  {
-    "id": "tshirt",
-    "title": "A T-shirt from a model",
-    "text": "A 3D model of a T-shirt made into a cloth at its real size, a particle on each vertex: the smaller the particles, the finer the net. Drop it on the floor or let it float, and grab it."
   },
   {
     "id": "curtains-heap",

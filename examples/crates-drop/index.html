@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FORCE: crates dropped one by one</title>
+    <meta
+      name="description"
+      content="Rigid crates fall one after the other onto the same place on the GPU and pile up, each solved as one block."
+    />
+    <link rel="stylesheet" href="../site.css" />
+  </head>
+  <!-- The page of the crates (crates/main.ts) with crates dropped one after the other onto nearly the same place. -->
+  <body
+    class="stage"
+    data-scene="drop"
+    data-count="60"
+    data-max-count="400"
+    data-friction="0.5"
+  >
+    <nav class="crumb">
+      <a href="../">← FORCE</a> · Crates dropped one by one
+      <p>Crates fall one after the other onto the same place, and pile up as they land. Move the pointer over the floor to push them with the ball.</p>
+      <p>Drag to turn the camera, two fingers on a phone.</p>
+    </nav>
+    <script type="module" src="../crates/main.ts"></script>
+  </body>
+</html>

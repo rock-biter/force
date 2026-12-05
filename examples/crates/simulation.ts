@@ -93,6 +93,10 @@ export function cratesScene(
         spin = [0, 0, 0]
       }
       position = i === 0 ? [0, 0.3, 0] : [(random() - 0.5) * 0.6, 1 + i * 3, (random() - 0.5) * 0.6]
+    } else if (sceneName === 'drop') {
+      // All at the place they are dropped from, 6 m up: a page lets them go one at a time
+      // (crates/main.ts), or sets them `gap` apart in height when it is more than a tower's.
+      position = [(random() - 0.5) * 0.8, 6 + (gap >= 0.1 ? i * gap : 0), (random() - 0.5) * 0.8]
     } else if (sceneName === 'ramp') {
       // A slab that never moves, 20° from level: what is put on it slides, or friction holds it.
       half = [1.5, 0.1, 1.5]
@@ -138,15 +142,16 @@ export async function makeCrates(device: GPUDevice, options: CratesOptions) {
   const ITERATIONS = options.iterations ?? 3
   const POOL = options.pool ?? 16
   const COLORS = options.colors ?? 10
-  const crates = device.createBuffer({
-    size: count * CRATE_FLOATS * 4,
-    usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST,
-  })
-  const storage = (floats: number) =>
-    device.createBuffer({
+  const owned: GPUBuffer[] = [] // every buffer made here, to give back with destroy()
+  const storage = (floats: number) => {
+    const buffer = device.createBuffer({
       size: floats * 4,
       usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC,
     })
+    owned.push(buffer)
+    return buffer
+  }
+  const crates = storage(count * CRATE_FLOATS)
   const starts = storage(count * START_FLOATS)
   const links = storage(count * LINKS * 2) // the neighbours, then the sets of contacts with them
   // The sets and the list of contacts, twice: at each step one pair is written anew and the
@@ -175,6 +180,7 @@ export async function makeCrates(device: GPUDevice, options: CratesOptions) {
     size: 64,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   })
+  owned.push(params)
   const values = new ArrayBuffer(64)
   new Float32Array(values, 0, 2).set([STEP / SUBSTEPS, GRAVITY])
   new Uint32Array(values, 8, 2).set([count, tableCells])
@@ -322,6 +328,7 @@ export async function makeCrates(device: GPUDevice, options: CratesOptions) {
       size: 16,
       usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
     })
+    owned.push(buffer)
     device.queue.writeBuffer(buffer, 0, new Uint32Array([color]))
     return group(2, [buffer])
   })
@@ -491,6 +498,14 @@ export async function makeCrates(device: GPUDevice, options: CratesOptions) {
       device.queue.writeBuffer(params, 0, new Float32Array([STEP / substeps]))
     },
     setBall,
+    /** µ between two crates, and between a crate and the floor. */
+    setFriction(mu: number) {
+      device.queue.writeBuffer(params, 16, new Float32Array([mu]))
+    },
+    /** Gives the buffers back to the device: the simulation is over. */
+    destroy() {
+      for (const buffer of owned) buffer.destroy()
+    },
     /** Starts the scene again. */
     restart() {
       restart()
