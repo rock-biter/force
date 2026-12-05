@@ -261,13 +261,18 @@ const address = new URLSearchParams(location.search)
 // ?meet=normal or data-meet: a particle of a cloth leaves a crate along the cloth's normal
 // (crates/grains.wgsl); ?meet=radii, with its own radius, only from the address.
 // ?landing=soft or data-landing: the push of the particles only stops a crate (crates.wgsl).
-const asked = (name: string) =>
+const fromPage = (name: string) =>
   new URLSearchParams(location.search).get(name) ?? document.body.dataset[name] ?? ''
-const TETHER = Number(asked('tether')) || 0
-const TAUT = Number(asked('taut')) || 1
-const MEET = asked('meet').split(',')
-const SOFT_LANDING = asked('landing') === 'soft'
+const TETHER = Number(fromPage('tether')) || 0
+const TAUT = Number(fromPage('taut')) || 1
+const MEET = fromPage('meet').split(',')
+const SOFT_LANDING = fromPage('landing') === 'soft'
 const CRATES = Number(address.get('crates') ?? document.body.dataset.crates) || 0
+// ?fold=5 in the address of a page with a pile of cloths, to measure: every cloth starts upright,
+// its lowest row 2 cm over the floor, tipped that many degrees so that it falls one way and
+// folds onto itself. With ?report=<address>, every 15 steps the closest two particles that no
+// spring joins are sent there: see watchFold.
+const FOLD = Number(address.get('fold')) || 0
 // ?grainFriction=0: the friction between a particle and a crate, when not that of the particles
 const GRAIN_FRICTION = address.has('grainFriction')
   ? Number(address.get('grainFriction')) || 0
@@ -333,7 +338,8 @@ const SAMPLE_EVERY = 30 // frames between two readings of the GPU's numbers
 const FORCE_PLUS = { alpha: 0.5, levels: 1.5, substeps: 2 } // decisions 015, 028 and 029
 // On a page with cloths, 3 substeps at least: with 2, a cloth that falls on itself from a few
 // meters passes through itself (docs/topics/self-collision-middles.mjs, part 9).
-const MIN_SUBSTEPS = CLOTH ? 3 : 1
+// The trial of a fold (?fold=) measures with fewer.
+const MIN_SUBSTEPS = CLOTH && !FOLD ? 3 : 1
 // The choices of the masses menu: the lightest and the heaviest, in kg. Only their ratio changes
 // what the solver does: gravity pulls every mass alike, and a contact shares by w_i / (w_i + w_j).
 const MASSES: Record<string, readonly [number, number]> = {
@@ -579,15 +585,19 @@ function patchesOf(asked: number): Patch[] {
       ]
       flat = (across, b) => [across, -b * DIAMETER * Math.cos(lean), b * DIAMETER * Math.sin(lean)]
     } else if (SPRINGS === 'pile') {
-      const tilt = (next() - 0.5) * (Math.PI / 7.5)
-      yaw = next() * 2 * Math.PI
+      // upright and tipped by FOLD degrees, for the trial of a fold; or almost level
+      const lean = MathUtils.degToRad(FOLD)
+      const tilt = FOLD ? Math.PI / 2 - lean : (next() - 0.5) * (Math.PI / 7.5)
+      yaw = FOLD ? 0 : next() * 2 * Math.PI
       const wide = rows * DIAMETER
       const apart = 0.2 + 2 * (wide / 2) * Math.sin(Math.PI / 15)
-      center = [
-        (next() - 0.5) * 0.8 * wide,
-        (CATCH ? NET_HEIGHT : 0) + apart * (k + 1),
-        (next() - 0.5) * 0.8 * wide,
-      ]
+      center = FOLD
+        ? [k * 2 * wide, RADIUS + 0.02 + ((rows - 1) / 2) * DIAMETER * Math.cos(lean), 0]
+        : [
+            (next() - 0.5) * 0.8 * wide,
+            (CATCH ? NET_HEIGHT : 0) + apart * (k + 1),
+            (next() - 0.5) * 0.8 * wide,
+          ]
       flat = (across, b) => {
         const along = (b - (rows - 1) / 2) * DIAMETER
         return [across, along * Math.sin(tilt), along * Math.cos(tilt)]
@@ -1431,7 +1441,7 @@ function makeSimulation(
   })
   buffers.push(limit)
   const finishGroups = ends((left) =>
-    group(kit.finish, [params, positions, velocities, left, limit]),
+    group(kit.finish, [params, positions, velocities, left, limit, properties]),
   )
   // Where the particles meet the crates (grains.wgsl): on the positions the rounds leave.
   let meetingGroups: GPUBindGroup[] | undefined
@@ -1470,6 +1480,7 @@ function makeSimulation(
         meeting.crates.pushes,
         positions,
         properties,
+        normals,
       ]),
     )
   }
@@ -1665,13 +1676,14 @@ function makeSimulation(
     /** The drag on every particle, in 1 / s: 0 is none (finish-limit.wgsl). */
     /**
      * The trials of a cloth that must hold crates: how much longer than the net a tether is, 0
-     * for none; the part of a tether from which a particle gives way less; and whether a particle
-     * of a cloth leaves a crate along the cloth's normal.
+     * for none; the part of a tether from which a particle gives way less; whether a particle
+     * of a cloth leaves a crate along the cloth's normal; and half the thickness of the cloth's
+     * surface, in meters, how near its particles a crate then comes.
      */
-    setCloth(slack: number, taut: number, byNormal: boolean) {
+    setCloth(slack: number, taut: number, byNormal: boolean, half: number) {
       device.queue.writeBuffer(tetherValues, 4, new Float32Array([slack, taut]))
       if (grainsBuffer)
-        device.queue.writeBuffer(grainsBuffer, 32, new Float32Array([byNormal ? 1 : 0]))
+        device.queue.writeBuffer(grainsBuffer, 32, new Float32Array([byNormal ? 1 : 0, half]))
     },
     setDrag(drag: number) {
       device.queue.writeBuffer(limit, 4, new Float32Array([drag]))
@@ -1680,8 +1692,10 @@ function makeSimulation(
      * Rest: a particle that moved less than this part of g × h² in a substep stays where it was
      * (finish-limit.wgsl, decision 064). 0 is none.
      */
-    setStill(part: number) {
-      device.queue.writeBuffer(limit, 8, new Float32Array([part]))
+    setStill(part: number, ofBodies = 0) {
+      // for the particles of a cloth or a rope, a part of their own: only where particles have
+      // properties, on a page with sizes
+      device.queue.writeBuffer(limit, 8, new Float32Array([part, sizes ? ofBodies : 0]))
     },
 
     /**
@@ -2451,6 +2465,9 @@ async function start() {
     slack: TETHER || 1.05,
     taut: TAUT,
     softLanding: SOFT_LANDING,
+    // The part of g × h² under which a particle of a cloth stays where it was, a trial: 0 is as
+    // the loose ones. ?clothRest=0.6 or data-cloth-rest.
+    clothRest: MathUtils.clamp(Number(fromPage('clothRest')) || 0, 0, 1),
     ...FORCE_PLUS,
     // The rounds of pushes in a substep: 3, or as ?rounds=6 in the address asks
     rounds: ROUNDS,
@@ -2470,8 +2487,10 @@ async function start() {
     // The speed limit: 'safe', the default, one radius per substep, or three quarters of one from
     // 3 substeps on (decisions 027 and 045), 'auto', 1.5 × the safe one, 'custom', `speed` in m/s,
     // or 'off' (decisions 017 to 019). With the default 2 substeps, 'safe' is 12 m/s.
-    maxSpeed: 'safe',
-    speed: 20,
+    // ?maxspeed=off or ?maxspeed=4.5, in m/s, in the address, to measure.
+    maxSpeed:
+      query.get('maxspeed') === 'off' ? 'off' : Number(query.get('maxspeed')) ? 'custom' : 'safe',
+    speed: Number(query.get('maxspeed')) || 20,
     // µ: 0 is the liquid of chapter 031, 0.3 already makes a pile stand (chapter 034). A page
     // sets its own start with data-friction on its <body>.
     friction:
@@ -2545,9 +2564,11 @@ async function start() {
     ball: Number(document.body.dataset.ball) || BALL_RADIUS, // data-ball on the page's <body>
     // The springs of a page with ropes: passes over them in a substep, and how much they give,
     // in millimeters per newton (the compliance, 1 / stiffness): 0 is a rod.
-    // ?springrounds=6 and ?give=0.1 in the address start with those.
+    // ?springrounds=6 and ?give=0.1 in the address start with those. data-spring-rounds on a
+    // page's <body> too.
     springRounds: MathUtils.clamp(
-      Math.round(Number(query.get('springrounds'))) || SPRING_ROUNDS,
+      Math.round(Number(query.get('springrounds') ?? document.body.dataset.springRounds)) ||
+        SPRING_ROUNDS,
       1,
       MAX_SPRING_ROUNDS,
     ),
@@ -2917,8 +2938,13 @@ async function start() {
       settings.bendGive / 1000,
     )
     simulation?.setDrag(settings.drag)
-    simulation?.setStill(stillPart())
-    simulation?.setCloth(settings.tethers ? settings.slack : 0, settings.taut, settings.byNormal)
+    simulation?.setStill(stillPart(), settings.stays ? settings.clothRest : 0)
+    simulation?.setCloth(
+      settings.tethers ? settings.slack : 0,
+      settings.taut,
+      settings.byNormal,
+      settings.clothThickness / 200,
+    )
     crates?.setSoftLanding(settings.softLanding)
     simulation?.setSurface(
       settings.surface,
@@ -3342,6 +3368,9 @@ async function start() {
   clothCrates
     .addBinding(settings, 'taut', { label: 'taut from', min: 0.8, max: 1, step: 0.01 })
     .on('change', applySolver)
+  clothCrates
+    .addBinding(settings, 'clothRest', { label: 'cloth rest', min: 0, max: 1, step: 0.05 })
+    .on('change', applySolver)
   // The springs: only on a page with ropes.
   const springFolder = pane.addFolder({ title: 'Springs', hidden: !SPRINGS })
   springFolder
@@ -3551,6 +3580,67 @@ async function start() {
     }
     stats.stretch = sum / sim.springs.length
     stats.worst = worst
+  }
+  // For a test with no screen: with ?fold=5&report=<address>, every 15 steps the positions and the
+  // names are read back, as readStretch does, and a line is sent there: the closest two
+  // particles that no spring joins, how many such pairs are closer than a radius, and how high
+  // the highest particle is.
+  let foldSteps = 0
+  let foldBusy = false
+  let joined: Set<number> | undefined
+  async function watchFold(sim: Simulation, steps: number) {
+    const report = address.get('report')
+    if (!FOLD || !report || !sim.propertiesBuffer) return
+    foldSteps += steps
+    // ?every=1 in the address: at every step, not every 15
+    const every = Number(address.get('every')) || 15
+    if (foldBusy || foldSteps % every >= steps) return
+    foldBusy = true
+    const at = foldSteps
+    const n = sim.particleCount
+    const size = n * 16
+    const back = device.createBuffer({
+      size: 2 * size,
+      usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST,
+    })
+    const encoder = device.createCommandEncoder()
+    encoder.copyBufferToBuffer(sim.positionBuffer, 0, back, 0, size)
+    encoder.copyBufferToBuffer(sim.propertiesBuffer, 0, back, size, size)
+    device.queue.submit([encoder.finish()])
+    await back.mapAsync(GPUMapMode.READ)
+    const both = new Float32Array(back.getMappedRange().slice(0))
+    back.destroy()
+    joined ??= new Set(sim.springs.map(([a, b]) => Math.min(a, b) * n + Math.max(a, b)))
+    let closest = Number.POSITIVE_INFINITY
+    let pair = [0, 0]
+    let under = 0
+    let top = 0
+    let bad = 0
+    for (let i = 0; i < n; i++) {
+      const a = both[(n + i) * 4 + 1]
+      if (!Number.isFinite(both[i * 4 + 1])) bad++
+      top = Math.max(top, both[i * 4 + 1])
+      for (let j = i + 1; j < n; j++) {
+        const far = Math.hypot(
+          both[i * 4] - both[j * 4],
+          both[i * 4 + 1] - both[j * 4 + 1],
+          both[i * 4 + 2] - both[j * 4 + 2],
+        )
+        if (far >= DIAMETER) continue
+        const b = both[(n + j) * 4 + 1]
+        if (joined.has(Math.min(a, b) * n + Math.max(a, b))) continue
+        if (far < RADIUS) under++
+        if (far < closest) {
+          closest = far
+          pair = [a, b]
+        }
+      }
+    }
+    foldBusy = false
+    await fetch(report, {
+      method: 'POST',
+      body: JSON.stringify({ step: at, radius: RADIUS, closest, pair, under, top, bad }),
+    })
   }
   function read() {
     reading = true
@@ -3818,6 +3908,7 @@ async function start() {
       if (sample && stamps) read()
       if (crates && steps > 0) reportCrates(steps, sim)
       if (steps > 0) watchParticles(sim, steps)
+      if (steps > 0) watchFold(sim, steps).catch(showError)
       if (sample) readStretch(sim).catch(showError)
       // the copy the hand picks from, while it holds nothing
       if (settings.pointer === 'grab' && holding === undefined) readCopy(sim).catch(showError)

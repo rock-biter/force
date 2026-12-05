@@ -31,6 +31,9 @@ struct Grains {
   // More than 0: a particle of a cloth leaves a crate along the cloth's normal, on the side of
   // the cloth the crate's center is not on, and not by the shortest way out of the crate.
   byNormal: f32,
+  // Then it meets the crate as far from its center as half the thickness of the cloth's surface,
+  // in meters, and not a radius: the crate lies on the cloth, not above it. 0: a radius.
+  clothHalf: f32,
 }
 
 // As in crates.wgsl: 80 bytes.
@@ -56,8 +59,8 @@ struct Crate {
 // Where each particle was when the substep began.
 @group(0) @binding(5) var<storage, read> began: array<vec4f>;
 
-// For `main`, two trials of a cloth that must hold a crate: the panel of a page with a net and
-// crates, or ?meet= in its address.
+// Two trials of a cloth that must hold a crate: the panel of a page with a net and crates, or
+// ?meet= in its address.
 // What each particle is: x its radius, on a page with sizes.
 @group(0) @binding(6) var<storage, read> properties: array<vec4f>;
 // The normal of the cloth at each of its particles, two places each (net-surface/normals.wgsl):
@@ -99,6 +102,9 @@ fn count(@builtin(global_invocation_id) id: vec3u) {
   if (OWN_RADIUS) {
     radius = properties[i].x;
   }
+  if (grains.byNormal > 0 && grains.clothHalf > 0 && dot(normals[2 * i].xyz, normals[2 * i].xyz) > 0) {
+    radius = grains.clothHalf; // a particle of a cloth with a surface
+  }
   let cell = cellOf(p.xyz);
   let held = min(cover[cell], COVER_PLACES);
   for (var k = 0u; k < held; k++) {
@@ -127,6 +133,9 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
   var radius = grains.radius;
   if (OWN_RADIUS) {
     radius = properties[i].x;
+  }
+  if (grains.byNormal > 0 && grains.clothHalf > 0 && dot(normals[2 * i].xyz, normals[2 * i].xyz) > 0) {
+    radius = grains.clothHalf; // a particle of a cloth with a surface
   }
   var clothNormal = vec3f(0);
   if (grains.byNormal > 0) {

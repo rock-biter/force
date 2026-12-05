@@ -24,7 +24,12 @@ struct Finish {
   speedLimit: f32, // m/s, 0 for none
   drag: f32,       // 1 / s, 0 for none
   still: f32,      // the part of g × h² under which a particle stays where it was, 0 for none
+  // The same for a particle of a cloth or a rope, when more than 0: a trial. A net under crates
+  // at rest kept moving as in a wind, its springs never quite agreeing, and stopped with 0.6.
+  stillBody: f32,
 }
+// What each particle is: z its body, 0 for a loose one. Read only with `stillBody`.
+@group(0) @binding(5) var<storage, read> properties: array<vec4f>;
 @group(0) @binding(4) var<uniform> finish: Finish;
 
 @compute @workgroup_size(64)
@@ -38,7 +43,13 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
     return;
   }
   let p = predicted[i];
-  let least = finish.still * length(params.gravity) * params.step * params.step;
+  var part = finish.still;
+  if (finish.stillBody > 0.0) {
+    if (properties[i].z != 0.0) {
+      part = finish.stillBody;
+    }
+  }
+  let least = part * length(params.gravity) * params.step * params.step;
   if (distance(p.xyz, x.xyz) < least) {
     velocities[i] = vec4f(0.0);
     return;

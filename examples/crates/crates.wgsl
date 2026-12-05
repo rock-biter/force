@@ -94,6 +94,9 @@ struct Start {
   stirred: f32,
   turn: vec4f,
   alone: vec3f,
+  // How many particles touched the crate in the last substep it was awake (grains.wgsl): what
+  // held it up when it fell asleep. Here too because four bytes were free.
+  held: f32,
   turnAlone: vec4f,
 }
 
@@ -467,6 +470,7 @@ fn begin(@builtin(global_invocation_id) id: vec3u) {
   start.position = body.position;
   start.turn = body.turn;
   start.alone = body.position;
+  start.held = starts[i].held;
   start.turnAlone = body.turn;
   if (body.mass > 0) {
     let h = params.h;
@@ -654,7 +658,7 @@ fn doze(@builtin(global_invocation_id) id: vec3u) {
     crates[i].velocity = vec3f();
     crates[i].spin = vec3f();
     crates[i].fall = 0;
-    starts[i] = Start(body.position, 0, body.turn, body.position, body.turn);
+    starts[i] = Start(body.position, 0, body.turn, body.position, starts[i].held, body.turn);
   }
   crates[i].asleep = asleep;
 }
@@ -1110,6 +1114,15 @@ fn shove(@builtin(global_invocation_id) id: vec3u) {
     starts[i].stirred = max(starts[i].stirred, f32(stirred));
   }
   let body = crates[i];
+  // A crate asleep on particles that are no longer there: a cloth let down under it, grains that
+  // flowed away slowly. Fewer than half of those that held it when it fell asleep touch it: it
+  // wakes, as one a moving particle touched.
+  if (body.asleep > 0 && starts[i].held > 0 && f32(pushers) < 0.5 * starts[i].held) {
+    starts[i].stirred = 2;
+  }
+  if (body.asleep == 0) {
+    starts[i].held = f32(pushers);
+  }
   if (pushers == 0 || body.mass == 0 || body.asleep > 0) {
     return;
   }
