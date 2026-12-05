@@ -80,6 +80,7 @@ The choices that shape FORCE, one per page: what we decided, why, what we left o
 | 065 | [A cloth stays in the particles, also under a crate](./065-a-cloth-stays-in-the-particles.md) | Accepted | December 5, 2026 |
 | 066 | [A body says its shape](./066-a-body-says-its-shape.md) | Accepted | December 5, 2026 |
 | 067 | [A ball resists rolling](./067-a-ball-resists-rolling.md) | Accepted | December 5, 2026 |
+| 068 | [A gentler level strength for heaps](./068-a-gentler-level-strength-for-heaps.md) | Accepted | December 5, 2026 |
 
 ## Rules
 

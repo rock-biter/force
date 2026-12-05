@@ -110,6 +110,7 @@ This is where we tell how FORCE gets built, one step at a time. If you are new h
 | 101 | [Their Pile, on Our Page](./logbook/101-their-pile-on-our-page.md) | The pile of cloths three-avbd drops on a ball and a cube, run on our page: level up to 8 cloths, then ours pass through each other where theirs hold 64; a ball and a cube made of held particles, since we have no fixed shapes |
 | 102 | [A Ball That Rolls](./logbook/102-a-ball-that-rolls.md) | A body says its shape, in 96 bytes; a rigid ball, one point of contact that does not turn with it; it rolls down a slope as the book says, by friction alone; and a rolling resistance, so that it stops |
 | 103 | [Gravity Toward a Point](./logbook/103-gravity-toward-a-point.md) | Balls among particles and on a net, six new demos, and one where gravity pulls toward a point: where "down" was written, and what followed the change by itself |
+| 104 | [A Wall and a Ball](./logbook/104-a-wall-and-a-ball.md) | Walls of bricks and balls to shoot at them; a wall asleep that woke one step too late, a list of contacts that ran out without a word, and a fast blow that makes energy; heaps start with a gentler level strength |
 
 ## For reference
 

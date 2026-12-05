@@ -239,6 +239,10 @@ on a floor ([chapter 102](./docs/logbook/102-a-ball-that-rolls.md)). And in a ne
 pulls toward a point: crates, balls and particles gather into a lump
 ([chapter 103](./docs/logbook/103-gravity-toward-a-point.md)).
 
+And there are walls of bricks to shoot balls at. A fast, heavy ball is a test the piles never gave:
+it found a wall asleep that woke one step too late, now fixed, and a blow that makes energy, still
+open ([chapter 104](./docs/logbook/104-a-wall-and-a-ball.md)).
+
 **Next:** cloth on cloth, other shapes for rigid bodies, and letting
 the engine's user choose how each body is solved
 ([decision 054](./docs/decisions/054-the-user-chooses-how-each-body-is-solved.md)). Only crates so

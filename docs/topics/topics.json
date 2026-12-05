@@ -293,7 +293,8 @@
         "docs/logbook/071-the-gate.md",
         "docs/logbook/072-read-to-the-end.md",
         "docs/logbook/098-a-contact-made-in-advance.md",
-        "docs/logbook/099-their-fold-on-our-page.md"
+        "docs/logbook/099-their-fold-on-our-page.md",
+        "docs/logbook/104-a-wall-and-a-ball.md"
       ]
     },
     {
@@ -1629,7 +1630,8 @@
         "iterative-dynamics-paper",
         "box2d-contact-solver",
         "docs/logbook/032-two-kinds-of-bounce.md",
-        "docs/logbook/091-a-column-on-a-spring.md"
+        "docs/logbook/091-a-column-on-a-spring.md",
+        "docs/logbook/104-a-wall-and-a-ball.md"
       ],
       "code": ["src/shaders/integrate.wgsl"]
     },
@@ -1841,7 +1843,8 @@
         "docs/logbook/096-a-pile-that-never-rests.md",
         "docs/logbook/100-a-net-in-no-wind.md",
         "docs/logbook/102-a-ball-that-rolls.md",
-        "docs/logbook/103-gravity-toward-a-point.md"
+        "docs/logbook/103-gravity-toward-a-point.md",
+        "docs/logbook/104-a-wall-and-a-ball.md"
       ],
       "code": ["examples/crates/crates.wgsl", "examples/heap-simulation/finish-limit.wgsl"]
     },
@@ -7919,7 +7922,9 @@
         "docs/logbook/032-two-kinds-of-bounce.md",
         "docs/logbook/035-the-grid-stays-still.md",
         "docs/logbook/083-a-die-on-the-table.md",
-        "docs/logbook/084-a-particle-that-jumps-to-balance.md"
+        "docs/logbook/084-a-particle-that-jumps-to-balance.md",
+        "docs/logbook/104-a-wall-and-a-ball.md",
+        "docs/decisions/068-a-gentler-level-strength-for-heaps.md"
       ],
       "code": ["examples/contact-cost/levels.wgsl"]
     },
@@ -11368,6 +11373,20 @@
       "related": ["sleeping"],
       "citedIn": ["docs/logbook/103-gravity-toward-a-point.md"],
       "code": ["examples/crates/crates.wgsl", "examples/heap-simulation/main.ts"]
+    },
+    {
+      "id": "contact-pool",
+      "kind": "concept",
+      "title": "A shared list of contacts",
+      "summary": "One list with room for a fixed number of contacts for all the bodies of a scene, on average so many each: when it is full the contacts that find no place are not there, and bodies creep or sink",
+      "area": "engine",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-05"
+      },
+      "related": ["sleeping"],
+      "citedIn": ["docs/logbook/104-a-wall-and-a-ball.md"],
+      "code": ["examples/crates/simulation.ts", "examples/crates/crates.wgsl"]
     }
   ]
 }

@@ -5,7 +5,7 @@
 Everything we have met while building FORCE, concepts and sources, and how far we went with each
 one. Use it to look up a term, to find what to read, or to pick what to explore next.
 
-- **393 concepts:** ● 33 studied · ◐ 210 seen · ○ 150 mentioned
+- **394 concepts:** ● 33 studied · ◐ 211 seen · ○ 150 mentioned
 - **222 sources:** ● 15 studied · ◐ 17 seen · ○ 190 mentioned · read by Claude: 107 parts, 48 in full
 
 | | Status | What it means |
@@ -629,6 +629,7 @@ How an engine is organized, measured and scaled across devices.
 | | Concept | In short | Part of | First cited in |
 | --- | --- | --- | --- | --- |
 | ◐ | A rehearsal before the start | Running a few steps before a scene starts and putting the bodies back after each, so that contacts already hold the forces of rest when it does: a tower built touching no longer sinks for a moment |  | [089](../logbook/089-crates-that-hold.md) |
+| ◐ | A shared list of contacts | One list with room for a fixed number of contacts for all the bodies of a scene, on average so many each: when it is full the contacts that find no place are not there, and bodies creep or sink |  | [104](../logbook/104-a-wall-and-a-ball.md) |
 | ◐ | A table of materials | A small table with a row for each material, holding what many particles share, such as friction: each particle keeps only the number of its row, like a pixel with a palette |  | [087](../logbook/087-a-row-for-each-material.md) |
 | ○ | Autotuning | Timing the ways of doing one job on the device itself, at start-up, and keeping the fastest, instead of choosing from a table of GPUs |  | [050-blocks-of-32-in-the-table](../decisions/050-blocks-of-32-in-the-table.md) |
 | ○ | Benchmark scenes | Standard test scenes, such as a stack of boxes or a dam break, to compare algorithms fairly |  | [004](../logbook/004-the-detour.md) |
