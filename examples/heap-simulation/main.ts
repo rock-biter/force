@@ -63,7 +63,7 @@ import grainsCode from '../crates/grains.wgsl?raw'
 import { type Crates, cratesScene, makeCrates } from '../crates/simulation.js'
 import { crateMesh } from '../crates/view.js'
 import { ClothView, MeshClothView } from '../debug/cloth.js'
-import { ParticleView, SUN } from '../debug/particles.js'
+import { ParticleView, SEGMENTS, type Shape, SUN } from '../debug/particles.js'
 import { type RopeLook, RopeView } from '../debug/rope.js'
 import { CASTERS, ShadowStage, SURFACES } from '../debug/shadows.js'
 import { showError } from '../debug/viewer.js'
@@ -2486,6 +2486,11 @@ async function start() {
       : renderPage
         ? 'deferred'
         : 'spheres',
+    // What stands for a particle: a flat triangle cut into a disc, 'impostors', or a cone with no
+    // base and its tip toward the camera, 'cones', with this many sides. ?shape=cones and
+    // ?segments=12 in the address.
+    shape: (query.get('shape') === 'cones' ? 'cones' : 'impostors') as Shape,
+    segments: MathUtils.clamp(Math.round(Number(query.get('segments'))) || 8, ...SEGMENTS),
     // The shadows the spheres cast on each other, on the floor and on the ball, with 'deferred'
     // and with 'spheres', where each sphere reads the shadow map in its own shader. What the
     // light sees of a particle is its sphere, 'sphere', or a flat disc, 'flat', which the GPU can
@@ -2769,6 +2774,8 @@ async function start() {
       // and with a net drawn as particles, the net in the color its surface has
       bodyColor: NET ? NET_COLOR : undefined,
       look: settings.draw === 'flat' ? 'flat' : deferred() ? 'surface' : 'sphere',
+      shape: settings.shape,
+      segments: settings.segments,
       lighting: forward() ? (...surface) => stage.lightOn(...surface) : undefined,
     })
     scene.add(view.mesh)
@@ -2777,6 +2784,8 @@ async function start() {
     caster = new ParticleView(renderer, simulation, {
       loose: clothViews.length > 0,
       look: settings.shadows === 'flat' ? 'caster-flat' : 'caster',
+      shape: settings.shape,
+      segments: settings.segments,
     })
     caster.mesh.layers.set(CASTERS)
     scene.add(caster.mesh)
@@ -3229,6 +3238,24 @@ async function start() {
         shadowsMenu.disabled = !deferred() && settings.draw !== 'spheres'
         shadowMapMenu.disabled = darknessSlider.disabled = !shadowed()
         redraw()
+      })
+    rendering
+      .addBinding(settings, 'shape', { options: { impostors: 'impostors', cones: 'cones' } })
+      .on('change', () => {
+        segmentsSlider.disabled = settings.shape !== 'cones'
+        redraw()
+      })
+    // Only the triangles change: the views stay, so the slider can be dragged.
+    const segmentsSlider = rendering
+      .addBinding(settings, 'segments', {
+        min: SEGMENTS[0],
+        max: SEGMENTS[1],
+        step: 1,
+        disabled: settings.shape !== 'cones',
+      })
+      .on('change', () => {
+        if (view) view.segments = settings.segments
+        if (caster) caster.segments = settings.segments
       })
     rendering.addBinding(settings, 'light', { label: 'color, light' }).on('change', () => {
       massColors[0].set(settings.light)

@@ -6,6 +6,12 @@
 // A view can also be one half of a drawing in two passes (shadows.ts, decision 030): 'surface'
 // writes only what the sphere is made of, for a later pass to light, and 'caster' is the sphere as
 // the light sees it, for the shadow map.
+//
+// Or as cones, 'cones' in place of 'impostors': real triangles this time, a cone with no base, as
+// tall as the sphere's radius, its tip toward the camera. Seen from the tip a cone covers a disc,
+// and its depth falls from the tip to the rim as a sphere's does, roughly: so the GPU gets the
+// disc and the depth from the triangles, with nothing thrown away and no depth written by hand,
+// and can skip a hidden pixel before it runs the shader. The light is still the sphere's.
 
 import {
   cameraFar,
@@ -39,6 +45,7 @@ import {
 } from 'three/tsl'
 import {
   Color,
+  DoubleSide,
   Float32BufferAttribute,
   InstancedBufferGeometry,
   Mesh,
@@ -54,6 +61,28 @@ import {
 // corners instead of a quad's four, at the cost of more pixels thrown away around the disc.
 const SQRT3 = Math.sqrt(3)
 const CORNERS = [0, 2, 0, -SQRT3, -1, 0, SQRT3, -1, 0]
+
+/**
+ * A cone with no base, for a sphere of radius 1 at the origin: the tip at z = 1, toward the
+ * camera, and the rim a circle of radius 1 around the center, cut in `segments` sides. One
+ * triangle per side, from the tip to two points of the rim next to each other.
+ */
+function coneGeometry(segments: number): InstancedBufferGeometry {
+  const corners = [0, 0, 1]
+  const triangles: number[] = []
+  for (let k = 0; k < segments; k++) {
+    const angle = (k / segments) * 2 * Math.PI
+    corners.push(Math.cos(angle), Math.sin(angle), 0)
+    triangles.push(0, 1 + k, 1 + ((k + 1) % segments)) // counterclockwise, seen from the tip
+  }
+  const geometry = new InstancedBufferGeometry()
+  geometry.setAttribute('position', new Float32BufferAttribute(corners, 3))
+  geometry.setIndex(triangles)
+  return geometry
+}
+
+/** The fewest and the most sides a cone can have: 3 is a pyramid, 64 is round at any size. */
+export const SEGMENTS = [3, 64] as const
 
 /**
  * Where the light comes from, in the world: it stands still when the camera turns, as a shadow
@@ -130,6 +159,10 @@ export interface ParticleViewOptions {
   bodyColor?: Color
   /** How the particles are drawn: see Look. */
   look?: Look
+  /** What is drawn for each particle: see Shape. The default is 'impostors'. */
+  shape?: Shape
+  /** For 'cones': how many sides a cone has, 8 when not given. See also `segments`. */
+  segments?: number
   /**
    * For 'sphere': works out the lit color of a pixel in place of the view's own light, from the
    * color with no light, the normal and the place of the sphere's surface, both in view space.
@@ -154,11 +187,24 @@ export interface ParticleViewOptions {
  */
 export type Look = 'sphere' | 'flat' | 'surface' | 'caster' | 'caster-flat'
 
+/**
+ * - 'impostors', the default: one flat triangle per particle, which the fragment shader cuts into
+ *   a disc and gives a sphere's depth.
+ * - 'cones': a cone with no base per particle, its tip toward the camera and as tall as the
+ *   radius. The disc and the depth come from its triangles: nothing is cut and no depth is
+ *   written, whatever the look, so 'caster' and 'caster-flat' are the same. The tip points along
+ *   the camera's axis, as an impostor faces the camera's plane, not toward where the camera is:
+ *   far from the center of a wide view the cone is seen a little from the side.
+ */
+export type Shape = 'impostors' | 'cones'
+
 /** The particles of one world, drawn straight from its GPU buffer. */
 export class ParticleView {
   readonly mesh: Mesh
   readonly color = uniform(new Color(0x0031f5)) // the blue of the cover in the README
-  private readonly geometry: InstancedBufferGeometry
+  private geometry: InstancedBufferGeometry
+  private readonly cones: boolean
+  private sides: number
   private readonly material: MeshBasicNodeMaterial
 
   constructor(renderer: WebGPURenderer, world: ParticleSource, options: ParticleViewOptions = {}) {
@@ -246,17 +292,25 @@ export class ParticleView {
           )
         : plain
 
-    // Three corners shared by every particle, drawn once per particle (instancing).
-    this.geometry = new InstancedBufferGeometry()
-    this.geometry.setAttribute('position', new Float32BufferAttribute(CORNERS, 3))
+    // Three corners shared by every particle, or the corners of a cone, drawn once per particle
+    // (instancing).
+    const cones = options.shape === 'cones'
+    this.cones = cones
+    this.sides = clampSegments(options.segments ?? 8)
+    if (cones) this.geometry = coneGeometry(this.sides)
+    else {
+      this.geometry = new InstancedBufferGeometry()
+      this.geometry.setAttribute('position', new Float32BufferAttribute(CORNERS, 3))
+    }
     this.geometry.instanceCount = world.particleCount
 
     // Vertex shader. The center goes to view space, where the camera looks down -Z, through the
     // mesh's own matrix too, so a mesh that is turned turns its particles. Then the corner
     // opens around it in the XY plane, so the triangle always faces the camera (a billboard).
+    // The tip of a cone is the one corner with a z: it comes toward the camera by a radius.
     const corner = positionGeometry.xy
     const viewCenter = modelViewMatrix.mul(vec4(particle.xyz, 1)).xyz
-    const viewCorner = viewCenter.add(vec3(corner.mul(cornerRadius), 0))
+    const viewCorner = viewCenter.add(positionGeometry.mul(cornerRadius))
 
     // What the fragment shader receives, like GLSL varyings.
     const disc = varying(corner) // the point on the triangle, in radii from the center
@@ -264,17 +318,26 @@ export class ParticleView {
 
     // Fragment shader. Inside the disc, the sphere's front surface sits at z = sqrt(1 - x² - y²),
     // and that point is also its normal: a sphere's normal points straight out from the center.
+    // The same on a cone: `disc` is 0 at the tip and 1 at the rim, so the light is a sphere's
+    // even if the surface it falls on is not.
     const normal = vec3(disc, sqrt(max(dot(disc, disc).oneMinus(), 0)))
+    // Outside the disc a pixel was only part of the triangle. A cone has no such pixel.
+    const cut = () => {
+      if (cones) return
+      If(dot(disc, disc).greaterThan(1), () => {
+        Discard()
+      })
+    }
 
     this.material = new MeshBasicNodeMaterial()
+    // Seen from the side by more than 45 degrees a cone would show its inside: drawn all the same.
+    if (cones) this.material.side = DoubleSide
     this.material.vertexNode = cameraProjectionMatrix.mul(vec4(viewCorner, 1))
     if (options.look === 'flat') {
       // No normal, no light, no depth of its own: lighter toward the top right, darker toward the
       // bottom left, which is enough to read the discs as round.
       this.material.colorNode = Fn(() => {
-        If(dot(disc, disc).greaterThan(1), () => {
-          Discard()
-        })
+        cut()
         return vec4(tint.mul(disc.x.add(disc.y).mul(0.2).add(0.8)), 1)
       })()
       this.mesh = new Mesh(this.geometry, this.material)
@@ -283,9 +346,7 @@ export class ParticleView {
     }
     const look = options.look ?? 'sphere'
     this.material.colorNode = Fn(() => {
-      If(dot(disc, disc).greaterThan(1), () => {
-        Discard() // outside the disc: this pixel was only part of the triangle
-      })
+      cut()
       // For the shadow map only the depth counts. For a later pass, the color with no light on it.
       if (look === 'caster' || look === 'caster-flat') return vec4(0, 0, 0, 1)
       if (look === 'surface') return vec4(tint, 1)
@@ -300,8 +361,11 @@ export class ParticleView {
     if (look === 'surface') this.material.mrtNode = mrt({ normal: vec4(normal, 1) })
     // The depth of the sphere's surface, not of the flat triangle: like gl_FragDepth in GLSL.
     // The light of the shadow map has no perspective, so its depth is worked out another way.
+    // A cone keeps the depth of its own triangles.
     const surfaceZ = sphereCenter.z.add(normal.z.mul(radius))
-    if (look === 'caster')
+    if (cones) {
+      // nothing to write
+    } else if (look === 'caster')
       this.material.depthNode = viewZToOrthographicDepth(surfaceZ, cameraNear, cameraFar)
     else if (look !== 'caster-flat')
       this.material.depthNode = viewZToPerspectiveDepth(surfaceZ, cameraNear, cameraFar)
@@ -309,6 +373,22 @@ export class ParticleView {
     this.mesh = new Mesh(this.geometry, this.material)
     // three.js would cull by the three corners around the origin, not by where the particles are.
     this.mesh.frustumCulled = false
+  }
+
+  /** For 'cones': how many sides a cone has. Changing it changes only the triangles drawn. */
+  get segments(): number {
+    return this.sides
+  }
+
+  set segments(segments: number) {
+    const sides = clampSegments(segments)
+    if (!this.cones || sides === this.sides) return
+    this.sides = sides
+    const { instanceCount } = this.geometry
+    this.geometry.dispose()
+    this.geometry = coneGeometry(sides)
+    this.geometry.instanceCount = instanceCount
+    this.mesh.geometry = this.geometry
   }
 
   /**
@@ -319,6 +399,10 @@ export class ParticleView {
     this.geometry.dispose()
     this.material.dispose()
   }
+}
+
+function clampSegments(segments: number): number {
+  return Math.min(Math.max(Math.round(segments), SEGMENTS[0]), SEGMENTS[1])
 }
 
 /**
