@@ -5,7 +5,7 @@
 Everything we have met while building FORCE, concepts and sources, and how far we went with each
 one. Use it to look up a term, to find what to read, or to pick what to explore next.
 
-- **387 concepts:** ● 33 studied · ◐ 207 seen · ○ 147 mentioned
+- **390 concepts:** ● 33 studied · ◐ 207 seen · ○ 150 mentioned
 - **222 sources:** ● 15 studied · ◐ 17 seen · ○ 190 mentioned · read by Claude: 107 parts, 48 in full
 
 | | Status | What it means |
@@ -50,6 +50,7 @@ How things move, collide and stay together.
 | ◐ | Broad phase | A rough check that discards pairs of objects too far apart to touch | Collision detection | [001](../logbook/001-the-flip-book.md) |
 | ○ | Bulk modulus | How hard a material resists a change of volume, written κ and measured in pascals | Stiffness | [[LAB] Squishies](https://casestudies.forged.build/lab-squishies/) |
 | ○ | Capsule | A cylinder with round caps: a cheap collision shape for limbs and characters |  | [Advanced Character Physics](https://edelkas.github.io/n/files/bib/jakobsen.pdf) |
+| ○ | Cells along the path | A fast object also searches the cells of the grid its path crosses in the step, a narrow tube of them, and not only the cells around where it is | Uniform grid | [098](../logbook/098-a-contact-made-in-advance.md) |
 | ○ | Center of mass | The balance point of an object: a rigid body's position, and the point it spins around when free | Rigid body | [004](../logbook/004-the-detour.md) |
 | ◐ | Cloth | A sheet that bends and folds, like a flag or a curtain |  | [docs index](../README.md) |
 | ◐ | Cloth from a mesh | Turning a 3D model of a cloth into particles and links: weld its seams, keep one layer, even out its edges, and let the model drawn follow the particles | Cloth | [080](../logbook/080-from-a-model-to-a-cloth.md) |
@@ -162,6 +163,7 @@ How things move, collide and stay together.
 | ◐ | Orientation | How a body is rotated, stored as a quaternion and updated each step by a small rotation | Rigid body | [004](../logbook/004-the-detour.md) |
 | ○ | Oriented particles | Particles that carry a rotation and a shape, an ellipsoid, so a surface made of them is less bumpy than one of spheres |  | [Solid Simulation with Oriented Particles](https://matthias-research.github.io/pages/publications/orientedParticles.pdf) |
 | ○ | Over-relaxation | Correcting a little more than needed at each round, to get there in fewer rounds | Relaxation | [Advanced Character Physics](https://edelkas.github.io/n/files/bib/jakobsen.pdf) |
+| ○ | Pad by relative travel | A pair is looked for from as far as the two come toward each other in one step, and only when that is more than a part of their size: slow pairs are left as they were | Speculative contact | [098](../logbook/098-a-contact-made-in-advance.md) |
 | ◐ | Particle | A point that moves but has no size or shape: the simplest thing to simulate |  | [000](../logbook/000-the-launch.md) |
 | ○ | Particle phase | A group label on each particle that the solver reads to decide how its contacts work, as in NVIDIA FleX: for example liquids with real masses, solids with compressed ones |  | [Unified Particle Physics for Real-Time Applications](https://doi.org/10.1145/2601097.2601152) |
 | ◐ | Particle-based rigid bodies | A rigid body's shape approximated by spheres, so every collision becomes a cheap test between spheres | Rigid body | [Real-Time Rigid Body Simulation on GPUs](https://developer.nvidia.com/gpugems/gpugems3/part-v-physics-simulation/chapter-29-real-time-rigid-body-simulation-gpus) |
@@ -246,6 +248,7 @@ How things move, collide and stay together.
 | ● | **[Timestep](fixed-timestep.md)** | The jump in time of each step, often 1/60 of a second | Simulation step | [001](../logbook/001-the-flip-book.md) |
 | ◐ | Torque | The turning effect of a force: the same push turns more the farther it is from the center (τ = r × F) | Rigid body | [004](../logbook/004-the-detour.md) |
 | ◐ | Tunneling | A fast object passing through a wall between two steps, without ever touching it | Collision detection | [001](../logbook/001-the-flip-book.md) |
+| ○ | Turn check | A pass after the solve for a box that turned fast in the step: a corner that was outside a wall and ended inside is moved back out, since a contact made in advance foresees the path of the center and not the turn | Continuous collision detection | [098](../logbook/098-a-contact-made-in-advance.md) |
 | ○ | Two-phase flow | Grains carried by a fluid, such as sand in air or in water |  | [Data structures and algorithms for contact detection in numerical simulation of discrete particle systems](https://www2.msm.ctw.utwente.nl/sluding/PAPERS/OgarkoWCPT2010.pdf) |
 | ◐ | Two-way coupling | Different materials pushing on each other both ways, like a ball floating on water; in an engine, also which of them moves first in a step |  | [004](../logbook/004-the-detour.md) |
 | ○ | Unified particle physics | Building every material, from solids to cloth and fluids, out of particles held by constraints |  | [004](../logbook/004-the-detour.md) |
@@ -656,7 +659,7 @@ How an engine is organized, measured and scaled across devices.
 | ○ | [Rapier, spring_joint.rs](https://github.com/dimforge/rapier/blob/master/src/dynamics/joint/spring_joint.rs) | Source code | A spring joint set by rest length, stiffness and damping, stepped implicitly, with a switch to make it ignore the masses | Spring, Joint, Implicit integration | [058](../logbook/058-how-engines-set-a-spring.md) | Parts |
 | ○ | [SIMD Matters](https://box2d.org/posts/2024/08/simd-matters/)<br>*Erin Catto, 2024* | Article | How Box2D 3 colors its contacts so that 4 or 8 are solved at once, with the colors of a pyramid of 5 050 bodies and the times on several CPUs | Constraint graph coloring | [083](../logbook/083-a-die-on-the-table.md) | In full |
 | ○ | [Spartan Engine](https://github.com/PanosK92/SpartanEngine)<br>*Panos Karabelas* | Project | A 3D game engine made by one person, under a license of its own since MIT: free to read and study, royalties on large sales. PhysX at 200 steps a second, its own cloth on the CPU, smoke on a GPU grid | Physics engine, Fixed timestep, Verlet integration, Tether, Grid fluid (Eulerian) | [079](../logbook/079-engines-made-by-one-person.md) | Parts |
-| ○ | [three-avbd](https://github.com/sbobyn/three-avbd) | Project | AVBD in TypeScript with three.js and WebGPU: rigid bodies and particles in exactly 8 storage buffers, colors worked out on the GPU and launched by indirect dispatch, contacts remembered in a hashed table; particles do not touch each other yet | Vertex block descent (VBD), Parallel work on the GPU, Two-way coupling, Friction | [084](../logbook/084-a-particle-that-jumps-to-balance.md) | Parts |
+| ○ | [three-avbd](https://github.com/sbobyn/three-avbd) | Project | AVBD in TypeScript with three.js and WebGPU: rigid bodies and particles in exactly 8 storage buffers, colors worked out on the GPU and launched by indirect dispatch, contacts remembered in a hashed table; since December 2026 particles of a cloth hit each other, and fast bodies get contacts made in advance | Vertex block descent (VBD), Parallel work on the GPU, Two-way coupling, Friction, Self-collision, Speculative contact, Continuous collision detection | [084](../logbook/084-a-particle-that-jumps-to-balance.md) | Parts |
 | ○ | [webphysics](https://github.com/jure/webphysics) | Project | A physics engine on WebGPU built on AVBD, for rigid boxes and spheres: 8 fixed colors launched over every body, 144 bytes per remembered contact, and 10 storage buffers asked of the device | Vertex block descent (VBD), Parallel work on the GPU, Friction, Mixing two frictions, Collision groups | [084](../logbook/084-a-particle-that-jumps-to-balance.md) | Parts |
 | ○ | [Wicked Engine](https://github.com/turanszkij/WickedEngine)<br>*János Turánszki* | Project | An open 3D game engine (MIT) made by one person: rigid bodies and cloth with Jolt, and particles on the GPU that can run as a fluid (SPH) | Physics engine, SPH, Compute shader | [079](../logbook/079-engines-made-by-one-person.md) | Parts |
 
