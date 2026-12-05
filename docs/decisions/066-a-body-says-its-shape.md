@@ -1,6 +1,6 @@
 # 066 · A body says its shape
 
-*Accepted · December 5, 2026 · The user, between two ways Claude proposed, before the first shape that is not a box ([chapter 101](../logbook/101-a-ball-that-rolls.md))*
+*Accepted · December 5, 2026 · The user, between two ways Claude proposed, before the first shape that is not a box ([chapter 102](../logbook/102-a-ball-that-rolls.md))*
 
 **Decision:** we will keep the shape of a rigid body as a number in the body itself, in a struct of 96 bytes: after its half sizes and its sleep, the shape, the row of its material in the table of [decision 055](./055-a-row-for-each-material.md), and two numbers left free.
 

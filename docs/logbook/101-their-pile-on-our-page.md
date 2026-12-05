@@ -1,4 +1,4 @@
-# 100 · Their Pile, on Our Page
+# 101 · Their Pile, on Our Page
 
 *December 5, 2026 · 3 min read*
 

@@ -188,7 +188,7 @@
       "citedIn": [
         "docs/logbook/001-the-flip-book.md",
         "docs/logbook/004-the-detour.md",
-        "docs/logbook/102-gravity-toward-a-point.md"
+        "docs/logbook/103-gravity-toward-a-point.md"
       ],
       "code": [
         "examples/hello-compute/free-fall.wgsl",
@@ -433,7 +433,7 @@
         "docs/logbook/090-what-a-step-costs.md",
         "docs/logbook/091-a-column-on-a-spring.md",
         "docs/logbook/092-a-hand-on-the-pile.md",
-        "docs/logbook/101-a-ball-that-rolls.md"
+        "docs/logbook/102-a-ball-that-rolls.md"
       ],
       "code": ["examples/crates/crates.wgsl"]
     },
@@ -503,7 +503,7 @@
         "docs/logbook/076-cloths-and-loose-particles.md",
         "docs/logbook/077-the-surface-of-a-cloth.md",
         "docs/decisions/047-pushed-by-the-surface.md",
-        "docs/logbook/100-their-pile-on-our-page.md"
+        "docs/logbook/101-their-pile-on-our-page.md"
       ],
       "code": ["examples/cloth/index.html"]
     },
@@ -1131,7 +1131,7 @@
         "docs/logbook/075-which-side-you-came-from.md",
         "forged-lab-squishies",
         "docs/logbook/099-their-fold-on-our-page.md",
-        "docs/logbook/100-their-pile-on-our-page.md"
+        "docs/logbook/101-their-pile-on-our-page.md"
       ],
       "page": "docs/topics/integration.md#substeps",
       "code": ["src/world.ts"]
@@ -1285,7 +1285,7 @@
       },
       "partOf": "rigid-body",
       "related": ["torque"],
-      "citedIn": ["docs/logbook/004-the-detour.md", "docs/logbook/101-a-ball-that-rolls.md"]
+      "citedIn": ["docs/logbook/004-the-detour.md", "docs/logbook/102-a-ball-that-rolls.md"]
     },
     {
       "id": "inertia-tensor",
@@ -1606,7 +1606,7 @@
         "docs/logbook/087-a-row-for-each-material.md",
         "docs/logbook/088-crates-on-the-gpu.md",
         "docs/logbook/094-grains-that-stay-on-a-slope.md",
-        "docs/logbook/101-a-ball-that-rolls.md"
+        "docs/logbook/102-a-ball-that-rolls.md"
       ],
       "code": ["src/shaders/integrate.wgsl"]
     },
@@ -1840,8 +1840,8 @@
         "docs/logbook/095-crates-on-the-demos-page.md",
         "docs/logbook/096-a-pile-that-never-rests.md",
         "docs/logbook/100-a-net-in-no-wind.md",
-        "docs/logbook/101-a-ball-that-rolls.md",
-        "docs/logbook/102-gravity-toward-a-point.md"
+        "docs/logbook/102-a-ball-that-rolls.md",
+        "docs/logbook/103-gravity-toward-a-point.md"
       ],
       "code": ["examples/crates/crates.wgsl", "examples/heap-simulation/finish-limit.wgsl"]
     },
@@ -2123,7 +2123,7 @@
         "docs/logbook/081-a-t-shirt-shows-the-limits.md",
         "docs/logbook/098-a-contact-made-in-advance.md",
         "docs/logbook/099-their-fold-on-our-page.md",
-        "docs/logbook/100-their-pile-on-our-page.md"
+        "docs/logbook/101-their-pile-on-our-page.md"
       ],
       "related": [
         "tunneling",
@@ -2240,7 +2240,7 @@
         "docs/logbook/094-grains-that-stay-on-a-slope.md",
         "docs/logbook/095-crates-on-the-demos-page.md",
         "docs/logbook/097-a-cloth-that-holds-a-crate.md",
-        "docs/logbook/102-gravity-toward-a-point.md"
+        "docs/logbook/103-gravity-toward-a-point.md"
       ]
     },
     {
@@ -5926,7 +5926,7 @@
         "docs/logbook/015-the-stiff-spring.md",
         "docs/logbook/034-the-box-on-the-ramp.md",
         "docs/logbook/094-grains-that-stay-on-a-slope.md",
-        "docs/logbook/101-a-ball-that-rolls.md"
+        "docs/logbook/102-a-ball-that-rolls.md"
       ]
     },
     {
@@ -6881,7 +6881,7 @@
         "docs/logbook/098-a-contact-made-in-advance.md",
         "docs/topics/three-avbd-contacts-in-advance.md",
         "docs/logbook/099-their-fold-on-our-page.md",
-        "docs/logbook/100-their-pile-on-our-page.md"
+        "docs/logbook/101-their-pile-on-our-page.md"
       ],
       "url": "https://github.com/sbobyn/three-avbd",
       "claudeRead": "parts"
@@ -11338,7 +11338,7 @@
       },
       "partOf": "friction",
       "related": ["coulomb-friction", "sleeping"],
-      "citedIn": ["docs/logbook/101-a-ball-that-rolls.md"],
+      "citedIn": ["docs/logbook/102-a-ball-that-rolls.md"],
       "code": ["examples/crates/crates.wgsl"]
     },
     {
@@ -11353,7 +11353,7 @@
       },
       "partOf": "friction",
       "related": ["rolling-resistance", "coulomb-friction"],
-      "citedIn": ["docs/logbook/101-a-ball-that-rolls.md"]
+      "citedIn": ["docs/logbook/102-a-ball-that-rolls.md"]
     },
     {
       "id": "radial-gravity",
@@ -11366,7 +11366,7 @@
         "seen": "2026-12-05"
       },
       "related": ["sleeping"],
-      "citedIn": ["docs/logbook/102-gravity-toward-a-point.md"],
+      "citedIn": ["docs/logbook/103-gravity-toward-a-point.md"],
       "code": ["examples/crates/crates.wgsl", "examples/heap-simulation/main.ts"]
     }
   ]

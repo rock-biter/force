@@ -1,4 +1,4 @@
-# 102 · Gravity Toward a Point
+# 103 · Gravity Toward a Point
 
 *December 5, 2026 · 3 min read*
 
@@ -6,7 +6,7 @@
 
 ## The story
 
-**A ball among particles.** A rigid ball met a particle as the box around it ([chapter 101](./101-a-ball-that-rolls.md)): fine for a first slice, wrong in a heap. Now a particle leaves a ball straight away from its center, and a particle of a cloth along the cloth's normal ([chapter 097](./097-a-cloth-that-holds-a-crate.md)), as far as it takes to be out of the ball. The yellow ball under the pointer meets a rigid ball the same way.
+**A ball among particles.** A rigid ball met a particle as the box around it ([chapter 102](./102-a-ball-that-rolls.md)): fine for a first slice, wrong in a heap. Now a particle leaves a ball straight away from its center, and a particle of a cloth along the cloth's normal ([chapter 097](./097-a-cloth-that-holds-a-crate.md)), as far as it takes to be out of the ball. The yellow ball under the pointer meets a rigid ball the same way.
 
 **Six demos.** The user asked for them by name: a pile and a drop of crates and balls of different sizes; crates, balls and particles together; and three nets held by their corners, with crates, with crates and particles, with all three. The two net pages left the lab, with their tethers at a slack of 1.15, the user's number. On the net with all three the user saw something break: noted, not looked at yet.
 

@@ -1,6 +1,6 @@
 # 067 · A ball resists rolling
 
-*Accepted · December 5, 2026 · The user, on Claude's proposal, after a pile of balls that never came to rest ([chapter 101](../logbook/101-a-ball-that-rolls.md))*
+*Accepted · December 5, 2026 · The user, on Claude's proposal, after a pile of balls that never came to rest ([chapter 102](../logbook/102-a-ball-that-rolls.md))*
 
 **Decision:** we will brake the turning of a ball by a torque of `rolling` × the force that presses it on what it touches × its radius, against its spin, at the end of each substep, never past stopping it; `rolling` is one number for the scene, 0.03 when a page does not say.
 

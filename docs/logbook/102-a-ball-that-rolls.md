@@ -1,4 +1,4 @@
-# 101 · A Ball That Rolls
+# 102 · A Ball That Rolls
 
 *December 5, 2026 · 4 min read*
 
@@ -31,7 +31,6 @@
 - With particles a ball is still the box around it; so it is for the ball under the pointer.
 - The rolling resistance is one number for the scene, 0.03 by our choice.
 - A body larger than a cell of the grid.
-- Two chapters are numbered 100: two sessions worked on the repo at once.
 
 ## Sources
 
