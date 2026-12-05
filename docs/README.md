@@ -102,6 +102,7 @@ This is where we tell how FORCE gets built, one step at a time. If you are new h
 | 093 | [Grains and Crates](./logbook/093-grains-and-crates.md) | Our particles and the crates in one page, each pushing the other; a page that broke one start in two, and how the cause was found by counting starts; particles that wake a crate |
 | 094 | [Grains That Stay on a Slope](./logbook/094-grains-that-stay-on-a-slope.md) | Friction between a particle and a crate, by the rule two particles use; on a slab at 20° the grains stay with µ 0.45 and slide off with 0.3 |
 | 095 | [Crates on the Demos Page](./logbook/095-crates-on-the-demos-page.md) | Four demos of the crates, each with a small panel; crates dropped one by one, at different times; a cloth that does not hold a crate yet |
+| 096 | [A Pile That Never Rests](./logbook/096-a-pile-that-never-rests.md) | A pile left alone still moved after two minutes; no single cause found; a particle that moved less than a part of what gravity alone moves it now stays where it was |
 
 ## For reference
 

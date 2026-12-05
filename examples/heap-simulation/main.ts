@@ -229,16 +229,6 @@ const TRIES: Record<string, [string, string]> = {
     'exp(params.levelStrength * (f32(level) - f32(theirs)))',
     'exp(params.levelStrength * abs(out.y) * (f32(level) - f32(theirs)))',
   ],
-  // In the end of a substep: a particle that moved less than a part of what gravity alone moves
-  // one from rest in a substep, g × h², stays where it was, with no speed. still: half of it.
-  still: [
-    'velocities[i] = vec4f(v, 0.0);\n  positions[i] = p;',
-    'if (distance(p.xyz, x.xyz) < 0.5 * length(params.gravity) * params.step * params.step) { velocities[i] = vec4f(0.0); return; }\n  velocities[i] = vec4f(v, 0.0);\n  positions[i] = p;',
-  ],
-  still9: [
-    'velocities[i] = vec4f(v, 0.0);\n  positions[i] = p;',
-    'if (distance(p.xyz, x.xyz) < 0.9 * length(params.gravity) * params.step * params.step) { velocities[i] = vec4f(0.0); return; }\n  velocities[i] = vec4f(v, 0.0);\n  positions[i] = p;',
-  ],
   one: [
     'exp(params.levelStrength * (f32(level) - f32(theirs)))',
     'exp(params.levelStrength * clamp(f32(level) - f32(theirs), -1.0, 1.0))',
@@ -1621,6 +1611,13 @@ function makeSimulation(
     setDrag(drag: number) {
       device.queue.writeBuffer(limit, 4, new Float32Array([drag]))
     },
+    /**
+     * Rest: a particle that moved less than this part of g × h² in a substep stays where it was
+     * (finish-limit.wgsl, decision 064). 0 is none.
+     */
+    setStill(part: number) {
+      device.queue.writeBuffer(limit, 8, new Float32Array([part]))
+    },
 
     /**
      * The drift, from the next step on: the time, in seconds, how strong it is, in m/s², and how
@@ -2376,6 +2373,9 @@ async function start() {
   const settings = {
     // FORCE+ ('plus') or FORCE ('force'): the same rule, with α = 1 and c = 0
     method: 'plus',
+    // Rest (decision 064): a particle that hardly moved stays where it was. ?rest=0 in the
+    // address starts without.
+    stays: query.get('rest') !== '0',
     ...FORCE_PLUS,
     // ?substeps=4 in the address starts with that many; data-substeps="4" on a page's <body> too
     substeps: MathUtils.clamp(
@@ -2807,6 +2807,17 @@ async function start() {
     tilt.z += MathUtils.clamp(settings.tiltZ - tilt.z, -most, most)
     turnBox()
   }
+  // Rest (decision 064): the part of g × h² under which a particle stays where it was. From the
+  // friction: µ / √(1 + µ²), the sine of the steepest slope that friction holds, so that what
+  // friction would let slide still slides. With no friction, none. ?still=0.5 sets another.
+  // 0.3 at most, as for µ = 0.31: with more, the block the particles start in, stacked one
+  // exactly over the other, stood as it was and did not fall into a pile.
+  const STILL_MOST = 0.3
+  const stillPart = () => {
+    if (!settings.stays) return 0
+    if (query.has('still')) return Number(query.get('still')) || 0
+    return Math.min(settings.friction / Math.hypot(1, settings.friction), STILL_MOST)
+  }
   const applySolver = () => {
     simulation?.setSolver(solverAlpha(), solverLevels(), settings.substeps, maxSpeed())
     simulation?.setFriction(settings.friction)
@@ -2817,6 +2828,7 @@ async function start() {
       settings.bendGive / 1000,
     )
     simulation?.setDrag(settings.drag)
+    simulation?.setStill(stillPart())
     simulation?.setSurface(
       settings.surface,
       settings.clothThickness / 200,
@@ -2933,6 +2945,7 @@ async function start() {
   solver
     .addBinding(settings, 'friction', { label: 'friction µ', min: 0, max: 1, step: 0.05 })
     .on('change', applySolver)
+  solver.addBinding(settings, 'stays', { label: 'rest' }).on('change', applySolver)
   solver.addButton({ title: 'as decision 015' }).on('click', () => {
     Object.assign(settings, FORCE_PLUS, {
       method: 'plus',

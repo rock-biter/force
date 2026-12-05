@@ -8,6 +8,13 @@
 // `drag` is in 1 / seconds: with 1, a particle left alone loses about two thirds of its speed in a
 // second. It is what makes a rope stop swinging: a spring's own damping only brakes changes of
 // its length. 0 is none.
+//
+// Last, rest (decision 064). The rounds never put a particle of a pile back exactly where it was:
+// what is left over, a little at each substep and each time another way, makes it wander, and a
+// pile never comes to rest. So a particle that in this substep moved less than `still` × g × h²
+// stays where it was, with no speed, as Macklin and others freeze theirs (2014, 4.5). g × h² is
+// how far gravity alone moves a particle from rest in a substep: one that moved less is held by
+// something. `still` is a part of it, 0 for none; the page sets it from the friction.
 
 @group(0) @binding(0) var<uniform> params: Params;
 @group(0) @binding(1) var<storage, read_write> positions: array<vec4f>;
@@ -16,6 +23,7 @@
 struct Finish {
   speedLimit: f32, // m/s, 0 for none
   drag: f32,       // 1 / s, 0 for none
+  still: f32,      // the part of g × h² under which a particle stays where it was, 0 for none
 }
 @group(0) @binding(4) var<uniform> finish: Finish;
 
@@ -30,6 +38,11 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
     return;
   }
   let p = predicted[i];
+  let least = finish.still * length(params.gravity) * params.step * params.step;
+  if (distance(p.xyz, x.xyz) < least) {
+    velocities[i] = vec4f(0.0);
+    return;
+  }
   var v = (p.xyz - x.xyz) / params.step;
   // the brake for the length of a substep, in the form that cannot turn a speed around
   v /= 1.0 + finish.drag * params.step;

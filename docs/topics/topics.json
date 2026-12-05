@@ -1809,7 +1809,7 @@
       "id": "sleeping",
       "kind": "concept",
       "title": "Sleeping",
-      "summary": "Pausing bodies that have come to rest, until something wakes them up",
+      "summary": "Pausing bodies that have come to rest, until something wakes them up; for particles, leaving in place one that hardly moved in a step",
       "area": "physics",
       "status": "seen",
       "since": {
@@ -1825,9 +1825,10 @@
         "docs/decisions/060-what-is-at-rest-sleeps.md",
         "docs/logbook/092-a-hand-on-the-pile.md",
         "docs/logbook/093-grains-and-crates.md",
-        "docs/logbook/095-crates-on-the-demos-page.md"
+        "docs/logbook/095-crates-on-the-demos-page.md",
+        "docs/logbook/096-a-pile-that-never-rests.md"
       ],
-      "code": ["examples/crates/crates.wgsl"]
+      "code": ["examples/crates/crates.wgsl", "examples/heap-simulation/finish-limit.wgsl"]
     },
     {
       "id": "soft-step",
@@ -3072,7 +3073,8 @@
         "docs/logbook/072-read-to-the-end.md",
         "docs/logbook/077-the-surface-of-a-cloth.md",
         "docs/logbook/083-a-die-on-the-table.md",
-        "docs/logbook/086-who-moves-whom.md"
+        "docs/logbook/086-who-moves-whom.md",
+        "docs/logbook/096-a-pile-that-never-rests.md"
       ],
       "url": "https://doi.org/10.1145/2601097.2601152",
       "authors": "Miles Macklin, Matthias Müller, Nuttapong Chentanez, Tae-Yong Kim",
@@ -5583,7 +5585,8 @@
         "docs/decisions/015-half-and-half-on-positions.md",
         "docs/logbook/060-one-by-one-or-all-at-once.md",
         "docs/logbook/081-a-t-shirt-shows-the-limits.md",
-        "docs/logbook/084-a-particle-that-jumps-to-balance.md"
+        "docs/logbook/084-a-particle-that-jumps-to-balance.md",
+        "docs/logbook/096-a-pile-that-never-rests.md"
       ]
     },
     {
@@ -7855,7 +7858,11 @@
       },
       "partOf": "stacking",
       "related": ["mass-ratio", "stack-levels"],
-      "citedIn": ["unified-particle-physics-paper", "docs/logbook/029-heavy-on-light.md"]
+      "citedIn": [
+        "unified-particle-physics-paper",
+        "docs/logbook/029-heavy-on-light.md",
+        "docs/logbook/096-a-pile-that-never-rests.md"
+      ]
     },
     {
       "id": "stack-levels",
@@ -8103,7 +8110,11 @@
         "mentioned": "2026-11-20"
       },
       "related": ["friction"],
-      "citedIn": ["docs/logbook/034-the-box-on-the-ramp.md", "unified-particle-physics-paper"]
+      "citedIn": [
+        "docs/logbook/034-the-box-on-the-ramp.md",
+        "unified-particle-physics-paper",
+        "docs/logbook/096-a-pile-that-never-rests.md"
+      ]
     },
     {
       "id": "counting-sort",
@@ -11199,6 +11210,20 @@
       "authors": "Michael Modena",
       "year": 2026,
       "claudeRead": "parts"
+    },
+    {
+      "id": "positional-drift",
+      "kind": "concept",
+      "title": "Positional drift",
+      "summary": "The slow wandering of bodies at rest when a solver stops before its rules are fully met: what is left over at each step adds up",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-05"
+      },
+      "partOf": "solver",
+      "related": ["sleeping", "stiff-stacks"],
+      "citedIn": ["docs/logbook/096-a-pile-that-never-rests.md", "unified-particle-physics-paper"]
     }
   ]
 }

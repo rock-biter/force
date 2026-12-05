@@ -224,7 +224,11 @@ The crates are now on the demos page: a pile, a tower, crates dropped one by one
 with particles ([chapter 095](./docs/logbook/095-crates-on-the-demos-page.md)). A crate still
 goes through a cloth.
 
-**Next:** a sleep for the particles too, and letting
+And a pile of particles now comes to rest: left alone it kept moving for minutes, so a particle
+that hardly moved in a step stays where it was
+([chapter 096](./docs/logbook/096-a-pile-that-never-rests.md)).
+
+**Next:** a check in Safari and on a phone, where a cloth should be solved, and letting
 the engine's user choose how each body is solved
 ([decision 054](./docs/decisions/054-the-user-chooses-how-each-body-is-solved.md)). Only crates so
 far: other shapes and joints are still to study. The T-shirt's limits wait until rigid bodies are

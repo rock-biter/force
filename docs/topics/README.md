@@ -5,7 +5,7 @@
 Everything we have met while building FORCE, concepts and sources, and how far we went with each
 one. Use it to look up a term, to find what to read, or to pick what to explore next.
 
-- **386 concepts:** ● 33 studied · ◐ 206 seen · ○ 147 mentioned
+- **387 concepts:** ● 33 studied · ◐ 207 seen · ○ 147 mentioned
 - **222 sources:** ● 15 studied · ◐ 17 seen · ○ 190 mentioned · read by Claude: 107 parts, 48 in full
 
 | | Status | What it means |
@@ -175,6 +175,7 @@ How things move, collide and stay together.
 | ○ | Polydispersity | How far apart the sizes of the particles of a system are: monodisperse is one size, bidisperse two, polydisperse many |  | [Data structures and algorithms for contact detection in numerical simulation of discrete particle systems](https://www2.msm.ctw.utwente.nl/sluding/PAPERS/OgarkoWCPT2010.pdf) |
 | ◐ | Position based dynamics (PBD) | Moving points straight to where the constraints want them, instead of going through forces: simple and stable |  | [Ten Minute Physics](https://matthias-research.github.io/pages/tenMinutePhysics/index.html) |
 | ○ | Position based fluids (PBF) | Fluids kept from compressing with position constraints, the PBD way | Fluid | [004](../logbook/004-the-detour.md) |
+| ◐ | Positional drift | The slow wandering of bodies at rest when a solver stops before its rules are fully met: what is left over at each step adds up | Solver | [096](../logbook/096-a-pile-that-never-rests.md) |
 | ◐ | Pre-stabilization | Moving the starting positions out of their overlaps before the rounds, so that the move does not turn into speed and particles do not pop out | Position based dynamics (PBD) | [Unified Particle Physics for Real-Time Applications](https://doi.org/10.1145/2601097.2601152) |
 | ◐ | Predictive contact | A contact made before two things meet, as a plane between them: each must stay on the side it started on, however far it is pushed | Self-collision | [071](../logbook/071-the-gate.md) |
 | ○ | Primal and dual solvers | Two ways to pose the same problem: dual solvers look for the constraint forces and suffer with large mass ratios, primal ones look for the positions and suffer with large stiffness ratios | Solver | [Augmented Vertex Block Descent](https://graphics.cs.utah.edu/research/projects/avbd/) |
@@ -210,7 +211,7 @@ How things move, collide and stay together.
 | ◐ | Signed distance field collision | Describing a shape by the distance from it at every point of space, so a contact test becomes a lookup | Narrow phase | [004](../logbook/004-the-detour.md) |
 | ○ | Simulation cage | A coarse mesh around a detailed model: only the cage is simulated, and the model follows it | Soft body | [[LAB] Squishies](https://casestudies.forged.build/lab-squishies/) |
 | ◐ | Simulation step | What an engine repeats over and over: apply forces, find contacts, fix them, move everything | Physics engine | [001](../logbook/001-the-flip-book.md) |
-| ◐ | Sleeping | Pausing bodies that have come to rest, until something wakes them up |  | [004](../logbook/004-the-detour.md) |
+| ◐ | Sleeping | Pausing bodies that have come to rest, until something wakes them up; for particles, leaving in place one that hardly moved in a step |  | [004](../logbook/004-the-detour.md) |
 | ○ | Sliver element | A tetrahedron almost flat at rest: the least push moves it a lot, and it shakes | Tetrahedral mesh | [[LAB] Squishies](https://casestudies.forged.build/lab-squishies/) |
 | ○ | Soft body | An object that squashes and bounces back, like jelly |  | [Ten Minute Physics](https://matthias-research.github.io/pages/tenMinutePhysics/index.html) |
 | ◐ | Soft constraint | A constraint allowed to give a little, like a spring with a damper, instead of being perfectly rigid | Constraint | [Solver2D](https://box2d.org/posts/2024/02/solver2d/) |

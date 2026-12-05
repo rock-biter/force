@@ -76,6 +76,7 @@ The choices that shape FORCE, one per page: what we decided, why, what we left o
 | 061 | [A contact that parts forgets its force](./061-a-contact-that-parts-forgets-its-force.md) | Accepted | December 4, 2026 |
 | 062 | [A particle that moves wakes a crate](./062-a-particle-that-moves-wakes-a-crate.md) | Accepted | December 5, 2026 |
 | 063 | [Friction between a particle and a block](./063-friction-between-a-particle-and-a-block.md) | Accepted | December 5, 2026 |
+| 064 | [A particle that hardly moved stays where it was](./064-a-particle-that-hardly-moved-stays.md) | Accepted | December 5, 2026 |
 
 ## Rules
 
