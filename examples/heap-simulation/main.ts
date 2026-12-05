@@ -253,11 +253,20 @@ const DRIFT = document.body.dataset.drift !== undefined
 // ?crates=, ?cratesScene= and ?cratesGap= in the address say otherwise, for a trial.
 const address = new URLSearchParams(location.search)
 // ?meet=radii,normal in the address: trials of a cloth that must hold a crate (crates/grains.wgsl)
-// ?tether=1.05 in the address of a page with a net and a surface: a trial of tethers from the
-// held corners to every particle of the net, that much longer than when the net was made
-// (net-surface/tethers.wgsl). 0, the default: none.
-const TETHER = Number(new URLSearchParams(location.search).get('tether')) || 0
-const MEET = (new URLSearchParams(location.search).get('meet') ?? '').split(',')
+// Trials of a cloth that must hold crates, on a page with a net, a surface and crates. Each is a
+// line of the panel, and starts as the address or the page's <body> says:
+// ?tether=1.05 or data-tether: tethers from the held corners to every particle of the net, that
+// much longer than when the net was made (net-surface/tethers.wgsl); 0, the default, is none.
+// ?taut=0.95 or data-taut: the part of a tether from which a particle gives way less; 1: never.
+// ?meet=normal or data-meet: a particle of a cloth leaves a crate along the cloth's normal
+// (crates/grains.wgsl); ?meet=radii, with its own radius, only from the address.
+// ?landing=soft or data-landing: the push of the particles only stops a crate (crates.wgsl).
+const asked = (name: string) =>
+  new URLSearchParams(location.search).get(name) ?? document.body.dataset[name] ?? ''
+const TETHER = Number(asked('tether')) || 0
+const TAUT = Number(asked('taut')) || 1
+const MEET = asked('meet').split(',')
+const SOFT_LANDING = asked('landing') === 'soft'
 const CRATES = Number(address.get('crates') ?? document.body.dataset.crates) || 0
 // ?grainFriction=0: the friction between a particle and a crate, when not that of the particles
 const GRAIN_FRICTION = address.has('grainFriction')
@@ -955,13 +964,7 @@ fn repeated(home: vec3i, offset: vec3i, slots: u32) -> bool {
   // With the trial of the cloth's surface: the normals of the net.
   const normals = SURFACE ? await alone(normalsCode) : undefined
   // A trial: tethers from the corners of a net to each of its particles.
-  const nearly = Number(new URLSearchParams(location.search).get('taut')) || 1
-  const tethers =
-    SURFACE && TETHER > 0
-      ? await alone(
-          tethersCode.replace('const NEARLY = 1.0;', `const NEARLY = ${nearly.toFixed(4)};`),
-        )
-      : undefined
+  const tethers = SURFACE ? await alone(tethersCode) : undefined
   const moveProperties = MIXED
     ? await Promise.all(
         [propertiesMoveCode, propertiesSettleCode].map((code) => make(rebuildCode + code)),
@@ -1365,7 +1368,7 @@ function makeSimulation(
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   })
   buffers.push(tetherValues)
-  device.queue.writeBuffer(tetherValues, 0, new Float32Array([netPitch(), TETHER]))
+  device.queue.writeBuffer(tetherValues, 0, new Float32Array([netPitch(), 0, 1]))
   // The rounds leave the positions in one buffer or the other, as their number is even or odd:
   // what comes after them has a bind group for each, and `ends` makes the two.
   const ends = <T>(make: (left: GPUBuffer) => T) => [make(predicted[0]), make(predicted[1])]
@@ -1436,7 +1439,7 @@ function makeSimulation(
   let countingGroups: GPUBindGroup[] | undefined
   if (meeting) {
     const grains = device.createBuffer({
-      size: 32,
+      size: 48,
       usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
     })
     buffers.push(grains)
@@ -1660,6 +1663,16 @@ function makeSimulation(
     },
 
     /** The drag on every particle, in 1 / s: 0 is none (finish-limit.wgsl). */
+    /**
+     * The trials of a cloth that must hold crates: how much longer than the net a tether is, 0
+     * for none; the part of a tether from which a particle gives way less; and whether a particle
+     * of a cloth leaves a crate along the cloth's normal.
+     */
+    setCloth(slack: number, taut: number, byNormal: boolean) {
+      device.queue.writeBuffer(tetherValues, 4, new Float32Array([slack, taut]))
+      if (grainsBuffer)
+        device.queue.writeBuffer(grainsBuffer, 32, new Float32Array([byNormal ? 1 : 0]))
+    },
     setDrag(drag: number) {
       device.queue.writeBuffer(limit, 4, new Float32Array([drag]))
     },
@@ -1772,6 +1785,7 @@ async function start() {
             gap: Number(address.get('cratesGap') ?? document.body.dataset.cratesGap) || undefined,
           }),
         grain: 2 * RADIUS,
+        softLanding: SOFT_LANDING,
       })
     : undefined
   // For a test with no screen: with ?cratesCheck=600&report=<address>, after that many steps the
@@ -1972,8 +1986,6 @@ async function start() {
   let meetCode = grainsCode
   if (MEET.includes('radii') && MIXED)
     meetCode = meetCode.replace('const OWN_RADIUS = false;', 'const OWN_RADIUS = true;')
-  if (MEET.includes('normal') && SURFACE)
-    meetCode = meetCode.replace('const CLOTH_NORMAL = false;', 'const CLOTH_NORMAL = true;')
   const meeting = crates
     ? {
         crates,
@@ -2433,6 +2445,12 @@ async function start() {
     // Rest (decision 064): a particle that hardly moved stays where it was. ?rest=0 in the
     // address starts without.
     stays: query.get('rest') !== '0',
+    // The trials of a cloth that must hold crates: see TETHER above.
+    byNormal: MEET.includes('normal'),
+    tethers: TETHER > 0,
+    slack: TETHER || 1.05,
+    taut: TAUT,
+    softLanding: SOFT_LANDING,
     ...FORCE_PLUS,
     // The rounds of pushes in a substep: 3, or as ?rounds=6 in the address asks
     rounds: ROUNDS,
@@ -2900,6 +2918,8 @@ async function start() {
     )
     simulation?.setDrag(settings.drag)
     simulation?.setStill(stillPart())
+    simulation?.setCloth(settings.tethers ? settings.slack : 0, settings.taut, settings.byNormal)
+    crates?.setSoftLanding(settings.softLanding)
     simulation?.setSurface(
       settings.surface,
       settings.clothThickness / 200,
@@ -3309,6 +3329,19 @@ async function start() {
         stage.mapSize = settings.shadowMap
       })
   }
+  // The trials of a cloth that must hold crates: on a page with a net, a surface and crates.
+  const clothCrates = pane.addFolder({ title: 'Cloth and crates', hidden: !(SURFACE && crates) })
+  clothCrates.addBinding(settings, 'byNormal', { label: 'by the normal' }).on('change', applySolver)
+  clothCrates
+    .addBinding(settings, 'softLanding', { label: 'soft landing' })
+    .on('change', applySolver)
+  clothCrates.addBinding(settings, 'tethers', { label: 'tethers' }).on('change', applySolver)
+  clothCrates
+    .addBinding(settings, 'slack', { label: 'slack', min: 1, max: 1.2, step: 0.01 })
+    .on('change', applySolver)
+  clothCrates
+    .addBinding(settings, 'taut', { label: 'taut from', min: 0.8, max: 1, step: 0.01 })
+    .on('change', applySolver)
   // The springs: only on a page with ropes.
   const springFolder = pane.addFolder({ title: 'Springs', hidden: !SPRINGS })
   springFolder

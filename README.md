@@ -228,6 +228,10 @@ And a pile of particles now comes to rest: left alone it kept moving for minutes
 that hardly moved in a step stays where it was
 ([chapter 096](./docs/logbook/096-a-pile-that-never-rests.md)).
 
+A net now holds crates, as a trial: a crate went through it, stretched it to the floor, bounced
+off it and shook on it, and each of the four has its remedy
+([chapter 097](./docs/logbook/097-a-cloth-that-holds-a-crate.md)).
+
 **Next:** a check in Safari and on a phone, where a cloth should be solved, and letting
 the engine's user choose how each body is solved
 ([decision 054](./docs/decisions/054-the-user-chooses-how-each-body-is-solved.md)). Only crates so

@@ -77,6 +77,7 @@ The choices that shape FORCE, one per page: what we decided, why, what we left o
 | 062 | [A particle that moves wakes a crate](./062-a-particle-that-moves-wakes-a-crate.md) | Accepted | December 5, 2026 |
 | 063 | [Friction between a particle and a block](./063-friction-between-a-particle-and-a-block.md) | Accepted | December 5, 2026 |
 | 064 | [A particle that hardly moved stays where it was](./064-a-particle-that-hardly-moved-stays.md) | Accepted | December 5, 2026 |
+| 065 | [A cloth stays in the particles, also under a crate](./065-a-cloth-stays-in-the-particles.md) | Proposed | December 5, 2026 |
 
 ## Rules
 

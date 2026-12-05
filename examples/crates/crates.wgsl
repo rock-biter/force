@@ -67,6 +67,9 @@ struct Params {
   ball: vec4f, // the ball under the pointer: its center, and in w its radius, 0 for no ball
   coverCells: u32, // how many cells the table of `cover` has: a power of 2
   grain: f32, // meters: how near a crate a particle can be and still touch it
+  // More than 0, a trial: the push of the particles stops a crate, and does not send it back.
+  // See `shove`.
+  soft: f32,
 }
 
 // 80 bytes: five sets of four numbers. The page draws from the first two and the last.
@@ -184,9 +187,6 @@ const NONE = 0xffffffffu;
 const HELD = 0x80000000u; // in a contact's key: the contact is stuck
 const CELL = 2.2; // meters: no smaller than how far apart two crates that may touch in a step can be
 const PUSH_UNITS = 100000.0; // as in grains.wgsl
-// A trial (?landing=soft on the page): the push of the particles stops a crate, and does not
-// send it back. See `shove`.
-const SOFT_LANDING = false;
 const COVER = 0.6; // meters: the side of a cell of the second grid, as in grains.wgsl
 const COVER_PLACES = 8u; // crates a cell of it can hold
 const PLACES = 63u; // crates a cell can hold
@@ -1126,7 +1126,7 @@ fn shove(@builtin(global_invocation_id) id: vec3u) {
   // particles that cannot give way, a taut net, came back up at 3 m/s and spun faster each time.
   var kept = 1.0; // the part of the push that becomes speed
   let size = length(shift);
-  if (SOFT_LANDING && size > 0) {
+  if (params.soft > 0 && size > 0) {
     let closing = -dot(starts[i].alone - starts[i].position, shift / size); // meters, this substep
     kept = clamp(closing / size, 0.0, 1.0);
   }

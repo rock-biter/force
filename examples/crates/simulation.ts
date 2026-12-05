@@ -52,6 +52,8 @@ export interface CratesOptions {
    * meters. With it the crates keep a second grid where a particle finds them (grains.wgsl).
    */
   grain?: number
+  /** A trial: the push of the particles stops a crate, and does not send it back. */
+  softLanding?: boolean
 }
 
 /** The same numbers at every start: a small generator with a seed (mulberry32). */
@@ -190,7 +192,7 @@ export async function makeCrates(device: GPUDevice, options: CratesOptions) {
   const coverCells = 2 ** Math.ceil(Math.log2(Math.max(1024, count * 64)))
   const cover = storage(options.grain ? coverCells * (COVER_PLACES + 1) : 4)
   new Uint32Array(values, 48, 1).set([coverCells])
-  new Float32Array(values, 52, 1).set([options.grain ?? 0])
+  new Float32Array(values, 52, 2).set([options.grain ?? 0, options.softLanding ? 1 : 0])
   device.queue.writeBuffer(params, 0, values)
 
   const restart = () => {
@@ -206,11 +208,7 @@ export async function makeCrates(device: GPUDevice, options: CratesOptions) {
   }
   restart()
 
-  // ?landing=soft in the address, a trial: see SOFT_LANDING in crates.wgsl.
-  const soft = new URLSearchParams(location.search).get('landing') === 'soft'
-  const module = device.createShaderModule({
-    code: soft ? code.replace('const SOFT_LANDING = false;', 'const SOFT_LANDING = true;') : code,
-  })
+  const module = device.createShaderModule({ code })
   // A shader that does not compile says why here; the pipeline's own error does not.
   const { messages } = await module.getCompilationInfo()
   const errors = messages.filter((message) => message.type === 'error')
@@ -502,6 +500,10 @@ export async function makeCrates(device: GPUDevice, options: CratesOptions) {
       device.queue.writeBuffer(params, 0, new Float32Array([STEP / substeps]))
     },
     setBall,
+    /** A trial: the push of the particles stops a crate, and does not send it back (`shove`). */
+    setSoftLanding(on: boolean) {
+      device.queue.writeBuffer(params, 56, new Float32Array([on ? 1 : 0]))
+    },
     /** µ between two crates, and between a crate and the floor. */
     setFriction(mu: number) {
       device.queue.writeBuffer(params, 16, new Float32Array([mu]))

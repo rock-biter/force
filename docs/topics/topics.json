@@ -2219,7 +2219,8 @@
         "docs/logbook/086-who-moves-whom.md",
         "docs/logbook/093-grains-and-crates.md",
         "docs/logbook/094-grains-that-stay-on-a-slope.md",
-        "docs/logbook/095-crates-on-the-demos-page.md"
+        "docs/logbook/095-crates-on-the-demos-page.md",
+        "docs/logbook/097-a-cloth-that-holds-a-crate.md"
       ]
     },
     {
@@ -7218,7 +7219,7 @@
       },
       "partOf": "solver",
       "related": ["relax-pass", "ngs-solver"],
-      "citedIn": ["physx-rigid-body-dynamics"]
+      "citedIn": ["physx-rigid-body-dynamics", "docs/logbook/097-a-cloth-that-holds-a-crate.md"]
     },
     {
       "id": "jolt-physics-settings",
@@ -7365,7 +7366,8 @@
         "docs/logbook/027-the-stored-nudge.md",
         "docs/logbook/029-heavy-on-light.md",
         "docs/logbook/086-who-moves-whom.md",
-        "docs/logbook/093-grains-and-crates.md"
+        "docs/logbook/093-grains-and-crates.md",
+        "docs/logbook/097-a-cloth-that-holds-a-crate.md"
       ]
     },
     {
@@ -9352,9 +9354,11 @@
         "docs/logbook/071-the-gate.md",
         "docs/topics/self-collision.md",
         "docs/logbook/072-read-to-the-end.md",
-        "docs/logbook/073-eight-ways-to-close-a-net.md"
+        "docs/logbook/073-eight-ways-to-close-a-net.md",
+        "docs/logbook/097-a-cloth-that-holds-a-crate.md"
       ],
-      "partOf": "tether-constraint"
+      "partOf": "tether-constraint",
+      "code": ["examples/net-surface/tethers.wgsl"]
     },
     {
       "id": "rest-pose-filter",
@@ -9610,7 +9614,8 @@
       "citedIn": [
         "docs/logbook/071-the-gate.md",
         "docs/topics/self-collision.md",
-        "docs/logbook/072-read-to-the-end.md"
+        "docs/logbook/072-read-to-the-end.md",
+        "docs/logbook/097-a-cloth-that-holds-a-crate.md"
       ],
       "claudeRead": "full",
       "url": "https://matthias-research.github.io/pages/publications/sca2012cloth.pdf",
@@ -10116,7 +10121,8 @@
         "docs/decisions/047-pushed-by-the-surface.md",
         "docs/logbook/078-a-surface-for-each-cloth.md",
         "docs/decisions/048-spheres-between-cloths.md",
-        "docs/logbook/086-who-moves-whom.md"
+        "docs/logbook/086-who-moves-whom.md",
+        "docs/logbook/097-a-cloth-that-holds-a-crate.md"
       ],
       "code": ["examples/net-surface/round-cells-surface.wgsl", "examples/net-surface/normals.wgsl"]
     },

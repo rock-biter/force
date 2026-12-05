@@ -23,7 +23,12 @@
     data-friction="0.3"
     data-drag="0.5"
     data-cloth="slab"
-    data-fine="3"
+    data-fine="2"
+    data-surface
+    data-meet="normal"
+    data-tether="1.05"
+    data-taut="0.95"
+    data-landing="soft"
     data-crates="8"
     data-max-crates="40"
     data-crates-scene="drop"
@@ -32,7 +37,7 @@
     <nav class="crumb">
       <a href="../">← FORCE</a> · <a href="../lab/">lab</a> · Crates on a net
       <p>A cloth held by its four corners catches the crates that fall on it. Move the pointer under it to push it with the ball.</p>
-      <p>A trial: a cloth is light and a crate heavy, and some crates still go through it.</p>
+      <p>A trial: the folder Cloth and crates of the panel switches on and off what makes the cloth hold them.</p>
       <p>Drag to turn the camera, two fingers on a phone.</p>
     </nav>
     <script type="module" src="../heap-simulation/main.ts"></script>

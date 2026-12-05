@@ -28,6 +28,9 @@ struct Grains {
   moves: f32, // and more than this, it moves for real
   h: f32, // seconds in a substep
   friction: f32, // µ between a particle and a crate, 0 for none
+  // More than 0: a particle of a cloth leaves a crate along the cloth's normal, on the side of
+  // the cloth the crate's center is not on, and not by the shortest way out of the crate.
+  byNormal: f32,
 }
 
 // As in crates.wgsl: 80 bytes.
@@ -53,7 +56,8 @@ struct Crate {
 // Where each particle was when the substep began.
 @group(0) @binding(5) var<storage, read> began: array<vec4f>;
 
-// For `main`, two trials of a cloth that must hold a crate (?meet= in the address of the page).
+// For `main`, two trials of a cloth that must hold a crate: the panel of a page with a net and
+// crates, or ?meet= in its address.
 // What each particle is: x its radius, on a page with sizes.
 @group(0) @binding(6) var<storage, read> properties: array<vec4f>;
 // The normal of the cloth at each of its particles, two places each (net-surface/normals.wgsl):
@@ -61,9 +65,6 @@ struct Crate {
 @group(0) @binding(7) var<storage, read> normals: array<vec4f>;
 // ?meet=radii: a particle meets a crate with its own radius, not the largest of the page.
 const OWN_RADIUS = false;
-// ?meet=normal: a particle of a cloth leaves a crate along the cloth's normal, on the side of the
-// cloth the crate's center is not on, and not by the shortest way out of the crate.
-const CLOTH_NORMAL = false;
 
 const COVER = 0.6; // meters: the side of a cell, as in crates.wgsl
 const COVER_PLACES = 8u; // crates a cell can hold
@@ -128,7 +129,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
     radius = properties[i].x;
   }
   var clothNormal = vec3f(0);
-  if (CLOTH_NORMAL) {
+  if (grains.byNormal > 0) {
     clothNormal = normals[2 * i].xyz;
   }
   let cell = cellOf(p.xyz);

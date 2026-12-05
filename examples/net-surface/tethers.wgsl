@@ -1,5 +1,6 @@
 // A trial: a cloth that cannot stretch away from where it is held, by long range attachments
-// (Kim, Chentanez and Müller, 2012). ?tether=1.05 in the address of a page with a net.
+// (Kim, Chentanez and Müller, 2012). On a page with a net and crates the panel switches it on;
+// ?tether=1.05 in the address starts with it.
 //
 // A net held by its 4 corners, loaded with something heavy, stretches without end: its springs
 // pass the pull from particle to particle, a little at each round, and never get to the corners.
@@ -18,7 +19,10 @@
 
 struct Tethers {
   pitch: f32, // meters between two neighbours of the net, when it was made
-  slack: f32, // how much longer than that a tether is: 1.05 is 5% more
+  slack: f32, // how much longer than that a tether is: 1.05 is 5% more; 0 for no tethers
+  // How much of a tether a particle may use before it starts to give way less: 1 is never, it
+  // stops giving way at the end all at once.
+  nearly: f32,
 }
 
 @group(0) @binding(0) var<uniform> tethers: Tethers;
@@ -27,14 +31,10 @@ struct Tethers {
 @group(0) @binding(3) var<storage, read_write> predicted: array<vec4f>;
 @group(0) @binding(4) var<storage, read> nets: array<vec4u>; // first, columns, rows, surface on
 
-// How much of a tether a particle may use before it starts to give way less (?taut=0.98 on
-// the page): 1 is never, it stops giving way at the end all at once.
-const NEARLY = 1.0;
-
 @compute @workgroup_size(64)
 fn main(@builtin(global_invocation_id) id: vec3u) {
   let row = id.x;
-  if (row >= arrayLength(&properties)) {
+  if (row >= arrayLength(&properties) || tethers.slack == 0.0) {
     return;
   }
   let kind = properties[row];
@@ -69,8 +69,8 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
   // From NEARLY of a tether on, the particle gives way less and less, down to not at all at
   // its end: with 1, only at the end, all at once.
   var give = 1.0;
-  if (NEARLY < 1.0) {
-    give = clamp((1.0 - reached) / (1.0 - NEARLY), 0.0, 1.0);
+  if (tethers.nearly < 1.0) {
+    give = clamp((1.0 - reached) / (1.0 - tethers.nearly), 0.0, 1.0);
   }
   if (taut) {
     give = 0.0;
