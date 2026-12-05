@@ -184,6 +184,9 @@ const NONE = 0xffffffffu;
 const HELD = 0x80000000u; // in a contact's key: the contact is stuck
 const CELL = 2.2; // meters: no smaller than how far apart two crates that may touch in a step can be
 const PUSH_UNITS = 100000.0; // as in grains.wgsl
+// A trial (?landing=soft on the page): the push of the particles stops a crate, and does not
+// send it back. See `shove`.
+const SOFT_LANDING = false;
 const COVER = 0.6; // meters: the side of a cell of the second grid, as in grains.wgsl
 const COVER_PLACES = 8u; // crates a cell of it can hold
 const PLACES = 63u; // crates a cell can hold
@@ -1116,8 +1119,21 @@ fn shove(@builtin(global_invocation_id) id: vec3u) {
   let moments = body.mass / 3 * vec3f(sizes.y + sizes.z, sizes.x + sizes.z, sizes.x + sizes.y);
   let shift = push / body.mass;
   let turn = rotate(body.turn, rotate(conjugate(body.turn), twist) / moments);
+  // The push moves the crate out of the particles. How much of it also becomes speed: as much as
+  // stops the crate going into them, and no more. A crate moves from where it began the substep
+  // to where it ends it, and its speed is that distance over the time: so the part of the push
+  // that must not become speed is given to where it began too. Without this a crate that fell on
+  // particles that cannot give way, a taut net, came back up at 3 m/s and spun faster each time.
+  var kept = 1.0; // the part of the push that becomes speed
+  let size = length(shift);
+  if (SOFT_LANDING && size > 0) {
+    let closing = -dot(starts[i].alone - starts[i].position, shift / size); // meters, this substep
+    kept = clamp(closing / size, 0.0, 1.0);
+  }
   crates[i].position = body.position + shift;
   crates[i].turn = turnBy(body.turn, turn);
+  starts[i].position += shift * (1 - kept);
+  starts[i].turn = turnBy(starts[i].turn, turn * (1 - kept));
   starts[i].alone += shift;
   starts[i].turnAlone = turnBy(starts[i].turnAlone, turn);
 }

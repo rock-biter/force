@@ -1579,10 +1579,12 @@ function makeSimulation(
         }
         // the normals of the net, from where its particles began the substep, found by their names
         if (normalsGroup && kit.normals) dispatch('normals', kit.normals, normalsGroup)
+        // The tethers of a net, before the rounds, on the buffer the first round reads: after
+        // them, a net pulled back up went through the loose particles lying on it.
+        if (tetherGroups && kit.tethers) dispatch('tethers', kit.tethers, tetherGroups[0])
         if (levelsOn) dispatch('levels', levelsKit, levelGroups[parity])
         for (let r = 0; r < rounds; r++) dispatch('rounds', roundKit, roundGroups[parity][r % 2])
         const end = rounds % 2 // the buffer the last round wrote
-        if (tetherGroups && kit.tethers) dispatch('tethers', kit.tethers, tetherGroups[end])
         // Then the particles and the crates push each other, and the crates are solved, holding
         // to where the particles left them (decision 053). The particles finish after.
         if (meeting && meetingGroups && countingGroups && cratePasses) {

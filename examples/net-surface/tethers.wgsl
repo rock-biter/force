@@ -11,7 +11,8 @@
 // never moves for the rest of the substep, a 1 / mass of 0, so that what presses on it, a crate,
 // takes the whole push (crates/grains.wgsl). The end of the substep gives it its mass back.
 //
-// Run once per substep, after the rounds, on where they left the particles. A particle knows its
+// Run once per substep, after the springs and before the rounds of pushes, which then push what
+// lies on the net away from where the tethers left it. A particle knows its
 // place in the net from its name, and finds a corner by its name in the register, as
 // normals.wgsl does.
 

@@ -206,7 +206,11 @@ export async function makeCrates(device: GPUDevice, options: CratesOptions) {
   }
   restart()
 
-  const module = device.createShaderModule({ code })
+  // ?landing=soft in the address, a trial: see SOFT_LANDING in crates.wgsl.
+  const soft = new URLSearchParams(location.search).get('landing') === 'soft'
+  const module = device.createShaderModule({
+    code: soft ? code.replace('const SOFT_LANDING = false;', 'const SOFT_LANDING = true;') : code,
+  })
   // A shader that does not compile says why here; the pipeline's own error does not.
   const { messages } = await module.getCompilationInfo()
   const errors = messages.filter((message) => message.type === 'error')
