@@ -53,7 +53,7 @@ Not covered by them: two fast bodies that both move by physics, and particles ag
 
 ## What it means for FORCE
 
-Our guesses, to check when we get to cloth on cloth:
+Measured since: their fold on our page holds with one substep, where theirs needs the pad ([chapter 099](../logbook/099-their-fold-on-our-page.md)). The rest are our guesses, to check when we get to cloth on cloth:
 
 - Our particles are moved by pushes on positions, with 2 substeps, and have no α. The division by 1 − α is of no use to us. The idea is: a pair found before it touches, that pushes only if it would overlap. It looks like the [predictive contact](./self-collision.md) we already met, to be checked.
 - "Only above half a radius of travel" keeps a resting pile exactly as it is. It fits what we want from sleep, a pile at rest that is no longer computed.

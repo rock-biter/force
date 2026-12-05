@@ -105,6 +105,7 @@ This is where we tell how FORCE gets built, one step at a time. If you are new h
 | 096 | [A Pile That Never Rests](./logbook/096-a-pile-that-never-rests.md) | A pile left alone still moved after two minutes; no single cause found; a particle that moved less than a part of what gravity alone moves it now stays where it was |
 | 097 | [A Cloth That Holds a Crate](./logbook/097-a-cloth-that-holds-a-crate.md) | A crate went through a net: four faults and a remedy for each, the cloth's normal, tethers, a push that only stops, a particle that gives way little by little; switches of a panel for now |
 | 098 | [A Contact Made in Advance](./logbook/098-a-contact-made-in-advance.md) | How three-avbd lets particles hit particles and stops fast bodies: a contact made before the two touch, that pushes only if the step would make them overlap; what it gained and what it broke |
+| 099 | [Their Fold, on Our Page](./logbook/099-their-fold-on-our-page.md) | The fold that three-avbd's cloth passes through at 60 steps a second, run on our page: ours holds with one substep, and breaks only with a cloth three times as tall and no speed limit |
 
 ## For reference
 
