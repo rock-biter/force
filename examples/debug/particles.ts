@@ -7,8 +7,9 @@
 // writes only what the sphere is made of, for a later pass to light, and 'caster' is the sphere as
 // the light sees it, for the shadow map.
 //
-// Or as cones, 'cones' in place of 'impostors': real triangles this time, a cone with no base, as
-// tall as the sphere's radius, its tip toward the camera. Seen from the tip a cone covers a disc,
+// Or as cones, 'cones' in place of 'impostors', and what a view draws when not told. Real
+// triangles this time: a cone with no base, as tall as the sphere's radius, its tip toward the
+// camera. Seen from the tip a cone covers a disc,
 // and its depth falls from the tip to the rim as a sphere's does, roughly: so the GPU gets the
 // disc and the depth from the triangles, with nothing thrown away and no depth written by hand,
 // and can skip a hidden pixel before it runs the shader. The light is still the sphere's.
@@ -83,6 +84,8 @@ function coneGeometry(segments: number): InstancedBufferGeometry {
 
 /** The fewest and the most sides a cone can have: 3 is a pyramid, 64 is round at any size. */
 export const SEGMENTS = [3, 64] as const
+/** How many sides a cone has when nobody says: round enough at the size of a particle in a demo. */
+export const CONE_SEGMENTS = 14
 
 /**
  * Where the light comes from, in the world: it stands still when the camera turns, as a shadow
@@ -159,9 +162,9 @@ export interface ParticleViewOptions {
   bodyColor?: Color
   /** How the particles are drawn: see Look. */
   look?: Look
-  /** What is drawn for each particle: see Shape. The default is 'impostors'. */
+  /** What is drawn for each particle: see Shape. The default is 'cones'. */
   shape?: Shape
-  /** For 'cones': how many sides a cone has, 8 when not given. See also `segments`. */
+  /** For 'cones': how many sides a cone has, 14 when not given. See also `segments`. */
   segments?: number
   /**
    * For 'sphere': works out the lit color of a pixel in place of the view's own light, from the
@@ -188,9 +191,9 @@ export interface ParticleViewOptions {
 export type Look = 'sphere' | 'flat' | 'surface' | 'caster' | 'caster-flat'
 
 /**
- * - 'impostors', the default: one flat triangle per particle, which the fragment shader cuts into
+ * - 'impostors': one flat triangle per particle, which the fragment shader cuts into
  *   a disc and gives a sphere's depth.
- * - 'cones': a cone with no base per particle, its tip toward the camera and as tall as the
+ * - 'cones', the default: a cone with no base per particle, its tip toward the camera and as tall as the
  *   radius. The disc and the depth come from its triangles: nothing is cut and no depth is
  *   written, whatever the look, so 'caster' and 'caster-flat' are the same. The tip points along
  *   the camera's axis, as an impostor faces the camera's plane, not toward where the camera is:
@@ -294,9 +297,9 @@ export class ParticleView {
 
     // Three corners shared by every particle, or the corners of a cone, drawn once per particle
     // (instancing).
-    const cones = options.shape === 'cones'
+    const cones = options.shape !== 'impostors'
     this.cones = cones
-    this.sides = clampSegments(options.segments ?? 8)
+    this.sides = clampSegments(options.segments ?? CONE_SEGMENTS)
     if (cones) this.geometry = coneGeometry(this.sides)
     else {
       this.geometry = new InstancedBufferGeometry()

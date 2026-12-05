@@ -63,7 +63,7 @@ import grainsCode from '../crates/grains.wgsl?raw'
 import { type Crates, cratesScene, makeCrates } from '../crates/simulation.js'
 import { crateMesh } from '../crates/view.js'
 import { ClothView, MeshClothView } from '../debug/cloth.js'
-import { ParticleView, SEGMENTS, type Shape, SUN } from '../debug/particles.js'
+import { CONE_SEGMENTS, ParticleView, SEGMENTS, type Shape, SUN } from '../debug/particles.js'
 import { type RopeLook, RopeView } from '../debug/rope.js'
 import { CASTERS, ShadowStage, SURFACES } from '../debug/shadows.js'
 import { showError } from '../debug/viewer.js'
@@ -2478,19 +2478,21 @@ async function start() {
     sizes: MathUtils.clamp(Number(query.get('sizes')) || SIZES, 1, MAX_SIZES),
     // How the particles are drawn. 'spheres': each sphere lit in its own shader. 'deferred':
     // spheres that write only their depth, color and normal, lit in a later pass once per pixel
-    // (decision 030), where the debug-viewer page starts. Flat discs, or nothing at all, to see
-    // how much of a frame goes into drawing them. ?draw=deferred, ?draw=spheres, ?draw=flat or
-    // ?draw=none in the address starts with that one, on any page.
+    // (decision 030). Flat discs, or nothing at all, to see how much of a frame goes into drawing
+    // them. Every page starts with 'spheres', the debug-viewer page too: a cone hidden behind
+    // another does not run its shader, which is what the later pass was for. ?draw=deferred,
+    // ?draw=spheres, ?draw=flat or ?draw=none in the address starts with that one, on any page.
     draw: ['deferred', 'spheres', 'flat', 'none'].includes(askedDraw ?? '')
       ? (askedDraw as string)
-      : renderPage
-        ? 'deferred'
-        : 'spheres',
+      : 'spheres',
     // What stands for a particle: a flat triangle cut into a disc, 'impostors', or a cone with no
-    // base and its tip toward the camera, 'cones', with this many sides. ?shape=cones and
-    // ?segments=12 in the address.
-    shape: (query.get('shape') === 'cones' ? 'cones' : 'impostors') as Shape,
-    segments: MathUtils.clamp(Math.round(Number(query.get('segments'))) || 8, ...SEGMENTS),
+    // base and its tip toward the camera, 'cones', with this many sides: cones of 14 sides on every page.
+    // ?shape=impostors and ?segments=12 in the address.
+    shape: (query.get('shape') === 'impostors' ? 'impostors' : 'cones') as Shape,
+    segments: MathUtils.clamp(
+      Math.round(Number(query.get('segments'))) || CONE_SEGMENTS,
+      ...SEGMENTS,
+    ),
     // The shadows the spheres cast on each other, on the floor and on the ball, with 'deferred'
     // and with 'spheres', where each sphere reads the shadow map in its own shader. What the
     // light sees of a particle is its sphere, 'sphere', or a flat disc, 'flat', which the GPU can
