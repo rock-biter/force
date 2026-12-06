@@ -83,8 +83,8 @@ export interface CratesOptions {
   /** How strong gravity is, in m/s²: 9.81 when a page does not say. */
   gravity?: number
   /**
-   * A trial: one body more, after those of the scene, that is guided. A ball that goes where
-   * `guide` says and gives way to nothing, in place of the ball of `setBall`.
+   * A trial: one body more, after those of the scene, that is kinematic. A ball that goes where
+   * `moveKinematic` says and gives way to nothing, in place of the ball of `setBall`.
    */
   hand?: boolean
 }
@@ -281,7 +281,7 @@ export async function makeCrates(device: GPUDevice, options: CratesOptions) {
   const ITERATIONS = options.iterations ?? 3
   const POOL = options.pool ?? 16
   const COLORS = options.colors ?? 10
-  // With a hand, one body more than the scene has, after all the others: see `guide`.
+  // With a hand, one body more than the scene has, after all the others: see `moveKinematic`.
   const bodies = count + (options.hand ? 1 : 0)
   const owned: GPUBuffer[] = [] // every buffer made here, to give back with destroy()
   const storage = (floats: number) => {
@@ -353,16 +353,16 @@ export async function makeCrates(device: GPUDevice, options: CratesOptions) {
     hand.next = undefined
   }
 
-  // The guided body. Here we know where it is without asking the GPU, since nothing but us moves
+  // The kinematic body. Here we know where it is without asking the GPU, since nothing but us moves
   // it: `at` after the steps sent so far, `next` where it must be after the steps sent next.
   const hand: { at?: number[]; next?: number[]; radius: number } = { radius: 0 }
-  /** Says where the guided body must be after the steps run next: a radius of 0 is no body. */
-  const guide = (x: number, y: number, z: number, radius: number) => {
+  /** Says where the kinematic body must be after the steps run next: a radius of 0 is no body. */
+  const moveKinematic = (x: number, y: number, z: number, radius: number) => {
     hand.next = radius > 0 ? [x, y, z] : undefined
     hand.radius = radius
   }
   /**
-   * Writes the row of the guided body before `steps` steps: where it is, and the speed that takes
+   * Writes the row of the kinematic body before `steps` steps: where it is, and the speed that takes
    * it to where it must be at the end of them. With nowhere to be it waits far away, as small as
    * nothing; coming from there it does not travel, it is put where it must be.
    */
@@ -375,7 +375,7 @@ export async function makeCrates(device: GPUDevice, options: CratesOptions) {
     row.set([at[0], at[1], at[2], 0]) // a mass of 0: nothing moves it
     row.set([0, 0, 0, 1], 4)
     row.set([(next[0] - at[0]) / time, (next[1] - at[1]) / time, (next[2] - at[2]) / time], 8)
-    row.set([radius, radius, radius, 0, BALL, 0, 1], 16) // the 1: guided
+    row.set([radius, radius, radius, 0, BALL, 0, 1], 16) // the 1: kinematic
     device.queue.writeBuffer(crates, count * CRATE_FLOATS * 4, row)
     hand.at = hand.next
   }
@@ -677,7 +677,7 @@ export async function makeCrates(device: GPUDevice, options: CratesOptions) {
       device.queue.writeBuffer(params, 0, new Float32Array([STEP / substeps]))
     },
     setBall,
-    guide,
+    moveKinematic,
     /** A trial: the push of the particles stops a crate, and does not send it back (`shove`). */
     setSoftLanding(on: boolean) {
       device.queue.writeBuffer(params, 56, new Float32Array([on ? 1 : 0]))

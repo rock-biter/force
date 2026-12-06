@@ -91,10 +91,10 @@ struct Crate {
   asleep: f32, // 0 awake; 1 asleep next to a crate that is awake; 2 asleep among the asleep
   shape: f32, // BOX or BALL
   row: f32, // its row in the table of materials (decision 055): not read yet
-  // A trial. 1 for a body that is guided: who uses the engine says where it goes, as a speed for
+  // A trial. 1 for a body that is kinematic: who uses the engine says where it goes, as a speed for
   // the step, and nothing in the simulation moves it or stops it. The others feel it as a body
   // that moves and never gives way. Its mass is 0, as for one that never moves.
-  guided: f32,
+  kinematic: f32,
   free: f32,
 }
 
@@ -507,9 +507,9 @@ fn begin(@builtin(global_invocation_id) id: vec3u) {
     return;
   }
   var body = crates[i];
-  // A guided body goes on by the speed it was given, and by nothing else: its neighbours see how
+  // A kinematic body goes on by the speed it was given, and by nothing else: its neighbours see how
   // far it has moved in this substep, as they do of any other.
-  if (body.guided > 0) {
+  if (body.kinematic > 0) {
     starts[i] = Start(body.position, 0, body.turn, body.position, 0, body.turn);
     crates[i].position = body.position + body.velocity * params.h;
     return;
@@ -722,8 +722,8 @@ fn doze(@builtin(global_invocation_id) id: vec3u) {
     return;
   }
   var asleep = 0.0;
-  // A guided body never sleeps: sleep would take away the speed it was given.
-  if (sleepy(i) && crates[i].guided == 0) {
+  // A kinematic body never sleeps: sleep would take away the speed it was given.
+  if (sleepy(i) && crates[i].kinematic == 0) {
     asleep = 2.0;
     for (var s = 0u; s < LINKS; s++) {
       let j = links[i * LINKS + s];
@@ -975,8 +975,8 @@ fn find(@builtin(global_invocation_id) id: vec3u) {
   // The floor: each corner near it, or that will be within the step, against the point of the
   // floor under it.
   let floorReach = MARGIN + max(-crates[i].velocity.y, 0) * params.step;
-  // With a well there is no floor; and a guided body goes through it, as the hand does.
-  let floorOn = params.well.w == 0 && crates[i].guided == 0;
+  // With a well there is no floor; and a kinematic body goes through it, as the hand does.
+  let floorOn = params.well.w == 0 && crates[i].kinematic == 0;
   let floorKept = floorOn && unmoved(i * SLOTS + FLOOR, i, NONE);
   var total = 0u;
   let ballA = crates[i].shape == BALL;

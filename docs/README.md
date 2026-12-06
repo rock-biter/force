@@ -111,7 +111,7 @@ This is where we tell how FORCE gets built, one step at a time. If you are new h
 | 102 | [A Ball That Rolls](./logbook/102-a-ball-that-rolls.md) | A body says its shape, in 96 bytes; a rigid ball, one point of contact that does not turn with it; it rolls down a slope as the book says, by friction alone; and a rolling resistance, so that it stops |
 | 103 | [Gravity Toward a Point](./logbook/103-gravity-toward-a-point.md) | Balls among particles and on a net, six new demos, and one where gravity pulls toward a point: where "down" was written, and what followed the change by itself |
 | 104 | [A Wall and a Ball](./logbook/104-a-wall-and-a-ball.md) | Walls of bricks and balls to shoot at them; a wall asleep that woke one step too late, a list of contacts that ran out without a word, and a fast blow that makes energy; heaps start with a gentler level strength |
-| 105 | [A Hand That Is a Body](./logbook/105-a-hand-that-is-a-body.md) | The first step toward the engine's own code: what the examples hold, three kinds of bodies as other engines have, and the ball of the pointer as a body the user guides, with three small changes in the shaders |
+| 105 | [A Hand That Is a Body](./logbook/105-a-hand-that-is-a-body.md) | The first step toward the engine's own code: what the examples hold, three kinds of bodies as other engines have, and the ball of the pointer as a kinematic body, one the user moves, with three small changes in the shaders |
 
 ## For reference
 

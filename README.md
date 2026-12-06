@@ -250,7 +250,7 @@ user moves and nothing else does
 [decision 069](./docs/decisions/069-three-kinds-of-bodies.md)).
 
 **Next:** a first world in the package itself, with bodies that are fixed, moved by the simulation
-or guided by the user. Then cloth on cloth, other shapes for rigid bodies, and letting
+or kinematic, moved by the user. Then cloth on cloth, other shapes for rigid bodies, and letting
 the engine's user choose how each body is solved
 ([decision 054](./docs/decisions/054-the-user-chooses-how-each-body-is-solved.md)). Only crates so
 far: other shapes and joints are still to study. The T-shirt's limits wait until rigid bodies are

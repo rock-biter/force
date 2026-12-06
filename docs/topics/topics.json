@@ -3605,7 +3605,7 @@
         "mentioned": "2026-11-05"
       },
       "partOf": "box2d",
-      "about": ["substepping", "soft-step", "guided-body"],
+      "about": ["substepping", "soft-step", "kinematic-body"],
       "citedIn": [
         "docs/logbook/004-the-detour.md",
         "docs/logbook/015-the-stiff-spring.md",
@@ -11397,9 +11397,9 @@
       "code": ["examples/crates/simulation.ts", "examples/crates/crates.wgsl"]
     },
     {
-      "id": "guided-body",
+      "id": "kinematic-body",
       "kind": "concept",
-      "title": "Guided body (kinematic)",
+      "title": "Kinematic body",
       "summary": "A body the user moves and nothing in the simulation does, while the other bodies feel it; next to a fixed one, which never moves, and a dynamic one, which the simulation moves",
       "area": "physics",
       "status": "seen",
@@ -11427,7 +11427,7 @@
         "mentioned": "2026-12-06"
       },
       "partOf": "rapier",
-      "about": ["guided-body", "rigid-body", "sleeping"],
+      "about": ["kinematic-body", "rigid-body", "sleeping"],
       "citedIn": [
         "docs/logbook/105-a-hand-that-is-a-body.md",
         "docs/decisions/069-three-kinds-of-bodies.md"
