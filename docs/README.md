@@ -113,6 +113,7 @@ This is where we tell how FORCE gets built, one step at a time. If you are new h
 | 104 | [A Wall and a Ball](./logbook/104-a-wall-and-a-ball.md) | Walls of bricks and balls to shoot at them; a wall asleep that woke one step too late, a list of contacts that ran out without a word, and a fast blow that makes energy; heaps start with a gentler level strength |
 | 105 | [A Hand That Is a Body](./logbook/105-a-hand-that-is-a-body.md) | The first step toward the engine's own code: what the examples hold, three kinds of bodies as other engines have, and the ball of the pointer as a kinematic body, one the user moves, with three small changes in the shaders |
 | 106 | [A Table of Bodies](./logbook/106-a-table-of-bodies.md) | The first code of the engine in the package: a table that says what a body is to who uses FORCE, sizes as in three.js, three commands that act before the next steps; the crates' demos build their scenes with it |
+| 107 | [A World of Bodies](./logbook/107-a-world-of-bodies.md) | The rigid bodies run from the package: their shader, their passes and a world made in three lines; a page that uses nothing else; a slab added first let the crates through, for a contact is kept by the lower row of two bodies |
 
 ## For reference
 

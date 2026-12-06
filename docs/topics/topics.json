@@ -439,7 +439,7 @@
         "docs/logbook/106-a-table-of-bodies.md",
         "docs/decisions/070-a-body-as-who-uses-the-engine-says-it.md"
       ],
-      "code": ["examples/crates/crates.wgsl", "src/bodies.ts"]
+      "code": ["src/shaders/bodies.wgsl", "src/bodies.ts"]
     },
     {
       "id": "spring",
@@ -1438,7 +1438,7 @@
         "docs/logbook/082-forty-three-devices.md",
         "docs/logbook/088-crates-on-the-gpu.md"
       ],
-      "code": ["examples/heap-simulation/cells-table.wgsl", "examples/crates/crates.wgsl"]
+      "code": ["examples/heap-simulation/cells-table.wgsl", "src/shaders/bodies.wgsl"]
     },
     {
       "id": "memory-locality",
@@ -1850,7 +1850,7 @@
         "docs/logbook/104-a-wall-and-a-ball.md",
         "docs/logbook/105-a-hand-that-is-a-body.md"
       ],
-      "code": ["examples/crates/crates.wgsl", "examples/heap-simulation/finish-limit.wgsl"]
+      "code": ["src/shaders/bodies.wgsl", "examples/heap-simulation/finish-limit.wgsl"]
     },
     {
       "id": "soft-step",
@@ -1952,7 +1952,7 @@
         "examples/turn-sorting/main.ts",
         "examples/spring-lookup/main.ts",
         "examples/heap-simulation/main.ts",
-        "examples/crates/crates.wgsl"
+        "src/shaders/bodies.wgsl"
       ]
     },
     {
@@ -5671,7 +5671,7 @@
         "docs/logbook/089-crates-that-hold.md",
         "docs/logbook/091-a-column-on-a-spring.md"
       ],
-      "code": ["docs/topics/avbd-trial.mjs", "examples/crates/crates.wgsl"]
+      "code": ["docs/topics/avbd-trial.mjs", "src/shaders/bodies.wgsl"]
     },
     {
       "id": "augmented-lagrangian",
@@ -8150,7 +8150,7 @@
         "unified-particle-physics-paper",
         "docs/logbook/088-crates-on-the-gpu.md"
       ],
-      "code": ["examples/crates/crates.wgsl"]
+      "code": ["src/shaders/bodies.wgsl"]
     },
     {
       "id": "angle-of-repose",
@@ -10752,7 +10752,7 @@
         "docs/logbook/088-crates-on-the-gpu.md",
         "docs/logbook/089-crates-that-hold.md"
       ],
-      "code": ["examples/crates/crates.wgsl"]
+      "code": ["src/shaders/bodies.wgsl"]
     },
     {
       "id": "material-table",
@@ -10844,7 +10844,7 @@
         "docs/logbook/089-crates-that-hold.md",
         "docs/logbook/090-what-a-step-costs.md"
       ],
-      "code": ["examples/crates/crates.wgsl"]
+      "code": ["src/shaders/bodies.wgsl"]
     },
     {
       "id": "block-solve",
@@ -10857,7 +10857,7 @@
         "mentioned": "2026-12-04"
       },
       "citedIn": ["docs/logbook/088-crates-on-the-gpu.md", "docs/decisions/057-short-threads.md"],
-      "code": ["examples/crates/crates.wgsl"]
+      "code": ["src/shaders/bodies.wgsl"]
     },
     {
       "id": "remembered-force-cap",
@@ -10876,7 +10876,7 @@
         "docs/logbook/089-crates-that-hold.md",
         "docs/logbook/091-a-column-on-a-spring.md"
       ],
-      "code": ["examples/crates/crates.wgsl"]
+      "code": ["src/shaders/bodies.wgsl"]
     },
     {
       "id": "energy-trace",
@@ -10908,7 +10908,7 @@
         "docs/decisions/058-contacts-of-blocks-begin-stiff.md",
         "three-avbd"
       ],
-      "code": ["examples/crates/crates.wgsl"]
+      "code": ["src/shaders/bodies.wgsl"]
     },
     {
       "id": "polygon-clipping",
@@ -10922,7 +10922,7 @@
       },
       "related": ["contact-manifold"],
       "citedIn": ["docs/logbook/089-crates-that-hold.md", "avbd-demo3d"],
-      "code": ["examples/crates/crates.wgsl"]
+      "code": ["src/shaders/bodies.wgsl"]
     },
     {
       "id": "rehearsal",
@@ -10958,7 +10958,7 @@
         "three-avbd",
         "docs/logbook/090-what-a-step-costs.md"
       ],
-      "code": ["examples/crates/crates.wgsl"]
+      "code": ["src/shaders/bodies.wgsl"]
     },
     {
       "id": "overlap-measure",
@@ -10997,7 +10997,7 @@
       },
       "related": ["contact-manifold", "narrow-phase"],
       "citedIn": ["docs/logbook/090-what-a-step-costs.md", "three-avbd"],
-      "code": ["examples/crates/crates.wgsl"]
+      "code": ["src/shaders/bodies.wgsl"]
     },
     {
       "id": "gpu-profile",
@@ -11029,7 +11029,7 @@
         "docs/logbook/091-a-column-on-a-spring.md",
         "docs/decisions/061-a-contact-that-parts-forgets-its-force.md"
       ],
-      "code": ["examples/crates/crates.wgsl"]
+      "code": ["src/shaders/bodies.wgsl"]
     },
     {
       "id": "tetrahedral-mesh",
@@ -11354,7 +11354,7 @@
       "partOf": "friction",
       "related": ["coulomb-friction", "sleeping"],
       "citedIn": ["docs/logbook/102-a-ball-that-rolls.md"],
-      "code": ["examples/crates/crates.wgsl"]
+      "code": ["src/shaders/bodies.wgsl"]
     },
     {
       "id": "rolling-without-slipping",
@@ -11382,7 +11382,7 @@
       },
       "related": ["sleeping"],
       "citedIn": ["docs/logbook/103-gravity-toward-a-point.md"],
-      "code": ["examples/crates/crates.wgsl", "examples/heap-simulation/main.ts"]
+      "code": ["src/shaders/bodies.wgsl", "examples/heap-simulation/main.ts"]
     },
     {
       "id": "contact-pool",
@@ -11396,7 +11396,7 @@
       },
       "related": ["sleeping"],
       "citedIn": ["docs/logbook/104-a-wall-and-a-ball.md"],
-      "code": ["examples/crates/simulation.ts", "examples/crates/crates.wgsl"]
+      "code": ["examples/crates/simulation.ts", "src/shaders/bodies.wgsl"]
     },
     {
       "id": "kinematic-body",
@@ -11416,9 +11416,15 @@
         "rapier-js-rigid-bodies",
         "box2d-simulation",
         "docs/logbook/106-a-table-of-bodies.md",
-        "docs/decisions/070-a-body-as-who-uses-the-engine-says-it.md"
+        "docs/decisions/070-a-body-as-who-uses-the-engine-says-it.md",
+        "docs/logbook/107-a-world-of-bodies.md"
       ],
-      "code": ["src/bodies.ts", "examples/crates/crates.wgsl", "examples/crates/simulation.ts"]
+      "code": [
+        "src/bodies.ts",
+        "src/shaders/bodies.wgsl",
+        "src/body-world.ts",
+        "examples/world/main.ts"
+      ]
     },
     {
       "id": "rapier-js-rigid-bodies",

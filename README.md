@@ -253,7 +253,12 @@ The first piece is in the package: a table that says what a rigid body is, with 
 three.js, and that the demos of the crates already build their scenes with
 ([chapter 106](./docs/logbook/106-a-table-of-bodies.md)).
 
-**Next:** a world in the package that owns the bodies on the GPU and runs their steps. Then cloth on cloth, other shapes for rigid bodies, and letting
+Then what makes the bodies move went there too: a world of rigid bodies that one makes in a few
+lines, and a first page that uses the package alone
+([chapter 107](./docs/logbook/107-a-world-of-bodies.md),
+[decision 071](./docs/decisions/071-a-world-for-the-bodies.md)).
+
+**Next:** the particles into the package, and a large body under many others, which today lets some through. Then cloth on cloth, other shapes for rigid bodies, and letting
 the engine's user choose how each body is solved
 ([decision 054](./docs/decisions/054-the-user-chooses-how-each-body-is-solved.md)). Only crates so
 far: other shapes and joints are still to study. The T-shirt's limits wait until rigid bodies are
