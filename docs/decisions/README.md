@@ -81,6 +81,7 @@ The choices that shape FORCE, one per page: what we decided, why, what we left o
 | 066 | [A body says its shape](./066-a-body-says-its-shape.md) | Accepted | December 5, 2026 |
 | 067 | [A ball resists rolling](./067-a-ball-resists-rolling.md) | Accepted | December 5, 2026 |
 | 068 | [A gentler level strength for heaps](./068-a-gentler-level-strength-for-heaps.md) | Accepted | December 5, 2026 |
+| 069 | [Three kinds of bodies, and a guided one is a row](./069-three-kinds-of-bodies.md) | Accepted | December 6, 2026 |
 
 ## Rules
 

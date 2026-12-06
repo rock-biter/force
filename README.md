@@ -15,7 +15,7 @@ documentation of the library will live there too.
 
 ## Where we are
 
-*Updated December 5, 2026*
+*Updated December 6, 2026*
 
 **Latest steps:** chapters [038](./docs/logbook/038-one-hundred-twenty-five-cells.md),
 [039](./docs/logbook/039-far-apart-in-memory.md) and [040](./docs/logbook/040-the-table.md). To find
@@ -243,7 +243,14 @@ And there are walls of bricks to shoot balls at. A fast, heavy ball is a test th
 it found a wall asleep that woke one step too late, now fixed, and a blow that makes energy, still
 open ([chapter 104](./docs/logbook/104-a-wall-and-a-ball.md)).
 
-**Next:** cloth on cloth, other shapes for rigid bodies, and letting
+Now the engine's own code begins. We listed what the examples hold, and tried the first piece of how
+a scene will be described: the yellow ball under the pointer is a body like the others, one that the
+user moves and nothing else does
+([chapter 105](./docs/logbook/105-a-hand-that-is-a-body.md),
+[decision 069](./docs/decisions/069-three-kinds-of-bodies.md)).
+
+**Next:** a first world in the package itself, with bodies that are fixed, moved by the simulation
+or guided by the user. Then cloth on cloth, other shapes for rigid bodies, and letting
 the engine's user choose how each body is solved
 ([decision 054](./docs/decisions/054-the-user-chooses-how-each-body-is-solved.md)). Only crates so
 far: other shapes and joints are still to study. The T-shirt's limits wait until rigid bodies are

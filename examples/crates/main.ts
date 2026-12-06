@@ -113,6 +113,9 @@ const WALL = sceneName === 'wall'
 const SHOTS = 24 // balls that can be in a scene of walls at once
 /** How many bodies the simulation has: with walls, the bricks of each and the balls shot at them. */
 const bodies = () => (WALL ? settings.count * settings.walls + SHOTS : settings.count)
+// A trial: ?hand=body makes the ball under the pointer a body of the simulation, one that is
+// guided, in place of a ball each pass knows about (see `guide` in simulation.ts).
+const HAND_BODY = query.get('hand') === 'body'
 // How a step is cut: ?substeps=3 small steps, each solving every crate ?iterations=3 times.
 const SUBSTEPS = Math.max(1, Number(query.get('substeps') ?? 3))
 const ITERATIONS = Math.max(1, Number(query.get('iterations') ?? 3))
@@ -167,6 +170,7 @@ async function start(): Promise<void> {
       colors: COLORS,
       substeps: SUBSTEPS,
       iterations: ITERATIONS,
+      hand: HAND_BODY,
     })
   let sim = await make()
   const { crates, run, setBall, names } = sim
@@ -176,6 +180,21 @@ async function start(): Promise<void> {
     const [x, z, radius, after] = (query.get('ball') ?? '').split(',').map(Number)
     for (let done = 0; done < after; done += 60) run(Math.min(60, after - done))
     setBall(x, 0, z, radius)
+  }
+  // And &sweep=x0,z0,x1,z1,radius,after,during moves the hand along a line, a step at a time: it
+  // waits that many steps, then goes from the first point to the second during so many.
+  if (check > 0 && query.has('sweep')) {
+    const [x0, z0, x1, z1, radius, after, during] = (query.get('sweep') ?? '')
+      .split(',')
+      .map(Number)
+    for (let done = 0; done < after; done += 60) run(Math.min(60, after - done))
+    for (let k = 0; k <= during; k++) {
+      const x = x0 + ((x1 - x0) * k) / during
+      const z = z0 + ((z1 - z0) * k) / during
+      if (HAND_BODY) sim.guide(x, 0, z, radius)
+      else setBall(x, 0, z, radius)
+      run(1)
+    }
   }
   /**
    * Shoots a ball from a point toward another, the one shot longest ago: it leaves at the speed of the panel,
@@ -268,7 +287,8 @@ async function start(): Promise<void> {
       const change = (on ? settings.ball : 0) - ball.radius
       ball.radius += Math.min(Math.max(change, -BALL_GROWTH * STEP), BALL_GROWTH * STEP)
     }
-    sim.setBall(ball.x, 0, ball.z, ball.radius)
+    if (HAND_BODY) sim.guide(ball.x, 0, ball.z, ball.radius)
+    else sim.setBall(ball.x, 0, ball.z, ball.radius)
     ballMesh.visible = ball.radius > 0
     ballMesh.scale.setScalar(Math.max(ball.radius, 0.001))
     ballMesh.position.set(ball.x, 0, ball.z)

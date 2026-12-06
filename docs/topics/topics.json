@@ -434,7 +434,8 @@
         "docs/logbook/090-what-a-step-costs.md",
         "docs/logbook/091-a-column-on-a-spring.md",
         "docs/logbook/092-a-hand-on-the-pile.md",
-        "docs/logbook/102-a-ball-that-rolls.md"
+        "docs/logbook/102-a-ball-that-rolls.md",
+        "docs/logbook/105-a-hand-that-is-a-body.md"
       ],
       "code": ["examples/crates/crates.wgsl"]
     },
@@ -1844,7 +1845,8 @@
         "docs/logbook/100-a-net-in-no-wind.md",
         "docs/logbook/102-a-ball-that-rolls.md",
         "docs/logbook/103-gravity-toward-a-point.md",
-        "docs/logbook/104-a-wall-and-a-ball.md"
+        "docs/logbook/104-a-wall-and-a-ball.md",
+        "docs/logbook/105-a-hand-that-is-a-body.md"
       ],
       "code": ["examples/crates/crates.wgsl", "examples/heap-simulation/finish-limit.wgsl"]
     },
@@ -2675,7 +2677,8 @@
         "docs/logbook/001-the-flip-book.md",
         "docs/logbook/004-the-detour.md",
         "docs/logbook/015-the-stiff-spring.md",
-        "docs/logbook/083-a-die-on-the-table.md"
+        "docs/logbook/083-a-die-on-the-table.md",
+        "docs/logbook/105-a-hand-that-is-a-body.md"
       ],
       "url": "https://github.com/erincatto/box2d",
       "authors": "Erin Catto"
@@ -2806,7 +2809,8 @@
       "citedIn": [
         "docs/logbook/001-the-flip-book.md",
         "docs/logbook/004-the-detour.md",
-        "docs/logbook/016-the-same-road.md"
+        "docs/logbook/016-the-same-road.md",
+        "docs/logbook/105-a-hand-that-is-a-body.md"
       ],
       "url": "https://github.com/dimforge/rapier"
     },
@@ -3601,8 +3605,12 @@
         "mentioned": "2026-11-05"
       },
       "partOf": "box2d",
-      "about": ["substepping", "soft-step"],
-      "citedIn": ["docs/logbook/004-the-detour.md", "docs/logbook/015-the-stiff-spring.md"],
+      "about": ["substepping", "soft-step", "guided-body"],
+      "citedIn": [
+        "docs/logbook/004-the-detour.md",
+        "docs/logbook/015-the-stiff-spring.md",
+        "docs/logbook/105-a-hand-that-is-a-body.md"
+      ],
       "url": "https://github.com/erincatto/box2d/blob/main/docs/simulation.md",
       "claudeRead": "parts"
     },
@@ -11387,6 +11395,45 @@
       "related": ["sleeping"],
       "citedIn": ["docs/logbook/104-a-wall-and-a-ball.md"],
       "code": ["examples/crates/simulation.ts", "examples/crates/crates.wgsl"]
+    },
+    {
+      "id": "guided-body",
+      "kind": "concept",
+      "title": "Guided body (kinematic)",
+      "summary": "A body the user moves and nothing in the simulation does, while the other bodies feel it; next to a fixed one, which never moves, and a dynamic one, which the simulation moves",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-06"
+      },
+      "partOf": "rigid-body",
+      "related": ["sleeping"],
+      "citedIn": [
+        "docs/logbook/105-a-hand-that-is-a-body.md",
+        "docs/decisions/069-three-kinds-of-bodies.md",
+        "rapier-js-rigid-bodies",
+        "box2d-simulation"
+      ],
+      "code": ["examples/crates/crates.wgsl", "examples/crates/simulation.ts"]
+    },
+    {
+      "id": "rapier-js-rigid-bodies",
+      "kind": "docs",
+      "title": "Rapier, JavaScript guide: Rigid-bodies",
+      "summary": "The four types of rigid body in Rapier, fixed, dynamic and two kinematic ones, how the user moves a kinematic body, forces, impulses and sleep",
+      "area": "engine",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-06"
+      },
+      "partOf": "rapier",
+      "about": ["guided-body", "rigid-body", "sleeping"],
+      "citedIn": [
+        "docs/logbook/105-a-hand-that-is-a-body.md",
+        "docs/decisions/069-three-kinds-of-bodies.md"
+      ],
+      "url": "https://rapier.rs/docs/user_guides/javascript/rigid_bodies",
+      "claudeRead": "parts"
     }
   ]
 }

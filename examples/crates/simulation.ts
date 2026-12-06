@@ -82,6 +82,11 @@ export interface CratesOptions {
   rolling?: number
   /** How strong gravity is, in m/s²: 9.81 when a page does not say. */
   gravity?: number
+  /**
+   * A trial: one body more, after those of the scene, that is guided. A ball that goes where
+   * `guide` says and gives way to nothing, in place of the ball of `setBall`.
+   */
+  hand?: boolean
 }
 
 /** The same numbers at every start: a small generator with a seed (mulberry32). */
@@ -276,6 +281,8 @@ export async function makeCrates(device: GPUDevice, options: CratesOptions) {
   const ITERATIONS = options.iterations ?? 3
   const POOL = options.pool ?? 16
   const COLORS = options.colors ?? 10
+  // With a hand, one body more than the scene has, after all the others: see `guide`.
+  const bodies = count + (options.hand ? 1 : 0)
   const owned: GPUBuffer[] = [] // every buffer made here, to give back with destroy()
   const storage = (floats: number) => {
     const buffer = device.createBuffer({
@@ -285,30 +292,30 @@ export async function makeCrates(device: GPUDevice, options: CratesOptions) {
     owned.push(buffer)
     return buffer
   }
-  const crates = storage(count * CRATE_FLOATS)
-  const starts = storage(count * START_FLOATS)
-  const links = storage(count * LINKS * 2) // the neighbours, then the sets of contacts with them
+  const crates = storage(bodies * CRATE_FLOATS)
+  const starts = storage(bodies * START_FLOATS)
+  const links = storage(bodies * LINKS * 2) // the neighbours, then the sets of contacts with them
   // The sets and the list of contacts, twice: at each step one pair is written anew and the
   // other, last step's, is read for what each contact remembered.
-  const places = count * POOL
+  const places = bodies * POOL
   if (places * CONTACT_FLOATS * 4 > device.limits.maxStorageBufferBindingSize) {
     throw new Error(
       `${count} crates with ${POOL} contacts each do not fit in a buffer of this device: try fewer, or a smaller ?pool`,
     )
   }
-  const sets = [storage(count * SLOTS * SET_WORDS), storage(count * SLOTS * SET_WORDS)]
+  const sets = [storage(bodies * SLOTS * SET_WORDS), storage(bodies * SLOTS * SET_WORDS)]
   const contacts = [storage(places * CONTACT_FLOATS), storage(places * CONTACT_FLOATS)]
   const used = storage(4) // how many places of the list are taken
-  const anchors = storage(count * 8) // where each crate was when its contacts were last found
+  const anchors = storage(bodies * 8) // where each crate was when its contacts were last found
   // For how many steps each crate has been calm: twice, as the colors.
-  const rest = [storage(count), storage(count)]
+  const rest = [storage(bodies), storage(bodies)]
   let latest = 0 // which pair holds the contacts of the last step
   // What the particles push each crate by: 8 whole numbers a crate.
-  const pushes = storage(count * 8)
+  const pushes = storage(bodies * 8)
   // The colors, twice: a round of coloring reads one and writes the other.
-  const colors = [storage(count), storage(count)]
+  const colors = [storage(bodies), storage(bodies)]
   // The grid: a table of at least twice as many cells as crates, a power of 2.
-  const tableCells = 2 ** Math.ceil(Math.log2(Math.max(128, count * 2)))
+  const tableCells = 2 ** Math.ceil(Math.log2(Math.max(128, bodies * 2)))
   const cells = storage(tableCells * (PLACES + 1))
   const params = device.createBuffer({
     size: 80,
@@ -318,11 +325,11 @@ export async function makeCrates(device: GPUDevice, options: CratesOptions) {
   const values = new ArrayBuffer(80)
   if (options.well) new Float32Array(values, 64, 4).set([...options.well, 1])
   new Float32Array(values, 0, 2).set([STEP / SUBSTEPS, options.gravity ?? GRAVITY])
-  new Uint32Array(values, 8, 2).set([count, tableCells])
+  new Uint32Array(values, 8, 2).set([bodies, tableCells])
   new Float32Array(values, 16, 2).set([friction, STEP])
   new Uint32Array(values, 24, 2).set([COLORS, sleepAfter])
   // The second grid, for particles: a table of small cells, many more than there are crates.
-  const coverCells = 2 ** Math.ceil(Math.log2(Math.max(1024, count * 64)))
+  const coverCells = 2 ** Math.ceil(Math.log2(Math.max(1024, bodies * 64)))
   const cover = storage(options.grain ? coverCells * (COVER_PLACES + 1) : 4)
   new Uint32Array(values, 48, 1).set([coverCells])
   new Float32Array(values, 52, 3).set([
@@ -334,14 +341,43 @@ export async function makeCrates(device: GPUDevice, options: CratesOptions) {
 
   const restart = () => {
     device.queue.writeBuffer(crates, 0, scene())
-    device.queue.writeBuffer(links, 0, new Uint32Array(count * LINKS * 2).fill(NONE))
+    device.queue.writeBuffer(links, 0, new Uint32Array(bodies * LINKS * 2).fill(NONE))
     for (const buffer of sets) {
-      device.queue.writeBuffer(buffer, 0, new Float32Array(count * SLOTS * SET_WORDS))
+      device.queue.writeBuffer(buffer, 0, new Float32Array(bodies * SLOTS * SET_WORDS))
     }
-    for (const buffer of colors) device.queue.writeBuffer(buffer, 0, new Uint32Array(count))
-    device.queue.writeBuffer(anchors, 0, new Float32Array(count * 8))
-    for (const buffer of rest) device.queue.writeBuffer(buffer, 0, new Uint32Array(count))
-    device.queue.writeBuffer(pushes, 0, new Int32Array(count * 8))
+    for (const buffer of colors) device.queue.writeBuffer(buffer, 0, new Uint32Array(bodies))
+    device.queue.writeBuffer(anchors, 0, new Float32Array(bodies * 8))
+    for (const buffer of rest) device.queue.writeBuffer(buffer, 0, new Uint32Array(bodies))
+    device.queue.writeBuffer(pushes, 0, new Int32Array(bodies * 8))
+    hand.at = undefined
+    hand.next = undefined
+  }
+
+  // The guided body. Here we know where it is without asking the GPU, since nothing but us moves
+  // it: `at` after the steps sent so far, `next` where it must be after the steps sent next.
+  const hand: { at?: number[]; next?: number[]; radius: number } = { radius: 0 }
+  /** Says where the guided body must be after the steps run next: a radius of 0 is no body. */
+  const guide = (x: number, y: number, z: number, radius: number) => {
+    hand.next = radius > 0 ? [x, y, z] : undefined
+    hand.radius = radius
+  }
+  /**
+   * Writes the row of the guided body before `steps` steps: where it is, and the speed that takes
+   * it to where it must be at the end of them. With nowhere to be it waits far away, as small as
+   * nothing; coming from there it does not travel, it is put where it must be.
+   */
+  const writeHand = (steps: number) => {
+    const next = hand.next ?? [0, 5000, 0]
+    const at = hand.at && hand.next ? hand.at : next
+    const radius = hand.next ? hand.radius : 0.001
+    const time = steps * STEP
+    const row = new Float32Array(CRATE_FLOATS)
+    row.set([at[0], at[1], at[2], 0]) // a mass of 0: nothing moves it
+    row.set([0, 0, 0, 1], 4)
+    row.set([(next[0] - at[0]) / time, (next[1] - at[1]) / time, (next[2] - at[2]) / time], 8)
+    row.set([radius, radius, radius, 0, BALL, 0, 1], 16) // the 1: guided
+    device.queue.writeBuffer(crates, count * CRATE_FLOATS * 4, row)
+    hand.at = hand.next
   }
   restart()
 
@@ -507,7 +543,7 @@ export async function makeCrates(device: GPUDevice, options: CratesOptions) {
       bound[index] = group
       pass?.setBindGroup(index, group)
     }
-    const launch = (pipeline: GPUComputePipeline, threads = count) => {
+    const launch = (pipeline: GPUComputePipeline, threads = bodies) => {
       if (timed) close()
       const here = open()
       timed?.names.push(names[made.indexOf(pipeline)])
@@ -593,6 +629,7 @@ export async function makeCrates(device: GPUDevice, options: CratesOptions) {
 
   /** Runs whole steps, each the passes listed in crates.wgsl, and sends them to the GPU. */
   const run = (steps: number, timed?: { clocks: GPUQuerySet; names: string[] }) => {
+    if (options.hand) writeHand(steps)
     const encoder = device.createCommandEncoder()
     const passes = record(encoder, timed)
     for (let step = 0; step < steps; step++) {
@@ -640,6 +677,7 @@ export async function makeCrates(device: GPUDevice, options: CratesOptions) {
       device.queue.writeBuffer(params, 0, new Float32Array([STEP / substeps]))
     },
     setBall,
+    guide,
     /** A trial: the push of the particles stops a crate, and does not send it back (`shove`). */
     setSoftLanding(on: boolean) {
       device.queue.writeBuffer(params, 56, new Float32Array([on ? 1 : 0]))

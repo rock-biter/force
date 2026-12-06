@@ -5,8 +5,8 @@
 Everything we have met while building FORCE, concepts and sources, and how far we went with each
 one. Use it to look up a term, to find what to read, or to pick what to explore next.
 
-- **394 concepts:** ● 33 studied · ◐ 211 seen · ○ 150 mentioned
-- **222 sources:** ● 15 studied · ◐ 17 seen · ○ 190 mentioned · read by Claude: 107 parts, 48 in full
+- **395 concepts:** ● 33 studied · ◐ 212 seen · ○ 150 mentioned
+- **223 sources:** ● 15 studied · ◐ 17 seen · ○ 191 mentioned · read by Claude: 108 parts, 48 in full
 
 | | Status | What it means |
 | --- | --- | --- |
@@ -113,6 +113,7 @@ How things move, collide and stay together.
 | ◐ | Gravity | The force that pulls everything down: on Earth it adds 9.81 m/s of downward speed every second | Forces | [001](../logbook/001-the-flip-book.md) |
 | ◐ | Gravity toward a point | A pull toward a point and not along one direction, as around a planet: each body has its own way down, and there is no floor |  | [103](../logbook/103-gravity-toward-a-point.md) |
 | ○ | Grid fluid (Eulerian) | A fluid simulated on a fixed grid, tracking what flows through each cell | Fluid | [Ten Minute Physics](https://matthias-research.github.io/pages/tenMinutePhysics/index.html) |
+| ◐ | Guided body (kinematic) | A body the user moves and nothing in the simulation does, while the other bodies feel it; next to a fixed one, which never moves, and a dynamic one, which the simulation moves | Rigid body | [105](../logbook/105-a-hand-that-is-a-body.md) |
 | ○ | Gyroscopic torque | The term that makes a spinning body wobble when its mass is uneven: often dropped in games, because it can blow up |  | [Iterative Dynamics with Temporal Coherence](https://box2d.org/files/ErinCatto_IterativeDynamics_GDC2005.pdf) |
 | ● | **[Harmonic oscillator](spring.md#how-it-works)** | A weight on a spring: it swings back and forth at a pace set by stiffness and mass, √(k / m) / 2π times a second, forever unless something brakes it |  | [Solver2D](https://box2d.org/posts/2024/02/solver2d/) |
 | ○ | Hierarchical grid | Several grids with cells of different widths, one for each class of sizes, each one hashed, so that small objects are not searched through cells made for large ones |  | [048](../logbook/048-big-and-small.md) |
@@ -296,7 +297,7 @@ How things move, collide and stay together.
 | ◐ | [Box2D, Hello Box2D](https://github.com/erincatto/box2d/blob/main/docs/hello.md) | Documentation | The flip book comparison, and the 1/60 second step | Physics engine, Timestep | [001](../logbook/001-the-flip-book.md) |  |
 | ○ | [Box2D, Overview](https://github.com/erincatto/box2d/blob/main/docs/overview.md) | Documentation | The units Box2D is tuned for, and the size of objects it handles well | Units and scale | [008](../logbook/008-the-first-loop.md) | Parts |
 | ◐ | [Box2D, physics_world.c](https://github.com/erincatto/box2d/blob/main/src/physics_world.c) | Source code | The real order of the steps: broad phase, collisions, solver | Simulation step | [001](../logbook/001-the-flip-book.md) |  |
-| ○ | [Box2D, Simulation](https://github.com/erincatto/box2d/blob/main/docs/simulation.md) | Documentation | Box2D's guide to the world and its step, including substeps | Substepping, Soft Step | [004](../logbook/004-the-detour.md) | Parts |
+| ○ | [Box2D, Simulation](https://github.com/erincatto/box2d/blob/main/docs/simulation.md) | Documentation | Box2D's guide to the world and its step, including substeps | Substepping, Soft Step, Guided body (kinematic) | [004](../logbook/004-the-detour.md) | Parts |
 | ◐ | [Box2D, solver.c](https://github.com/erincatto/box2d/blob/main/src/solver.c) | Source code | The internal stages of the solver | Solver, Semi-implicit Euler, Soft Step, Substepping, Relax pass, Warm starting, Constraint graph coloring | [001](../logbook/001-the-flip-book.md) | Parts |
 | ○ | [Bullet Physics](https://github.com/bulletphysics/bullet3) | Project | A long-lived open source C++ library: rigid bodies, collision detection and soft bodies | Rigid body, Collision detection, Soft body | [004](../logbook/004-the-detour.md) |  |
 | ○ | [Bullet, deformable bodies](https://github.com/bulletphysics/bullet3/blob/master/src/BulletSoftBody/btDeformableMultiBodyDynamicsWorld.cpp) | Source code | Bullet's newer soft bodies do hit themselves: a point against a triangle, with the side taken at the start of the step | Self-collision, Point against triangle | [072](../logbook/072-read-to-the-end.md) | Parts |
@@ -660,6 +661,7 @@ How an engine is organized, measured and scaled across devices.
 | ○ | [Jolt Physics, SoftBodySharedSettings.h](https://github.com/jrouwe/JoltPhysics/blob/master/Jolt/Physics/SoftBody/SoftBodySharedSettings.h) | Source code | A soft body as vertices joined by edges, each with two vertex numbers, a rest length and a compliance, and the same for shear and bend | Soft body, Compliance, Distance constraint, Cloth | [058](../logbook/058-how-engines-set-a-spring.md) | Parts |
 | ○ | [Jolt Physics, SpringSettings.h](https://github.com/jrouwe/JoltPhysics/blob/master/Jolt/Physics/Constraints/SpringSettings.h) | Source code | How Jolt lets a spring be set: by frequency and damping, by stiffness and damping, or by stiffness divided by mass | Spring, Damping ratio, Soft constraint | [spring](spring.md) | Parts |
 | ○ | [PhysX, PxDistanceJoint.h](https://github.com/NVIDIA-Omniverse/PhysX/blob/main/physx/include/extensions/PxDistanceJoint.h) | Source code | A distance joint with a shortest and a longest distance, and a spring set by stiffness and damping | Joint, Spring | [058](../logbook/058-how-engines-set-a-spring.md) | Parts |
+| ○ | [Rapier, JavaScript guide: Rigid-bodies](https://rapier.rs/docs/user_guides/javascript/rigid_bodies) | Documentation | The four types of rigid body in Rapier, fixed, dynamic and two kinematic ones, how the user moves a kinematic body, forces, impulses and sleep | Guided body (kinematic), Rigid body, Sleeping | [105](../logbook/105-a-hand-that-is-a-body.md) | Parts |
 | ○ | [Rapier, spring_joint.rs](https://github.com/dimforge/rapier/blob/master/src/dynamics/joint/spring_joint.rs) | Source code | A spring joint set by rest length, stiffness and damping, stepped implicitly, with a switch to make it ignore the masses | Spring, Joint, Implicit integration | [058](../logbook/058-how-engines-set-a-spring.md) | Parts |
 | ○ | [SIMD Matters](https://box2d.org/posts/2024/08/simd-matters/)<br>*Erin Catto, 2024* | Article | How Box2D 3 colors its contacts so that 4 or 8 are solved at once, with the colors of a pyramid of 5 050 bodies and the times on several CPUs | Constraint graph coloring | [083](../logbook/083-a-die-on-the-table.md) | In full |
 | ○ | [Spartan Engine](https://github.com/PanosK92/SpartanEngine)<br>*Panos Karabelas* | Project | A 3D game engine made by one person, under a license of its own since MIT: free to read and study, royalties on large sales. PhysX at 200 steps a second, its own cloth on the CPU, smoke on a GPU grid | Physics engine, Fixed timestep, Verlet integration, Tether, Grid fluid (Eulerian) | [079](../logbook/079-engines-made-by-one-person.md) | Parts |
