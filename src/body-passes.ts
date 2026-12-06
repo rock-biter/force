@@ -39,6 +39,11 @@ export interface BodyPassesOptions {
    */
   grain?: number
   /**
+   * Cells of that second grid, at least: a table, so the more it has the fewer cells share a
+   * place. A large body covers many: a ball of 2 m, about a thousand. Default: 64 for each body.
+   */
+  coverCells?: number
+  /**
    * A soft landing (decision 073): the push of the particles stops a body, and does not send it
    * back. For bodies that land on a cloth or a net. Default: off.
    */
@@ -105,7 +110,7 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
   new Float32Array(values, 16, 2).set([friction, STEP])
   new Uint32Array(values, 24, 2).set([COLORS, sleepAfter])
   // The second grid, for particles: a table of small cells, many more than there are crates.
-  const coverCells = 2 ** Math.ceil(Math.log2(Math.max(1024, bodies * 64)))
+  const coverCells = 2 ** Math.ceil(Math.log2(Math.max(1024, bodies * 64, options.coverCells ?? 0)))
   const cover = storage(options.grain ? coverCells * (COVER_PLACES + 1) : 4)
   new Uint32Array(values, 32, 1).set([coverCells])
   new Float32Array(values, 36, 3).set([

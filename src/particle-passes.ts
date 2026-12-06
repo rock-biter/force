@@ -45,8 +45,6 @@ export interface ParticleNet {
 }
 
 export interface ParticlePassesOptions {
-  /** The ball of the pointer for each substep: 16 bytes, copied from the path given to `encode`. */
-  pointer: GPUBuffer
   /** The handle of the hand on a cloth, for each substep of a step: 16 bytes each. */
   handPath: GPUBuffer
   /** Where each particle starts and 1 / its mass, 0 for one that never moves: 4 numbers each. */
@@ -88,15 +86,16 @@ export interface ParticlePassesOptions {
   maxSpringGroups?: number
   /** Meters between two particles of a net, for its tethers. Default: 0.2. */
   netPitch?: number
-  /** Rigid bodies among the particles: the two shaders of grains.wgsl and the bodies' passes. */
+  /**
+   * Rigid bodies among the particles, and their passes: the two push each other in meeting.wgsl,
+   * which the pipelines must have been made with.
+   */
   meeting?: {
-    pipeline: GPUComputePipeline
-    counting: GPUComputePipeline
     crates: Pick<
       BodyPasses,
       'coverCells' | 'buffer' | 'cover' | 'pushes' | 'record' | 'setSubsteps'
     >
-    /** Half the side and the height of the box grains.wgsl keeps a particle in, in meters. */
+    /** Half the side and the height of the box meeting.wgsl keeps a particle in, in meters. */
     box: readonly [half: number, height: number]
     /** µ between a particle and a body. Default: the friction between particles. */
     friction?: number
@@ -112,7 +111,6 @@ export function makeParticlePasses(
   options: ParticlePassesOptions,
 ) {
   const {
-    pointer,
     handPath,
     start,
     sizes,
@@ -417,7 +415,6 @@ export function makeParticlePasses(
         starts,
         planes,
         levels[1 - k],
-        pointer,
         positions, // where each particle was when the substep began: friction measures from there
         rub,
         ...bookLast,
@@ -438,7 +435,8 @@ export function makeParticlePasses(
   let meetingGroups: GPUBindGroup[] | undefined
   let grainsBuffer: GPUBuffer | undefined
   let countingGroups: GPUBindGroup[] | undefined
-  if (meeting) {
+  const meetingKit = kit.meeting
+  if (meeting && meetingKit) {
     const grains = device.createBuffer({
       size: 48,
       usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
@@ -452,7 +450,7 @@ export function makeParticlePasses(
     new Float32Array(values, 4, 3).set([RADIUS, ...meeting.box])
     device.queue.writeBuffer(grains, 0, values)
     meetingGroups = ends((left) =>
-      group(meeting.pipeline, [
+      group(meetingKit.pipeline, [
         grains,
         left,
         meeting.crates.buffer,
@@ -464,7 +462,7 @@ export function makeParticlePasses(
       ]),
     )
     countingGroups = ends((left) =>
-      group(meeting.counting, [
+      group(meetingKit.counting, [
         grains,
         left,
         meeting.crates.buffer,
@@ -502,19 +500,13 @@ export function makeParticlePasses(
 
     /**
      * One step of 1/60 s, cut into substeps. Each one: predict, the address book, the levels, the
-     * rounds with the ball, finish. Before each substep its own ball is copied from `path`, from
-     * entry `from` on, into the Pointer uniform. With a `clock`, the GPU clock is read when the
+     * rounds, the bodies, finish. A hand on a cloth reads its handle of each substep from `handPath`,
+     * from entry `from` on. With a `clock`, the GPU clock is read when the
      * first substep starts and when the last one ends. With a `profile`, every shader runs in a
      * compute pass of its own, between two readings of the profile's clock, and its name is added
      * to the profile's names: pass k of the step wrote entries 2k and 2k + 1.
      */
-    encode(
-      encoder: GPUCommandEncoder,
-      path: GPUBuffer,
-      from: number,
-      clock?: GPUQuerySet,
-      profile?: Profile,
-    ) {
+    encode(encoder: GPUCommandEncoder, from: number, clock?: GPUQuerySet, profile?: Profile) {
       // The crates, where the page has them, take their turns among the passes of the particles:
       // their passes are written by the crates' own code, in compute passes of their own.
       const cratePasses = meeting?.crates.record(encoder)
@@ -527,7 +519,6 @@ export function makeParticlePasses(
           cratePasses.substepBegin()
           cratePasses.pause()
         }
-        encoder.copyBufferToBuffer(path, (from + s) * 16, pointer, 0, 16)
         if (grabbing) encoder.copyBufferToBuffer(handPath, (from + s) * 16, handle, 0, 16)
         encoder.clearBuffer(control, 8, 4) // the largest move, measured again at every substep
         // The clock is read when the first pass of the step begins and when its last ends. With
@@ -595,9 +586,9 @@ export function makeParticlePasses(
         const end = rounds % 2 // the buffer the last round wrote
         // Then the particles and the crates push each other, and the crates are solved, holding
         // to where the particles left them (decision 053). The particles finish after.
-        if (meeting && meetingGroups && countingGroups && cratePasses) {
-          dispatch('crates', meeting.counting, countingGroups[end])
-          dispatch('crates', meeting.pipeline, meetingGroups[end])
+        if (meetingKit && meetingGroups && countingGroups && cratePasses) {
+          dispatch('crates', meetingKit.counting, countingGroups[end])
+          dispatch('crates', meetingKit.pipeline, meetingGroups[end])
           whole?.end()
           cratePasses.substepSolve()
           if (last) cratePasses.stepEnd()

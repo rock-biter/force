@@ -14,11 +14,6 @@
 // particle in a thousand: `clashing` finds out with 27 slots worked out once, and only then
 // `repeated` checks cell by cell (both written in main.ts, for a grid and for a table).
 
-struct Pointer {
-  center: vec3f, // meters
-  radius: f32,   // meters; 0 when the pointer is away
-}
-
 @group(0) @binding(0) var<uniform> params: Params;
 @group(0) @binding(1) var<storage, read> before: array<vec4f>;
 @group(0) @binding(2) var<storage, read_write> after: array<vec4f>;
@@ -26,10 +21,9 @@ struct Pointer {
 @group(0) @binding(4) var<storage, read> starts: array<u32>;
 @group(0) @binding(5) var<storage, read> planes: array<vec4f>;
 @group(0) @binding(6) var<storage, read> levels: array<u32>;
-@group(0) @binding(7) var<uniform> pointer: Pointer;
-@group(0) @binding(8) var<storage, read> start: array<vec4f>; // positions when the substep began
-@group(0) @binding(9) var<uniform> friction: f32;             // µ, 0 for none
-@group(0) @binding(10) var<storage, read> book: array<u32>;
+@group(0) @binding(7) var<storage, read> start: array<vec4f>; // positions when the substep began
+@group(0) @binding(8) var<uniform> friction: f32;             // µ, 0 for none
+@group(0) @binding(9) var<storage, read> book: array<u32>;
 
 // How heavy the solver thinks a particle is, as 1 / m^alpha; 0 never moves.
 fn lightness(w: f32) -> f32 {
@@ -140,16 +134,6 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
       if (rubbing) {
         back += rub(slid, plane.xyz, overlap);
       }
-    }
-  }
-  // The ball: like a plane, nothing pushes it back, so the particle takes the whole overlap.
-  if (pointer.radius > 0.0) {
-    let away = p - pointer.center;
-    let distance = length(away);
-    let overlap = pointer.radius + params.radius - distance;
-    if (overlap > 0.0 && distance > 0.0) {
-      sum += away / distance * overlap;
-      n += 1.0;
     }
   }
   // half and half: half the sum plus half the average

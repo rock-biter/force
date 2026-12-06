@@ -264,9 +264,13 @@ the package, with no three.js in the part that simulates
 [decision 072](./docs/decisions/072-no-three-js-where-we-simulate.md)).
 
 The shader of the bodies is now clean of its first trials: the ball under the pointer is a body
-like the others on every page ([chapter 109](./docs/logbook/109-one-hand.md)).
+like the others on every page, for the particles too: nothing acts on a simulation that is not a
+thing the engine knows
+([chapter 109](./docs/logbook/109-one-hand.md),
+[chapter 110](./docs/logbook/110-nothing-outside-the-engine.md),
+[decision 074](./docs/decisions/074-nothing-in-a-simulation-outside-the-engine.md)).
 
-**Next:** the ball under the pointer as a rigid body for the particles too, cleaning the shaders of the particles, then one world for bodies and particles, every demo written as someone who installs the package would, and pages of documentation; and a large body under many others, which today lets some through. Then cloth on cloth, other shapes for rigid bodies, and letting
+**Next:** cleaning the shaders of the particles, then one world for bodies and particles, every demo written as someone who installs the package would, and pages of documentation; and a large body under many others, which today lets some through. Then cloth on cloth, other shapes for rigid bodies, and letting
 the engine's user choose how each body is solved
 ([decision 054](./docs/decisions/054-the-user-chooses-how-each-body-is-solved.md)). Only crates so
 far: other shapes and joints are still to study. The T-shirt's limits wait until rigid bodies are

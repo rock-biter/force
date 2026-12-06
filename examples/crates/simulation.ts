@@ -75,6 +75,8 @@ export interface CratesOptions {
   rolling?: number
   /** How strong gravity is, in m/s²: 9.81 when a page does not say. */
   gravity?: number
+  /** Cells of the grid where particles find the bodies, at least: see the engine's option. */
+  coverCells?: number
 }
 
 /** The same numbers at every start: a small generator with a seed (mulberry32). */

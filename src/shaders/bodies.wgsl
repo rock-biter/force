@@ -210,6 +210,7 @@ const CELL = 2.2; // meters: no smaller than how far apart two bodies that may t
 const PUSH_UNITS = 100000.0; // as in grains.wgsl
 const COVER = 0.6; // meters: the side of a cell of the second grid, as in grains.wgsl
 const COVER_PLACES = 8u; // bodies a cell of it can hold
+const COVER_SIDE = 16; // cells along each axis a body covers at most: a body up to 9.6 m wide
 const PLACES = 63u; // bodies a cell can hold
 const STIRRED = 0x80000000u; // in a cell's count: a body in it has moved
 
@@ -583,9 +584,14 @@ fn cover(@builtin(global_invocation_id) id: vec3u) {
   }
   let body = bodies[i];
   let axes = axesOf(body.turn);
-  let reach = abs(axes[0]) * body.half.x + abs(axes[1]) * body.half.y + abs(axes[2]) * body.half.z + params.grain;
+  var reach = abs(axes[0]) * body.half.x + abs(axes[1]) * body.half.y + abs(axes[2]) * body.half.z + params.grain;
+  // A kinematic body is where it is told, however fast: it covers as far as it will go in the
+  // step that comes, so that a particle in its way finds it before it arrives.
+  if (body.kinematic > 0) {
+    reach += length(body.velocity) * params.step;
+  }
   let low = vec3i(floor((body.position - reach) / COVER));
-  let high = min(vec3i(floor((body.position + reach) / COVER)), low + 5); // 6 cells a side at most
+  let high = min(vec3i(floor((body.position + reach) / COVER)), low + COVER_SIDE - 1);
   for (var x = low.x; x <= high.x; x++) {
     for (var y = low.y; y <= high.y; y++) {
       for (var z = low.z; z <= high.z; z++) {

@@ -2,6 +2,7 @@
 // compiled, in the variants a scene asks for. Moved as it was from the page of the heaps
 // (examples/heap-simulation), with what the page read from its address made options.
 
+import meetingCode from './shaders/meeting.wgsl?raw'
 import bookBlocksCode from './shaders/particles/book-blocks.wgsl?raw'
 import bookCountCode from './shaders/particles/book-count.wgsl?raw'
 import bookEndsCode from './shaders/particles/book-ends.wgsl?raw'
@@ -85,6 +86,10 @@ export interface ParticlePipelinesOptions {
   well?: number
   /** `false`, to compare: the pushes as they were before decision 046. Default: `true`. */
   sideKept?: boolean
+  /** Rigid bodies among the particles: the two passes where they push each other (meeting.wgsl). */
+  meeting?: boolean
+  /** A trial: a particle meets a body with its own radius, not the largest. */
+  ownRadius?: boolean
   /** A change to the code of each shader before it is compiled, for a trial. */
   rewrite?: (code: string) => string
 }
@@ -240,6 +245,18 @@ fn repeated(home: vec3i, offset: vec3i, slots: u32) -> bool {
     : undefined
   // With cloths: the hand that drags them. It stands alone too.
   const grab = CLOTH ? await alone(grabCode) : undefined
+  // Where the particles and the rigid bodies push each other: one shader, two passes.
+  const meetCode = options.ownRadius
+    ? meetingCode.replace('const OWN_RADIUS = false;', 'const OWN_RADIUS = true;')
+    : meetingCode
+  const entry = (entryPoint: string) =>
+    device.createComputePipelineAsync({
+      layout: 'auto',
+      compute: { module: device.createShaderModule({ code: meetCode }), entryPoint },
+    })
+  const meeting = options.meeting
+    ? { pipeline: await entry('main'), counting: await entry('count') }
+    : undefined
   // With the trial of the cloth's surface: the normals of the net.
   const normals = SURFACE ? await alone(normalsCode) : undefined
   // A trial: tethers from the corners of a net to each of its particles.
@@ -295,6 +312,7 @@ fn repeated(home: vec3i, offset: vec3i, slots: u32) -> bool {
     drift: DRIFT,
     surface: SURFACE,
     grab,
+    meeting,
     normals,
     tethers,
   }

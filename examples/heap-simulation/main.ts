@@ -62,7 +62,6 @@ import {
   WebGPURenderer,
 } from 'three/webgpu'
 import { Pane } from 'tweakpane'
-import grainsCode from '../crates/grains.wgsl?raw'
 import {
   CRATE_FLOATS,
   type Crates,
@@ -935,7 +934,6 @@ function gridAround(most: number, cell: number, half: number): Grid {
 function makeSimulation(
   device: GPUDevice,
   kit: Pipelines,
-  pointer: GPUBuffer,
   count: number,
   masses: readonly [number, number],
   grid: Grid,
@@ -950,7 +948,7 @@ function makeSimulation(
   handPath: GPUBuffer,
   ratio = 1,
   linksEach = 8,
-  meeting?: { pipeline: GPUComputePipeline; counting: GPUComputePipeline; crates: Crates },
+  meeting?: { crates: Crates },
 ) {
   // The cube stands on the floor of the box, wherever the box is turned.
   const start = cube(count, masses)
@@ -997,7 +995,6 @@ function makeSimulation(
     })
   }
   const passes = makeParticlePasses(device, kit, {
-    pointer,
     handPath,
     start,
     sizes,
@@ -1029,7 +1026,7 @@ function makeSimulation(
     // and with a gravity toward a point, no floor: a height below 0 says so
     meeting: meeting && {
       ...meeting,
-      box: [OPEN ? 1e6 : half, WELL ? -1e6 : OPEN ? 1e6 : height],
+      box: CRATES ? [OPEN ? 1e6 : half, WELL ? -1e6 : OPEN ? 1e6 : height] : [1e6, -1e6],
       friction: GRAIN_FRICTION,
     },
   })
@@ -1073,6 +1070,8 @@ async function start() {
   const kit = await makeParticlePipelines(device, {
     hash: new URLSearchParams(location.search).get('hash') ?? '',
     sizes: MIXED,
+    meeting: true,
+    ownRadius: MEET.includes('radii') && MIXED,
     springs: SPRINGS !== undefined,
     cloth: CLOTH,
     surface: SURFACE,
@@ -1083,22 +1082,22 @@ async function start() {
   })
   // The crates, where the page has them, on the same device: they run their own steps, and leave
   // a grid where a particle finds those near it.
-  const crates = CRATES
-    ? await makeCrates(device, {
-        count: CRATES,
-        scene: () =>
-          cratesScene(CRATES, {
-            sceneName: address.get('cratesScene') ?? document.body.dataset.cratesScene,
-            gap: Number(address.get('cratesGap') ?? document.body.dataset.cratesGap) || undefined,
-            balls: BALLS,
-            ...(WELL ? { sceneName: 'cloud', ballsFirst: WELL_SPHERES, center: WELL_CENTER } : {}),
-          }),
-        grain: 2 * RADIUS,
-        softLanding: SOFT_LANDING,
-        well: WELL ? WELL_CENTER : undefined,
-        gravity: WELL ? gravity : undefined,
-      })
-    : undefined
+  const crates = await makeCrates(device, {
+    count: CRATES,
+    scene: () =>
+      cratesScene(CRATES, {
+        sceneName: address.get('cratesScene') ?? document.body.dataset.cratesScene,
+        gap: Number(address.get('cratesGap') ?? document.body.dataset.cratesGap) || undefined,
+        balls: BALLS,
+        ...(WELL ? { sceneName: 'cloud', ballsFirst: WELL_SPHERES, center: WELL_CENTER } : {}),
+      }),
+    grain: 2 * RADIUS,
+    softLanding: SOFT_LANDING,
+    well: WELL ? WELL_CENTER : undefined,
+    gravity: WELL ? gravity : undefined,
+    // the hand, a ball of some meters, covers many cells of the grid where particles find it
+    coverCells: 16384,
+  })
   // For a test with no screen: with ?cratesCheck=600&report=<address>, after that many steps the
   // crates are read back and sent there as numbers, as the page of the crates does.
   let cratesStepped = 0
@@ -1283,6 +1282,21 @@ async function start() {
           cells.set(key, (cells.get(key) ?? 0) + 1)
         }
         const fullest = Math.max(...cells.values())
+        // with ?point=, how many particles are inside the hand: none, if it pushes them out
+        const point = address.get('point')?.split(',').map(Number)
+        let inHand = 0
+        if (point)
+          for (let i = 0; i < places.length; i += 4)
+            if (
+              Math.hypot(
+                places[i] - point[0],
+                places[i + 1] - BALL_HEIGHT,
+                places[i + 2] - point[1],
+              ) <
+              settings.ball - RADIUS
+            )
+              inHand++
+        if (point) speedLine = `in the hand ${inHand} | ${speedLine}`
         const line = `step ${at}: particles not numbers ${bad}, from ${low.map((v) => v.toFixed(1))} to ${high.map((v) => v.toFixed(1))}, fullest cell ${fullest} | ${speedLine} | crates not numbers ${badCrates}, farthest ${farthest.toFixed(1)} m, fastest ${fastest.toFixed(1)} m/s, spin ${spinning.toFixed(0)} rad/s`
         copy.destroy()
         cratesCopy.destroy()
@@ -1294,22 +1308,7 @@ async function start() {
         fetch(report, { method: 'POST', body: `watch failed: ${error}` }).catch(() => {})
       })
   }
-  let meetCode = grainsCode
-  if (MEET.includes('radii') && MIXED)
-    meetCode = meetCode.replace('const OWN_RADIUS = false;', 'const OWN_RADIUS = true;')
-  const meeting = crates
-    ? {
-        crates,
-        pipeline: await device.createComputePipelineAsync({
-          layout: 'auto',
-          compute: { module: device.createShaderModule({ code: meetCode }), entryPoint: 'main' },
-        }),
-        counting: await device.createComputePipelineAsync({
-          layout: 'auto',
-          compute: { module: device.createShaderModule({ code: meetCode }), entryPoint: 'count' },
-        }),
-      }
-    : undefined
+  const meeting = { crates }
 
   // three.js times its own drawing on the GPU clock too, for the "GPU draw" of the panel.
   const renderer = new WebGPURenderer({ device, antialias: true, trackTimestamp: hasClock })
@@ -1426,19 +1425,6 @@ async function start() {
   })
 
   // ---- the pointer ---------------------------------------------------------------------------------
-  // The Pointer struct of round-push.wgsl: the center of the ball, then its radius. The ball moves
-  // at every substep, not once per step: moved all at once, it would cover a step's way in the
-  // first substep, and push particles as many times faster. So JavaScript writes where it is at
-  // every substep of the frame in `ballPath`, and the GPU copies each one in before its substep.
-  const pointerBuffer = device.createBuffer({
-    size: 16,
-    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
-  })
-  const ballPath = device.createBuffer({
-    size: MAX_STEPS_PER_FRAME * MAX_SUBSTEPS * 16,
-    usage: GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST,
-  })
-  const pathData = new Float32Array(MAX_STEPS_PER_FRAME * MAX_SUBSTEPS * 4)
   const canvas = renderer.domElement
   const screen = new Vector2() // the pointer from -1 to 1, as the camera sees the canvas
   let pointing = false
@@ -1503,7 +1489,7 @@ async function start() {
   )
   stage.cast(ballMesh)
   world.add(ballMesh)
-  if (crates) world.add(crateMesh(renderer, crates.crates, CRATES))
+  if (CRATES) world.add(crateMesh(renderer, crates.crates, CRATES))
   const raycaster = new Raycaster()
   const surface = new Plane(new Vector3(0, 1, 0), -BALL_HEIGHT) // the floor, or the ball's height
   const facing = new Vector3() // which way the camera looks
@@ -1532,8 +1518,15 @@ async function start() {
     // the ray as the box sees it, since the plane and the ball are the box's own
     raycaster.ray.applyMatrix4(inside.copy(world.matrixWorld).invert())
     // no ball while the pointer is a hand that grabs
+    // For a test with no screen: ?point=3,0 holds the pointer over that point of the floor, x and z
+    // in meters, from the start.
+    const held = address.get('point')?.split(',').map(Number)
     const on =
-      settings.pointer === 'push' && pointing && raycaster.ray.intersectPlane(surface, hit) !== null
+      held !== undefined ||
+      (settings.pointer === 'push' &&
+        pointing &&
+        raycaster.ray.intersectPlane(surface, hit) !== null)
+    if (held) hit.set(held[0], BALL_HEIGHT, held[1])
     // A pointer near the horizon hits the plane very far away, and the ball would take a long time
     // to come back: it stays within a margin of the walls.
     const most = half + BALL_MARGIN
@@ -1563,9 +1556,7 @@ async function start() {
       ball.radius += Math.min(Math.max(change, -BALL_GROWTH * h), BALL_GROWTH * h)
       // the simulation wants the ball in the world, not in the box
       center.set(ball.x, ball.y, ball.z).applyMatrix4(world.matrixWorld)
-      pathData.set([center.x, center.y, center.z, ball.radius], k * 4)
     }
-    if (steps) device.queue.writeBuffer(ballPath, 0, pathData, 0, steps * substeps * 4)
     // For the crates the ball is a kinematic body: told once a frame where to be at its end.
     center.set(ball.x, ball.y, ball.z).applyMatrix4(world.matrixWorld)
     crates?.moveKinematic(center.x, center.y, center.z, ball.radius)
@@ -2188,7 +2179,6 @@ async function start() {
     simulation = makeSimulation(
       device,
       kit,
-      pointerBuffer,
       CLOTH ? clothFit(settings.particles) : settings.particles,
       masses,
       gridOf(cellWidth()),
@@ -2447,7 +2437,7 @@ async function start() {
         if (event.last) again('spheres', String(wellPanel.balls))
       })
   }
-  if (crates) {
+  if (CRATES) {
     const cratesPanel = { count: CRATES, friction: 0.5, balls: BALLS, rolling: ROLLING }
     const cratesFolder = pane.addFolder({ title: 'Crates' })
     cratesFolder
@@ -2741,7 +2731,7 @@ async function start() {
       })
   }
   // The trials of a cloth that must hold crates: on a page with a net, a surface and crates.
-  const clothCrates = pane.addFolder({ title: 'Cloth and crates', hidden: !(SURFACE && crates) })
+  const clothCrates = pane.addFolder({ title: 'Cloth and crates', hidden: !(SURFACE && CRATES) })
   clothCrates.addBinding(settings, 'byNormal', { label: 'by the normal' }).on('change', applySolver)
   clothCrates
     .addBinding(settings, 'softLanding', { label: 'soft landing' })
@@ -3311,20 +3301,28 @@ async function start() {
           ? { clock: profileClock, names: [] as string[] }
           : undefined
       if (profile && profiled.sent++ === 0) profiled.whole = stats.gpu
-      // On a page with crates the step is not timed by the GPU clock: with their passes between
-      // the pass where the clock starts and the one where it stops, Chrome on a Mac lost the device
-      // at the start about one time in two ("Metal command buffer failed: Insufficient Memory").
-      // Without the clock, never in 12 starts. The panel then shows no GPU step.
       const encoder = device.createCommandEncoder()
       if (steps > 0) crates?.writeHand(steps)
-      for (let s = 0; s < steps; s++)
-        sim.encode(
-          encoder,
-          ballPath,
-          s * sim.substeps,
-          sample && s === 0 && !profile && !crates ? stamps : undefined,
-          s === 0 ? profile : undefined,
-        )
+      // The GPU clock is read around the first step of the frame, in two sends of their own, each
+      // a pass that does nothing else, and the step in a send between them. Read in the same
+      // send as the passes of the bodies, Chrome on a Mac lost the device at the start, about one
+      // time in two or three ("Metal command buffer failed: Insufficient Memory"); so, never in 20
+      // starts. Why, we do not know.
+      const stamped = sample && stamps && steps > 0 && !profile ? stamps : undefined
+      const stamp = (write: GPUComputePassTimestampWrites) => {
+        const alone = device.createCommandEncoder()
+        alone.beginComputePass({ timestampWrites: write }).end()
+        device.queue.submit([alone.finish()])
+      }
+      if (stamped) {
+        stamp({ querySet: stamped, beginningOfPassWriteIndex: 0 })
+        const first = device.createCommandEncoder()
+        sim.encode(first, 0)
+        device.queue.submit([first.finish()])
+        stamp({ querySet: stamped, endOfPassWriteIndex: 1 })
+      }
+      for (let s = stamped ? 1 : 0; s < steps; s++)
+        sim.encode(encoder, s * sim.substeps, undefined, s === 0 ? profile : undefined)
       let profileBack: GPUBuffer | undefined
       if (profile) {
         const size = 16 * profile.names.length

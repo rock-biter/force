@@ -4,11 +4,6 @@
 // own radius, read from `properties`. Only with the particles kept in the order of the book: with
 // the book as well, this shader would read 9 storage buffers.
 
-struct Pointer {
-  center: vec3f, // meters
-  radius: f32,   // meters; 0 when the pointer is away
-}
-
 @group(0) @binding(0) var<uniform> params: Params;
 @group(0) @binding(1) var<storage, read> before: array<vec4f>;
 @group(0) @binding(2) var<storage, read_write> after: array<vec4f>;
@@ -16,11 +11,10 @@ struct Pointer {
 @group(0) @binding(4) var<storage, read> starts: array<u32>;
 @group(0) @binding(5) var<storage, read> planes: array<vec4f>;
 @group(0) @binding(6) var<storage, read> levels: array<u32>;
-@group(0) @binding(7) var<uniform> pointer: Pointer;
-@group(0) @binding(8) var<storage, read> start: array<vec4f>; // positions when the substep began
-@group(0) @binding(9) var<uniform> friction: f32;             // µ, 0 for none
-@group(0) @binding(10) var<storage, read> properties: array<vec4f>; // x: the radius, in meters, z: the body
-@group(0) @binding(11) var<storage, read> book: array<u32>;
+@group(0) @binding(7) var<storage, read> start: array<vec4f>; // positions when the substep began
+@group(0) @binding(8) var<uniform> friction: f32;             // µ, 0 for none
+@group(0) @binding(9) var<storage, read> properties: array<vec4f>; // x: the radius, in meters, z: the body
+@group(0) @binding(10) var<storage, read> book: array<u32>;
 
 // The side kept (decision 046): a push goes along the line the two centers were on when the
 // substep began, not the one they are on now, and asks that they stay a diameter apart along it.
@@ -138,16 +132,6 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
       if (rubbing) {
         back += rub(slid, plane.xyz, overlap);
       }
-    }
-  }
-  // The ball: like a plane, nothing pushes it back, so the particle takes the whole overlap.
-  if (pointer.radius > 0.0) {
-    let away = p - pointer.center;
-    let distance = length(away);
-    let overlap = pointer.radius + radius - distance;
-    if (overlap > 0.0 && distance > 0.0) {
-      sum += away / distance * overlap;
-      n += 1.0;
     }
   }
   // half and half: half the sum plus half the average
