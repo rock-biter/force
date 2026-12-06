@@ -87,6 +87,7 @@ The choices that shape FORCE, one per page: what we decided, why, what we left o
 | 072 | [No three.js where we simulate](./072-no-three-js-where-we-simulate.md) | Accepted | December 6, 2026 |
 | 073 | [A soft landing, as an option](./073-a-soft-landing-as-an-option.md) | Accepted | December 6, 2026 |
 | 074 | [Nothing in a simulation outside the engine](./074-nothing-in-a-simulation-outside-the-engine.md) | Accepted | December 6, 2026 |
+| 075 | [One radius unless sizes are asked for](./075-one-radius-unless-sizes-are-asked-for.md) | Accepted | December 6, 2026 |
 
 ## Rules
 

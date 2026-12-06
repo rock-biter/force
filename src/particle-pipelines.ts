@@ -28,11 +28,15 @@ import roundCellsSurfaceCode from './shaders/particles/round-cells-surface.wgsl?
 import springsCode from './shaders/particles/springs.wgsl?raw'
 import tethersCode from './shaders/particles/tethers.wgsl?raw'
 
-// A radius for each particle (decisions 031 and 032). The shaders of this folder are written for
-// one radius. A page with sizes has its own copies of the two that need it, in ../mixed-sizes:
-// the levels and the rounds. They read `properties`, four numbers per particle, the radius first.
+// One radius for all the particles, or a radius for each (decisions 031 and 032). The levels and
+// the rounds have a copy for each case: the second reads `properties`, four numbers per particle,
+// the radius first, and is about 5% slower on a heap (chapter 111). Who uses the engine says
+// which, here, before any scene: only that copy is compiled (decision 075).
 export interface ParticlePipelinesOptions {
-  /** Particles of different sizes: the shaders that read a radius for each. Default: one size. */
+  /**
+   * Particles of different sizes: the shaders that read a radius for each, and a scene must then
+   * give the sizes. Default: all of one size, and a scene must give none.
+   */
   sizes?: boolean
   /** Particles joined by springs: the register of names and the springs. */
   springs?: boolean
@@ -216,6 +220,8 @@ fn repeated(home: vec3i, offset: vec3i, slots: u32) -> bool {
     levels,
     round,
     moveProperties,
+    /** Whether the levels and the rounds read a radius for each particle. */
+    sized: MIXED,
     springKit,
     /** Whether `predict` reads a drift, and the rounds read the surface of the cloths. */
     drift: DRIFT,

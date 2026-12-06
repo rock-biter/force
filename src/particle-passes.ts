@@ -155,6 +155,14 @@ export function makeParticlePasses(
   })
   buffers.push(params)
 
+  // One radius or a radius each is chosen when the pipelines are made (decision 075): the scene
+  // has to say the same.
+  if (kit.sized !== (sizes !== undefined))
+    throw new Error(
+      kit.sized
+        ? 'force-gpu: the pipelines were made with `sizes: true`, and the scene gives no sizes'
+        : 'force-gpu: the scene gives sizes: make the pipelines with `sizes: true`',
+    )
   // What a particle is, and does not change during a step: four numbers each, in one buffer, so
   // that a shader spends one of its 8 storage buffers on all of them (decision 032). The radius
   // first, then the particle's name, then its body: the cloth or the rope it is part of, from 1

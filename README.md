@@ -271,7 +271,10 @@ thing the engine knows
 [decision 074](./docs/decisions/074-nothing-in-a-simulation-outside-the-engine.md)).
 
 The shaders of the particles lost the switches that closed studies had left in them
-([chapter 111](./docs/logbook/111-what-the-trials-left.md)).
+([chapter 111](./docs/logbook/111-what-the-trials-left.md)). Particles are of one size
+unless who uses the engine asks for many at the start, and only the shaders for that are compiled
+([chapter 112](./docs/logbook/112-a-table-that-moved-the-cost.md),
+[decision 075](./docs/decisions/075-one-radius-unless-sizes-are-asked-for.md)).
 
 **Next:** one world for bodies and particles, every demo written as someone who installs the package would, and pages of documentation; and a large body under many others, which today lets some through. Then cloth on cloth, other shapes for rigid bodies, and letting
 the engine's user choose how each body is solved
