@@ -1,6 +1,7 @@
-// A trial: rigid crates that fall on a floor and on each other, each solved as one block on the
-// GPU by AVBD (crates.wgsl), the first trial of decision 053. Drawn by three.js on the same device,
-// straight from the buffer of the crates.
+// Rigid crates that fall on a floor and on each other, each solved as one block on the GPU by
+// AVBD (decision 053). The physics is the engine's `World`, used as someone who installs force-gpu
+// would (decision 077): the page adds bodies, commands them and calls `update`. Drawn by three.js
+// on the same device, straight from the buffer of the bodies.
 //
 // ?scene=rain (crates dropped over a small floor, the default), stack (a tower: ?gap=0.01 is how
 // far apart its crates start, in meters), pair (crates dropped one by one on a crate at rest) or
@@ -12,17 +13,15 @@
 // ?check=180 runs that many steps at once and prints the crates as numbers, without drawing: how
 // we test the page with no screen (&report=<address> also sends them there). With it, &trace=10
 // follows the energy of the crates and the height of the last one every 10 steps, from step
-// &from; &dump=<crate> adds the neighbours and the contacts of one crate, &links those of all;
-// &profile times one more step on the GPU, launch by launch, and sums the time of each pass.
-// &ball=x,z,radius,step puts the ball of the pointer there after that many steps.
+// &from. &ball=x,z,radius,step puts the ball of the pointer there after that many steps.
 //
 // A mouse that hovers moves a ball over the floor, which pushes the crates and wakes those
 // asleep (?sleep=45 steps of calm, 0 for never); dragging turns the camera.
 //
 // ?scene=wall is a wall of ?count bricks in ?rows=10 rows, ?walls=1 such walls one behind the
 // other, and balls to shoot at them: a click or a tap sends one from the camera to the point under
-// the pointer. The balls are SHOTS more bodies after the bricks, and the oldest is shot again
-// when all are out: ?speed=60 m/s, ?size=0.7 m of radius, ?weight=50 kg. With ?check, &shoot=60 shoots
+// the pointer. The balls are up to SHOTS more bodies, added when shot, and the oldest is shot
+// again when all are out: ?speed=60 m/s, ?size=0.7 m of radius, ?weight=50 kg. With ?check, &shoot=60 shoots
 // it at the middle of the wall after that many steps (&volley=3: three, half a second apart).
 //
 // The demos made of crates alone are this page under other addresses: their <body> says which
@@ -30,7 +29,7 @@
 // the friction (data-friction) and, for a tower, how far apart its crates start (data-gap). The
 // address wins over them. A small panel changes the same few things.
 
-import { requestGPUDevice } from 'force-gpu'
+import { BODY_FLOATS, type Body, type BodyOptions, requestGPUDevice, World } from 'force-gpu'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { normalView, vec3 } from 'three/tsl'
 import {
@@ -51,23 +50,7 @@ import {
 import { Pane } from 'tweakpane'
 import { shade } from '../debug/particles.js'
 import { showError } from '../debug/viewer.js'
-import {
-  BALL,
-  BRICK,
-  CONTACT_FLOATS,
-  CRATE_FLOATS,
-  cratesScene,
-  GRAVITY,
-  LINKS,
-  makeCrates,
-  NONE,
-  ROLLING,
-  SET_WORDS,
-  SLOTS,
-  SPACING,
-  STEP,
-  WALL_GAP,
-} from './simulation.js'
+import { BRICK, GRAVITY, ROLLING, SPACING, STEP, sceneBodies, WALL_GAP } from './simulation.js'
 import { crateMesh } from './view.js'
 
 // Places in the list of contacts for each crate, on average: ?pool=16. A crate in a pile uses
@@ -111,71 +94,113 @@ const BALL_GROWTH = 4 // m/s: how fast the ball grows from nothing, and shrinks 
 const sceneName = query.get('scene') ?? page.scene ?? 'rain'
 const WALL = sceneName === 'wall'
 const SHOTS = 24 // balls that can be in a scene of walls at once
-/** How many bodies the simulation has: with walls, the bricks of each and the balls shot at them. */
-const bodies = () => (WALL ? settings.count * settings.walls + SHOTS : settings.count)
+/** How many bodies the scene has: with walls, the bricks of each. */
+const bodies = () => (WALL ? settings.count * settings.walls : settings.count)
 // How a step is cut: ?substeps=3 small steps, each solving every crate ?iterations=3 times.
 const SUBSTEPS = Math.max(1, Number(query.get('substeps') ?? 3))
 const ITERATIONS = Math.max(1, Number(query.get('iterations') ?? 3))
 
-/** The crates at the start: the scene the address asks for. */
+/** The bodies at the start: the scene the address asks for. */
 const whole = () =>
-  cratesScene(bodies(), {
+  sceneBodies(bodies(), {
     sceneName,
     rows: settings.rows,
     walls: settings.walls,
-    shots: SHOTS,
+    shots: 0,
     gap: settings.gap,
     push,
     seed: Number(query.get('seed') ?? 7),
     balls: settings.balls,
   })
-// Crates dropped one by one (?scene=drop) all begin at the same place. Until its turn each waits
-// out of sight, under the floor, as a crate that never moves (a mass of 0), 3 m from the next.
+// Crates dropped one by one (?scene=drop) all begin at the same place: each is added to the world
+// when its turn comes.
 const ONE_BY_ONE = sceneName === 'drop' && check === 0
-const scene = () => {
-  const data = whole()
-  if (!ONE_BY_ONE) return data
-  for (let i = 0; i < settings.count; i++) {
-    const at = i * CRATE_FLOATS
-    data.set([(i % 32) * 3, -20, Math.floor(i / 32) * 3, 0], at)
-    data.fill(0, at + 8, at + 16) // no speed and no spin
+/** Where the hand waits until it is wanted, as small as nothing. */
+const AWAY = [0, 5000, 0] as const
+
+/** A world with its scene in it, and what the page keeps about it. */
+interface Sim {
+  world: World
+  /** The bodies of the scene, as they are said to the world. */
+  drops: BodyOptions[]
+  /** The ball under the pointer: a kinematic body (decision 069), and whether it is in sight. */
+  hand: Body
+  shown: boolean
+  /** The balls shot at a wall so far, and which is shot again next. */
+  shots: Body[]
+  shot: number
+  /** One by one: how many crates were let go, and the seconds since the last. */
+  released: number
+  sinceLast: number
+}
+
+/**
+ * Empties the world and adds the scene again, then lets the contacts rehearse. The hand is added
+ * after the bodies of the scene: a contact is kept by the body with the lower row of the two,
+ * which has room for 20 neighbours. One by one, the bodies come later, and the hand is first.
+ */
+function fill(world: World): Sim {
+  world.clear()
+  const drops = whole()
+  const handOptions: BodyOptions = { type: 'kinematic', shape: { ball: 0.001 }, position: AWAY }
+  let hand: Body | undefined
+  if (ONE_BY_ONE) hand = world.bodies.add(handOptions)
+  else for (const body of drops) world.bodies.add(body)
+  hand ??= world.bodies.add(handOptions)
+  world.rehearse(rehearsals)
+  return {
+    world,
+    drops,
+    hand,
+    shown: false,
+    shots: [],
+    shot: 0,
+    released: 0,
+    sinceLast: Number.POSITIVE_INFINITY,
   }
-  return data
+}
+
+/**
+ * Says where the hand must be after the steps run next: a radius of 0 is no hand. Coming from
+ * nowhere it does not travel: it is put where it must be.
+ */
+function moveHand(sim: Sim, x: number, y: number, z: number, radius: number): void {
+  if (radius > 0) {
+    sim.hand.reshape({ ball: radius })
+    if (sim.shown) sim.hand.moveTo([x, y, z])
+    else sim.hand.place([x, y, z])
+  } else if (sim.shown) {
+    sim.hand.reshape({ ball: 0.001 })
+    sim.hand.place(AWAY)
+  }
+  sim.shown = radius > 0
 }
 
 async function start(): Promise<void> {
-  // With ?profile the device must be able to time its passes: a feature to ask for by name.
-  let device: GPUDevice
-  if (query.has('profile')) {
-    const adapter = await navigator.gpu.requestAdapter()
-    if (!adapter?.features.has('timestamp-query'))
-      throw new Error('this GPU cannot time its passes')
-    device = await adapter.requestDevice({ requiredFeatures: ['timestamp-query'] })
-  } else {
-    device = await requestGPUDevice()
-  }
-  /** The crates, as many as the panel says now. */
-  const make = () =>
-    makeCrates(device, {
-      count: bodies(),
-      scene,
-      friction: settings.friction,
-      rolling: settings.rolling,
-      sleepAfter,
-      rehearsals,
-      pool: POOL,
-      colors: COLORS,
-      substeps: SUBSTEPS,
-      iterations: ITERATIONS,
-    })
+  const device = await requestGPUDevice()
+  /** A world with room for the scene, the hand and the balls shot at a wall, and the scene in it. */
+  const make = async () =>
+    fill(
+      await World.create({
+        device,
+        bodies: bodies() + 1 + (WALL ? SHOTS : 0),
+        friction: settings.friction,
+        rolling: settings.rolling,
+        sleepAfter,
+        contactsPerBody: POOL,
+        colors: COLORS,
+        substeps: SUBSTEPS,
+        iterations: ITERATIONS,
+      }),
+    )
   let sim = await make()
-  const { crates, run, names } = sim
+  const run = (steps: number) => sim.world.run(steps)
 
   // For a test with no screen: &ball=x,z,radius,step puts a ball there after that many steps.
   if (check > 0 && query.has('ball')) {
     const [x, z, radius, after] = (query.get('ball') ?? '').split(',').map(Number)
     for (let done = 0; done < after; done += 60) run(Math.min(60, after - done))
-    sim.moveKinematic(x, 0, z, radius)
+    moveHand(sim, x, 0, z, radius)
   }
   // And &sweep=x0,z0,x1,z1,radius,after,during moves the hand along a line, a step at a time: it
   // waits that many steps, then goes from the first point to the second during so many.
@@ -187,7 +212,7 @@ async function start(): Promise<void> {
     for (let k = 0; k <= during; k++) {
       const x = x0 + ((x1 - x0) * k) / during
       const z = z0 + ((z1 - z0) * k) / during
-      sim.moveKinematic(x, 0, z, radius)
+      moveHand(sim, x, 0, z, radius)
       run(1)
     }
   }
@@ -201,14 +226,20 @@ async function start(): Promise<void> {
     if (far < 1e-3) return
     const velocity = way.multiplyScalar(settings.speed / far)
     velocity.y += (GRAVITY * far) / settings.speed / 2
-    const one = new Float32Array(CRATE_FLOATS)
-    one.set([from.x, from.y, from.z, settings.weight, 0, 0, 0, 1], 0)
-    one.set([velocity.x, velocity.y, velocity.z, velocity.y], 8)
-    one.set([settings.size, settings.size, settings.size, 0, BALL], 16)
-    device.queue.writeBuffer(sim.crates, (sim.count - SHOTS + shot) * CRATE_FLOATS * 4, one)
-    shot = (shot + 1) % SHOTS
+    const ball: BodyOptions = {
+      shape: { ball: settings.size },
+      mass: settings.weight,
+      position: [from.x, from.y, from.z],
+      velocity: [velocity.x, velocity.y, velocity.z],
+    }
+    // A new body until all the balls are out; then the one shot longest ago, made again.
+    if (sim.shots.length < SHOTS) {
+      sim.shots.push(sim.world.bodies.add(ball))
+    } else {
+      sim.shots[sim.shot].reset(ball)
+      sim.shot = (sim.shot + 1) % SHOTS
+    }
   }
-  let shot = 0 // which ball is shot next
   /** The middle of the first wall: its bricks are `rows` rows, as many in each. */
   const middle = () => new Vector3(0, (settings.rows * BRICK[1]) / 2, 0)
   if (check > 0 && WALL && query.has('shoot')) {
@@ -223,7 +254,7 @@ async function start(): Promise<void> {
     }
   }
   if (check > 0) {
-    await printCrates(device, crates, run, names.length, sim.inside)
+    await printCrates(sim.world)
     return
   }
 
@@ -282,7 +313,7 @@ async function start(): Promise<void> {
       const change = (on ? settings.ball : 0) - ball.radius
       ball.radius += Math.min(Math.max(change, -BALL_GROWTH * STEP), BALL_GROWTH * STEP)
     }
-    sim.moveKinematic(ball.x, 0, ball.z, ball.radius)
+    moveHand(sim, ball.x, 0, ball.z, ball.radius)
     ballMesh.visible = ball.radius > 0
     ballMesh.scale.setScalar(Math.max(ball.radius, 0.001))
     ballMesh.position.set(ball.x, 0, ball.z)
@@ -291,7 +322,8 @@ async function start(): Promise<void> {
   const view = new Scene()
   view.background = new Color(0xd8d8d8)
   view.add(new GridHelper(40, 40, 0x888888, 0xb0b0b0)) // cells of 1 m
-  let mesh = crateMesh(renderer, crates, sim.count)
+  // The hand is drawn by the page, as the upper half of a yellow ball: not with the bodies.
+  let mesh = crateMesh(renderer, sim.world.bodyBuffer, sim.world.bodies.capacity, { hand: false })
   view.add(mesh)
   view.add(ballMesh)
 
@@ -359,27 +391,29 @@ async function start(): Promise<void> {
   // made when the slider is let go; the old one gives its buffers back once the new one is drawn.
   let making = false
   let rowsNow = settings.rows // the rows of the wall that is there now
+  let made = bodies() // and how many bodies the scene was made for
   const remake = async () => {
     if (making) return
     making = true
     try {
       const rowsNext = settings.rows
+      const madeNext = bodies()
       const next = await make()
       rowsNow = rowsNext
+      made = madeNext
       const old = sim
       view.remove(mesh)
       for (const part of mesh.children as InstancedMesh[]) part.geometry.dispose()
       sim = next
-      released = 0
-      mesh = crateMesh(renderer, sim.crates, sim.count)
+      mesh = crateMesh(renderer, sim.world.bodyBuffer, sim.world.bodies.capacity, { hand: false })
       view.add(mesh)
       frame()
       await device.queue.onSubmittedWorkDone()
-      old.destroy()
+      old.world.destroy()
     } finally {
       making = false
     }
-    if (sim.count !== bodies() || rowsNow !== settings.rows) await remake() // the slider moved again meanwhile
+    if (made !== bodies() || rowsNow !== settings.rows) await remake() // the slider moved again meanwhile
   }
   const pane = new Pane({ title: 'Crates', expanded: window.innerWidth >= 600 })
   pane
@@ -406,11 +440,11 @@ async function start(): Promise<void> {
       })
   pane
     .addBinding(settings, 'friction', { label: 'friction µ', min: 0, max: 1, step: 0.05 })
-    .on('change', () => sim.setFriction(settings.friction))
+    .on('change', () => sim.world.set({ friction: settings.friction }))
   if (sceneName !== 'stack' && !WALL)
     pane
       .addBinding(settings, 'rolling', { label: 'rolling', min: 0, max: 0.2, step: 0.005 })
-      .on('change', () => sim.setRolling(settings.rolling))
+      .on('change', () => sim.world.set({ rolling: settings.rolling }))
   if (sceneName !== 'stack' && !WALL)
     pane
       .addBinding(settings, 'balls', { label: 'balls', min: 0, max: 1, step: 0.1 })
@@ -421,7 +455,7 @@ async function start(): Promise<void> {
     pane
       .addBinding(settings, 'gap', { label: 'gap (m)', min: 0, max: 0.05, step: 0.005 })
       .on('change', (event) => {
-        if (event.last) sim.restart()
+        if (event.last) sim = fill(sim.world)
       })
   if (ONE_BY_ONE)
     pane.addBinding(settings, 'every', { label: 'one every (s)', min: 0.1, max: 2, step: 0.1 })
@@ -435,39 +469,30 @@ async function start(): Promise<void> {
     pane.addBinding(settings, 'ball', { label: 'ball (m)', min: 0.3, max: 2, step: 0.1 })
   }
   pane.addButton({ title: 'restart' }).on('click', () => {
-    sim.restart()
-    released = 0
-    sinceLast = 0
+    sim = fill(sim.world)
+    sim.sinceLast = 0
   })
-  // One by one: when its turn comes a crate is written where it is dropped from, with its mass,
-  // already falling at 1 m/s, so that it does not count as a crate at rest.
-  let released = 0
-  let sinceLast = Number.POSITIVE_INFINITY // seconds since the last crate was let go
-  let drops = whole()
-  const letGo = (steps: number) => {
+  // One by one: when its turn comes a crate is added where it is dropped from, already falling
+  // at 1 m/s, so that it does not count as a crate at rest.
+  const letGo = (seconds: number) => {
     if (!ONE_BY_ONE) return
-    if (drops.length !== sim.count * CRATE_FLOATS) drops = whole()
-    sinceLast += steps * STEP
-    if (released >= sim.count || sinceLast < settings.every) return
-    const one = drops.slice(released * CRATE_FLOATS, (released + 1) * CRATE_FLOATS)
-    one[9] = -1
-    device.queue.writeBuffer(sim.crates, released * CRATE_FLOATS * 4, one)
-    released++
-    sinceLast = 0
+    sim.sinceLast += seconds
+    if (sim.released >= sim.drops.length || sim.sinceLast < settings.every) return
+    sim.world.bodies.add({ ...sim.drops[sim.released], velocity: [0, -1, 0], spin: undefined })
+    sim.released++
+    sim.sinceLast = 0
   }
 
-  // The time of each frame is spent in whole steps; what is left waits for the next frame.
+  // The hand is told where to be and the crates are let go, then the world spends the time of the
+  // frame in whole steps: what it was told is written on the GPU before them.
   let last: number | undefined
-  let waiting = 0
   renderer.setAnimationLoop((now) => {
-    waiting = Math.min(waiting + (last === undefined ? 0 : (now - last) / 1000), 4 * STEP)
+    const seconds = last === undefined ? 0 : Math.min((now - last) / 1000, 4 * STEP)
     last = now
-    const steps = Math.floor(waiting / STEP + 1e-9)
-    waiting -= steps * STEP
-    if (steps > 0 && !making) {
-      moveBall(steps)
-      letGo(steps)
-      sim.run(steps)
+    if (seconds > 0 && !making) {
+      moveBall(Math.max(1, Math.round(seconds / STEP)))
+      letGo(seconds)
+      sim.world.update(seconds)
     }
     orbit.update()
     renderer.render(view, camera)
@@ -475,13 +500,9 @@ async function start(): Promise<void> {
 }
 
 /** Runs `check` steps and prints what the crates are after them, for a test with no screen. */
-async function printCrates(
-  device: GPUDevice,
-  crates: GPUBuffer,
-  run: (steps: number, timed?: { clocks: GPUQuerySet; names: string[] }) => void,
-  kinds: number,
-  inside: () => Record<string, GPUBuffer>,
-): Promise<void> {
+async function printCrates(world: World): Promise<void> {
+  const { device, bodyBuffer: crates } = world
+  const run = (steps: number) => world.run(steps)
   const count = bodies()
   // What was sent before, such as the rehearsal, is done before the clock starts.
   await device.queue.onSubmittedWorkDone()
@@ -502,11 +523,11 @@ async function printCrates(
   const every = Number(query.get('trace') ?? 0)
   const trace: number[][] = []
   const reach = (now: Float32Array, i: number) => {
-    const at = i * CRATE_FLOATS
+    const at = i * BODY_FLOATS
     const speed2 = now[at + 8] ** 2 + now[at + 9] ** 2 + now[at + 10] ** 2
     return now[at + 1] + speed2 / (2 * GRAVITY)
   }
-  let before = scene()
+  let before: Float32Array = world.bodies.data.slice()
   for (let done = 0; done < check; ) {
     const steps = Math.min(every || 60, check - done)
     run(steps)
@@ -528,7 +549,7 @@ async function printCrates(
         done,
         who,
         Math.round(most * 100) / 100,
-        Math.round(now[(count - 1) * CRATE_FLOATS + 1] * 1000) / 1000,
+        Math.round(now[(count - 1) * BODY_FLOATS + 1] * 1000) / 1000,
       ])
       before = now.slice()
       copy.unmap()
@@ -538,7 +559,7 @@ async function printCrates(
   const data = new Float32Array(copy.getMappedRange())
   const rows = []
   for (let i = 0; i < count; i++) {
-    const c = Array.from(data.subarray(i * CRATE_FLOATS, (i + 1) * CRATE_FLOATS))
+    const c = Array.from(data.subarray(i * BODY_FLOATS, (i + 1) * BODY_FLOATS))
     rows.push({
       position: c.slice(0, 3),
       mass: c[3],
@@ -550,104 +571,12 @@ async function printCrates(
       shape: c[20],
     })
   }
-  // The buffers of the contacts, as they are now.
-  const fetched: Record<string, ArrayBuffer> = {}
-  for (const [name, buffer] of Object.entries(inside())) {
-    if (name !== 'used' && !query.has('dump')) continue
-    const mirror = device.createBuffer({
-      size: buffer.size,
-      usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
-    })
-    const encoder = device.createCommandEncoder()
-    encoder.copyBufferToBuffer(buffer, 0, mirror, 0, buffer.size)
-    device.queue.submit([encoder.finish()])
-    await mirror.mapAsync(GPUMapMode.READ)
-    fetched[name] = mirror.getMappedRange().slice(0)
-  }
-  // How many places of the list of contacts the last step took, of how many there are.
-  const taken = [new Uint32Array(fetched.used)[0], count * POOL]
-  // With ?dump=<crate>: its neighbours and every contact it is part of, as the buffers hold them.
-  const dump: Record<string, unknown> = {}
-  if (query.has('dump')) {
-    const who = Number(query.get('dump'))
-    const links = new Uint32Array(fetched.links)
-    const setFloats = new Float32Array(fetched.sets)
-    const setWords = new Uint32Array(fetched.sets)
-    const contacts = new Float32Array(fetched.contacts)
-    const keys = new Uint32Array(fetched.contacts)
-    const found = []
-    for (let i = 0; i < count; i++)
-      for (let slot = 0; slot < SLOTS; slot++) {
-        const other = slot === LINKS ? -1 : links[i * LINKS + slot]
-        if (other === NONE || (slot < LINKS && other < i)) continue
-        if (i !== who && other !== who) continue
-        const set = (i * SLOTS + slot) * SET_WORDS
-        const points = []
-        for (let k = 0; k < setWords[set + 3]; k++) {
-          const at = (setWords[set + 4] + k) * CONTACT_FLOATS
-          const c = Array.from(contacts.subarray(at, at + CONTACT_FLOATS))
-          points.push({
-            k: keys[at + 3] & 0x7fffffff,
-            stuck: keys[at + 3] >>> 31,
-            localA: c.slice(0, 3),
-            localB: c.slice(4, 7),
-            stiffness: c.slice(8, 11),
-            force: c.slice(12, 15),
-            goal: [c[7], c[11], c[15]],
-          })
-        }
-        found.push({ a: i, b: other, normal: Array.from(setFloats.subarray(set, set + 3)), points })
-      }
-    dump.links = Array.from(links.subarray(who * LINKS, who * LINKS + LINKS))
-    dump.sets = found
-    // How many crates have no room for one more neighbour: those may be missing some.
-    let full = 0
-    for (let i = 0; i < count; i++) {
-      if (!links.subarray(i * LINKS, (i + 1) * LINKS).includes(NONE)) full++
-    }
-    dump.full = full
-    if (query.has('links')) dump.allLinks = Array.from(links.subarray(0, count * LINKS))
-    dump.crate = rows[who]
-  }
-  // With ?profile: one more step, each of its launches timed by the GPU, and the time of each
-  // kind of pass summed, in milliseconds.
-  const profile: Record<string, number> = {}
-  if (query.has('profile')) {
-    const most = 4096 // as many clocks as a set can hold: 2048 launches
-    const clocks = device.createQuerySet({ type: 'timestamp', count: most })
-    const timed = { clocks, names: [] as string[] }
-    run(1, timed)
-    const used = timed.names.length * 2
-    if (used > most) throw new Error(`a step has ${used / 2} launches, too many to time`)
-    const resolved = device.createBuffer({
-      size: used * 8,
-      usage: GPUBufferUsage.QUERY_RESOLVE | GPUBufferUsage.COPY_SRC,
-    })
-    const mirror = device.createBuffer({
-      size: used * 8,
-      usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
-    })
-    const encoder = device.createCommandEncoder()
-    encoder.resolveQuerySet(clocks, 0, used, resolved, 0)
-    encoder.copyBufferToBuffer(resolved, 0, mirror, 0, used * 8)
-    device.queue.submit([encoder.finish()])
-    await mirror.mapAsync(GPUMapMode.READ)
-    const times = new BigUint64Array(mirror.getMappedRange()) // nanoseconds
-    timed.names.forEach((name, k) => {
-      profile[name] = (profile[name] ?? 0) + Number(times[k * 2 + 1] - times[k * 2]) / 1e6
-    })
-    profile.launches = timed.names.length
-    profile.kinds = kinds
-  }
   const output = document.createElement('pre')
   output.id = 'check'
   output.textContent = JSON.stringify({
     steps: check,
     ms: performance.now() - started,
     trace,
-    taken,
-    profile,
-    dump,
     rows,
   })
   document.body.append(output)

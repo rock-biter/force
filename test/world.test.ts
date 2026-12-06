@@ -13,11 +13,9 @@ describe('World.create', () => {
     }
   })
 
-  it('rejects particles with no radius, or with substeps that are not a whole number', async () => {
+  it('rejects particles with no radius or a friction below 0, and substeps that are not whole', async () => {
     await expect(World.create({ particles: { radius: 0 } })).rejects.toBeInstanceOf(RangeError)
-    await expect(
-      World.create({ particles: { radius: 0.1, substeps: 1.5 } }),
-    ).rejects.toBeInstanceOf(RangeError)
+    await expect(World.create({ substeps: 1.5 })).rejects.toBeInstanceOf(RangeError)
     await expect(World.create({ particles: { radius: 0.1, friction: -1 } })).rejects.toBeInstanceOf(
       RangeError,
     )

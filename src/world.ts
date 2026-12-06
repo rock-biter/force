@@ -1,4 +1,4 @@
-import { Bodies } from './bodies.js'
+import { BODY_FLOATS, Bodies } from './bodies.js'
 import { type BodyPasses, makeBodyPasses } from './body-passes.js'
 import { FixedTimestep } from './fixed-timestep.js'
 import { requestGPUDevice } from './gpu/device.js'
@@ -16,8 +16,6 @@ export interface WorldParticlesOptions {
   sizes?: boolean
   /** µ between two particles, and between a particle and a body. Default: 0.5. */
   friction?: number
-  /** Equal parts each step is split into, for the bodies too. Default: 2 (decision 029). */
-  substeps?: number
 }
 
 export interface WorldOptions {
@@ -41,6 +39,29 @@ export interface WorldOptions {
   maxStepsPerFrame?: number
   /** Steps of calm after which a body sleeps, 0 for never. Default: 45 (decision 060). */
   sleepAfter?: number
+  /** How much a ball resists rolling: 0 is not at all. Default: 0.03, about a ball on a carpet. */
+  rolling?: number
+  /**
+   * Equal parts each step is split into. Default: 3 (decision 059), or 2 in a world with
+   * particles (decision 029).
+   */
+  substeps?: number
+  /** Times every body is solved in a substep. Default: 3. */
+  iterations?: number
+  /** Places for contacts, for each body on average: a brick in a thick wall uses 18. Default: 16. */
+  contactsPerBody?: number
+  /** Groups of bodies solved at once, at most (the colors). Default: 10. */
+  colors?: number
+}
+
+/** What `World.set` changes while the world runs. */
+export interface WorldSettings {
+  /** µ between two bodies, and between a body and the floor. */
+  friction?: number
+  /** How much a ball resists rolling. */
+  rolling?: number
+  /** How strong gravity is, in m/s², down the Y axis. */
+  gravity?: number
 }
 
 /** The particles of a scene, as numbers: all of them at once. */
@@ -119,13 +140,14 @@ export class World {
     const clock = new FixedTimestep(options.step, options.maxStepsPerFrame)
     const grains = options.particles
     if (grains) {
-      const { radius, substeps = 2, friction = 0.5 } = grains
+      const { radius, friction = 0.5 } = grains
       if (!(radius > 0))
         throw new RangeError(`the radius of a particle must be more than 0, got ${radius}`)
-      if (!Number.isInteger(substeps) || substeps < 1) {
-        throw new RangeError(`substeps must be a whole number of at least 1, got ${substeps}`)
-      }
       if (!(friction >= 0)) throw new RangeError(`friction must be 0 or more, got ${friction}`)
+    }
+    const { substeps } = options
+    if (substeps !== undefined && (!Number.isInteger(substeps) || substeps < 1)) {
+      throw new RangeError(`substeps must be a whole number of at least 1, got ${substeps}`)
     }
     const device = options.device ?? (await requestGPUDevice())
     const bodyPasses = await makeBodyPasses(device, {
@@ -134,6 +156,11 @@ export class World {
       gravity: options.gravity,
       friction: options.friction,
       sleepAfter: options.sleepAfter,
+      rolling: options.rolling,
+      substeps: options.substeps,
+      iterations: options.iterations,
+      pool: options.contactsPerBody,
+      colors: options.colors,
       // with particles, the bodies keep a second grid where a particle finds those near it
       ...(grains && {
         grain: 2 * grains.radius,
@@ -162,7 +189,8 @@ export class World {
     this.bodyPasses = bodyPasses
     const grains = options.particles
     if (!grains || !kit) return
-    const { radius, substeps = 2, friction = 0.5 } = grains
+    const { radius, friction = 0.5 } = grains
+    const substeps = options.substeps ?? 2
     const handPath = device.createBuffer({ size: 16, usage: GPUBufferUsage.COPY_SRC })
     this.handPath = handPath
     // A cell half a radius wider than a particle (decision 034): the 27 around a particle then
@@ -249,6 +277,46 @@ export class World {
       this.run(steps)
     }
     return steps
+  }
+
+  /** Changes how the world behaves, from the next step on: only what is given. */
+  set(settings: WorldSettings): void {
+    if (settings.friction !== undefined) this.bodyPasses.setFriction(settings.friction)
+    if (settings.rolling !== undefined) this.bodyPasses.setRolling(settings.rolling)
+    if (settings.gravity !== undefined) {
+      this.bodyPasses.setGravity(settings.gravity)
+      this.particlePasses?.setGravity(settings.gravity)
+    }
+  }
+
+  /**
+   * Takes every body away, and what the contacts remembered: for a scene that starts again. The
+   * particles stay as they are.
+   */
+  clear(): void {
+    this.bodies.clear()
+    this.bodyPasses.write(this.bodies.data)
+    this.bodyPasses.clear()
+    this.told = -1
+  }
+
+  /**
+   * Before a scene starts, lets its contacts learn the forces they must hold: so many steps run,
+   * and after each the bodies are put back where they were added, at rest, while the contacts
+   * keep what they learned. Without it a tower built with its crates touching sinks for a moment,
+   * since no contact yet holds the weight above it. Call it once the scene is added. The steps
+   * are not counted.
+   */
+  rehearse(steps = 20): void {
+    if (!Number.isInteger(steps) || steps < 0) {
+      throw new RangeError(`steps must be a whole number of at least 0, got ${steps}`)
+    }
+    const rows = this.bodies.data.subarray(0, this.bodies.count * BODY_FLOATS)
+    for (let k = 0; k < steps; k++) {
+      this.run(1)
+      this.bodyPasses.write(rows)
+    }
+    this.steps -= steps
   }
 
   /** Runs so many whole steps now, whatever the time: for a test, or a world with its own clock. */

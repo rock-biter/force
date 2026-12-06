@@ -120,6 +120,7 @@ This is where we tell how FORCE gets built, one step at a time. If you are new h
 | 111 | [What the Trials Left](./logbook/111-what-the-trials-left.md) | The particles' shaders cleaned of eight switches that only an address turned on; three shaders and a pass of every substep gone; the benchmark keeps its own copies; a radius for each particle costs 5% more than one for all, on a heap of 50 000 |
 | 112 | [A Table That Moved the Cost](./logbook/112-a-table-that-moved-the-cost.md) | A table of sizes, each particle pointing to a row, tried on the heap of 50 000: it saves the moving and loses as much in the pushes; two copies of the shaders stay, one radius is the default, and sizes are asked for at the start |
 | 113 | [One World](./logbook/113-one-world.md) | One `World` in the package for rigid bodies and particles, the two older ones out; a page made with it alone, crates and 20 000 particles; the page of the heaps not moved yet; particles thrown 18 m up when a heap falls on crates, found and not solved |
+| 114 | [As a User Would](./logbook/114-as-a-user-would.md) | The seven demos of rigid bodies written with the world alone: clear, rehearse, set and reset added to it; a tower and a slope the same to the last digit; the tools that measure left the page |
 
 ## For reference
 

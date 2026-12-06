@@ -89,6 +89,7 @@ The choices that shape FORCE, one per page: what we decided, why, what we left o
 | 074 | [Nothing in a simulation outside the engine](./074-nothing-in-a-simulation-outside-the-engine.md) | Accepted | December 6, 2026 |
 | 075 | [One radius unless sizes are asked for](./075-one-radius-unless-sizes-are-asked-for.md) | Accepted | December 6, 2026 |
 | 076 | [One world](./076-one-world.md) | Accepted | December 6, 2026 |
+| 077 | [Demos as a user would write them](./077-demos-as-a-user-would-write-them.md) | Accepted | December 6, 2026 |
 
 ## Rules
 

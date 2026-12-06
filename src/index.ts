@@ -42,4 +42,5 @@ export {
   type WorldOptions,
   type WorldParticles,
   type WorldParticlesOptions,
+  type WorldSettings,
 } from './world.js'

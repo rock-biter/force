@@ -51,6 +51,7 @@ const POSITION = 0
 const MASS = 3
 const TURN = 4
 const VELOCITY = 8
+const FALL = 11
 const SPIN = 12
 const HALF = 16
 const SHAPE = 20
@@ -102,6 +103,8 @@ export function writeBody(row: Float32Array, options: BodyOptions): void {
     TURN,
   )
   row.set(options.velocity ?? [0, 0, 0], VELOCITY)
+  // how fast it went up a substep ago: as now, so that a body thrown is not taken for one at rest
+  row[FALL] = options.velocity?.[1] ?? 0
   row.set(options.spin ?? [0, 0, 0], SPIN)
   row.set(half, HALF)
   row[SHAPE] = code
@@ -160,6 +163,19 @@ export class Body {
     this.options.position = position
     this.options.velocity = undefined
     this.options.spin = undefined
+    this.changed = true
+  }
+
+  /**
+   * Makes the body again, with what is given in place of what it had: where it is, how it is
+   * turned, its shape, its mass, its speed. At rest unless a velocity or a spin is given, and
+   * where it was last put unless a position is. For a body that is used again, as a ball that is
+   * shot a second time.
+   */
+  reset(options: Partial<Omit<BodyOptions, 'type'>>): void {
+    Object.assign(this.options, { velocity: undefined, spin: undefined }, options)
+    if (options.position) this.at = options.position
+    this.target = undefined
     this.changed = true
   }
 
@@ -237,6 +253,12 @@ export class Bodies {
     const body = new Body(index, row, { ...options })
     this.bodies.push(body)
     return body
+  }
+
+  /** Takes every body away: the table is empty, and what `add` gave back is of no use. */
+  clear(): void {
+    this.bodies.length = 0
+    this.data.fill(0)
   }
 
   /**

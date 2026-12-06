@@ -30,9 +30,15 @@ import { shade, useExternalBuffer } from '../debug/particles.js'
  * the vertex shader scales by the body's half sizes, turns by its quaternion and moves to its
  * center, all read from the buffer the simulation writes. A body is drawn in the one mesh of its
  * shape, and shrunk to nothing in the other. A ball has eight patches of two shades, so that one
- * can see it turn.
+ * can see it turn. With `hand: false` the kinematic bodies (decision 069) are not drawn: for a page
+ * that draws its hand in its own way.
  */
-export function crateMesh(renderer: WebGPURenderer, crates: GPUBuffer, count: number): Group {
+export function crateMesh(
+  renderer: WebGPURenderer,
+  crates: GPUBuffer,
+  count: number,
+  { hand = true }: { hand?: boolean } = {},
+): Group {
   const SETS = 6 // sets of four numbers a body: the struct Crate of crates.wgsl
   const attribute = new StorageInstancedBufferAttribute(count * SETS, 4)
   useExternalBuffer(renderer, attribute, crates)
@@ -42,6 +48,7 @@ export function crateMesh(renderer: WebGPURenderer, crates: GPUBuffer, count: nu
   const turn = data.element(row.add(1))
   const half = data.element(row.add(4)).xyz
   const shape = data.element(row.add(5)).x // 0 a box, 1 a ball
+  const kinematic = data.element(row.add(5)).z // 1 for a body that who uses the engine moves
   /** v turned by the quaternion `turn`, as in crates.wgsl. */
   const rotate = (v: Node<'vec3'>) =>
     v.add(cross(turn.xyz, cross(turn.xyz, v).add(v.mul(turn.w))).mul(2))
@@ -51,7 +58,8 @@ export function crateMesh(renderer: WebGPURenderer, crates: GPUBuffer, count: nu
   /** One of the two meshes: `ball` says which shape it draws. */
   const meshOf = (ball: boolean) => {
     const material = new MeshBasicNodeMaterial()
-    const mine = ball ? shape : shape.oneMinus() // 1 for a body of this mesh's shape
+    const ofShape = ball ? shape : shape.oneMinus() // 1 for a body of this mesh's shape
+    const mine = hand ? ofShape : ofShape.mul(kinematic.oneMinus())
     material.positionNode = rotate(positionGeometry.mul(half).mul(mine)).add(center)
     const normal = varying(cameraViewMatrix.mul(vec4(rotate(normalGeometry), 0)).xyz)
     const light = shade(normal.normalize())

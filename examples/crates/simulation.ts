@@ -2,7 +2,15 @@
 // buffers, the shader and how a step is run are in the engine now (src/body-passes.ts). The page
 // of the crates uses it, and so does a page where they meet our particles.
 
-import { BODY_FLOATS, Bodies, makeBodyPasses, SHAPE_BALL, SHAPE_BOX, writeBody } from 'force-gpu'
+import {
+  BODY_FLOATS,
+  Bodies,
+  type BodyOptions,
+  makeBodyPasses,
+  SHAPE_BALL,
+  SHAPE_BOX,
+  writeBody,
+} from 'force-gpu'
 
 export { CONTACT_FLOATS, LINKS, NONE, SET_WORDS, SLOTS } from 'force-gpu'
 
@@ -117,8 +125,8 @@ function brickRow(groups: number, shift: number): [number, number, boolean][] {
   return row
 }
 
-/** The crates at the start, as the buffer wants them: see the struct Body in the engine's bodies.wgsl. */
-export function cratesScene(
+/** The bodies of a scene at the start, as one says them to the engine: `world.bodies.add` takes each. */
+export function sceneBodies(
   count: number,
   {
     sceneName = 'rain',
@@ -132,12 +140,11 @@ export function cratesScene(
     shots = 1,
     center = [0, 6, 0],
   }: SceneOptions = {},
-): Float32Array<ArrayBuffer> {
+): BodyOptions[] {
   const random = seeded(seed)
-  const data = new Float32Array(count * CRATE_FLOATS)
+  const bodies: BodyOptions[] = []
   const side = Math.ceil(Math.sqrt(count))
   for (let i = 0; i < count; i++) {
-    const at = i * CRATE_FLOATS
     let half = [0, 1, 2].map(() => 0.15 + random() * 0.3)
     let position: number[]
     let turn = [0, 1, 2, 3].map(() => random() * 2 - 1) // any turn
@@ -248,7 +255,7 @@ export function cratesScene(
     }
     // The engine writes the row: its mass from its volume, none for one that never moves.
     const still = sceneName === 'ramp' || mass === 0
-    writeBody(data.subarray(at, at + CRATE_FLOATS), {
+    bodies.push({
       type: still ? 'fixed' : 'dynamic',
       shape: ball ? { ball: half[0] } : { box: [half[0] * 2, half[1] * 2, half[2] * 2] },
       position: position as [number, number, number],
@@ -258,6 +265,15 @@ export function cratesScene(
       ...(mass > 0 ? { mass } : { density: DENSITY }),
     })
   }
+  return bodies
+}
+
+/** The same scene as the buffer wants it, a row each: for a page that writes the rows itself. */
+export function cratesScene(count: number, options: SceneOptions = {}): Float32Array<ArrayBuffer> {
+  const data = new Float32Array(count * CRATE_FLOATS)
+  sceneBodies(count, options).forEach((body, i) => {
+    writeBody(data.subarray(i * CRATE_FLOATS, (i + 1) * CRATE_FLOATS), body)
+  })
   return data
 }
 

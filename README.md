@@ -281,7 +281,11 @@ it alone
 ([chapter 113](./docs/logbook/113-one-world.md),
 [decision 076](./docs/decisions/076-one-world.md)).
 
-**Next:** the demos moved to that world, every demo written as someone who installs the package would, and pages of documentation; and a large body under many others, which today lets some through. Then cloth on cloth, other shapes for rigid bodies, and letting
+The demos of rigid bodies are now written as someone who installs the package would write them
+([chapter 114](./docs/logbook/114-as-a-user-would.md),
+[decision 077](./docs/decisions/077-demos-as-a-user-would-write-them.md)).
+
+**Next:** the demos of particles, ropes and cloths moved to that world, every demo written as someone who installs the package would, and pages of documentation; and a large body under many others, which today lets some through. Then cloth on cloth, other shapes for rigid bodies, and letting
 the engine's user choose how each body is solved
 ([decision 054](./docs/decisions/054-the-user-chooses-how-each-body-is-solved.md)). Only crates so
 far: other shapes and joints are still to study. The T-shirt's limits wait until rigid bodies are

@@ -97,6 +97,28 @@ describe('Bodies', () => {
     expect(grown.row[16]).toBe(2)
   })
 
+  it('makes a body again, with a speed, and as one that already moved so', () => {
+    const bodies = new Bodies(1)
+    const ball = bodies.add({ shape: { ball: 1 }, mass: 5, spin: [1, 0, 0] })
+    bodies.changes(1)
+    ball.reset({ position: [1, 2, 3], velocity: [0, -4, 0], mass: 50 })
+    const [again] = bodies.changes(1)
+    expect(Array.from(again.row.slice(0, 4))).toEqual([1, 2, 3, 50])
+    expect(Array.from(again.row.slice(8, 12))).toEqual([0, -4, 0, -4])
+    expect(Array.from(again.row.slice(12, 15))).toEqual([0, 0, 0])
+    expect(bodies.changes(1)).toEqual([])
+  })
+
+  it('is empty after clear, with room for as many again', () => {
+    const bodies = new Bodies(2)
+    bodies.add({ shape: { ball: 1 } })
+    bodies.add({ shape: { ball: 1 } })
+    bodies.clear()
+    expect(bodies.count).toBe(0)
+    expect(bodies.data.every((v) => v === 0)).toBe(true)
+    expect(bodies.add({ shape: { ball: 2 } }).index).toBe(0)
+  })
+
   it('lets only a kinematic body be moved', () => {
     const body = new Bodies(1).add({ shape: { ball: 1 } })
     expect(() => body.moveTo([0, 0, 0])).toThrow(TypeError)
