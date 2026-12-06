@@ -95,10 +95,10 @@ async function start(): Promise<void> {
   build()
   if (await checked(world, turn)) return
 
-  const stage = await makeStage(device)
+  const stage = await makeStage(device, { particles: true })
   const redraw = drawParticles(stage, world, RADIUS, { massRange: [1, HEAVIEST] })
   stage.view.add(box.lines)
-  stage.look([0, 0.5, 0], [14, 12, 22])
+  stage.look([0, 0.5, 0], [17, 14, 23])
   const again = () => {
     build()
     redraw()

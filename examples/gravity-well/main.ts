@@ -101,7 +101,7 @@ async function start(): Promise<void> {
   build()
   if (await checked(world)) return
 
-  const stage = await makeStage(device)
+  const stage = await makeStage(device, { particles: true })
   const mesh = crateMesh(stage.renderer, world.bodyBuffer, world.bodies.capacity, { hand: false })
   stage.view.add(mesh)
   const redraw = drawParticles(stage, world, RADIUS, { massRange: [1, HEAVIEST] })

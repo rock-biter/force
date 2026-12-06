@@ -8,6 +8,7 @@ import { Ground, requestGPUDevice, World } from 'force-gpu'
 import { Pane } from 'tweakpane'
 import { showError } from '../debug/viewer.js'
 import { crateMesh, drawBodies } from '../kit/bodies-view.js'
+import { makeBox } from '../kit/box.js'
 import { checked } from '../kit/check.js'
 import { type Hand, makeHand } from '../kit/hand.js'
 import { drawParticles } from '../kit/particles-view.js'
@@ -99,13 +100,14 @@ async function start(): Promise<void> {
   build()
   if (await checked(world)) return
 
-  const stage = await makeStage(device)
+  const stage = await makeStage(device, { particles: true })
+  stage.view.add(makeBox(12, 0, { walls: false }).lines) // the floor, 24 m wide, with no walls
   const mesh = crateMesh(stage.renderer, world.bodyBuffer, world.bodies.capacity, { hand: false })
   stage.view.add(mesh)
   const redraw = drawParticles(stage, world, RADIUS, { massRange: [1, HEAVIEST] })
   hand = makeHand(stage)
   hand.join(world)
-  stage.look([0, 1, 0], [7, 6, 11])
+  stage.look([0, 0.5, 0], [17, 14, 23])
   const again = () => {
     build()
     redraw()

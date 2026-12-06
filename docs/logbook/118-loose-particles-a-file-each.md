@@ -23,7 +23,9 @@
 
 **Why the mass matters.** When two things overlap, the engine moves them apart, each by a share: the lighter moves more. A crate of 30 kg on a particle of 1 kg moves the particle by almost all the overlap, in one small step, and a large move in a small time is a high speed. With masses from 1 to 100 kg and the limit at 12 m/s, the cloud around the point stays between 3.9 and 10.6 m up, and the farthest particle is at 23 m in the demo with crates and at 11 m in the one with crates and balls. We changed the two things together, and did not try each alone: which of them does how much, we cannot say.
 
-**What the new demos lost.** The shadows and the ways of drawing: the particles are plain spheres now. The time of a step on the GPU, in the panel: a tool, and tools stay out of demos ([decision 077](../decisions/077-demos-as-a-user-would-write-them.md)). The choice among three ranges of masses. A ball that follows a finger on a phone: the ball that the demos share follows the mouse only.
+**The look, put back.** The first version of the six drew them on the stage made for the crates: a darker background, a floor of its own, another camera. The user saw it at once, and asked why they looked different. No reason but ours: it was the stage at hand. The look of before, a light background, the floor drawn as large as the box, the same camera, the colors by mass, is now a stage of its own in the folder the demos share, and each demo asks for it in one line.
+
+**What the new demos lost.** The menus of the shadows and of the ways of drawing, which were off unless one turned them on. The time of a step on the GPU, in the panel: a tool, and tools stay out of demos ([decision 077](../decisions/077-demos-as-a-user-would-write-them.md)). The choice among three ranges of masses. A ball that follows a finger on a phone: the ball that the demos share follows the mouse only.
 
 **Where the old file went.** It is `examples/heap-lab/main.ts` now, since the heap needed the name `main.ts` in its own folder. The twelve pages of ropes, cloths and nets still run on it, and so does a page about the ways of drawing, which we did not move: it is not about physics.
 
@@ -33,6 +35,7 @@
 - When a new page misbehaves and an old one does not, on the same engine, list every number the two give it.
 - A line written for one radius is wrong the day there are two.
 - A default hides a choice: nobody had chosen 1 kg.
+- How a demo looks is part of the demo: changing it is a choice to ask about, not a detail of a move.
 
 ## Open questions
 

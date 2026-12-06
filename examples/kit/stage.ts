@@ -3,7 +3,7 @@
 // loop that says how long each frame lasted. Each demo keeps its own world, scene and panel.
 
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { Color, GridHelper, PerspectiveCamera, Scene, WebGPURenderer } from 'three/webgpu'
+import { Color, GridHelper, PerspectiveCamera, Scene, TOUCH, WebGPURenderer } from 'three/webgpu'
 
 export interface Stage {
   renderer: WebGPURenderer
@@ -20,8 +20,12 @@ export interface Stage {
   start(frame: (seconds: number) => void): void
 }
 
-/** A stage on the given device: the same the world is made with, so that drawing copies nothing. */
-export async function makeStage(device: GPUDevice): Promise<Stage> {
+/**
+ * A stage on the given device: the same the world is made with, so that drawing copies nothing.
+ * With `particles`, the look of the demos of particles: a lighter background, a narrower lens,
+ * and no floor of its own, since their box draws its floor (box.ts).
+ */
+export async function makeStage(device: GPUDevice, { particles = false } = {}): Promise<Stage> {
   const renderer = new WebGPURenderer({ device, antialias: true })
   await renderer.init()
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
@@ -29,12 +33,18 @@ export async function makeStage(device: GPUDevice): Promise<Stage> {
   document.body.append(renderer.domElement)
 
   const view = new Scene()
-  view.background = new Color(0xd8d8d8)
-  view.add(new GridHelper(40, 40, 0x888888, 0xb0b0b0)) // cells of 1 m
+  view.background = new Color(particles ? 0xe9e9e9 : 0xd8d8d8)
+  if (!particles) view.add(new GridHelper(40, 40, 0x888888, 0xb0b0b0)) // cells of 1 m
 
-  const camera = new PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 400)
+  const lens = particles ? 45 : 50 // degrees
+  const camera = new PerspectiveCamera(lens, window.innerWidth / window.innerHeight, 0.1, 400)
   const orbit = new OrbitControls(camera, renderer.domElement)
   orbit.enableDamping = true
+  if (particles) {
+    orbit.dampingFactor = 0.08
+    // on a phone the camera turns with two fingers
+    orbit.touches = { ONE: null, TWO: TOUCH.DOLLY_ROTATE }
+  }
   window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight
     camera.updateProjectionMatrix()

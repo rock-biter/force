@@ -83,15 +83,18 @@ async function start(): Promise<void> {
   build()
   if (await checked(world)) return
 
-  const stage = await makeStage(device)
-  const redraw = drawParticles(stage, world, RADIUS)
+  const stage = await makeStage(device, { particles: true })
+  // colored by mass, from the smallest, light blue, to the largest, red
+  const colors = () => ({ massRange: [1 / settings.sizes ** 3, 1] as const })
+  const redraw = drawParticles(stage, world, RADIUS, colors())
   stage.view.add(box.lines)
   const hand = makeHand(stage, 1.5)
   hand.join(world)
-  stage.look([0, 0.5, 0], [8, 7, 12])
+  stage.look([0, 0.5, 0], [12, 9.9, 16.3])
+  /** A new scene: with another ratio of sizes the lightest particle is another, and so the colors. */
   const again = () => {
     build()
-    redraw()
+    redraw(colors())
   }
 
   const pane = new Pane({ title: 'Particles of many sizes', expanded: window.innerWidth >= 600 })

@@ -8,16 +8,18 @@ import type { Stage } from './stage.js'
 
 /**
  * Draws the particles of the world on the stage, and gives back what makes the drawing again:
- * call it after every `world.particles.reset`. `radius` is the one the world was made with.
+ * call it after every `world.particles.reset`, with other options if the colors change. `radius`
+ * is the one the world was made with.
  */
 export function drawParticles(
   stage: Stage,
   world: World,
   radius: number,
   options?: ParticleViewOptions,
-): () => void {
+): (again?: ParticleViewOptions) => void {
   let view: ParticleView | undefined
-  const draw = () => {
+  const draw = (again = options) => {
+    options = again
     if (view) stage.view.remove(view.mesh)
     view = undefined
     const particles = world.particles
