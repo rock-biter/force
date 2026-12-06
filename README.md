@@ -283,7 +283,9 @@ it alone
 
 The demos of rigid bodies are now written as someone who installs the package would write them
 ([chapter 114](./docs/logbook/114-as-a-user-would.md),
-[decision 077](./docs/decisions/077-demos-as-a-user-would-write-them.md)).
+[decision 077](./docs/decisions/077-demos-as-a-user-would-write-them.md)),
+each in a file of its own that can be read alone
+([chapter 115](./docs/logbook/115-a-file-for-each-demo.md)).
 
 **Next:** the demos of particles, ropes and cloths moved to that world, every demo written as someone who installs the package would, and pages of documentation; and a large body under many others, which today lets some through. Then cloth on cloth, other shapes for rigid bodies, and letting
 the engine's user choose how each body is solved

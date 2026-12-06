@@ -10,19 +10,13 @@
     />
     <link rel="stylesheet" href="../site.css" />
   </head>
-  <!-- The page of the crates (crates/main.ts) with its scene of crates dropped over a small floor. -->
-  <body
-    class="stage"
-    data-scene="rain"
-    data-count="300"
-    data-max-count="4000"
-    data-friction="0.5"
-  >
+  <!-- The code of this demo is main.ts, next to this page: its scene and its settings are there. -->
+  <body class="stage">
     <nav class="crumb">
       <a href="../">← FORCE</a> · A pile of crates
       <p>Rigid crates fall in a pile and come to rest. Move the pointer over the floor to push them with the ball: it also wakes those asleep.</p>
       <p>Drag to turn the camera, two fingers on a phone.</p>
     </nav>
-    <script type="module" src="../crates/main.ts"></script>
+    <script type="module" src="./main.ts"></script>
   </body>
 </html>

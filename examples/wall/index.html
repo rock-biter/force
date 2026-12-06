@@ -10,22 +10,13 @@
     />
     <link rel="stylesheet" href="../site.css" />
   </head>
-  <!-- The page of the crates (crates/main.ts) with its walls: data-walls of them one behind the other, each of data-count bricks in data-rows rows and two bricks thick, and balls to shoot at them. -->
-  <body
-    class="stage"
-    data-scene="wall"
-    data-count="600"
-    data-max-count="1200"
-    data-rows="15"
-    data-walls="2"
-    data-pool="32"
-    data-friction="0.5"
-  >
+  <!-- The code of this demo is main.ts, next to this page: its scene and its settings are there. -->
+  <body class="stage">
     <nav class="crumb">
       <a href="../">← FORCE</a> · Walls of bricks
       <p>Walls of bricks, standing. Click or tap where you want to hit: each time one more ball is shot there.</p>
       <p>Drag to turn the camera, two fingers on a phone.</p>
     </nav>
-    <script type="module" src="../crates/main.ts"></script>
+    <script type="module" src="./main.ts"></script>
   </body>
 </html>

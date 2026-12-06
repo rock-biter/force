@@ -22,9 +22,9 @@ import {
   Vector3,
   WebGPURenderer,
 } from 'three/webgpu'
-import { crateMesh } from '../crates/view.js'
 import { ParticleView } from '../debug/particles.js'
 import { showError } from '../debug/viewer.js'
+import { crateMesh } from '../kit/bodies-view.js'
 
 const query = new URLSearchParams(location.search)
 const COUNT = Math.max(1, Number(query.get('count') ?? 200))

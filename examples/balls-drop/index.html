@@ -10,20 +10,13 @@
     />
     <link rel="stylesheet" href="../site.css" />
   </head>
-  <!-- The page of the crates (crates/main.ts) with bodies of different sizes dropped one after the other, half of them balls (data-balls). -->
-  <body
-    class="stage"
-    data-scene="drop"
-    data-count="80"
-    data-max-count="400"
-    data-friction="0.5"
-    data-balls="0.5"
-  >
+  <!-- The code of this demo is main.ts, next to this page: its scene and its settings are there. -->
+  <body class="stage">
     <nav class="crumb">
       <a href="../">← FORCE</a> · Crates and balls dropped one by one
       <p>Crates and balls of different sizes fall one after the other onto the same place. Set how many of them are balls, and how much a ball resists rolling.</p>
       <p>Drag to turn the camera, two fingers on a phone.</p>
     </nav>
-    <script type="module" src="../crates/main.ts"></script>
+    <script type="module" src="./main.ts"></script>
   </body>
 </html>

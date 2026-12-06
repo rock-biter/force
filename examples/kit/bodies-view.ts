@@ -1,4 +1,4 @@
-// The crates as three.js draws them, straight from the buffer the simulation writes.
+// The rigid bodies as three.js draws them, straight from the buffer the world writes.
 
 import {
   cameraViewMatrix,
@@ -75,4 +75,9 @@ export function crateMesh(
     return mesh
   }
   return new Group().add(meshOf(false), meshOf(true))
+}
+
+/** Draws only the first `count` bodies of the buffer: those a world holds now. */
+export function drawBodies(mesh: Group, count: number): void {
+  for (const part of mesh.children as InstancedMesh[]) part.count = count
 }

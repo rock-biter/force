@@ -65,12 +65,12 @@ import {
   makeCrates,
   ROLLING,
 } from '../crates/simulation.js'
-import { crateMesh } from '../crates/view.js'
 import { ClothView, MeshClothView } from '../debug/cloth.js'
 import { CONE_SEGMENTS, ParticleView, SEGMENTS, type Shape, SUN } from '../debug/particles.js'
 import { type RopeLook, RopeView } from '../debug/rope.js'
 import { CASTERS, ShadowStage, SURFACES } from '../debug/shadows.js'
 import { showError } from '../debug/viewer.js'
+import { crateMesh } from '../kit/bodies-view.js'
 import { type RestShape, walk } from '../tshirt/convert.js'
 import { type Mode, TShirt } from '../tshirt/tshirt.js'
 

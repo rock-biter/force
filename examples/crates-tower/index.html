@@ -10,20 +10,13 @@
     />
     <link rel="stylesheet" href="../site.css" />
   </head>
-  <!-- The page of the crates (crates/main.ts) with its tower: equal crates one on the other, data-gap meters apart at the start. -->
-  <body
-    class="stage"
-    data-scene="stack"
-    data-count="12"
-    data-max-count="40"
-    data-friction="0.5"
-    data-gap="0"
-  >
+  <!-- The code of this demo is main.ts, next to this page: its scene and its settings are there. -->
+  <body class="stage">
     <nav class="crumb">
       <a href="../">← FORCE</a> · A tower of crates
       <p>A tower of crates, standing. Move the pointer to its foot to knock it down with the ball, and set how many crates it has.</p>
       <p>Drag to turn the camera, two fingers on a phone.</p>
     </nav>
-    <script type="module" src="../crates/main.ts"></script>
+    <script type="module" src="./main.ts"></script>
   </body>
 </html>

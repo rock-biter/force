@@ -50,8 +50,8 @@ import {
 import { Pane } from 'tweakpane'
 import { shade } from '../debug/particles.js'
 import { showError } from '../debug/viewer.js'
+import { crateMesh } from '../kit/bodies-view.js'
 import { BRICK, GRAVITY, ROLLING, SPACING, STEP, sceneBodies, WALL_GAP } from './simulation.js'
-import { crateMesh } from './view.js'
 
 // Places in the list of contacts for each crate, on average: ?pool=16. A crate in a pile uses
 // about ten, one alone on the floor four.
@@ -183,7 +183,8 @@ async function start(): Promise<void> {
     fill(
       await World.create({
         device,
-        bodies: bodies() + 1 + (WALL ? SHOTS : 0),
+        // ?room=4000: room for more bodies than the scene has, to measure what empty room costs
+        bodies: Math.max(bodies() + 1 + (WALL ? SHOTS : 0), Number(query.get('room') ?? 0)),
         friction: settings.friction,
         rolling: settings.rolling,
         sleepAfter,

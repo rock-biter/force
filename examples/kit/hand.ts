@@ -1,0 +1,118 @@
+// A hand on the scene: a ball under the pointer, its center on the floor, that pushes what it
+// meets. For the engine it is a kinematic body (decision 069): the page says where it goes, and
+// nothing in the simulation stops it. Drawn as the upper half of a yellow ball.
+//
+// A mouse pushes while it hovers with no button down, since dragging turns the camera. The ball
+// does not jump to the pointer: at each step it covers a part of the way, and it grows from
+// nothing, so that it pushes things and does not throw them.
+
+import type { Body, World } from 'force-gpu'
+import { normalView, vec3 } from 'three/tsl'
+import {
+  Mesh,
+  MeshBasicNodeMaterial,
+  Plane,
+  Raycaster,
+  SphereGeometry,
+  Vector2,
+  Vector3,
+} from 'three/webgpu'
+import { shade } from '../debug/particles.js'
+import type { Stage } from './stage.js'
+
+const STEP = 1 / 60 // seconds
+const FOLLOW = 0.2 // the part of the way to the pointer the ball covers in a step
+const SPEED = 8 // m/s, at most
+const GROWTH = 4 // m/s: how fast the ball grows from nothing, and shrinks back
+/** Where the body waits until it is wanted, as small as nothing. */
+const AWAY = [0, 5000, 0] as const
+
+export interface Hand {
+  /** How large the ball is when it is there, in meters: a panel may change it. */
+  radius: number
+  /**
+   * Adds the hand to a world, as a kinematic body: once, after the bodies of the scene, and again
+   * after every `world.clear()`. A contact is kept by the body added first of the two, which has
+   * room for 20 neighbours: the hand comes last so that it is never the one.
+   */
+  join(world: World): void
+  /** Moves the hand toward the pointer for a frame of so many seconds: call it before `update`. */
+  move(seconds: number): void
+}
+
+export function makeHand(stage: Stage, radius = 1): Hand {
+  const { renderer, camera, view } = stage
+  const aim = new Vector2()
+  let pointing = false
+  const point = (event: PointerEvent) => {
+    aim.set(
+      (event.clientX / window.innerWidth) * 2 - 1,
+      -(event.clientY / window.innerHeight) * 2 + 1,
+    )
+    pointing = event.pointerType === 'mouse' && event.buttons === 0
+  }
+  renderer.domElement.addEventListener('pointermove', point)
+  renderer.domElement.addEventListener('pointerup', point)
+  for (const name of ['pointerdown', 'pointerleave']) {
+    renderer.domElement.addEventListener(name, () => {
+      pointing = false
+    })
+  }
+  const raycaster = new Raycaster()
+  const floor = new Plane(new Vector3(0, 1, 0), 0)
+  const hit = new Vector3()
+
+  const look = new MeshBasicNodeMaterial()
+  look.colorNode = vec3(0.95, 0.76, 0).mul(shade(normalView).diffuse)
+  // its upper half
+  const mesh = new Mesh(new SphereGeometry(1, 48, 12, 0, 2 * Math.PI, 0, Math.PI / 2), look)
+  mesh.visible = false
+  view.add(mesh)
+
+  const ball = { x: 0, z: 0, radius: 0 }
+  let body: Body | undefined
+  let shown = false // whether the body is where the ball is, or away
+
+  return {
+    radius,
+    join(world) {
+      body = world.bodies.add({ type: 'kinematic', shape: { ball: 0.001 }, position: AWAY })
+      shown = false
+      ball.radius = 0
+    },
+    move(seconds) {
+      raycaster.setFromCamera(aim, camera)
+      const on = pointing && raycaster.ray.intersectPlane(floor, hit) !== null
+      if (on && ball.radius === 0) {
+        ball.x = hit.x
+        ball.z = hit.z
+      }
+      // as many small moves as the steps the frame is worth
+      for (let k = 0; k < Math.max(1, Math.round(seconds / STEP)); k++) {
+        if (on) {
+          const far = Math.hypot(hit.x - ball.x, hit.z - ball.z)
+          const part = far > 0 ? Math.min(FOLLOW, (SPEED * STEP) / far) : 0
+          ball.x += (hit.x - ball.x) * part
+          ball.z += (hit.z - ball.z) * part
+        }
+        const change = (on ? this.radius : 0) - ball.radius
+        ball.radius += Math.min(Math.max(change, -GROWTH * STEP), GROWTH * STEP)
+      }
+      mesh.visible = ball.radius > 0
+      mesh.scale.setScalar(Math.max(ball.radius, 0.001))
+      mesh.position.set(ball.x, 0, ball.z)
+      if (!body) return
+      // The body: where the ball is and as large, or away. Coming from nowhere it does not
+      // travel there: it is put there.
+      if (ball.radius > 0) {
+        body.reshape({ ball: ball.radius })
+        if (shown) body.moveTo([ball.x, 0, ball.z])
+        else body.place([ball.x, 0, ball.z])
+      } else if (shown) {
+        body.reshape({ ball: 0.001 })
+        body.place(AWAY)
+      }
+      shown = ball.radius > 0
+    },
+  }
+}
