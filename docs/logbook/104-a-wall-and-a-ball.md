@@ -30,6 +30,7 @@
 - A wall stands by itself up to 30 rows; at 40 it falls with nobody touching it.
 - With every slider at its most, 14 400 bodies, a step takes about 37 ms on a Mac M1.
 - Not tried in Safari or on a phone yet.
+- Found the day after, reading the code, and not measured on a demo: two crates that touch can have the same color, and are then solved at the same moment, each reading the other while it is written. Nothing counts them. It happens in the last color, shared when none is free, and in any color while the coloring has not settled: on a toy wall of 40 × 15 bricks, colored by our rule from nothing, it took 53 rounds, about 27 steps. To count first, then to decide.
 
 ## Sources
 
