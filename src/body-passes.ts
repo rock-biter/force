@@ -3,7 +3,12 @@
 // page that mixes passes of its own among these takes them from here.
 
 import { BODY_FLOATS } from './bodies.js'
-import code from './shaders/bodies.wgsl?raw'
+import { EARTH, type Gravity, gravityTable } from './gravity.js'
+import bodiesCode from './shaders/bodies.wgsl?raw'
+import gravityCode from './shaders/gravity.wgsl?raw'
+
+// The shader of the bodies, and after it how gravity is worked out at a point (decision 078).
+const code = bodiesCode + gravityCode
 
 const START_FLOATS = 16 // the struct Start
 export const CONTACT_FLOATS = 16 // the struct Contact
@@ -48,12 +53,12 @@ export interface BodyPassesOptions {
    * back. For bodies that land on a cloth or a net. Default: off.
    */
   softLanding?: boolean
-  /** A point gravity pulls toward, in meters: then nothing falls down, and there is no floor. */
-  well?: readonly [number, number, number]
+  /** Whether there is a floor at y = 0. Default: there is. */
+  floor?: boolean
   /** How much a ball resists rolling: see `finish` in bodies.wgsl. Default: 0.03. */
   rolling?: number
-  /** How strong gravity is, in m/s². Default: 9.81. */
-  gravity?: number
+  /** Gravity: a vector, or sources whose pulls add up. Default: 9.81 m/s² down the Y axis. */
+  gravity?: Gravity
 }
 
 /** The bodies on the GPU, and how to run steps of them. */
@@ -99,13 +104,18 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
   const tableCells = 2 ** Math.ceil(Math.log2(Math.max(128, bodies * 2)))
   const cells = storage(tableCells * (PLACES + 1))
   const params = device.createBuffer({
-    size: 64,
+    size: 320,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   })
   owned.push(params)
+  /** Writes the sources of gravity in the params: how many at byte 48, the table from byte 64. */
+  const setGravity = (gravity: Gravity) => {
+    const { count, sources } = gravityTable(gravity)
+    device.queue.writeBuffer(params, 48, new Uint32Array([count]))
+    device.queue.writeBuffer(params, 64, sources)
+  }
   const values = new ArrayBuffer(64)
-  if (options.well) new Float32Array(values, 48, 4).set([...options.well, 1])
-  new Float32Array(values, 0, 2).set([STEP / SUBSTEPS, options.gravity ?? 9.81])
+  new Float32Array(values, 0, 2).set([STEP / SUBSTEPS, options.floor === false ? 0 : 1])
   new Uint32Array(values, 8, 2).set([bodies, tableCells])
   new Float32Array(values, 16, 2).set([friction, STEP])
   new Uint32Array(values, 24, 2).set([COLORS, sleepAfter])
@@ -119,6 +129,7 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
     options.rolling ?? 0.03,
   ])
   device.queue.writeBuffer(params, 0, values)
+  setGravity(options.gravity ?? EARTH)
 
   /** Forgets who is near whom and every contact: for bodies written anew. */
   const clear = () => {
@@ -431,9 +442,21 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
     setRolling(rolling: number) {
       device.queue.writeBuffer(params, 44, new Float32Array([rolling]))
     },
-    /** How strong gravity is, in m/s², from the next step on. */
-    setGravity(gravity: number) {
-      device.queue.writeBuffer(params, 4, new Float32Array([gravity]))
+    /** Gravity, from the next step on: a vector, or sources whose pulls add up. */
+    setGravity,
+    /** Writes a few numbers of one body's row, from the number `offset` of the row on. */
+    patch(index: number, offset: number, numbers: Float32Array) {
+      device.queue.writeBuffer(crates, (index * BODY_FLOATS + offset) * 4, numbers)
+    },
+    /**
+     * Wakes a body that sleeps, or all of them: the count of its calm steps starts again, and at
+     * the next step it is awake.
+     */
+    wake(index?: number) {
+      for (const buffer of rest) {
+        if (index === undefined) device.queue.writeBuffer(buffer, 0, new Uint32Array(bodies))
+        else device.queue.writeBuffer(buffer, index * 4, new Uint32Array(1))
+      }
     },
     /** µ between two crates, and between a crate and the floor. */
     setFriction(mu: number) {

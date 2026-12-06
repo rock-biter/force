@@ -38,7 +38,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
     predicted[i] = x;
     return;
   }
-  let v = velocities[i].xyz + (params.gravity + drift.strength * push(x.xyz)) * params.step;
+  let v = velocities[i].xyz + (gravityAt(x.xyz) + drift.strength * push(x.xyz)) * params.step;
   velocities[i] = vec4f(v, 0.0);
   predicted[i] = vec4f(x.xyz + v * params.step, x.w);
 }

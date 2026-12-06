@@ -4,6 +4,7 @@
 
 import type { Quat } from './bodies.js'
 import type { BodyPasses } from './body-passes.js'
+import { EARTH, type Gravity, gravityTable } from './gravity.js'
 import type { ParticlePipelines } from './particle-pipelines.js'
 
 /** The most rounds of pushes a substep can have (decision 029). */
@@ -58,8 +59,8 @@ export interface ParticlePassesOptions {
   radius: number
   /** Seconds of a step. Default: 1/60. */
   step?: number
-  /** In m/s², downward. Default: 9.81. */
-  gravity?: number
+  /** Gravity: a vector, or sources whose pulls add up. Default: 9.81 m/s² down the Y axis. */
+  gravity?: Gravity
   /** α and c of the solver (decisions 015 and 028). Default: 0.5 and 1.5. */
   alpha?: number
   levelStrength?: number
@@ -109,7 +110,7 @@ export function makeParticlePasses(
     slotsEach = 2,
     radius: RADIUS,
     step: STEP = 1 / 60,
-    gravity = 9.81,
+    gravity = EARTH,
     alpha = 0.5,
     levelStrength = 1.5,
     rounds: ROUNDS = 3,
@@ -150,10 +151,16 @@ export function makeParticlePasses(
   // stay within the 8 storage buffers a shader has.
   const planes = storage(6 * 16, GPUBufferUsage.UNIFORM)
   const params = device.createBuffer({
-    size: 80,
+    size: 352,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   })
   buffers.push(params)
+  /** Writes the sources of gravity in the params: how many at byte 80, the table from byte 96. */
+  const setGravity = (sources: Gravity) => {
+    const table = gravityTable(sources)
+    device.queue.writeBuffer(params, 80, new Uint32Array([table.count]))
+    device.queue.writeBuffer(params, 96, table.sources)
+  }
 
   // One radius or a radius each is chosen when the pipelines are made (decision 075): the scene
   // has to say the same.
@@ -181,15 +188,16 @@ export function makeParticlePasses(
   device.queue.writeBuffer(positions, 0, start)
   for (const b of levels) device.queue.writeBuffer(b, 0, new Uint32Array(count).fill(NO_LEVEL))
   device.queue.writeBuffer(planes, 0, new Float32Array(walls.flat()))
-  // The Params struct of common.wgsl: 80 bytes, in its order.
+  // The Params struct of common.wgsl: its first 80 bytes, in its order; gravity comes after.
   const data = new ArrayBuffer(80)
   const floats = new Float32Array(data)
   const words = new Uint32Array(data)
-  floats.set([0, -gravity, 0, STEP, ...origin, cell]) // 8 to 11, a grid's size: not used
+  floats.set([0, 0, 0, STEP, ...origin, cell]) // 0 to 2 and 8 to 11 are not used
   floats.set([RADIUS, alpha, levelStrength], 12)
   words[15] = walls.length
   floats[19] = margin // 16 to 18 belong to the spring, not used here
   device.queue.writeBuffer(params, 0, data)
+  setGravity(gravity)
 
   const group = (p: GPUComputePipeline, entries: GPUBuffer[]) =>
     device.createBindGroup({
@@ -652,10 +660,8 @@ export function makeParticlePasses(
      * Rest: a particle that moved less than this part of g × h² in a substep stays where it was
      * (finish-limit.wgsl, decision 064). 0 is none.
      */
-    /** How strong gravity is, in m/s², from the next step on. */
-    setGravity(strength: number) {
-      device.queue.writeBuffer(params, 0, new Float32Array([0, -strength, 0]))
-    },
+    /** Gravity, from the next step on: a vector, or sources whose pulls add up. */
+    setGravity,
 
     setStill(part: number, ofBodies = 0) {
       // for the particles of a cloth or a rope, a part of their own: only where particles have

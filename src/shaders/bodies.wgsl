@@ -57,7 +57,7 @@
 
 struct Params {
   h: f32, // the time of a substep, in seconds
-  gravity: f32, // in m/s², along −y
+  floor: f32, // more than 0: there is a floor at y = 0
   count: u32,
   cells: u32, // how many cells the table has: a power of 2
   friction: f32, // one for all, until materials have a table (decision 055)
@@ -73,9 +73,10 @@ struct Params {
   // How much a ball resists rolling: the part of what presses it on what it touches that brakes
   // its turning, at its radius. 0: a ball on a floor rolls for ever.
   rolling: f32,
-  // A gravity that pulls toward a point and not down: the point, and in w more than 0 if it is
-  // on. Then there is no floor.
-  well: vec4f,
+  // Gravity (decision 078): how many sources there are, and two sets of four numbers for each.
+  // See gravity.wgsl, which is added after this text.
+  sourceCount: u32,
+  sources: array<vec4f, 16>,
 }
 
 // 96 bytes: six sets of four numbers. The page draws from the first two and the last two.
@@ -95,7 +96,7 @@ struct Body {
   // the step, and nothing in the simulation moves it or stops it. The others feel it as a body
   // that moves and never gives way. Its mass is 0, as for one that never moves.
   kinematic: f32,
-  free: f32,
+  gravityScale: f32, // what gravity is multiplied by for this body: 1 as it is, 0 none
 }
 
 // The shapes a body can have: a box, or a ball, which touches everything at one point.
@@ -359,14 +360,15 @@ fn lighterOf(a: f32, b: f32) -> f32 {
   return min(a, b);
 }
 
-/** Which way things fall at a point, as a unit vector: down, or toward the well. */
-fn downAt(point: vec3f) -> vec3f {
-  if (params.well.w > 0) {
-    let toward = params.well.xyz - point;
-    let far = length(toward);
-    return select(vec3f(0, -1, 0), toward / far, far > 0.0001);
-  }
-  return vec3f(0, -1, 0);
+/** How a body is pulled, in m/s²: gravity where it is, times its own scale. */
+fn gravityOn(body: Body) -> vec3f {
+  return gravityAt(body.position) * body.gravityScale;
+}
+
+/** Which way a pull makes things fall, as a unit vector: down the Y axis where there is none. */
+fn downOf(gravity: vec3f) -> vec3f {
+  let strength = length(gravity);
+  return select(vec3f(0, -1, 0), gravity / strength, strength > 0.000001);
 }
 
 /** How far the body j has moved since the substep began. */
@@ -524,13 +526,13 @@ fn begin(@builtin(global_invocation_id) id: vec3u) {
   start.turnAlone = body.turn;
   if (body.mass > 0) {
     let h = params.h;
-    let down = downAt(body.position);
-    let gravity = down * params.gravity;
+    let gravity = gravityOn(body);
+    let down = downOf(gravity);
     start.alone = body.position + body.velocity * h + gravity * (h * h);
     start.turnAlone = turnBy(body.turn, body.spin * h);
     // The first guess: with as much of gravity as it fell by one substep ago, so a body at rest
     // starts from where it is (VBD, section 3.7).
-    let fell = clamp((dot(body.velocity, down) + body.fall) / h / max(params.gravity, 0.000001), 0, 1);
+    let fell = clamp((dot(body.velocity, down) + body.fall) / h / max(length(gravity), 0.000001), 0, 1);
     bodies[i].position = body.position + body.velocity * h + gravity * (fell * h * h);
     bodies[i].turn = start.turnAlone;
   }
@@ -924,8 +926,8 @@ fn find(@builtin(global_invocation_id) id: vec3u) {
   // The floor: each corner near it, or that will be within the step, against the point of the
   // floor under it.
   let floorReach = MARGIN + max(-bodies[i].velocity.y, 0) * params.step;
-  // With a well there is no floor; and a kinematic body goes through it, as the hand does.
-  let floorOn = params.well.w == 0 && bodies[i].kinematic == 0;
+  // A world may have no floor; and a kinematic body goes through it, as the hand does.
+  let floorOn = params.floor > 0 && bodies[i].kinematic == 0;
   let floorKept = floorOn && unmoved(i * SLOTS + FLOOR, i, NONE);
   var total = 0u;
   let ballA = bodies[i].shape == BALL;
@@ -1456,7 +1458,7 @@ fn finish(@builtin(global_invocation_id) id: vec3u) {
   }
   let moved = movedOf(i);
   let turnedBy = turnedOf(i);
-  bodies[i].fall = -dot(bodies[i].velocity, downAt(bodies[i].position));
+  bodies[i].fall = -dot(bodies[i].velocity, downOf(gravityOn(bodies[i])));
   bodies[i].velocity = moved / params.h;
   bodies[i].spin = turnedBy / params.h;
 

@@ -13,10 +13,12 @@
 import type { ButtonGridApi, FpsGraphBladeApi } from '@tweakpane/plugin-essentials'
 import * as EssentialsPlugin from '@tweakpane/plugin-essentials'
 import {
+  type GravitySource,
   MAX_ROUNDS,
   makeParticlePasses,
   makeParticlePipelines,
   type ParticlePipelines,
+  PointGravity,
 } from 'force-gpu'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import {
@@ -123,6 +125,19 @@ const SMALLEST_HALF =
 // and ?mix=bsp which of the three are there, b for boxes, s for spheres, p for particles.
 const WELL = Number(document.body.dataset.well) || 0
 const WELL_CENTER = [0, WELL, 0] as const
+/**
+ * The gravity of the page, as the engine takes it: down, or toward the point. ?gravities=8 in the
+ * address adds sources that pull by nothing, up to that many, to measure what a source costs.
+ */
+const gravityNow = (): GravitySource[] => {
+  const sources: GravitySource[] = [
+    WELL ? new PointGravity({ position: WELL_CENTER, strength: gravity }) : [0, -gravity, 0],
+  ]
+  const most = Number(new URLSearchParams(location.search).get('gravities')) || 1
+  while (sources.length < most)
+    sources.push(new PointGravity({ position: [0, 50, 0], strength: 0 }))
+  return sources
+}
 const MIX = new URLSearchParams(location.search).get('mix') ?? 'bsp'
 const wellCount = (name: string, letter: string, start: number) =>
   MIX.includes(letter)
@@ -986,7 +1001,7 @@ function makeSimulation(
     slotsEach,
     radius: RADIUS,
     step: STEP,
-    gravity,
+    gravity: gravityNow(),
     alpha: FORCE_PLUS.alpha,
     levelStrength: FORCE_PLUS.levels,
     rounds: ROUNDS,
@@ -1043,7 +1058,6 @@ async function start() {
     cloth: CLOTH,
     surface: SURFACE,
     drift: DRIFT,
-    well: WELL,
   })
   // The crates, where the page has them, on the same device: they run their own steps, and leave
   // a grid where a particle finds those near it.
@@ -1058,8 +1072,8 @@ async function start() {
       }),
     grain: 2 * RADIUS,
     softLanding: SOFT_LANDING,
-    well: WELL ? WELL_CENTER : undefined,
-    gravity: WELL ? gravity : undefined,
+    floor: !WELL,
+    gravity: WELL ? gravityNow() : undefined,
     // the hand, a ball of some meters, covers many cells of the grid where particles find it
     coverCells: 16384,
   })
@@ -2289,8 +2303,8 @@ async function start() {
       .addBinding(wellPanel, 'gravity', { label: 'gravity (m/s²)', min: 0, max: 40 })
       .on('change', (event) => {
         gravity = wellPanel.gravity
-        simulation?.setGravity(gravity)
-        crates?.setGravity(gravity)
+        simulation?.setGravity(gravityNow())
+        crates?.setGravity(gravityNow())
         if (!event.last) return
         const next = new URLSearchParams(location.search)
         next.set('gravity', String(gravity))

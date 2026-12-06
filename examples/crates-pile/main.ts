@@ -4,7 +4,7 @@
 // page makes a world, adds bodies to it and calls `update` at every frame. What is not physics
 // (the three.js scene, the ball under the pointer, the test with no screen) is in ../kit.
 
-import { requestGPUDevice, World } from 'force-gpu'
+import { Ground, requestGPUDevice, World } from 'force-gpu'
 import { Pane } from 'tweakpane'
 import { showError } from '../debug/viewer.js'
 import { crateMesh, drawBodies } from '../kit/bodies-view.js'
@@ -27,6 +27,7 @@ async function start(): Promise<void> {
   // Room for the bodies and for the hand, the ball under the pointer.
   const world = await World.create({
     device,
+    ground: new Ground(), // a flat floor at y = 0: a world has none unless it is given
     bodies: MOST + 1,
     friction: settings.friction,
     rolling: settings.rolling,

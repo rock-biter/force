@@ -8,7 +8,7 @@
 // For the test with no screen: with ?check, &shoot=60 shoots a ball at the middle of the first
 // wall after that many steps.
 
-import { type Body, type BodyOptions, requestGPUDevice, World } from 'force-gpu'
+import { type Body, type BodyOptions, Ground, requestGPUDevice, World } from 'force-gpu'
 import { Plane, Raycaster, Vector2, Vector3 } from 'three/webgpu'
 import { Pane } from 'tweakpane'
 import { showError } from '../debug/viewer.js'
@@ -65,6 +65,7 @@ async function start(): Promise<void> {
   // touches many others: twice the usual places for its contacts.
   const world = await World.create({
     device,
+    ground: new Ground(), // a flat floor at y = 0: a world has none unless it is given
     bodies: MOST * MOST_WALLS + SHOTS,
     friction: settings.friction,
     contactsPerBody: 32,

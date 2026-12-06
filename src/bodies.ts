@@ -38,6 +38,11 @@ export interface BodyOptions {
   density?: number
   /** In kg, in place of a density. A body that is not dynamic has none. */
   mass?: number
+  /**
+   * What gravity is multiplied by for this body: 0 is none, 2 is twice, less than 0 makes it fall
+   * the other way. Default: 1.
+   */
+  gravityScale?: number
 }
 
 /** Numbers in a row of the table: six sets of four, 96 bytes. */
@@ -56,6 +61,7 @@ const SPIN = 12
 const HALF = 16
 const SHAPE = 20
 const KINEMATIC = 22
+const GRAVITY_SCALE = 23
 
 const DENSITY = 1000 // kg/m³
 
@@ -109,6 +115,11 @@ export function writeBody(row: Float32Array, options: BodyOptions): void {
   row.set(half, HALF)
   row[SHAPE] = code
   row[KINEMATIC] = type === 'kinematic' ? 1 : 0
+  const scale = options.gravityScale ?? 1
+  if (!Number.isFinite(scale)) {
+    throw new RangeError(`the gravity scale of a body must be a number, got ${scale}`)
+  }
+  row[GRAVITY_SCALE] = scale
 }
 
 /**
@@ -127,6 +138,8 @@ export class Body {
   private moving = false
   /** Whether the whole row must be written again. */
   private changed = true
+  /** Whether its gravity scale changed, and nothing else: only that number is written. */
+  private scaled = false
 
   /** Made by `Bodies.add`: `row` is its part of the table. */
   constructor(
@@ -164,6 +177,31 @@ export class Body {
     this.options.velocity = undefined
     this.options.spin = undefined
     this.changed = true
+  }
+
+  /** What gravity is multiplied by for this body: see `BodyOptions.gravityScale`. */
+  get gravityScale(): number {
+    return this.options.gravityScale ?? 1
+  }
+
+  /** Changes it while the world runs: the body goes on from where it is, and wakes if it slept. */
+  set gravityScale(scale: number) {
+    if (!Number.isFinite(scale)) {
+      throw new RangeError(`the gravity scale of a body must be a number, got ${scale}`)
+    }
+    this.options.gravityScale = scale
+    this.row[GRAVITY_SCALE] = scale
+    this.scaled = true
+  }
+
+  /**
+   * Whether only the gravity scale changed since the last time, and so only that number of the
+   * row is to be written. For `Bodies.changes`, after `prepare`.
+   */
+  takeScaled(): boolean {
+    const scaled = this.scaled
+    this.scaled = false
+    return scaled
   }
 
   /**
@@ -264,18 +302,24 @@ export class Bodies {
   /**
    * The rows to write on the GPU before steps that last `seconds` in all: those of the bodies
    * added or changed since the last time, and of the kinematic bodies that move or have just
-   * stopped. Each as its index and its part of `data`.
+   * stopped. Each as its index and its part of `data`. With `part`, only those numbers of the row
+   * changed, and the rest is the GPU's to keep: where a dynamic body is, and how fast.
    */
-  changes(seconds: number): { index: number; row: Float32Array }[] {
+  changes(
+    seconds: number,
+  ): { index: number; row: Float32Array; part?: { offset: number; length: number } }[] {
     if (!(seconds > 0)) {
       throw new RangeError(`seconds must be more than 0, got ${seconds}`)
     }
     const rows = []
     for (const body of this.bodies) {
-      if (body.prepare(seconds)) {
-        const at = body.index * BODY_FLOATS
-        rows.push({ index: body.index, row: this.data.subarray(at, at + BODY_FLOATS) })
-      }
+      const at = body.index * BODY_FLOATS
+      const row = this.data.subarray(at, at + BODY_FLOATS)
+      const whole = body.prepare(seconds)
+      const scaled = body.takeScaled()
+      if (whole) rows.push({ index: body.index, row })
+      else if (scaled)
+        rows.push({ index: body.index, row, part: { offset: GRAVITY_SCALE, length: 1 } })
     }
     return rows
   }

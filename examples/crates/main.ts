@@ -29,7 +29,14 @@
 // the friction (data-friction) and, for a tower, how far apart its crates start (data-gap). The
 // address wins over them. A small panel changes the same few things.
 
-import { BODY_FLOATS, type Body, type BodyOptions, requestGPUDevice, World } from 'force-gpu'
+import {
+  BODY_FLOATS,
+  type Body,
+  type BodyOptions,
+  Ground,
+  requestGPUDevice,
+  World,
+} from 'force-gpu'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { normalView, vec3 } from 'three/tsl'
 import {
@@ -183,6 +190,7 @@ async function start(): Promise<void> {
     fill(
       await World.create({
         device,
+        ground: new Ground(),
         // ?room=4000: room for more bodies than the scene has, to measure what empty room costs
         bodies: Math.max(bodies() + 1 + (WALL ? SHOTS : 0), Number(query.get('room') ?? 0)),
         friction: settings.friction,

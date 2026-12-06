@@ -2,6 +2,7 @@
 // compiled, in the variants a scene asks for. Moved as it was from the page of the heaps
 // (examples/heap-simulation), with what the page read from its address made options.
 
+import gravityCode from './shaders/gravity.wgsl?raw'
 import meetingCode from './shaders/meeting.wgsl?raw'
 import bookBlocksCode from './shaders/particles/book-blocks.wgsl?raw'
 import bookCountCode from './shaders/particles/book-count.wgsl?raw'
@@ -46,8 +47,6 @@ export interface ParticlePipelinesOptions {
   surface?: boolean
   /** Slow currents that push the particles around (predict-drift.wgsl). */
   drift?: boolean
-  /** A gravity toward a point this many meters up, over the middle, and not down. 0: down. */
-  well?: number
   /** Rigid bodies among the particles: the two passes where they push each other (meeting.wgsl). */
   meeting?: boolean
 }
@@ -63,7 +62,6 @@ export async function makeParticlePipelines(
     cloth: CLOTH = false,
     surface: SURFACE = false,
     drift: DRIFT = false,
-    well: WELL = 0,
   } = options
   const tableCode = cellsTableCode
   const make = (code: string) =>
@@ -71,7 +69,8 @@ export async function makeParticlePipelines(
       layout: 'auto',
       compute: {
         module: device.createShaderModule({
-          code: commonCode + code,
+          // common.wgsl has the params, and gravity.wgsl how gravity is worked out from them
+          code: commonCode + gravityCode + code,
         }),
       },
     })
@@ -83,15 +82,7 @@ export async function makeParticlePipelines(
     })
   const [predict, finish, bookCount, bookFill] = await Promise.all(
     [
-      // a gravity toward a point: each particle falls toward it, as fast as it would fall down
-      WELL
-        ? predictCode.replace(
-            'params.gravity * params.step',
-            `(vec3f(0.0, ${WELL.toFixed(3)}, 0.0) - x.xyz) / max(distance(vec3f(0.0, ${WELL.toFixed(3)}, 0.0), x.xyz), 0.0001) * length(params.gravity) * params.step`,
-          )
-        : DRIFT
-          ? predictDriftCode
-          : predictCode,
+      DRIFT ? predictDriftCode : predictCode,
       finishLimitCode,
       // the address book: the two shaders that file a particle under its cell, in a table
       tableCode + bookCountCode,

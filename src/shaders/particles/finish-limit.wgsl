@@ -49,7 +49,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
       part = finish.stillBody;
     }
   }
-  let least = part * length(params.gravity) * params.step * params.step;
+  let least = part * length(gravityAt(x.xyz)) * params.step * params.step;
   if (distance(p.xyz, x.xyz) < least) {
     velocities[i] = vec4f(0.0);
     return;

@@ -5,6 +5,11 @@
     "text": "Crates, balls and particles gather around a point that pulls them. Choose which are there and how many, and push them with a ball from any side."
   },
   {
+    "id": "gravity-points",
+    "title": "Two points that pull",
+    "text": "No ground and no gravity downward: two points pull particles, crates and balls at once, and one goes around the other. Change how the pull falls with the distance and how far it reaches."
+  },
+  {
     "id": "crates-pile",
     "title": "A pile of crates",
     "text": "Rigid crates fall in a pile and come to rest, each solved as one block. Push them with a ball."

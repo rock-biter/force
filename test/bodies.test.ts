@@ -109,6 +109,20 @@ describe('Bodies', () => {
     expect(bodies.changes(1)).toEqual([])
   })
 
+  it('scales gravity for a body, and writes only that number when it changes', () => {
+    const bodies = new Bodies(2)
+    const balloon = bodies.add({ shape: { ball: 1 }, gravityScale: -0.2 })
+    const [added] = bodies.changes(1)
+    expect(added.row[23]).toBeCloseTo(-0.2)
+    expect(added.part).toBeUndefined()
+    balloon.gravityScale = 2
+    const [scaled] = bodies.changes(1)
+    expect(scaled.part).toEqual({ offset: 23, length: 1 })
+    expect(scaled.row[23]).toBe(2)
+    expect(bodies.changes(1)).toEqual([])
+    expect(bodies.add.bind(bodies, { shape: { ball: 1 }, gravityScale: Number.NaN })).toThrow()
+  })
+
   it('is empty after clear, with room for as many again', () => {
     const bodies = new Bodies(2)
     bodies.add({ shape: { ball: 1 } })

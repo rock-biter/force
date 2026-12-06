@@ -9,7 +9,7 @@
 // For a test with no screen: ?check=300 runs that many steps and prints the bodies as numbers
 // (&report=<address> also sends them there; &sweep moves the hand across the slab first).
 
-import { requestGPUDevice, World } from 'force-gpu'
+import { Ground, requestGPUDevice, World } from 'force-gpu'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import {
   Color,
@@ -39,6 +39,7 @@ async function start() {
   // Room for the slab, the crates and balls, and the hand; and particles, all of one size.
   const world = await World.create({
     device,
+    ground: new Ground(), // a flat floor at y = 0: a world has none unless it is given
     bodies: COUNT + 2,
     particles: PARTICLES > 0 ? { radius: RADIUS } : undefined,
   })

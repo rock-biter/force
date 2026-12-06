@@ -2,6 +2,8 @@ import { BODY_FLOATS, Bodies } from './bodies.js'
 import { type BodyPasses, makeBodyPasses } from './body-passes.js'
 import { FixedTimestep } from './fixed-timestep.js'
 import { requestGPUDevice } from './gpu/device.js'
+import { EARTH, type Gravity, gravityTable } from './gravity.js'
+import type { Ground } from './ground.js'
 import { makeParticlePasses, type ParticlePasses } from './particle-passes.js'
 import { makeParticlePipelines, type ParticlePipelines } from './particle-pipelines.js'
 
@@ -29,9 +31,18 @@ export interface WorldOptions {
   bodies?: number
   /** With it the world has particles too: see `world.particles`. Default: rigid bodies alone. */
   particles?: WorldParticlesOptions
-  /** How strong gravity is, in m/s², down the Y axis (decision 009). Default: 9.81. */
-  gravity?: number
-  /** µ between two bodies, and between a body and the floor. Default: 0.5. */
+  /**
+   * Gravity (decision 078): a vector in m/s², the same everywhere, or up to 8 sources whose pulls
+   * add up: vectors, and pulls toward a point (`PointGravity`). `[0, 0, 0]`, or no source, is no
+   * gravity. Default: 9.81 m/s² down the Y axis (decision 009).
+   */
+  gravity?: Gravity
+  /**
+   * The ground (decision 079): bodies and particles rest on it. Default: none, and what nothing
+   * holds falls for ever.
+   */
+  ground?: Ground
+  /** µ between two bodies, and between a body and the ground. Default: 0.5. */
   friction?: number
   /** Seconds of simulated time per step. Default: 1/60 (decision 007). */
   step?: number
@@ -60,8 +71,8 @@ export interface WorldSettings {
   friction?: number
   /** How much a ball resists rolling. */
   rolling?: number
-  /** How strong gravity is, in m/s², down the Y axis. */
-  gravity?: number
+  /** Gravity, in place of the one the world had: a vector, or sources whose pulls add up. */
+  gravity?: Gravity
 }
 
 /** The particles of a scene, as numbers: all of them at once. */
@@ -72,7 +83,8 @@ export interface ParticleScene {
   sizes?: Float32Array
   /**
    * Walls, as planes: a normal that points to where the particles are, and how far the plane is
-   * from the origin along it. 6 at most. Default: the floor, [0, 1, 0, 0].
+   * from the origin along it. 6 at most, with the ground of the world, which is one. Default:
+   * none. Only the particles meet them: the rigid bodies do not, yet.
    */
   walls?: readonly (readonly [number, number, number, number])[]
 }
@@ -96,6 +108,12 @@ export interface WorldParticles {
   readonly sizesBuffer: GPUBuffer | undefined
 }
 
+/** The sources of a gravity as one text: two gravities with the same text are the same. */
+const gravityKey = (gravity: Gravity): string => {
+  const { count, sources } = gravityTable(gravity)
+  return `${count}:${sources.join(',')}`
+}
+
 /** α and c of the solver (decisions 015 and 028): c as the demos with bodies have it. */
 const ALPHA = 0.5
 const LEVELS = 0.5
@@ -106,8 +124,8 @@ const COVER_CELLS_EACH = 64
 const COVER_CELLS_LEAST = 16384
 
 /**
- * A world of rigid bodies and particles that move on the GPU, one fixed step at a time, on a flat
- * floor at y = 0 (decision 076). Bodies are added to `bodies`, and commanded through what `add`
+ * A world of rigid bodies and particles that move on the GPU, one fixed step at a time (decision
+ * 076), on a ground if it is given one. Bodies are added to `bodies`, and commanded through what `add`
  * gives back; particles are given as a scene to `particles`. Nothing acts on the simulation that
  * is not one of them (decision 074).
  */
@@ -124,6 +142,9 @@ export class World {
   private readonly handPath: GPUBuffer | undefined
   /** Whether FORCE requested the device itself, and so must destroy it. */
   private readonly ownsDevice: boolean
+  /** The gravity of the world, and its sources as they were last written on the GPU. */
+  private gravity: Gravity
+  private gravityWritten = ''
   /** How many bodies the passes were last told there are. */
   private told = -1
   private steps = 0
@@ -138,6 +159,7 @@ export class World {
     // The table and the clock first: they refuse numbers that cannot be before the GPU is asked.
     const bodies = new Bodies(options.bodies ?? 1)
     const clock = new FixedTimestep(options.step, options.maxStepsPerFrame)
+    gravityTable(options.gravity ?? EARTH)
     const grains = options.particles
     if (grains) {
       const { radius, friction = 0.5 } = grains
@@ -153,7 +175,8 @@ export class World {
     const bodyPasses = await makeBodyPasses(device, {
       capacity: bodies.capacity,
       step: clock.step,
-      gravity: options.gravity,
+      gravity: options.gravity ?? EARTH,
+      floor: options.ground !== undefined,
       friction: options.friction,
       sleepAfter: options.sleepAfter,
       rolling: options.rolling,
@@ -187,6 +210,8 @@ export class World {
     this.bodies = bodies
     this.clock = clock
     this.bodyPasses = bodyPasses
+    this.gravity = options.gravity ?? EARTH
+    this.gravityWritten = gravityKey(this.gravity)
     const grains = options.particles
     if (!grains || !kit) return
     const { radius, friction = 0.5 } = grains
@@ -199,7 +224,14 @@ export class World {
     const world = this
     this.particles = {
       set(scene) {
-        const { positions, sizes, walls = [[0, 1, 0, 0]] } = scene
+        const { positions, sizes } = scene
+        // the ground of the world, for the particles a plane like the walls, then the walls
+        const walls = [...(options.ground ? [[0, 1, 0, 0]] : []), ...(scene.walls ?? [])]
+        if (walls.length > 6) {
+          throw new RangeError(
+            `particles have room for 6 walls, with the ground, got ${walls.length}`,
+          )
+        }
         if (positions.length % 4 !== 0) {
           throw new RangeError(
             `positions must hold four numbers for each particle, got ${positions.length}`,
@@ -220,11 +252,12 @@ export class World {
           margin,
           radius,
           step: clock.step,
-          gravity: options.gravity,
+          gravity: world.gravity,
           alpha: ALPHA,
           levelStrength: LEVELS,
           // where particles and bodies push each other, with no box around: the walls are planes
-          meeting: { crates: bodyPasses, box: [1e6, 1e6] },
+          // a height below 0 says there is no floor (meeting.wgsl)
+          meeting: { crates: bodyPasses, box: [1e6, options.ground ? 1e6 : -1e6] },
         })
         passes.setSolver(ALPHA, LEVELS, substeps, (SPEED_SHARE * radius * substeps) / clock.step)
         passes.setFriction(friction)
@@ -283,10 +316,8 @@ export class World {
   set(settings: WorldSettings): void {
     if (settings.friction !== undefined) this.bodyPasses.setFriction(settings.friction)
     if (settings.rolling !== undefined) this.bodyPasses.setRolling(settings.rolling)
-    if (settings.gravity !== undefined) {
-      this.bodyPasses.setGravity(settings.gravity)
-      this.particlePasses?.setGravity(settings.gravity)
-    }
+    // written before the next steps, with the sources that changed by themselves: see `run`
+    if (settings.gravity !== undefined) this.gravity = settings.gravity
   }
 
   /**
@@ -324,9 +355,28 @@ export class World {
     if (!Number.isInteger(steps) || steps < 1) {
       throw new RangeError(`steps must be a whole number of at least 1, got ${steps}`)
     }
-    // What was added or commanded since the last steps, then the steps.
-    for (const { index, row } of this.bodies.changes(steps * this.clock.step)) {
-      this.bodyPasses.write(row, index)
+    // Gravity, if it is another or one of its sources changed: then every body that sleeps
+    // wakes, since what held it still may no longer do.
+    const key = gravityKey(this.gravity)
+    if (key !== this.gravityWritten) {
+      this.gravityWritten = key
+      this.bodyPasses.setGravity(this.gravity)
+      this.particlePasses?.setGravity(this.gravity)
+      this.bodyPasses.wake()
+    }
+    // What was added or commanded since the last steps, then the steps. A body of which only a
+    // few numbers changed keeps the rest as the GPU has it, and wakes.
+    for (const { index, row, part } of this.bodies.changes(steps * this.clock.step)) {
+      if (part) {
+        this.bodyPasses.patch(
+          index,
+          part.offset,
+          row.subarray(part.offset, part.offset + part.length),
+        )
+        this.bodyPasses.wake(index)
+      } else {
+        this.bodyPasses.write(row, index)
+      }
     }
     if (this.told !== this.bodies.count) {
       this.told = this.bodies.count

@@ -189,12 +189,17 @@
         "docs/logbook/001-the-flip-book.md",
         "docs/logbook/004-the-detour.md",
         "docs/logbook/103-gravity-toward-a-point.md",
-        "docs/logbook/116-gravity-and-ground-in-other-engines.md"
+        "docs/logbook/116-gravity-and-ground-in-other-engines.md",
+        "docs/logbook/117-more-than-one-gravity.md",
+        "docs/decisions/078-gravity-as-sources-that-add-up.md"
       ],
       "code": [
         "examples/hello-compute/free-fall.wgsl",
         "examples/first-world/integrate.wgsl",
-        "examples/first-world/world.ts"
+        "examples/first-world/world.ts",
+        "src/gravity.ts",
+        "src/shaders/gravity.wgsl",
+        "examples/gravity-points/main.ts"
       ]
     },
     {
@@ -1851,7 +1856,8 @@
         "docs/logbook/103-gravity-toward-a-point.md",
         "docs/logbook/104-a-wall-and-a-ball.md",
         "docs/logbook/105-a-hand-that-is-a-body.md",
-        "docs/logbook/116-gravity-and-ground-in-other-engines.md"
+        "docs/logbook/116-gravity-and-ground-in-other-engines.md",
+        "docs/logbook/117-more-than-one-gravity.md"
       ],
       "code": ["src/shaders/bodies.wgsl", "src/shaders/particles/finish-limit.wgsl"]
     },
@@ -11473,8 +11479,11 @@
       "partOf": "gravity",
       "citedIn": [
         "docs/logbook/116-gravity-and-ground-in-other-engines.md",
-        "rapier-js-rigid-bodies"
-      ]
+        "rapier-js-rigid-bodies",
+        "docs/logbook/117-more-than-one-gravity.md",
+        "docs/decisions/078-gravity-as-sources-that-add-up.md"
+      ],
+      "code": ["src/bodies.ts", "src/shaders/bodies.wgsl"]
     },
     {
       "id": "gravity-area",
@@ -11501,7 +11510,13 @@
         "mentioned": "2026-12-06"
       },
       "related": ["heightfield"],
-      "citedIn": ["docs/logbook/116-gravity-and-ground-in-other-engines.md", "jolt-plane-shape"]
+      "citedIn": [
+        "docs/logbook/116-gravity-and-ground-in-other-engines.md",
+        "jolt-plane-shape",
+        "docs/logbook/117-more-than-one-gravity.md",
+        "docs/decisions/079-a-ground-one-adds.md"
+      ],
+      "code": ["src/ground.ts"]
     },
     {
       "id": "heightfield",
@@ -11518,7 +11533,9 @@
         "docs/logbook/116-gravity-and-ground-in-other-engines.md",
         "godot-heightmapshape3d",
         "jolt-heightfield-settings",
-        "physx-geometry"
+        "physx-geometry",
+        "docs/logbook/117-more-than-one-gravity.md",
+        "docs/decisions/079-a-ground-one-adds.md"
       ]
     },
     {

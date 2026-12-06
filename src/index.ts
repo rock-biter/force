@@ -23,6 +23,16 @@ export {
 } from './body-passes.js'
 export { isWebGPUSupported, requestGPUDevice, WebGPUUnavailableError } from './gpu/device.js'
 export {
+  type Falloff,
+  type Gravity,
+  type GravitySource,
+  gravityTable,
+  MAX_GRAVITY_SOURCES,
+  PointGravity,
+  type PointGravityOptions,
+} from './gravity.js'
+export { Ground } from './ground.js'
+export {
   type Link,
   MAX_ROUNDS,
   makeParticlePasses,

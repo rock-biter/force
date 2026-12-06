@@ -6,6 +6,7 @@ import {
   BODY_FLOATS,
   Bodies,
   type BodyOptions,
+  type Gravity,
   makeBodyPasses,
   SHAPE_BALL,
   SHAPE_BOX,
@@ -77,12 +78,12 @@ export interface CratesOptions {
   grain?: number
   /** A trial: the push of the particles stops a crate, and does not send it back. */
   softLanding?: boolean
-  /** A point gravity pulls toward, in meters: then nothing falls down, and there is no floor. */
-  well?: readonly [number, number, number]
+  /** Whether there is a floor at y = 0: there is, when a page does not say. */
+  floor?: boolean
   /** How much a ball resists rolling: see `finish` in the engine's bodies.wgsl. */
   rolling?: number
-  /** How strong gravity is, in m/s²: 9.81 when a page does not say. */
-  gravity?: number
+  /** Gravity, as the engine takes it: 9.81 m/s² down when a page does not say. */
+  gravity?: Gravity
   /** Cells of the grid where particles find the bodies, at least: see the engine's option. */
   coverCells?: number
 }

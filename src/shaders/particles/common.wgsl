@@ -1,7 +1,7 @@
 // Shared by every shader of the contact step: the parameters, and how to find a particle's cell.
 
 struct Params {
-  gravity: vec3f,     // m/s²
+  spare: vec3f,       // not read: gravity was here, and is now the sources below
   step: f32,          // seconds
   origin: vec3f,      // the corner of cell 0, in meters
   cell: f32,          // the width of a cell: one diameter
@@ -15,6 +15,10 @@ struct Params {
   damper: f32,        // the spring way: damper ratio, 1 stops a bounce with no rebound
   substep: f32,       // the spring way: seconds per substep
   margin: f32,        // the list of neighbours: how far beyond touching it looks, in meters
+  // Gravity (decision 078): how many sources, and two sets of four numbers for each. See
+  // gravity.wgsl, which is added after this text.
+  sourceCount: u32,
+  sources: array<vec4f, 16>,
 }
 
 // A level that is not known: the particle rests on nothing.

@@ -15,7 +15,7 @@ documentation of the library will live there too.
 
 ## Where we are
 
-*Updated December 6, 2026*
+*Updated December 7, 2026*
 
 **Latest steps:** chapters [038](./docs/logbook/038-one-hundred-twenty-five-cells.md),
 [039](./docs/logbook/039-far-apart-in-memory.md) and [040](./docs/logbook/040-the-table.md). To find
@@ -291,6 +291,12 @@ Before giving the world more kinds of gravity and a ground that one adds, we rea
 engines let their users say the two
 ([chapter 116](./docs/logbook/116-gravity-and-ground-in-other-engines.md)).
 
+A world can now have several gravities at once, as pulls toward points that add up, and has a
+ground only if one gives it one
+([chapter 117](./docs/logbook/117-more-than-one-gravity.md),
+decisions [078](./docs/decisions/078-gravity-as-sources-that-add-up.md) and
+[079](./docs/decisions/079-a-ground-one-adds.md)).
+
 **Next:** the demos of particles, ropes and cloths moved to that world, every demo written as someone who installs the package would, and pages of documentation; and a large body under many others, which today lets some through. Then cloth on cloth, other shapes for rigid bodies, and letting
 the engine's user choose how each body is solved
 ([decision 054](./docs/decisions/054-the-user-chooses-how-each-body-is-solved.md)). Only crates so
@@ -317,10 +323,15 @@ The WebGPU types are built into TypeScript 6 and later. On TypeScript 5, also in
 ## Usage
 
 ```js
-import { World } from 'force-gpu'
+import { Ground, World } from 'force-gpu'
 
-// room for 100 rigid bodies, and particles of 10 cm
-const world = await World.create({ device, bodies: 100, particles: { radius: 0.1 } })
+// a flat ground, room for 100 rigid bodies, and particles of 10 cm
+const world = await World.create({
+  device,
+  ground: new Ground(),
+  bodies: 100,
+  particles: { radius: 0.1 },
+})
 
 // a crate of 1 m, and a ball that you move and nothing else does
 world.bodies.add({ shape: { box: [1, 1, 1] }, position: [0, 3, 0], density: 400 })
