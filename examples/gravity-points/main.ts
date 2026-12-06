@@ -82,7 +82,7 @@ async function start(): Promise<void> {
     // Four numbers for each particle: where it starts, and 1 / its mass.
     const positions = new Float32Array(PARTICLES * 4)
     for (let i = 0; i < PARTICLES; i++) positions.set([...somewhere(0, 3), 1], i * 4)
-    world.particles?.set({ positions })
+    world.particles?.reset({ positions })
   }
   pull()
   build()

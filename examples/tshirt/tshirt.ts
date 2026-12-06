@@ -1,6 +1,6 @@
 // The T-shirt of its page (chapter 081): made from its pattern with triangles as wide as the
 // particles, converted into a cloth, and placed where it starts. The engine
-// (../heap-simulation/main.ts) reads `cloth` and `pose` when it builds the simulation; its panel
+// (../heap-lab/main.ts) reads `cloth` and `pose` when it builds the simulation; its panel
 // changes the radius, the shape the springs rest in, and the way the T-shirt starts.
 
 import { Euler, Matrix4, Vector3 } from 'three/webgpu'

@@ -49,7 +49,7 @@ The script of [chapter 060](./060-one-by-one-or-all-at-once.md) said 1.6% for a 
 
 ## Sources
 
-- The page's code: [main.ts](../../examples/heap-simulation/main.ts), `ropes`, `springGroups` and `readStretch`, and the two shaders in [examples/ropes](../../src/shaders/particles/springs.wgsl).
+- The page's code: [main.ts](../../examples/heap-lab/main.ts), `ropes`, `springGroups` and `readStretch`, and the two shaders in [examples/ropes](../../src/shaders/particles/springs.wgsl).
 
 ## Next step
 

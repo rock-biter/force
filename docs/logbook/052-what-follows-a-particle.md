@@ -37,7 +37,7 @@ Making the lists was most of a step, 22 ms in the table: the cells are made for 
 
 ## Sources
 
-- The page with `?sorted&profile=60` ([main.ts](../../examples/heap-simulation/main.ts)), and the two shaders in [examples/mixed-sizes](../../src/shaders/particles/properties-move.wgsl).
+- The page with `?sorted&profile=60` ([main.ts](../../examples/heap-lab/main.ts)), and the two shaders in [examples/mixed-sizes](../../src/shaders/particles/properties-move.wgsl).
 
 ## Next step
 

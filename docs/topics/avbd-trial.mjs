@@ -2,7 +2,7 @@
 // on six scenes of particles, springs and cloths. One table at the end. Chapter 084.
 // Run with: node docs/topics/avbd-trial.mjs [names of scenes], about a minute for all of them.
 //
-// OURS, a small copy of the page's step (examples/heap-simulation/main.ts): 3 substeps of 1/180 s;
+// OURS, a small copy of the page's step (examples/heap-lab/main.ts): 3 substeps of 1/180 s;
 // predict with gravity; 4 passes over the springs, XPBD with a running total (decision 039), edges
 // rigid and fold springs with a give; the levels of decision 028 (c = 1.5), made once a step; 3
 // rounds of pushes where each particle moves by half the sum and half the average of what its

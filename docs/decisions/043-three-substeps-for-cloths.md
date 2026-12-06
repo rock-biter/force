@@ -18,7 +18,7 @@ A cloth made of spheres has thin spots between its particles ([Self-collision](.
 
 - A step with cloths costs about 1.5 times what it did, and their speed limit, a radius per substep ([decision 027](./027-the-safe-speed-limit-by-default.md)), goes from 12 to 13.5 m/s ([decision 045](./045-a-tighter-limit-from-three-substeps.md)).
 - Two cloths can still pass through each other: above 9 m/s each, when one is stretched by a few tens of percent, or when one is pulled through another ([decision 044](./044-a-hand-that-gives-way.md)).
-- On the pages it is `MIN_SUBSTEPS` in [main.ts](../../examples/heap-simulation/main.ts). In the engine, a scene will have to know it has cloths.
+- On the pages it is `MIN_SUBSTEPS` in [main.ts](../../examples/heap-lab/main.ts). In the engine, a scene will have to know it has cloths.
 
 ## Still open
 

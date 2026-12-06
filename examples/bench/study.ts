@@ -425,7 +425,7 @@ fn zorder(u: vec3u) -> u32 {
       device.queue.writeBuffer(predicted[0], 0, start)
       device.queue.writeBuffer(control, 0, new Uint32Array([1, 1, 0, 0, 0])) // always a new list
       device.queue.writeBuffer(planes, 0, new Float32Array([0, 1, 0, 0]))
-      // The Params struct of common.wgsl, as examples/heap-simulation/main.ts fills it; no levels.
+      // The Params struct of common.wgsl, as examples/heap-lab/main.ts fills it; no levels.
       const data = new ArrayBuffer(80)
       const floats = new Float32Array(data)
       const words = new Uint32Array(data)

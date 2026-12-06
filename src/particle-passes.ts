@@ -609,6 +609,12 @@ export function makeParticlePasses(
       rounds = Math.min(Math.max(Math.round(count), 1), MAX_ROUNDS)
     },
 
+    /** The floor and the walls, given again: 6 planes at most, a normal and an offset each. */
+    setWalls(given: readonly (readonly number[])[]) {
+      device.queue.writeBuffer(planes, 0, new Float32Array(given.flat()))
+      device.queue.writeBuffer(params, 60, new Uint32Array([given.length]))
+    },
+
     /** The floor and the walls, turned as the box is: only their normals change. */
     setBox(turn: Quat) {
       const [qx, qy, qz, qw] = turn

@@ -1,5 +1,5 @@
 // A test with no screen. With ?check=180 in its address a demo runs that many steps at once and
-// writes its bodies as numbers on the page, without drawing; with &report=<address> it also sends
+// writes its bodies, and a few numbers of its particles, on the page, without drawing; with &report=<address> it also sends
 // them there, since a browser with no window cannot be read from outside. It reads the world's
 // buffer, as a renderer does: nothing of the engine's inside.
 
@@ -47,9 +47,61 @@ export async function checked(world: World, before?: (seconds: number) => void):
   }
   const output = document.createElement('pre')
   output.id = 'check'
-  output.textContent = JSON.stringify({ steps, ms: performance.now() - started, trace: [], rows })
+  const grains = await particlesOf(world)
+  output.textContent = JSON.stringify({
+    steps,
+    ms: performance.now() - started,
+    trace: [],
+    rows,
+    grains,
+  })
   document.body.append(output)
   const report = query.get('report')
   if (report) await fetch(report, { method: 'POST', body: output.textContent })
   return true
+}
+
+/**
+ * The particles of a world, as a few numbers: how many, how many are not where a number can say,
+ * how low and how high they are, how far from the y axis the farthest is, and how fast the
+ * fastest goes, in m/s.
+ */
+async function particlesOf(world: World): Promise<Record<string, number> | undefined> {
+  const particles = world.particles
+  if (!particles?.buffer || !particles.velocityBuffer) return undefined
+  const { device } = world
+  const size = particles.count * 16
+  const read = async (buffer: GPUBuffer) => {
+    const copy = device.createBuffer({
+      size,
+      usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+    })
+    const encoder = device.createCommandEncoder()
+    encoder.copyBufferToBuffer(buffer, 0, copy, 0, size)
+    device.queue.submit([encoder.finish()])
+    await copy.mapAsync(GPUMapMode.READ)
+    return new Float32Array(copy.getMappedRange())
+  }
+  const at = await read(particles.buffer)
+  const speeds = await read(particles.velocityBuffer)
+  const grains = {
+    count: particles.count,
+    notNumbers: 0,
+    lowest: 1e9,
+    highest: -1e9,
+    farthest: 0,
+    fastest: 0,
+  }
+  for (let i = 0; i < particles.count; i++) {
+    const [x, y, z] = at.subarray(i * 4, i * 4 + 3)
+    if (!Number.isFinite(x + y + z)) {
+      grains.notNumbers++
+      continue
+    }
+    grains.lowest = Math.min(grains.lowest, y)
+    grains.highest = Math.max(grains.highest, y)
+    grains.farthest = Math.max(grains.farthest, Math.hypot(x, z))
+    grains.fastest = Math.max(grains.fastest, Math.hypot(...speeds.subarray(i * 4, i * 4 + 3)))
+  }
+  return grains
 }

@@ -35,7 +35,7 @@ Everything in the repo is in English: code, comments, docs and skills. Chat in I
 - `docs/decisions/`: the decisions that shape the engine, and why.
 - `docs/topics/`: the topic map of concepts and sources (`topics.json`, with a generated index), theory pages and reading notes. For looking things up, not for reading straight through.
 - `CONTRIBUTING.md` and `.github/ISSUE_TEMPLATE/`: how people suggest what to study, report mistakes and send benchmark results.
-- `examples/<demo>/main.ts`: each demo has a file of its own, with its scene, settings and panel, written with the package as a user would (decision 077); what is not physics is shared in `examples/kit/`. The demos of particles, ropes and cloths are still one file, `examples/heap-simulation/main.ts`.
+- `examples/<demo>/main.ts`: each demo has a file of its own, with its scene, settings and panel, written with the package as a user would (decision 077); what is not physics is shared in `examples/kit/`. The demos of ropes, cloths and nets are still one file, `examples/heap-lab/main.ts`.
 - `examples/demos/`: the page that gathers the demos, a card each. A new demo needs a line in `demos.json` and its picture in `examples/public/shots/` (`npm run shots`, while `npm run dev` runs).
 - `examples/showcase/`: the page of the projects made with FORCE, each online on its own site and shown in a frame. A new project needs a line in `showcase.json` and its picture in `examples/public/shots/showcase/` (`npm run shots -- <id>`).
 - `examples/bench/`: the benchmark page people run on their devices. `scripts/benchmarks.mjs` reads what they send; `docs/topics/cells-devices.json` holds what we accepted.

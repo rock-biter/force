@@ -1960,7 +1960,7 @@
       "code": [
         "examples/turn-sorting/main.ts",
         "examples/spring-lookup/main.ts",
-        "examples/heap-simulation/main.ts",
+        "examples/heap-lab/main.ts",
         "src/shaders/bodies.wgsl"
       ]
     },
@@ -7542,7 +7542,7 @@
         "docs/logbook/047-once-per-pixel.md",
         "docs/logbook/093-grains-and-crates.md"
       ],
-      "code": ["examples/dispatch-cost/main.ts", "examples/heap-simulation/main.ts"],
+      "code": ["examples/dispatch-cost/main.ts", "examples/heap-lab/main.ts"],
       "page": "docs/guides/timestamp-queries.md"
     },
     {
@@ -7803,7 +7803,7 @@
         "docs/logbook/042-no-best-way.md",
         "docs/logbook/082-forty-three-devices.md"
       ],
-      "code": ["examples/heap-simulation/main.ts", "docs/topics/cells-study.mjs"]
+      "code": ["examples/heap-lab/main.ts", "docs/topics/cells-study.mjs"]
     },
     {
       "id": "grid-by-counting",
@@ -8411,7 +8411,7 @@
       "related": ["neighbour-list", "speed-limit", "mass-ratio", "tunneling", "hierarchical-grid"],
       "code": [
         "docs/topics/mixed-sizes.mjs",
-        "examples/heap-simulation/main.ts",
+        "examples/heap-lab/main.ts",
         "examples/mixed-sizes/index.html",
         "src/shaders/particles/round-cells-sized.wgsl"
       ],
@@ -8550,7 +8550,7 @@
       },
       "citedIn": ["ogarko-luding-contact-detection", "docs/logbook/051-read-once.md"],
       "related": ["spatial-hashing"],
-      "code": ["examples/heap-simulation/main.ts"]
+      "code": ["examples/heap-lab/main.ts"]
     },
     {
       "id": "delaunay-triangulation",
@@ -8799,7 +8799,7 @@
       },
       "related": ["storage-buffer", "device-limits", "mixed-particle-sizes", "material-table"],
       "code": [
-        "examples/heap-simulation/main.ts",
+        "examples/heap-lab/main.ts",
         "src/shaders/particles/properties-move.wgsl",
         "src/shaders/particles/round-cells-sized.wgsl"
       ],
@@ -9031,7 +9031,7 @@
         "docs/logbook/063-a-cloth.md"
       ],
       "partOf": "cloth",
-      "code": ["examples/heap-simulation/main.ts"]
+      "code": ["examples/heap-lab/main.ts"]
     },
     {
       "id": "bend-constraint",
@@ -9052,7 +9052,7 @@
         "docs/logbook/080-from-a-model-to-a-cloth.md"
       ],
       "partOf": "cloth",
-      "code": ["docs/topics/cloth-bend.mjs", "examples/heap-simulation/main.ts"]
+      "code": ["docs/topics/cloth-bend.mjs", "examples/heap-lab/main.ts"]
     },
     {
       "id": "distance-joint",
@@ -9099,7 +9099,7 @@
       "code": [
         "examples/spring-lookup/main.ts",
         "src/shaders/particles/register.wgsl",
-        "examples/heap-simulation/main.ts",
+        "examples/heap-lab/main.ts",
         "examples/debug/cloth.ts"
       ],
       "citedIn": [
@@ -9236,7 +9236,7 @@
         "docs/decisions/046-the-side-kept.md",
         "docs/logbook/076-cloths-and-loose-particles.md"
       ],
-      "code": ["examples/heap-simulation/main.ts", "src/shaders/particles/round-cells-sized.wgsl"]
+      "code": ["examples/heap-lab/main.ts", "src/shaders/particles/round-cells-sized.wgsl"]
     },
     {
       "id": "grab",
@@ -9298,7 +9298,7 @@
         "docs/logbook/069-three-walls.md",
         "docs/decisions/042-short-chains-in-shaders.md"
       ],
-      "code": ["examples/heap-simulation/main.ts", "examples/compile-probe/main.ts"]
+      "code": ["examples/heap-lab/main.ts", "examples/compile-probe/main.ts"]
     },
     {
       "id": "short-circuit-operators",
@@ -11407,7 +11407,7 @@
       },
       "related": ["sleeping"],
       "citedIn": ["docs/logbook/103-gravity-toward-a-point.md"],
-      "code": ["src/shaders/bodies.wgsl", "examples/heap-simulation/main.ts"]
+      "code": ["src/shaders/bodies.wgsl", "examples/heap-lab/main.ts"]
     },
     {
       "id": "contact-pool",

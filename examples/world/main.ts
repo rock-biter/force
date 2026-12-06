@@ -60,7 +60,7 @@ async function start() {
         i * 4,
       )
     }
-    world.particles.set({ positions })
+    world.particles.reset({ positions })
   }
 
   // Crates and balls of a light wood, dropped over it in layers: one body in three is a ball.

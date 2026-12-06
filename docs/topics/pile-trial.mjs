@@ -13,7 +13,7 @@
 // solids; ours are shells of held particles that touch, so bumpy, with a dimple between four. No bend links, as theirs has
 // none; friction 0.5, no drag. 10 seconds, 600 steps of 1/60 s, read every half second.
 //
-// What is read, on the page (watchFold in examples/heap-simulation/main.ts), as they read it:
+// What is read, on the page (watchFold in examples/heap-lab/main.ts), as they read it:
 // - the closest two particles of the cloths that no spring joins, over the last two seconds: at
 //   least one radius, their line. And the worst of the whole run, which they do not bound.
 // - the height of the pile over the cube: in each of 9 by 9 columns, the top cloth's height over

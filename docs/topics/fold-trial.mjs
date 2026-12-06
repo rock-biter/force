@@ -8,7 +8,7 @@
 // its lowest row 2 cm over the floor, tipped 5 degrees so that it falls one way. No bend links,
 // as theirs has none; friction 0.5, no drag. 6 seconds, 360 steps of 1/60 s.
 //
-// What is read, on the page (watchFold in examples/heap-simulation/main.ts), at every step: the
+// What is read, on the page (watchFold in examples/heap-lab/main.ts), at every step: the
 // closest two particles that no spring joins. Two particles at rest on each other are 2 radii
 // apart, center to center; at 1.41 one sits in the dimple between four of the other layer; under
 // 1 it is deep inside. The worst of the run is what counts. Theirs is read every 15 steps.

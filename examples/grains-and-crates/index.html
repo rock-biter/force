@@ -10,22 +10,13 @@
     />
     <link rel="stylesheet" href="../site.css" />
   </head>
-  <!-- The page of the heap with crates among the particles (data-crates): the two push each other in a pass of their own (crates/grains.wgsl), as decision 053 has it. -->
-  <body
-    class="stage"
-    data-open
-    data-crates="60"
-    data-max-crates="200"
-    data-crates-scene="rain"
-    data-particles="6000"
-    data-friction="0.3"
-    data-levels="0.5"
-  >
+  <!-- The code of this demo is main.ts, next to this page: its scene and its settings are there. -->
+  <body class="stage">
     <nav class="crumb">
       <a href="../">← FORCE</a> · Crates and particles
       <p>Crates fall on a heap of particles: each pushes the other. Move the pointer to push both with the ball.</p>
       <p>Drag to turn the camera, two fingers on a phone.</p>
     </nav>
-    <script type="module" src="../heap-simulation/main.ts"></script>
+    <script type="module" src="./main.ts"></script>
   </body>
 </html>

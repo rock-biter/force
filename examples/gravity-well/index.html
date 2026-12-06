@@ -10,15 +10,13 @@
     />
     <link rel="stylesheet" href="../site.css" />
   </head>
-  <!-- The page of the heap with a gravity that pulls toward a point 6 m up (data-well) and not
-       down: no floor, no walls. Crates, balls and particles start around the point; the panel
-       says which of the three are there and how many. -->
-  <body class="stage" data-well="6" data-levels="0.5" data-particles="6000" data-max-particles="50000" data-friction="0.3" data-ball="1.5">
+  <!-- The code of this demo is main.ts, next to this page: its scene and its settings are there. -->
+  <body class="stage">
     <nav class="crumb">
       <a href="../">← FORCE</a> · Gravity toward a point
       <p>Crates, balls and particles fall toward a point and gather around it. Move the pointer to push them with the ball: it moves on the plane that faces you, through that point. The panel says which of the three are there, and how many.</p>
       <p>Drag to turn the camera, two fingers on a phone.</p>
     </nav>
-    <script type="module" src="../heap-simulation/main.ts"></script>
+    <script type="module" src="./main.ts"></script>
   </body>
 </html>

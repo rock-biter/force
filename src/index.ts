@@ -48,6 +48,7 @@ export {
 } from './particle-pipelines.js'
 export {
   type ParticleScene,
+  type ParticleSettings,
   World,
   type WorldOptions,
   type WorldParticles,

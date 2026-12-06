@@ -48,7 +48,7 @@ The three lines in order were run three times: no time moved by more than 0.3 ms
 
 ## Sources
 
-- The live page with `?lists=off`, `?sorted`, `?margin=0` and `?profile=60` ([main.ts](../../examples/heap-simulation/main.ts)), [round-cells.wgsl](../../src/shaders/particles/round-cells.wgsl) and [levels-cells.wgsl](../../src/shaders/particles/levels-cells.wgsl).
+- The live page with `?lists=off`, `?sorted`, `?margin=0` and `?profile=60` ([main.ts](../../examples/heap-lab/main.ts)), [round-cells.wgsl](../../src/shaders/particles/round-cells.wgsl) and [levels-cells.wgsl](../../src/shaders/particles/levels-cells.wgsl).
 - [Decision 016](../decisions/016-a-list-made-when-needed.md), which chose the lists.
 
 ## Next step

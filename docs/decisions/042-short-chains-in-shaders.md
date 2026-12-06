@@ -17,7 +17,7 @@ One check of 351 comparisons joined by `||` stopped every demo in Safari, in two
 
 ## Consequences
 
-- Code that writes shaders needs a helper that cuts a chain (`byFours` in [main.ts](../../examples/heap-simulation/main.ts)); it belongs in the engine when shaders are written there.
+- Code that writes shaders needs a helper that cuts a chain (`byFours` in [main.ts](../../examples/heap-lab/main.ts)); it belongs in the engine when shaders are written there.
 - A shader is longer and harder to read: 139 short lines for the 351 comparisons.
 - "Four" is what we tried, not a known edge: 4 passed and 26 did not. Nothing between was tried.
 - Nothing checks the rule: a long chain written tomorrow breaks Safari again, silently in Chrome.

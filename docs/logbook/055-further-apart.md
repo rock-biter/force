@@ -58,7 +58,7 @@ Both limits of chapter 048 are back, with numbers. *Cost:* a cell is made for th
 
 ## Sources
 
-- The page with `?sizes=`, `?two`, `?half=`, `?substeps=` and `?profile=60`. Since the decision the page takes no more than 4 to 1: the lines for 6 and 8 need `MAX_SIZES` raised in the code ([main.ts](../../examples/heap-simulation/main.ts), `overlaps`).
+- The page with `?sizes=`, `?two`, `?half=`, `?substeps=` and `?profile=60`. Since the decision the page takes no more than 4 to 1: the lines for 6 and 8 need `MAX_SIZES` raised in the code ([main.ts](../../examples/heap-lab/main.ts), `overlaps`).
 
 ## Next step
 

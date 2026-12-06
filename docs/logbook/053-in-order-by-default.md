@@ -37,7 +37,7 @@ Of 260 000 pairs that touch, about 50 are deep in every line. As with one size: 
 
 ## Sources
 
-- The page with sizes and `?lists=off&profile=60` ([main.ts](../../examples/heap-simulation/main.ts), `IN_ORDER` and `overlaps`).
+- The page with sizes and `?lists=off&profile=60` ([main.ts](../../examples/heap-lab/main.ts), `IN_ORDER` and `overlaps`).
 
 ## Next step
 

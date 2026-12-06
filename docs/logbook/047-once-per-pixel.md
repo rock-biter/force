@@ -48,7 +48,7 @@
 
 ## Sources
 
-- The live page with `?drawtime=`, `?draw=` and `?shadows=` in the address ([main.ts](../../examples/heap-simulation/main.ts)): debug-viewer for 10 000 and 50 000, heap-simulation for the rest. At a million, 15 readings after 200 steps: the pile was still settling.
+- The live page with `?drawtime=`, `?draw=` and `?shadows=` in the address ([main.ts](../../examples/heap-lab/main.ts)): debug-viewer for 10 000 and 50 000, heap-simulation for the rest. At a million, 15 readings after 200 steps: the pile was still settling.
 - three.js r187, `WebGPUTimestampQueryPool.js`: a reading is the sum of all the passes of the last frame.
 - [Decision 030](../decisions/030-viewer-shadows-shaded-once-per-pixel.md), with these numbers in.
 

@@ -34,7 +34,7 @@
 
 ## Sources
 
-- The page and its code: [main.ts](../../examples/heap-simulation/main.ts), `radiiOf` and `properties`; [particles.ts](../../examples/debug/particles.ts) for the drawing.
+- The page and its code: [main.ts](../../examples/heap-lab/main.ts), `radiiOf` and `properties`; [particles.ts](../../examples/debug/particles.ts) for the drawing.
 - The error message of Chrome 158, quoted above, and the [WebGPU specification](https://www.w3.org/TR/webgpu/#limits) for the 8 storage and 12 uniform buffers per shader.
 - Ogarko and Luding, 2010, which the user read in full after chapter 048: its topics are on the map.
 

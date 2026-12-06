@@ -42,7 +42,7 @@
 
 ## Sources
 
-- Our own code: [main.ts](../../examples/heap-simulation/main.ts), `patchesOf` and "the hand".
+- Our own code: [main.ts](../../examples/heap-lab/main.ts), `patchesOf` and "the hand".
 
 ## Next step
 

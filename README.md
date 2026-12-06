@@ -297,7 +297,10 @@ ground only if one gives it one
 decisions [078](./docs/decisions/078-gravity-as-sources-that-add-up.md) and
 [079](./docs/decisions/079-a-ground-one-adds.md)).
 
-**Next:** the demos of particles, ropes and cloths moved to that world, every demo written as someone who installs the package would, and pages of documentation; and a large body under many others, which today lets some through. Then cloth on cloth, other shapes for rigid bodies, and letting
+The demos of loose particles are written with the world too, a file each
+([chapter 118](./docs/logbook/118-loose-particles-a-file-each.md)).
+
+**Next:** the demos of ropes, cloths and nets moved to that world, every demo written as someone who installs the package would, and pages of documentation; and a large body under many others, which today lets some through. Then cloth on cloth, other shapes for rigid bodies, and letting
 the engine's user choose how each body is solved
 ([decision 054](./docs/decisions/054-the-user-chooses-how-each-body-is-solved.md)). Only crates so
 far: other shapes and joints are still to study. The T-shirt's limits wait until rigid bodies are
@@ -338,7 +341,7 @@ world.bodies.add({ shape: { box: [1, 1, 1] }, position: [0, 3, 0], density: 400 
 const hand = world.bodies.add({ type: 'kinematic', shape: { ball: 0.6 } })
 
 // the particles, all at once: x, y, z in meters and 1 / mass for each
-world.particles.set({ positions: new Float32Array([0, 10, 0, 1, 0.3, 12, 0, 1]) })
+world.particles.reset({ positions: new Float32Array([0, 10, 0, 1, 0.3, 12, 0, 1]) })
 
 function frame(frameTime) {
   hand.moveTo([x, y, z])

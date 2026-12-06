@@ -48,7 +48,7 @@
 ## Sources
 
 - Our own script. Jolt Physics, [SoftBodySharedSettings.h](https://github.com/jrouwe/JoltPhysics/blob/master/Jolt/Physics/SoftBody/SoftBodySharedSettings.h): `EBendType`, by distance or by the angle between two triangles (dihedral).
-- The page's code: [main.ts](../../examples/heap-simulation/main.ts), `cloth`.
+- The page's code: [main.ts](../../examples/heap-lab/main.ts), `cloth`.
 
 ## Next step
 

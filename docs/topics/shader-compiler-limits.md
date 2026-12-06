@@ -71,7 +71,7 @@ When a Safari passes `ifs` and `lets`, wall 2 is gone from that version. `one` p
 
 ## In FORCE
 
-- The check is written four comparisons at a time, each four with a name ([main.ts](../../examples/heap-simulation/main.ts), `byFours`): it compiles everywhere we tried, and in Chrome costs what the one expression cost.
+- The check is written four comparisons at a time, each four with a name ([main.ts](../../examples/heap-lab/main.ts), `byFours`): it compiles everywhere we tried, and in Chrome costs what the one expression cost.
 - [compile-probe](../../examples/compile-probe/index.html) tries eight ways on whatever device opens it. [startup-probe.ts](../../examples/debug/startup-probe.ts), `?probe`, writes each step of a page's start on the page.
 - `npm run dev:phone` serves the examples on https, for a phone on the same Wi-Fi.
 - The rule, for now: no more than four terms joined by `&&` or `||` in an expression ([decision 042](../decisions/042-short-chains-in-shaders.md)).

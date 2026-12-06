@@ -43,7 +43,7 @@ Claude, the AI assistant we study with, asked what happens to a sphere at rest o
 
 **The slide after the pushes.** Macklin's text says it: friction comes "once interpenetration has been resolved". So each particle first works out its pushes of the round, then goes through its contacts a second time and measures its slide from where the pushes bring it. With the friction moves averaged apart, no drop rises above 10 cm in any of the nine settings with friction, µ = 0.3, 0.5 and 1 with 1, 2 and 4 substeps; with µ = 1 and 4 substeps the highest now rises 0.5 cm. Its piles are lower than with friction in the same sum, 33° against 46° at µ = 0.5 with 1 substep, and a little taller than averaged apart with the slide measured before, 31°. The user chose it ([decision 020](../decisions/020-friction-after-the-pushes.md)), and the [live page](../../examples/heap-simulation/round-push.wgsl) now has it, with a slider for µ: at 0.3 the block of 20 000 stays a pile instead of flowing flat.
 
-**It was not the drawing.** Before this step the user wondered why 100 000 particles already strain our Mac, an M1, and suspected the drawing: each sphere is a flat triangle whose pixels compute the depth of a round surface. We added flat discs with a diagonal gradient and a way to draw nothing, on the [live page](../../examples/heap-simulation/main.ts). With 100 000 particles and the GPU cool: 34 frames per second with spheres, 35 with discs, 46 with nothing drawn. Once it warmed up, 14 to 16 in all three. So the round surface costs nothing over a flat disc, and drawing at all costs something only while the GPU is cool. The physics alone takes 18 to 32 ms per step, more than the 16.7 ms of a frame: most of the time goes into the rounds, not the pixels.
+**It was not the drawing.** Before this step the user wondered why 100 000 particles already strain our Mac, an M1, and suspected the drawing: each sphere is a flat triangle whose pixels compute the depth of a round surface. We added flat discs with a diagonal gradient and a way to draw nothing, on the [live page](../../examples/heap-lab/main.ts). With 100 000 particles and the GPU cool: 34 frames per second with spheres, 35 with discs, 46 with nothing drawn. Once it warmed up, 14 to 16 in all three. So the round surface costs nothing over a flat disc, and drawing at all costs something only while the GPU is cool. The physics alone takes 18 to 32 ms per step, more than the 16.7 ms of a frame: most of the time goes into the rounds, not the pixels.
 
 ## What we take away
 
@@ -63,7 +63,7 @@ Claude, the AI assistant we study with, asked what happens to a sphere at rest o
 
 - Miles Macklin and others, [Unified Particle Physics for Real-Time Applications](https://doi.org/10.1145/2601097.2601152), 2014: section 6.1, equations 23 to 25.
 - NVIDIA, [FleX, NvFlex.h](https://github.com/NVIDIAGameWorks/FleX/blob/master/include/NvFlex.h): `particleFriction` between particles, `staticFriction` and `dynamicFriction` against shapes.
-- Our script, [friction.mjs](../topics/friction.mjs): every number on friction. Our page, [examples/heap-simulation](../../examples/heap-simulation/main.ts): the frames per second.
+- Our script, [friction.mjs](../topics/friction.mjs): every number on friction. Our page, [examples/heap-simulation](../../examples/heap-lab/main.ts): the frames per second.
 
 ## Next step
 

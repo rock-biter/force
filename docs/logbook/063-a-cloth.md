@@ -60,7 +60,7 @@ A taller cloth has more rows hanging from its top ones, and with 3 passes in a s
 
 ## Sources
 
-- The page's code: [main.ts](../../examples/heap-simulation/main.ts), `cloth` and `springGroups`, and [cloth.ts](../../examples/debug/cloth.ts) for the surface. Jolt Physics keeps the same three kinds of link, edge, shear and bend ([chapter 058](./058-how-engines-set-a-spring.md)).
+- The page's code: [main.ts](../../examples/heap-lab/main.ts), `cloth` and `springGroups`, and [cloth.ts](../../examples/debug/cloth.ts) for the surface. Jolt Physics keeps the same three kinds of link, edge, shear and bend ([chapter 058](./058-how-engines-set-a-spring.md)).
 
 ## Next step
 

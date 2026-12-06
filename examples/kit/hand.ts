@@ -40,7 +40,15 @@ export interface Hand {
   move(seconds: number): void
 }
 
-export function makeHand(stage: Stage, radius = 1): Hand {
+/**
+ * `through`: a point, in meters, for a scene with no floor: the ball then follows the pointer on
+ * the plane that faces the camera through that point, and is drawn whole.
+ */
+export function makeHand(
+  stage: Stage,
+  radius = 1,
+  through?: readonly [number, number, number],
+): Hand {
   const { renderer, camera, view } = stage
   const aim = new Vector2()
   let pointing = false
@@ -60,16 +68,23 @@ export function makeHand(stage: Stage, radius = 1): Hand {
   }
   const raycaster = new Raycaster()
   const floor = new Plane(new Vector3(0, 1, 0), 0)
+  const center = through && new Vector3(...through)
+  const facing = new Vector3()
   const hit = new Vector3()
 
   const look = new MeshBasicNodeMaterial()
   look.colorNode = vec3(0.95, 0.76, 0).mul(shade(normalView).diffuse)
-  // its upper half
-  const mesh = new Mesh(new SphereGeometry(1, 48, 12, 0, 2 * Math.PI, 0, Math.PI / 2), look)
+  // its upper half, on a floor; the whole of it, in the air
+  const mesh = new Mesh(
+    through
+      ? new SphereGeometry(1, 48, 24)
+      : new SphereGeometry(1, 48, 12, 0, 2 * Math.PI, 0, Math.PI / 2),
+    look,
+  )
   mesh.visible = false
   view.add(mesh)
 
-  const ball = { x: 0, z: 0, radius: 0 }
+  const ball = { x: 0, y: 0, z: 0, radius: 0 }
   let body: Body | undefined
   let shown = false // whether the body is where the ball is, or away
 
@@ -82,17 +97,21 @@ export function makeHand(stage: Stage, radius = 1): Hand {
     },
     move(seconds) {
       raycaster.setFromCamera(aim, camera)
+      // the plane the ball moves on: the floor, or the one that faces the camera through the point
+      if (center) floor.setFromNormalAndCoplanarPoint(camera.getWorldDirection(facing), center)
       const on = pointing && raycaster.ray.intersectPlane(floor, hit) !== null
       if (on && ball.radius === 0) {
         ball.x = hit.x
+        ball.y = hit.y
         ball.z = hit.z
       }
       // as many small moves as the steps the frame is worth
       for (let k = 0; k < Math.max(1, Math.round(seconds / STEP)); k++) {
         if (on) {
-          const far = Math.hypot(hit.x - ball.x, hit.z - ball.z)
+          const far = Math.hypot(hit.x - ball.x, hit.y - ball.y, hit.z - ball.z)
           const part = far > 0 ? Math.min(FOLLOW, (SPEED * STEP) / far) : 0
           ball.x += (hit.x - ball.x) * part
+          ball.y += (hit.y - ball.y) * part
           ball.z += (hit.z - ball.z) * part
         }
         const change = (on ? this.radius : 0) - ball.radius
@@ -100,14 +119,14 @@ export function makeHand(stage: Stage, radius = 1): Hand {
       }
       mesh.visible = ball.radius > 0
       mesh.scale.setScalar(Math.max(ball.radius, 0.001))
-      mesh.position.set(ball.x, 0, ball.z)
+      mesh.position.set(ball.x, ball.y, ball.z)
       if (!body) return
       // The body: where the ball is and as large, or away. Coming from nowhere it does not
       // travel there: it is put there.
       if (ball.radius > 0) {
         body.reshape({ ball: ball.radius })
-        if (shown) body.moveTo([ball.x, 0, ball.z])
-        else body.place([ball.x, 0, ball.z])
+        if (shown) body.moveTo([ball.x, ball.y, ball.z])
+        else body.place([ball.x, ball.y, ball.z])
       } else if (shown) {
         body.reshape({ ball: 0.001 })
         body.place(AWAY)

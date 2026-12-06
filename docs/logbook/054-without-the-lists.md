@@ -37,7 +37,7 @@ The last line is why the order had to come first.
 
 ## Sources
 
-- The page's code, [main.ts](../../examples/heap-simulation/main.ts), with `?profile=60`, and the chapters 050 to 053 for the comparisons.
+- The page's code, [main.ts](../../examples/heap-lab/main.ts), with `?profile=60`, and the chapters 050 to 053 for the comparisons.
 
 ## Next step
 

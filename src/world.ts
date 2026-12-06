@@ -73,6 +73,8 @@ export interface WorldSettings {
   rolling?: number
   /** Gravity, in place of the one the world had: a vector, or sources whose pulls add up. */
   gravity?: Gravity
+  /** Equal parts each step is split into: in a world with particles, where it can change. */
+  substeps?: number
 }
 
 /** The particles of a scene, as numbers: all of them at once. */
@@ -89,23 +91,54 @@ export interface ParticleScene {
   walls?: readonly (readonly [number, number, number, number])[]
 }
 
-/** The particles of a world: given all at once with `set`, read from `buffer`. */
+/** How the particles are solved: what `world.particles.set` changes while the world runs. */
+export interface ParticleSettings {
+  /** µ between two particles, and between a particle and a body. */
+  friction?: number
+  /**
+   * Rest (decision 064): a particle that friction would hold still stays where it is, and a heap
+   * stops creeping. Default: on.
+   */
+  rest?: boolean
+  /** Rounds of pushes in a substep, 1 to 8. Default: 3. */
+  rounds?: number
+  /** c, how much harder a particle with others above it pushes (decision 028); 0: no levels. Default: 0.5. */
+  levels?: number
+  /** α: the solver sees a mass as m^α, 1 is the real mass (decision 015). Default: 0.5. */
+  alpha?: number
+  /**
+   * The most a particle can go, in m/s; 0 for no limit. Default: a radius in a substep, 12 m/s
+   * with particles of 10 cm and 2 substeps (decision 027).
+   */
+  maxSpeed?: number
+}
+
+/** The particles of a world: given all at once with `reset`, read from `buffer`. */
 export interface WorldParticles {
   /**
    * Gives the particles of the scene, in place of those there were. Before a step or between two:
    * the buffers are made again, of the size of the scene.
    */
-  set(scene: ParticleScene): void
+  reset(scene: ParticleScene): void
+  /** Changes how the particles are solved, from the next step on: only what is given. */
+  set(settings: ParticleSettings): void
+  /**
+   * Gives the walls again, in place of those of the scene: for a box that turns. The ground of
+   * the world, if it has one, stays.
+   */
+  setWalls(walls: NonNullable<ParticleScene['walls']>): void
   /** How many particles there are. */
   readonly count: number
   /**
    * The particles on the GPU, for a renderer on the same device to draw from with no copy
    * (decision 012): a vec4f each, xyz where it is, in meters. Their order changes at every step
-   * (decision 033). Undefined until a scene is given, and another buffer after each `set`.
+   * (decision 033). Undefined until a scene is given, and another buffer after each `reset`.
    */
   readonly buffer: GPUBuffer | undefined
   /** With sizes: a vec4f for each particle, in the same order, x its radius in meters. */
   readonly sizesBuffer: GPUBuffer | undefined
+  /** How fast each particle goes, in the same order: a vec4f each, xyz in m/s. */
+  readonly velocityBuffer: GPUBuffer | undefined
 }
 
 /** The sources of a gravity as one text: two gravities with the same text are the same. */
@@ -117,8 +150,10 @@ const gravityKey = (gravity: Gravity): string => {
 /** α and c of the solver (decisions 015 and 028): c as the demos with bodies have it. */
 const ALPHA = 0.5
 const LEVELS = 0.5
-/** No particle goes farther than this many radii in a substep (decision 019). */
-const SPEED_SHARE = 1.5
+/** No particle goes farther than this many radii in a substep (decision 027). */
+const SPEED_SHARE = 1
+/** The most of g × h² under which a particle at rest stays where it is (decision 064). */
+const REST_MOST = 0.3
 /** Cells of the grid where particles find the bodies, for each body: a large one covers many. */
 const COVER_CELLS_EACH = 64
 const COVER_CELLS_LEAST = 16384
@@ -145,6 +180,10 @@ export class World {
   /** The gravity of the world, and its sources as they were last written on the GPU. */
   private gravity: Gravity
   private gravityWritten = ''
+  /** Equal parts a step is split into, in a world with particles. */
+  private substeps = 0
+  /** Writes how the particles are solved on the GPU again: after the substeps changed. */
+  private applyParticles: (() => void) | undefined
   /** How many bodies the passes were last told there are. */
   private told = -1
   private steps = 0
@@ -214,24 +253,51 @@ export class World {
     this.gravityWritten = gravityKey(this.gravity)
     const grains = options.particles
     if (!grains || !kit) return
-    const { radius, friction = 0.5 } = grains
-    const substeps = options.substeps ?? 2
+    const { radius } = grains
     const handPath = device.createBuffer({ size: 16, usage: GPUBufferUsage.COPY_SRC })
     this.handPath = handPath
-    // A cell half a radius wider than a particle (decision 034): the 27 around a particle then
-    // hold every other that can touch it.
-    const margin = radius / 2
+    this.substeps = options.substeps ?? 2
+    // How the particles are solved: what `particles.set` changes, kept from a scene to the next.
+    const solver: Required<ParticleSettings> = {
+      friction: grains.friction ?? 0.5,
+      rest: true,
+      rounds: 3,
+      levels: LEVELS,
+      alpha: ALPHA,
+      maxSpeed: Number.NaN,
+    }
     const world = this
+    /** Writes on the GPU how the particles are solved, for the passes there are now. */
+    const apply = () => {
+      const passes = world.particlePasses
+      if (!passes) return
+      const { substeps } = world
+      // No particle farther than a radius in a substep, three quarters of one from 3 substeps on
+      // (decisions 027 and 045), unless a speed is given.
+      const safe = ((substeps >= 3 ? 0.75 : 1) * radius * substeps) / clock.step
+      const maxSpeed = Number.isNaN(solver.maxSpeed) ? SPEED_SHARE * safe : solver.maxSpeed
+      passes.setSolver(solver.alpha, solver.levels, substeps, maxSpeed)
+      passes.setRounds(solver.rounds)
+      passes.setFriction(solver.friction)
+      // Rest (decision 064): the sine of the steepest slope that friction holds, 0.3 at most.
+      const still = Math.min(solver.friction / Math.hypot(1, solver.friction), REST_MOST)
+      passes.setStill(solver.rest ? still : 0)
+    }
+    this.applyParticles = apply
+    /** The walls a scene gave, with the ground of the world first: for the particles a plane too. */
+    const planesOf = (walls: ParticleScene['walls'] = []) => {
+      const planes = [...(options.ground ? [[0, 1, 0, 0]] : []), ...walls]
+      if (planes.length > 6) {
+        throw new RangeError(
+          `particles have room for 6 walls, with the ground, got ${planes.length}`,
+        )
+      }
+      return planes
+    }
     this.particles = {
-      set(scene) {
+      reset(scene) {
         const { positions, sizes } = scene
-        // the ground of the world, for the particles a plane like the walls, then the walls
-        const walls = [...(options.ground ? [[0, 1, 0, 0]] : []), ...(scene.walls ?? [])]
-        if (walls.length > 6) {
-          throw new RangeError(
-            `particles have room for 6 walls, with the ground, got ${walls.length}`,
-          )
-        }
+        const walls = planesOf(scene.walls)
         if (positions.length % 4 !== 0) {
           throw new RangeError(
             `positions must hold four numbers for each particle, got ${positions.length}`,
@@ -242,8 +308,12 @@ export class World {
             `sizes must hold a radius for each of the ${positions.length / 4} particles, got ${sizes.length}`,
           )
         }
+        // A cell wider than the largest particle by half the radius of the smallest (decision
+        // 034): the 27 cells around a particle then hold every other that can touch it.
+        const smallest = sizes ? sizes.reduce((least, r) => Math.min(least, r), radius) : radius
+        const margin = smallest / 2
         world.particlePasses?.destroy()
-        const passes = makeParticlePasses(device, kit, {
+        world.particlePasses = makeParticlePasses(device, kit, {
           handPath,
           start: positions,
           sizes,
@@ -253,15 +323,28 @@ export class World {
           radius,
           step: clock.step,
           gravity: world.gravity,
-          alpha: ALPHA,
-          levelStrength: LEVELS,
-          // where particles and bodies push each other, with no box around: the walls are planes
-          // a height below 0 says there is no floor (meeting.wgsl)
-          meeting: { crates: bodyPasses, box: [1e6, options.ground ? 1e6 : -1e6] },
+          alpha: solver.alpha,
+          levelStrength: solver.levels,
+          // Where particles and bodies push each other, with no box around: the walls are planes.
+          // A height below 0 says there is no floor (meeting.wgsl). That floor keeps a particle
+          // under a body from going through the ground, at the height of the largest radius: so
+          // not with sizes, where a small particle lies lower than that.
+          meeting: { crates: bodyPasses, box: [1e6, options.ground && !sizes ? 1e6 : -1e6] },
         })
-        passes.setSolver(ALPHA, LEVELS, substeps, (SPEED_SHARE * radius * substeps) / clock.step)
-        passes.setFriction(friction)
-        world.particlePasses = passes
+        apply()
+      },
+      set(settings) {
+        for (const [name, value] of Object.entries(settings)) {
+          if (value === undefined) continue
+          if (typeof value === 'number' && !(value >= 0)) {
+            throw new RangeError(`${name} must be 0 or more, got ${value}`)
+          }
+        }
+        Object.assign(solver, settings)
+        apply()
+      },
+      setWalls(walls) {
+        world.particlePasses?.setWalls(planesOf(walls))
       },
       get count() {
         return world.particlePasses?.particleCount ?? 0
@@ -271,6 +354,9 @@ export class World {
       },
       get sizesBuffer() {
         return world.particlePasses?.propertiesBuffer
+      },
+      get velocityBuffer() {
+        return world.particlePasses?.velocityBuffer
       },
     }
   }
@@ -318,6 +404,18 @@ export class World {
     if (settings.rolling !== undefined) this.bodyPasses.setRolling(settings.rolling)
     // written before the next steps, with the sources that changed by themselves: see `run`
     if (settings.gravity !== undefined) this.gravity = settings.gravity
+    if (settings.substeps !== undefined) {
+      if (!Number.isInteger(settings.substeps) || settings.substeps < 1) {
+        throw new RangeError(
+          `substeps must be a whole number of at least 1, got ${settings.substeps}`,
+        )
+      }
+      if (!this.applyParticles) {
+        throw new Error('the substeps of a world with no particles are fixed when it is made')
+      }
+      this.substeps = settings.substeps
+      this.applyParticles()
+    }
   }
 
   /**
