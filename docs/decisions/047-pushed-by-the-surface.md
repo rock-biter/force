@@ -27,7 +27,7 @@ The push along the normal is the best of the three and the one that costs: a cho
 - One more pass per substep, which works out a normal for every particle of a cloth, and one more buffer. The shader that pushes stays within 8 storage buffers by reading the floor and walls as a uniform.
 - A cloth has a thickness for contacts, apart from the radius of its particles. It must stay under 0.41 radii for half of it, less on a stretched cloth, or a grain between four spheres touches none.
 - The cloth sags a little more under grains that now gather at its lowest point.
-- Only on the trial page for now: [round-cells-surface.wgsl](../../examples/net-surface/round-cells-surface.wgsl). The other pages push as before unless opened with `?surface=`.
+- Only on the trial page for now: [round-cells-surface.wgsl](../../src/shaders/particles/round-cells-surface.wgsl). The other pages push as before unless opened with `?surface=`.
 
 ## Still open
 

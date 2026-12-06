@@ -44,7 +44,7 @@ The pairs deeper than 1 cm stay between 3 and 18 in every line, as with the list
 
 ## Sources
 
-- The live page with `?lists=off&sorted&cells=table&profile=60` ([main.ts](../../examples/heap-simulation/main.ts), `clashing` and `repeated`), and [round-cells.wgsl](../../examples/heap-simulation/round-cells.wgsl).
+- The live page with `?lists=off&sorted&cells=table&profile=60` ([main.ts](../../examples/heap-simulation/main.ts), `clashing` and `repeated`), and [round-cells.wgsl](../../src/shaders/particles/round-cells.wgsl).
 
 ## Next step
 

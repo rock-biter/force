@@ -8,7 +8,7 @@
 
 **The question.** "Several buffers are used to cache the list of neighbours, right?" the user asked after [chapter 049](./049-a-radius-each.md). "I would like to know if we still need it. Particles will need a buffer for springs, and more." Three of them: the lists, 32 neighbours per particle; the *anchors*, where each particle was when its list was made; and the counters that say when to make the lists again. We chose them in [chapter 030](./030-the-lazy-list.md), when a step was 8 rounds over a grid with 4 places per cell. Since then: an address book, wider cells, particles that can be kept in the order of their cells ([chapter 041](./041-next-to-each-other.md)), and 3 rounds in each of 2 substeps.
 
-**The other way.** A list saves a search: without it, the levels of the pile and every round look into the 3 × 3 × 3 cells around each particle themselves. We wrote that, [round-cells.wgsl](../../examples/heap-simulation/round-cells.wgsl), behind `?lists=off` on the live page. The book of cells is then made at every substep, and nothing is remembered from one to the next.
+**The other way.** A list saves a search: without it, the levels of the pile and every round look into the 3 × 3 × 3 cells around each particle themselves. We wrote that, [round-cells.wgsl](../../src/shaders/particles/round-cells.wgsl), behind `?lists=off` on the live page. The book of cells is then made at every substep, and nothing is remembered from one to the next.
 
 **The measure.** 100 000 particles, the book on a grid, the GPU time of each shader over 60 steps, on our Mac M1. A pile with friction, still settling, where the lists are made again at every substep, and a liquid, where they last about two. A step, in ms, and the pairs deeper than 1 cm:
 
@@ -48,7 +48,7 @@ The three lines in order were run three times: no time moved by more than 0.3 ms
 
 ## Sources
 
-- The live page with `?lists=off`, `?sorted`, `?margin=0` and `?profile=60` ([main.ts](../../examples/heap-simulation/main.ts)), [round-cells.wgsl](../../examples/heap-simulation/round-cells.wgsl) and [levels-cells.wgsl](../../examples/heap-simulation/levels-cells.wgsl).
+- The live page with `?lists=off`, `?sorted`, `?margin=0` and `?profile=60` ([main.ts](../../examples/heap-simulation/main.ts)), [round-cells.wgsl](../../src/shaders/particles/round-cells.wgsl) and [levels-cells.wgsl](../../src/shaders/particles/levels-cells.wgsl).
 - [Decision 016](../decisions/016-a-list-made-when-needed.md), which chose the lists.
 
 ## Next step

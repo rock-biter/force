@@ -20,7 +20,7 @@ A push along the line between two centers has no side: once a particle is past a
 
 - Two more reads for every touching pair, of positions the round already had for friction: the rounds took 5 to 7% longer on the pile of cloths, about 0.1 ms of a step of 4.
 - Every particle now says which body it is part of, in the third of its properties: a whole number from 1 on, 0 for a particle on its own. The engine will need it for more than this.
-- In [round-cells.wgsl](../../examples/heap-simulation/round-cells.wgsl), where no particle has a body, for every pair; in [round-cells-sized.wgsl](../../examples/mixed-sizes/round-cells-sized.wgsl) between bodies. The benchmark page keeps its own shader and its numbers.
+- In [round-cells.wgsl](../../src/shaders/particles/round-cells.wgsl), where no particle has a body, for every pair; in [round-cells-sized.wgsl](../../src/shaders/particles/round-cells-sized.wgsl) between bodies. The benchmark page keeps its own shader and its numbers.
 - A cloth that folds fast onto itself has only the 3 substeps of decision 043 to keep it shut.
 - It needs the 3 substeps of decision 043: with 2, in the script, a cloth pulled through another ends stuck halfway, with more crossings than before. Two cloths that do cross each other stay crossed.
 - A hole wider than a particle is still a hole: grains fall through a cloth stretched by 41% as before.

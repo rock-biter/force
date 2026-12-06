@@ -8,9 +8,9 @@
 
 **Three pieces.** The study chose them one by one: a name for each particle and a register of where it is ([decision 036](../decisions/036-names-and-a-register.md)), one list of springs sorted into groups that share no particle, and passes of their own for the springs, before the contacts ([decision 037](../decisions/037-springs-one-by-one-in-groups.md)). Now they are code, on a new page, [ropes](../../examples/ropes/index.html).
 
-**The name.** It is the second number of a particle's properties, after the radius ([decision 032](../decisions/032-a-buffer-of-particle-properties.md)): the properties already move with the particle when it changes row ([chapter 052](./052-what-follows-a-particle.md)), so the name follows for free. A small pass, [register.wgsl](../../examples/ropes/register.wgsl), then writes for every name the row it is in now.
+**The name.** It is the second number of a particle's properties, after the radius ([decision 032](../decisions/032-a-buffer-of-particle-properties.md)): the properties already move with the particle when it changes row ([chapter 052](./052-what-follows-a-particle.md)), so the name follows for free. A small pass, [register.wgsl](../../src/shaders/particles/register.wgsl), then writes for every name the row it is in now.
 
-**The springs.** A rope of 30 particles has 29 links. Along a rope they alternate: the first, third, fifth share no particle, nor do the second, fourth, sixth. Two groups, two dispatches. In [springs.wgsl](../../examples/ropes/springs.wgsl) a thread per spring looks up its two names in the register, reads the two positions, and moves them where they are, the lighter end more. The first particle of each rope has a 1 / mass of 0: it never moves, and the rope hangs from it.
+**The springs.** A rope of 30 particles has 29 links. Along a rope they alternate: the first, third, fifth share no particle, nor do the second, fourth, sixth. Two groups, two dispatches. In [springs.wgsl](../../src/shaders/particles/springs.wgsl) a thread per spring looks up its two names in the register, reads the two positions, and moves them where they are, the lighter end more. The first particle of each rope has a 1 / mass of 0: it never moves, and the rope hangs from it.
 
 **A substep now.** Predict, make the address book, move the particles into its order with their properties, write the register, three passes over the springs, then the levels and the three rounds of the contacts, finish.
 
@@ -49,7 +49,7 @@ The script of [chapter 060](./060-one-by-one-or-all-at-once.md) said 1.6% for a 
 
 ## Sources
 
-- The page's code: [main.ts](../../examples/heap-simulation/main.ts), `ropes`, `springGroups` and `readStretch`, and the two shaders in [examples/ropes](../../examples/ropes/springs.wgsl).
+- The page's code: [main.ts](../../examples/heap-simulation/main.ts), `ropes`, `springGroups` and `readStretch`, and the two shaders in [examples/ropes](../../src/shaders/particles/springs.wgsl).
 
 ## Next step
 

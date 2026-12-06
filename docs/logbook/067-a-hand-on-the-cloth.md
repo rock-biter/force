@@ -16,9 +16,9 @@
 
 **Where.** The point picked becomes a *handle*. It moves on the plane through it that faces the camera, to stay under the pointer: dragging never pushes the cloth toward the eye or away. Like the ball, the handle does not jump: it covers a share of the way at each step, at 10 m/s at most, and the GPU is told where it is at every substep.
 
-**On the GPU, one small pass.** [grab.wgsl](../../examples/cloth/grab.wgsl) runs before the springs. Each particle with a weight moves toward its place around the handle by a share of the way: its weight times a *pull*, 0.5 at the start. It moves the predicted position, as our springs and contacts do: nothing is a force. The springs then drag the rest of the cloth along, and when the hand lets go the cloth keeps the speed it had: it can be thrown.
+**On the GPU, one small pass.** [grab.wgsl](../../src/shaders/particles/grab.wgsl) runs before the springs. Each particle with a weight moves toward its place around the handle by a share of the way: its weight times a *pull*, 0.5 at the start. It moves the predicted position, as our springs and contacts do: nothing is a force. The springs then drag the rest of the cloth along, and when the hand lets go the cloth keeps the speed it had: it can be thrown.
 
-**With no gravity, something must move.** A cloth left alone would stand still for ever. [predict-drift.wgsl](../../examples/cloth-float/predict-drift.wgsl) adds a *drift* where gravity was: a push that changes from place to place and with time, a few sine waves added up, 0.5 m/s² at most. Each part of the push depends on the other two coordinates, so neighbours are pushed almost alike and the cloth waves instead of shaking. The box got a ceiling, since nothing keeps the cloth down.
+**With no gravity, something must move.** A cloth left alone would stand still for ever. [predict-drift.wgsl](../../src/shaders/particles/predict-drift.wgsl) adds a *drift* where gravity was: a push that changes from place to place and with time, a few sine waves added up, 0.5 m/s² at most. Each part of the push depends on the other two coordinates, so neighbours are pushed almost alike and the cloth waves instead of shaking. The box got a ceiling, since nothing keeps the cloth down.
 
 ### What surprised us
 

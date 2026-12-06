@@ -16,7 +16,7 @@ The hand of [chapter 067](../logbook/067-a-hand-on-the-cloth.md) moves each part
 
 ## Consequences
 
-- One comparison more in [grab.wgsl](../../examples/cloth/grab.wgsl), with the radius the pass already reads.
+- One comparison more in [grab.wgsl](../../src/shaders/particles/grab.wgsl), with the radius the pass already reads.
 - The hand moves a particle at 18 m/s at most with 3 substeps, above its own top speed of 10 m/s: a free cloth is dragged as before.
 - It does not close the cloth by itself. In the script, with plain squares, a cloth pulled through a held one still passes: only with the middles of [decision 043](./043-three-substeps-for-cloths.md), now dropped, did the hand stop. The user keeps it because it helps in general, as tried on the page.
 

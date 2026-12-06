@@ -1,6 +1,6 @@
 # How do you give every thread the same values?
 
-*WebGPU mini guide · 4 min read · Code: [examples/net-surface](../../examples/net-surface/round-cells-surface.wgsl) · Read first: [buffers](./buffers.md), [bind groups](./bind-groups.md)*
+*WebGPU mini guide · 4 min read · Code: [examples/net-surface](../../src/shaders/particles/round-cells-surface.wgsl) · Read first: [buffers](./buffers.md), [bind groups](./bind-groups.md)*
 
 **In short:** a compute shader runs many times at once, each run a *thread*: in a physics engine, one per particle. A *uniform buffer* is a small buffer that a shader can only read, declared `var<uniform>`: the place for the few values every thread shares, such as a friction or the planes of a floor. A *storage buffer*, `var<storage>`, is for the big arrays. A shader stage (compute, vertex or fragment: a compute shader is one stage) may read only 8 storage buffers unless the device is asked for more, and 12 uniform buffers on top of them: moving a small fixed array to a uniform frees a place.
 
@@ -69,7 +69,7 @@ Nothing else changes in JavaScript: the bind group still gives this buffer to bi
 
 ## Where FORCE uses it
 
-In [round-cells-surface.wgsl](../../examples/net-surface/round-cells-surface.wgsl): the normals of a cloth needed a storage buffer, the shader had 8 already, and the planes gave up their place ([chapter 077](../logbook/077-the-surface-of-a-cloth.md)). The page of `examples/net-surface` runs the script of another folder, [main.ts](../../examples/heap-simulation/main.ts): the buffers are made there.
+In [round-cells-surface.wgsl](../../src/shaders/particles/round-cells-surface.wgsl): the normals of a cloth needed a storage buffer, the shader had 8 already, and the planes gave up their place ([chapter 077](../logbook/077-the-surface-of-a-cloth.md)). The page of `examples/net-surface` runs the script of another folder, [main.ts](../../examples/heap-simulation/main.ts): the buffers are made there.
 
 ## Try it
 

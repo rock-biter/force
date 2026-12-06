@@ -287,7 +287,7 @@ function hold(W) {
   for (let i = 0; i < W.n; i++) if (W.w[i] && W.x[i * 3 + 1] < r) W.x[i * 3 + 1] = r
 }
 
-// A hand on a cloth, as on our pages (examples/cloth/grab.wgsl): a handle moves at `speed` for
+// A hand on a cloth, as on our pages (src/shaders/particles/grab.wgsl): a handle moves at `speed` for
 // `travel` meters, and after the prediction every held particle covers a share of the way to its
 // place around the handle: its weight, 1 at the middle of the hand and 0 at its rim, times the
 // pull. The cap on the speed does not see this move.

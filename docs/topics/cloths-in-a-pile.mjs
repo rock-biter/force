@@ -1,7 +1,7 @@
 // Thin cloths in a pile: how much does the lowest gap close under the weight of the cloths above?
 // Run with: node docs/topics/cloths-in-a-pile.mjs
 //
-// On the GPU (examples/net-surface/round-cells-surface.wgsl) two cloths push each other along
+// On the GPU (src/shaders/particles/round-cells-surface.wgsl) two cloths push each other along
 // their normals and rest a thickness apart, middle to middle. A pile of 6 cloths 4 cm thick holds,
 // one of 12 tangles. The guess to test: under the weight above, the solver lets the lowest two
 // cloths come closer than they should by more than the thickness, so one passes the other.

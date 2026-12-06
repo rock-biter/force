@@ -54,7 +54,7 @@ Thirty passes make the soft spring a rod. It is the fault XPBD was written to re
 ## Sources
 
 - Our own script, and Macklin and others, [XPBD](https://doi.org/10.1145/2994258.2994272), equation 18 and Algorithm 1, lines 4, 7 and 9: the total, set to zero and added to.
-- The page's code: [springs.wgsl](../../examples/ropes/springs.wgsl), `totals` and `fresh`.
+- The page's code: [springs.wgsl](../../src/shaders/particles/springs.wgsl), `totals` and `fresh`.
 
 ## Next step
 

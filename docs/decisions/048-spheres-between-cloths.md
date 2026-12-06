@@ -16,7 +16,7 @@ Decision 047 left two cloths on each other open: with the normal on both, 6 thin
 
 ## Consequences
 
-- Each cloth has a switch of its own for the normal, and it is off unless the cloth holds up loose particles. It costs no buffer: the fourth number of each cloth in the table [normals.wgsl](../../examples/net-surface/normals.wgsl) reads, and a cloth with the switch off gets a normal of zero length, which [the round](../../examples/net-surface/round-cells-surface.wgsl) reads as "spheres".
+- Each cloth has a switch of its own for the normal, and it is off unless the cloth holds up loose particles. It costs no buffer: the fourth number of each cloth in the table [normals.wgsl](../../src/shaders/particles/normals.wgsl) reads, and a cloth with the switch off gets a normal of zero length, which [the round](../../src/shaders/particles/round-cells-surface.wgsl) reads as "spheres".
 - Two cloths keep what they had: spheres, each keeping its side ([decision 046](./046-the-side-kept.md)), with the holes between particles that come with them.
 - A finer net under grains has a price besides its particles: the user saw the cloth become more elastic and yielding. Seen on the page, not measured.
 - A cloth that holds up both grains and other cloths has no answer yet.

@@ -46,7 +46,7 @@ With 1 substep the limit works, but every fall slows to 6 m/s, which shows. With
 ## Sources
 
 - NVIDIA, [FleX, NvFlex.h](https://github.com/NVIDIAGameWorks/FleX/blob/master/include/NvFlex.h): `maxSpeed` and `maxAcceleration`.
-- Our script, [speed-limit.mjs](../topics/speed-limit.mjs), parts 1 to 3, and our page, [examples/heap-simulation](../../examples/heap-simulation/finish-limit.wgsl): every number of this chapter.
+- Our script, [speed-limit.mjs](../topics/speed-limit.mjs), parts 1 to 3, and our page, [examples/heap-simulation](../../src/shaders/particles/finish-limit.wgsl): every number of this chapter.
 
 ## Next step
 

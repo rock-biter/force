@@ -476,7 +476,7 @@
         "docs/decisions/041-bend-by-distance.md"
       ],
       "page": "docs/topics/spring.md",
-      "code": ["examples/ropes/springs.wgsl"]
+      "code": ["src/shaders/particles/springs.wgsl"]
     },
     {
       "id": "cloth",
@@ -1438,7 +1438,7 @@
         "docs/logbook/082-forty-three-devices.md",
         "docs/logbook/088-crates-on-the-gpu.md"
       ],
-      "code": ["examples/heap-simulation/cells-table.wgsl", "src/shaders/bodies.wgsl"]
+      "code": ["src/shaders/particles/cells-table.wgsl", "src/shaders/bodies.wgsl"]
     },
     {
       "id": "memory-locality",
@@ -1460,7 +1460,7 @@
         "docs/logbook/042-no-best-way.md",
         "docs/logbook/044-the-first-devices.md"
       ],
-      "code": ["examples/heap-simulation/cells-table.wgsl"]
+      "code": ["src/shaders/particles/cells-table.wgsl"]
     },
     {
       "id": "particle-reordering",
@@ -1491,10 +1491,7 @@
         "docs/logbook/059-a-name-or-a-corrected-list.md",
         "docs/decisions/036-names-and-a-register.md"
       ],
-      "code": [
-        "examples/heap-simulation/book-move.wgsl",
-        "examples/heap-simulation/book-settle.wgsl"
-      ]
+      "code": ["src/shaders/particles/book-move.wgsl", "src/shaders/particles/book-settle.wgsl"]
     },
     {
       "id": "gjk",
@@ -1850,7 +1847,7 @@
         "docs/logbook/104-a-wall-and-a-ball.md",
         "docs/logbook/105-a-hand-that-is-a-body.md"
       ],
-      "code": ["src/shaders/bodies.wgsl", "examples/heap-simulation/finish-limit.wgsl"]
+      "code": ["src/shaders/bodies.wgsl", "src/shaders/particles/finish-limit.wgsl"]
     },
     {
       "id": "soft-step",
@@ -1906,7 +1903,7 @@
         "docs/decisions/039-a-running-total-for-each-spring.md"
       ],
       "page": "docs/topics/spring-simulation.md#way-2-move-the-ends",
-      "code": ["examples/ropes/springs.wgsl"]
+      "code": ["src/shaders/particles/springs.wgsl"]
     },
     {
       "id": "graph-coloring",
@@ -2212,8 +2209,8 @@
       ],
       "code": [
         "examples/contact-cost/list.wgsl",
-        "examples/heap-simulation/round-cells.wgsl",
-        "examples/heap-simulation/levels-cells.wgsl"
+        "src/shaders/particles/round-cells.wgsl",
+        "src/shaders/particles/levels-cells.wgsl"
       ]
     },
     {
@@ -2335,9 +2332,9 @@
         "forged-lab-squishies"
       ],
       "code": [
-        "examples/heap-simulation/book-blocks.wgsl",
-        "examples/heap-simulation/book-scan.wgsl",
-        "examples/heap-simulation/book-ends.wgsl"
+        "src/shaders/particles/book-blocks.wgsl",
+        "src/shaders/particles/book-scan.wgsl",
+        "src/shaders/particles/book-ends.wgsl"
       ]
     },
     {
@@ -4067,7 +4064,7 @@
       "code": [
         "src/world.ts",
         "src/shaders/integrate.wgsl",
-        "examples/net-surface/round-cells-surface.wgsl"
+        "src/shaders/particles/round-cells-surface.wgsl"
       ],
       "page": "docs/guides/uniform-buffers.md",
       "related": []
@@ -5597,7 +5594,7 @@
         "docs/logbook/084-a-particle-that-jumps-to-balance.md"
       ],
       "page": "docs/topics/spring-simulation.md#way-3-move-the-ends-part-of-the-way",
-      "code": ["docs/topics/spring-softness.mjs", "examples/ropes/springs.wgsl"]
+      "code": ["docs/topics/spring-softness.mjs", "src/shaders/particles/springs.wgsl"]
     },
     {
       "id": "constraint-averaging",
@@ -7024,7 +7021,7 @@
         "docs/decisions/040-damping-and-drag.md"
       ],
       "page": "docs/topics/spring.md#how-it-works",
-      "code": ["docs/topics/spring-damping.mjs", "examples/ropes/springs.wgsl"]
+      "code": ["docs/topics/spring-damping.mjs", "src/shaders/particles/springs.wgsl"]
     },
     {
       "id": "harmonic-oscillator",
@@ -8118,7 +8115,7 @@
         "docs/logbook/084-a-particle-that-jumps-to-balance.md",
         "docs/logbook/099-their-fold-on-our-page.md"
       ],
-      "code": ["examples/heap-simulation/finish-limit.wgsl"]
+      "code": ["src/shaders/particles/finish-limit.wgsl"]
     },
     {
       "id": "contact-dissipation",
@@ -8181,7 +8178,7 @@
       },
       "related": ["prefix-sum", "grid-by-sorting"],
       "citedIn": ["docs/logbook/036-the-address-book.md"],
-      "code": ["examples/heap-simulation/book-fill.wgsl"]
+      "code": ["src/shaders/particles/book-fill.wgsl"]
     },
     {
       "id": "optimized-spatial-hashing",
@@ -8394,7 +8391,7 @@
         "docs/topics/mixed-sizes.mjs",
         "examples/heap-simulation/main.ts",
         "examples/mixed-sizes/index.html",
-        "examples/mixed-sizes/round-cells-sized.wgsl"
+        "src/shaders/particles/round-cells-sized.wgsl"
       ],
       "citedIn": [
         "docs/logbook/048-big-and-small.md",
@@ -8781,8 +8778,8 @@
       "related": ["storage-buffer", "device-limits", "mixed-particle-sizes", "material-table"],
       "code": [
         "examples/heap-simulation/main.ts",
-        "examples/mixed-sizes/properties-move.wgsl",
-        "examples/mixed-sizes/round-cells-sized.wgsl"
+        "src/shaders/particles/properties-move.wgsl",
+        "src/shaders/particles/round-cells-sized.wgsl"
       ],
       "citedIn": [
         "docs/logbook/049-a-radius-each.md",
@@ -9079,7 +9076,7 @@
       "related": ["particle-reordering", "spring"],
       "code": [
         "examples/spring-lookup/main.ts",
-        "examples/ropes/register.wgsl",
+        "src/shaders/particles/register.wgsl",
         "examples/heap-simulation/main.ts",
         "examples/debug/cloth.ts"
       ],
@@ -9164,7 +9161,7 @@
         "seen": "2026-11-25"
       },
       "related": ["damping"],
-      "code": ["examples/heap-simulation/finish-limit.wgsl"],
+      "code": ["src/shaders/particles/finish-limit.wgsl"],
       "citedIn": [
         "docs/logbook/065-two-kinds-of-brake.md",
         "docs/decisions/040-damping-and-drag.md",
@@ -9217,7 +9214,7 @@
         "docs/decisions/046-the-side-kept.md",
         "docs/logbook/076-cloths-and-loose-particles.md"
       ],
-      "code": ["examples/heap-simulation/main.ts", "examples/mixed-sizes/round-cells-sized.wgsl"]
+      "code": ["examples/heap-simulation/main.ts", "src/shaders/particles/round-cells-sized.wgsl"]
     },
     {
       "id": "grab",
@@ -9410,7 +9407,7 @@
         "docs/logbook/100-a-net-in-no-wind.md"
       ],
       "partOf": "tether-constraint",
-      "code": ["examples/net-surface/tethers.wgsl"]
+      "code": ["src/shaders/particles/tethers.wgsl"]
     },
     {
       "id": "rest-pose-filter",
@@ -10178,7 +10175,10 @@
         "docs/logbook/097-a-cloth-that-holds-a-crate.md",
         "docs/logbook/100-a-net-in-no-wind.md"
       ],
-      "code": ["examples/net-surface/round-cells-surface.wgsl", "examples/net-surface/normals.wgsl"]
+      "code": [
+        "src/shaders/particles/round-cells-surface.wgsl",
+        "src/shaders/particles/normals.wgsl"
+      ]
     },
     {
       "id": "cloth-thickness",
@@ -10195,7 +10195,7 @@
         "docs/logbook/077-the-surface-of-a-cloth.md",
         "docs/decisions/047-pushed-by-the-surface.md"
       ],
-      "code": ["examples/net-surface/round-cells-surface.wgsl"]
+      "code": ["src/shaders/particles/round-cells-surface.wgsl"]
     },
     {
       "id": "blended-normal",
@@ -10212,7 +10212,7 @@
         "docs/logbook/077-the-surface-of-a-cloth.md",
         "docs/decisions/047-pushed-by-the-surface.md"
       ],
-      "code": ["examples/net-surface/round-cells-surface.wgsl"]
+      "code": ["src/shaders/particles/round-cells-surface.wgsl"]
     },
     {
       "id": "oriented-particles",

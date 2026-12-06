@@ -9,16 +9,16 @@
 // Each part is checked against the same algorithm written in JavaScript, then timed from a
 // thousand particles to a hundred thousand.
 
-import clearIfCode from './clear-if.wgsl?raw'
-import commonCode from './common.wgsl?raw'
+import clearIfCode from '../../src/shaders/particles/clear-if.wgsl?raw'
+import commonCode from '../../src/shaders/particles/common.wgsl?raw'
+import predictCode from '../../src/shaders/particles/predict.wgsl?raw'
+import rebuildCode from '../../src/shaders/particles/rebuild.wgsl?raw'
 import finishCode from './finish.wgsl?raw'
 import gridCode from './grid.wgsl?raw'
 import gridIfCode from './grid-if.wgsl?raw'
 import levelsCode from './levels.wgsl?raw'
 import levelsListCode from './levels-list.wgsl?raw'
 import listCode from './list.wgsl?raw'
-import predictCode from './predict.wgsl?raw'
-import rebuildCode from './rebuild.wgsl?raw'
 import roundCode from './round.wgsl?raw'
 import roundListCode from './round-list.wgsl?raw'
 import springCode from './spring.wgsl?raw'

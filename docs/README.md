@@ -114,6 +114,7 @@ This is where we tell how FORCE gets built, one step at a time. If you are new h
 | 105 | [A Hand That Is a Body](./logbook/105-a-hand-that-is-a-body.md) | The first step toward the engine's own code: what the examples hold, three kinds of bodies as other engines have, and the ball of the pointer as a kinematic body, one the user moves, with three small changes in the shaders |
 | 106 | [A Table of Bodies](./logbook/106-a-table-of-bodies.md) | The first code of the engine in the package: a table that says what a body is to who uses FORCE, sizes as in three.js, three commands that act before the next steps; the crates' demos build their scenes with it |
 | 107 | [A World of Bodies](./logbook/107-a-world-of-bodies.md) | The rigid bodies run from the package: their shader, their passes and a world made in three lines; a page that uses nothing else; a slab added first let the crates through, for a contact is kept by the lower row of two bodies |
+| 108 | [The Particles Move In](./logbook/108-the-particles-move-in.md) | Particles, ropes and cloths run from the package: 27 shaders, who compiles them and who runs them, moved in two cuts and compared page by page; the scene is given from outside, and the simulation knows nothing of three.js |
 
 ## For reference
 

@@ -12,6 +12,16 @@
 
 import type { ButtonGridApi, FpsGraphBladeApi } from '@tweakpane/plugin-essentials'
 import * as EssentialsPlugin from '@tweakpane/plugin-essentials'
+import {
+  type Cells,
+  type Grid,
+  MAX_ROUNDS,
+  makeParticlePasses,
+  makeParticlePipelines,
+  type ParticlePipelines,
+  SURFACE_METHODS,
+  type SurfaceMethod,
+} from 'force-gpu'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import {
   abs,
@@ -43,7 +53,6 @@ import {
   PerspectiveCamera,
   Plane,
   PlaneGeometry,
-  type Quaternion,
   Raycaster,
   Scene,
   SphereGeometry,
@@ -53,12 +62,6 @@ import {
   WebGPURenderer,
 } from 'three/webgpu'
 import { Pane } from 'tweakpane'
-import grabCode from '../cloth/grab.wgsl?raw'
-import predictDriftCode from '../cloth-float/predict-drift.wgsl?raw'
-import clearIfCode from '../contact-cost/clear-if.wgsl?raw'
-import commonCode from '../contact-cost/common.wgsl?raw'
-import predictCode from '../contact-cost/predict.wgsl?raw'
-import rebuildCode from '../contact-cost/rebuild.wgsl?raw'
 import grainsCode from '../crates/grains.wgsl?raw'
 import {
   CRATE_FLOATS,
@@ -73,30 +76,10 @@ import { CONE_SEGMENTS, ParticleView, SEGMENTS, type Shape, SUN } from '../debug
 import { type RopeLook, RopeView } from '../debug/rope.js'
 import { CASTERS, ShadowStage, SURFACES } from '../debug/shadows.js'
 import { showError } from '../debug/viewer.js'
-import levelsCellsSizedCode from '../mixed-sizes/levels-cells-sized.wgsl?raw'
-import propertiesMoveCode from '../mixed-sizes/properties-move.wgsl?raw'
-import propertiesSettleCode from '../mixed-sizes/properties-settle.wgsl?raw'
-import roundCellsSizedCode from '../mixed-sizes/round-cells-sized.wgsl?raw'
-import normalsCode from '../net-surface/normals.wgsl?raw'
-import roundCellsSurfaceCode from '../net-surface/round-cells-surface.wgsl?raw'
-import tethersCode from '../net-surface/tethers.wgsl?raw'
-import registerCode from '../ropes/register.wgsl?raw'
-import springsCode from '../ropes/springs.wgsl?raw'
 import { type RestShape, walk } from '../tshirt/convert.js'
 import { type Mode, TShirt } from '../tshirt/tshirt.js'
-import bookBlocksCode from './book-blocks.wgsl?raw'
-import bookCountCode from './book-count.wgsl?raw'
-import bookEndsCode from './book-ends.wgsl?raw'
-import bookFillCode from './book-fill.wgsl?raw'
-import bookMoveCode from './book-move.wgsl?raw'
-import bookScanCode from './book-scan.wgsl?raw'
-import bookSettleCode from './book-settle.wgsl?raw'
-import cellsGridCode from './cells-grid.wgsl?raw'
-import cellsTableCode from './cells-table.wgsl?raw'
-import finishLimitCode from './finish-limit.wgsl?raw'
-import levelsCellsCode from './levels-cells.wgsl?raw'
-import roundCellsCode from './round-cells.wgsl?raw'
 
+type Pipelines = ParticlePipelines
 type Vec3 = [number, number, number]
 
 // data-radius="0.0125" on a page's <body>: particles of that radius, in meters (decision 049).
@@ -120,15 +103,12 @@ let gravity = Number(
 )
 // decision 029. ?rounds=6 in the address, to measure: this many rounds per substep, from 1 to 12.
 // The panel changes it.
-const MAX_ROUNDS = 12
 const ROUNDS =
   Math.min(
     Math.max(Math.round(Number(new URLSearchParams(location.search).get('rounds'))), 0),
     MAX_ROUNDS,
   ) || 3
 let MARGIN = 0.05 * SCALE // a cell is 5 cm wider than a particle of 10 cm (decision 034)
-const NO_LEVEL = 0xffffffff
-const BLOCK = 512 // cells per block of the prefix sum, as in book-blocks.wgsl
 const HALF = 12 // the box is 24 m by 24 m on the floor, wider when the particles need it (halfFor)...
 const HEIGHT = Number(document.body.dataset.height) || 9 // ...and 9 m tall: 120 by 45 by 120 cells of 20 cm
 const ROOM = 1.25 // the floor is at least this many times as wide as the block the particles start in
@@ -217,8 +197,6 @@ const SURFACE =
   CLOTH &&
   (document.body.dataset.surface !== undefined ||
     new URLSearchParams(location.search).has('surface'))
-const SURFACE_METHODS = { today: 0, deepest: 1, blended: 2, large: 3 } as const
-type SurfaceMethod = keyof typeof SURFACE_METHODS
 // On the page with the net, a trial: the particles of the net are FINE times smaller than the
 // largest loose one, and as many times closer, so that the net is smoother under them. The page
 // says how many with data-fine on its <body>, ?fine=4 in the address starts with that, and the
@@ -894,240 +872,6 @@ function twoSizes(count: number, ratio: number, half: number) {
   return { at, radii }
 }
 
-// ?hash= in the address, to measure: the hash of cells-table.wgsl, which keeps the cells of a row
-// along x together, is replaced by another. ?hash=scattered: the one of Teschner and others, which
-// scrambles all three coordinates (chapter 039).
-// ?hash=zorder: the slot is the cell's number along the Z-order curve, which weaves the bits of
-// x, y and z, so cells close in space along all three axes get slots close in memory. With slots
-// that are a power of two, a cube of cells keeps that order and repeats through space.
-// ?hash=blocks: the same curve inside blocks of 8 × 8 × 8 cells, and the blocks scattered.
-const HASH = '(((u.y * 19349663u) ^ (u.z * 83492791u)) + u.x) % slots'
-const SPREAD = `
-// The low 10 bits of n, with two empty bits after each one.
-fn spread(n: u32) -> u32 {
-  var x = n & 0x3ffu;
-  x = (x | (x << 16u)) & 0x030000ffu;
-  x = (x | (x << 8u)) & 0x0300f00fu;
-  x = (x | (x << 4u)) & 0x030c30c3u;
-  x = (x | (x << 2u)) & 0x09249249u;
-  return x;
-}
-fn zorder(u: vec3u) -> u32 {
-  return spread(u.x) | (spread(u.y) << 1u) | (spread(u.z) << 2u);
-}
-`
-const HASHES: Record<string, string> = {
-  scattered: '((u.x * 73856093u) ^ (u.y * 19349663u) ^ (u.z * 83492791u)) % slots',
-  zorder: 'zorder(u) % slots',
-  blocks:
-    '((((u.x >> 3u) * 73856093u) ^ ((u.y >> 3u) * 19349663u) ^ ((u.z >> 3u) * 83492791u)) * 512u + zorder(u & vec3u(7u))) % slots',
-}
-
-// When the particles are kept in the order of the book, row s of a cell is particle s: a shader
-// that reads the cells needs no book.
-const listInOrder = (code: string) =>
-  code
-    .replace(/@group\(0\) @binding\(\d+\) var<storage, read> book: array<u32>;/, '')
-    .replace('let j = book[first + s];', 'let j = first + s;')
-
-// A radius for each particle (decisions 031 and 032). The shaders of this folder are written for
-// one radius. A page with sizes has its own copies of the two that need it, in ../mixed-sizes:
-// the levels and the rounds. They read `properties`, four numbers per particle, the radius first.
-/** The compute pipelines, made once: every restart uses them again. */
-async function makePipelines(device: GPUDevice, hash: string) {
-  // The table, with the hash ?hash= asks for.
-  const tableCode = HASHES[hash]
-    ? SPREAD + cellsTableCode.replace(HASH, HASHES[hash])
-    : cellsTableCode
-  const make = (code: string) =>
-    device.createComputePipelineAsync({
-      layout: 'auto',
-      compute: {
-        module: device.createShaderModule({
-          code:
-            commonCode +
-            tried(
-              SIDE_KEPT
-                ? code
-                : code.replace('const SIDE_KEPT = true;', 'const SIDE_KEPT = false;'),
-            ),
-        }),
-      },
-    })
-  const [predict, clearIf, finish, ...book] = await Promise.all(
-    [
-      // a gravity toward a point: each particle falls toward it, as fast as it would fall down
-      WELL
-        ? predictCode.replace(
-            'params.gravity * params.step',
-            `(vec3f(0.0, ${WELL.toFixed(3)}, 0.0) - x.xyz) / max(distance(vec3f(0.0, ${WELL.toFixed(3)}, 0.0), x.xyz), 0.0001) * length(params.gravity) * params.step`,
-          )
-        : DRIFT
-          ? predictDriftCode
-          : predictCode,
-      rebuildCode + clearIfCode,
-      finishLimitCode,
-      // the address book: the particles sorted by cell
-      rebuildCode + bookBlocksCode,
-      rebuildCode + bookScanCode,
-      rebuildCode + bookEndsCode,
-      rebuildCode + bookMoveCode,
-      rebuildCode + bookSettleCode,
-      // its two shaders that file a particle under its cell, once with a slot per cell of the
-      // grid and once with the slots of a table
-      ...[cellsGridCode, tableCode].flatMap((cellsCode) =>
-        [bookCountCode, bookFillCode].map((code) => rebuildCode + cellsCode + code),
-      ),
-    ].map(make),
-  )
-  const [bookBlocks, bookScan, bookEnds, bookMove, bookSettle, ...filed] = book
-  // The levels and the rounds, which read the cells of the book, and the same with the particles
-  // kept in its order.
-  // In a table, two of the 27 cells a particle reads can share a slot, and its particles would
-  // count twice: `repeated` says whether the cell at `offset` from `home` has the slot of one read
-  // before it, in the order of the loops, x fastest. `clashing` says first whether any two of the
-  // 27 do, which is rare. On a grid every cell has its own slot.
-  const NEVER = `
-fn clashing(home: vec3i, slots: u32) -> bool { return false; }
-fn repeated(home: vec3i, offset: vec3i, slots: u32) -> bool { return false; }
-`
-  // `clashing`: the 27 slots worked out once, s0 to s26, and every pair of them compared. Written
-  // out by this loop, since a shader's own array would be slow to fill and read (chapter 045).
-  // No line has more than four comparisons joined by ||: each four have a line and a name of
-  // their own, and the names are joined four at a time in the same way. Safari's compiler does
-  // not take long chains of ||, and gives no error: as one expression of 351, the pipeline failed
-  // on a Mac with a GPUPipelineError that says nothing; with 26 in a line, a Mac took it and an
-  // iPhone never finished compiling, showed an empty page, and then refused a GPU to every page
-  // until restarted. Chrome takes them all. Tried one by one in ../compile-probe: four at a time
-  // is the way an iPhone takes that costs Chrome nothing, 1.75 ms for the levels of 100 000
-  // particles, as with one expression; joined by | in place of ||, about 1.87 (chapter 068).
-  const cells27 = Array.from({ length: 27 }, (_, m) => m)
-  const others = cells27.slice(1)
-  /**
-   * Joins answers with ||, four at a time, each four in a line of its own with a name, then those
-   * names four at a time, until one is left: the lines, and the name of the last answer.
-   */
-  const byFours = (names: string[], prefix: string) => {
-    const lines: string[] = []
-    for (let level = 0; names.length > 1; level++) {
-      const next: string[] = []
-      for (let k = 0; k < names.length; k += 4) {
-        const name = `${prefix}${level}_${k / 4}`
-        lines.push(`  let ${name} = ${names.slice(k, k + 4).join(' || ')};`)
-        next.push(name)
-      }
-      names = next
-    }
-    return { lines, last: names[0] }
-  }
-  // each cell against the cells before it, then the 26 answers together
-  const each = others.map((m) =>
-    byFours(
-      cells27.slice(0, m).map((k) => `s${k} == s${m}`),
-      `c${m}_`,
-    ),
-  )
-  const all = byFours(
-    each.map(({ last }) => last),
-    'all',
-  )
-  const CLASH_BODY = [
-    ...each.flatMap(({ lines }) => lines),
-    ...all.lines,
-    `  return ${all.last};`,
-  ].join('\n')
-  const FIRST = `
-fn clashing(home: vec3i, slots: u32) -> bool {
-${cells27
-  .map(
-    (m) =>
-      `  let s${m} = slot(home + vec3i(${(m % 3) - 1}, ${(Math.floor(m / 3) % 3) - 1}, ${Math.floor(m / 9) - 1}), slots);`,
-  )
-  .join('\n')}
-${CLASH_BODY}
-}
-fn repeated(home: vec3i, offset: vec3i, slots: u32) -> bool {
-  let mine = slot(home + offset, slots);
-  let k = (offset.z + 1) * 9 + (offset.y + 1) * 3 + offset.x + 1;
-  for (var m = 0; m < k; m++) {
-    if (slot(home + vec3i(m % 3 - 1, (m / 3) % 3 - 1, m / 9 - 1), slots) == mine) {
-      return true;
-    }
-  }
-  return false;
-}
-`
-  // With sizes and the particles kept in order: the two shaders that move the properties along.
-  // With springs: the register of names, and a group of springs.
-  // The register needs nothing of common.wgsl, whose functions want `params`: it stands alone.
-  const alone = (code: string) =>
-    device.createComputePipelineAsync({
-      layout: 'auto',
-      compute: { module: device.createShaderModule({ code }) },
-    })
-  const springKit = SPRINGS
-    ? await Promise.all([alone(registerCode), make(springsCode)])
-    : undefined
-  // With cloths: the hand that drags them. It stands alone too.
-  const grab = CLOTH ? await alone(grabCode) : undefined
-  // With the trial of the cloth's surface: the normals of the net.
-  const normals = SURFACE ? await alone(normalsCode) : undefined
-  // A trial: tethers from the corners of a net to each of its particles.
-  const tethers = SURFACE ? await alone(tethersCode) : undefined
-  const moveProperties = MIXED
-    ? await Promise.all(
-        [propertiesMoveCode, propertiesSettleCode].map((code) => make(rebuildCode + code)),
-      )
-    : undefined
-  const reading = await Promise.all(
-    [cellsGridCode + NEVER, tableCode + FIRST].flatMap((cellsCode) =>
-      // With sizes only the two in order exist: they stand in for the others, never used.
-      (MIXED
-        ? [
-            listInOrder(levelsCellsSizedCode),
-            listInOrder(levelsCellsSizedCode),
-            listInOrder(SURFACE ? roundCellsSurfaceCode : roundCellsSizedCode),
-            listInOrder(SURFACE ? roundCellsSurfaceCode : roundCellsSizedCode),
-          ]
-        : [
-            levelsCellsCode,
-            listInOrder(levelsCellsCode),
-            roundCellsCode,
-            listInOrder(roundCellsCode),
-          ]
-      ).map((code) => make(cellsCode + code)),
-    ),
-  )
-  // For a grid, k = 0, and for a table, k = 1: the shaders that file the particles, and those
-  // that read the cells, each one as it is and for particles in order.
-  const filing = (k: number) => ({
-    bookCount: filed[2 * k],
-    bookFill: filed[2 * k + 1],
-    levels: reading[4 * k],
-    levelsInOrder: reading[4 * k + 1],
-    round: reading[4 * k + 2],
-    roundInOrder: reading[4 * k + 3],
-  })
-  return {
-    predict,
-    clearIf,
-    finish,
-    bookBlocks,
-    bookScan,
-    bookEnds,
-    bookMove,
-    bookSettle,
-    byGrid: filing(0),
-    byTable: filing(1),
-    moveProperties,
-    springKit,
-    grab,
-    normals,
-    tethers,
-  }
-}
-type Pipelines = Awaited<ReturnType<typeof makePipelines>>
-
 /**
  * The safe limit, in m/s: one radius per substep with 1 or 2 substeps, 6 and 12 m/s (decision
  * 027), and three quarters of a radius from 3 substeps on, 13.5 m/s with 3 and 18 with 4
@@ -1140,17 +884,12 @@ const safeSpeed = (substeps: number) =>
 const DEFAULT_SHARE = 1.5
 
 /** The grid of cells: where its first corner is, in meters, and how many cells along x, y, z. */
-interface Grid {
-  origin: Vec3
-  size: Vec3
-}
 /**
  * How the cells keep their particles: one list of all the particles sorted by cell, the address
  * book of chapter 024, where a cell is never full. 'book': with a slot for every cell of the grid.
  * 'table': with the slots of a table, about two per particle, shared by all the cells of a space
  * with no border (spatial hashing).
  */
-type Cells = 'book' | 'table'
 /**
  * The grid of the level box, with cells of this width: 120 by 45 by 120 of them at 20 cm, in the
  * box of 24 m.
@@ -1250,634 +989,58 @@ function makeSimulation(
         if (start[i * 4 + 3]) start[i * 4 + 3] = 1
     }
   if (sizes) for (let i = 0; i < count; i++) start[i * 4 + 3] /= (sizes[i] / RADIUS) ** 3
-  const bytes = start.byteLength
-  // The slots that count particles: one per cell of the grid, or those of the table, the first
-  // power of two that gives at least `slotsEach` per particle.
-  const cellCount =
-    cells === 'table'
-      ? 2 ** Math.ceil(Math.log2(Math.max(slotsEach * count, 1024)))
-      : grid.size[0] * grid.size[1] * grid.size[2]
-  const buffers: GPUBuffer[] = []
-  const storage = (size: number, extra = 0) => {
-    const buffer = device.createBuffer({
-      size,
-      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | extra,
-    })
-    buffers.push(buffer)
-    return buffer
-  }
-  const positions = storage(bytes, GPUBufferUsage.COPY_SRC) // read back by ?profile
-  const velocities = storage(bytes, GPUBufferUsage.COPY_SRC) // read back by a test
-  const predicted = [storage(bytes), storage(bytes)]
-  const counts = storage(cellCount * 4)
-  // The address book: a row per particle, where each cell's rows begin, and the sums of the
-  // blocks the prefix sum is made in
-  const blockCount = Math.ceil(cellCount / BLOCK)
-  // The particles kept in the order of the book (book-move.wgsl). With sizes their properties
-  // move with them, in two passes of their own.
-  const sorted = inOrder
-  const spare = storage(sorted ? bytes : 16)
-  const book = storage(count * 4)
-  const starts = storage(cellCount * 4)
-  const blocks = storage(blockCount * 4)
-  const file = cells === 'table' ? kit.byTable : kit.byGrid
-  const levels = [storage(count * 4), storage(count * 4)]
-  const walls = planesOf(half, height)
-  // Room for 6 planes, and a uniform too: round-cells-surface.wgsl reads them as a fixed array, to
-  // stay within the 8 storage buffers a shader has.
-  const planes = storage(6 * 16, GPUBufferUsage.UNIFORM)
-  const control = storage(32, GPUBufferUsage.COPY_SRC) // see rebuild.wgsl
-  const params = device.createBuffer({
-    size: 80,
-    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
-  })
-  buffers.push(params)
-
-  // What a particle is, and does not change during a step: four numbers each, in one buffer, so
-  // that a shader spends one of its 8 storage buffers on all of them (decision 032). The radius
-  // first, then the particle's name, then its body: the cloth or the rope it is part of, from 1
-  // on, or 0 for a particle on its own. The last is free, for what comes next.
-  const properties = storage(sizes ? count * 16 : 16, GPUBufferUsage.COPY_SRC) // read back by ?profile
-  if (sizes) {
-    const data = new Float32Array(count * 4)
-    // the radius, then the name: the number a particle keeps while its row changes (decision 036)
-    sizes.forEach((radius, i) => {
-      data[i * 4] = radius
-      data[i * 4 + 1] = i
-      if (ROPES) data[i * 4 + 2] = Math.floor(i / ROPE) + 1
-    })
+  const bodyOf = sizes ? new Uint32Array(count) : undefined
+  if (bodyOf) {
+    if (ROPES) for (let i = 0; i < count; i++) bodyOf[i] = Math.floor(i / ROPE) + 1
     clothed?.patches.forEach(({ first, columns, rows }, k) => {
-      for (let i = first; i < first + columns * rows; i++) data[i * 4 + 2] = k + 1
+      bodyOf.fill(k + 1, first, first + columns * rows)
     })
-    device.queue.writeBuffer(properties, 0, data)
   }
-  device.queue.writeBuffer(positions, 0, start)
-  for (const b of levels) device.queue.writeBuffer(b, 0, new Uint32Array(count).fill(NO_LEVEL))
-  device.queue.writeBuffer(planes, 0, new Float32Array(walls.flat()))
-  // The shaders of the address book ask `rebuild()` whether to run (contact-cost/rebuild.wgsl), as
-  // when lists of neighbours decided it: here the first flag stays up, and they always do.
-  device.queue.writeBuffer(control, 0, new Uint32Array([1, 1, 0, 0, 0]))
-  // The Params struct of common.wgsl: 80 bytes, in its order.
-  const data = new ArrayBuffer(80)
-  const floats = new Float32Array(data)
-  const words = new Uint32Array(data)
-  floats.set([0, -gravity, 0, STEP, ...grid.origin, cell])
-  words.set([...grid.size, 0], 8) // no places per cell: the address book
-  floats.set([RADIUS, FORCE_PLUS.alpha, FORCE_PLUS.levels], 12)
-  words[15] = walls.length
-  floats[19] = margin // 16 to 18 belong to the spring, not used here
-  device.queue.writeBuffer(params, 0, data)
-
-  const group = (p: GPUComputePipeline, entries: GPUBuffer[]) =>
-    device.createBindGroup({
-      layout: p.getBindGroupLayout(0),
-      entries: entries.map((buffer, binding) => ({ binding, resource: { buffer } })),
-    })
-  // The drift of predict-drift.wgsl: the time, how strong it is and how wide its currents.
-  const drift = device.createBuffer({
-    size: 16,
-    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
-  })
-  buffers.push(drift)
-  device.queue.writeBuffer(drift, 0, new Float32Array([0, 0, 0.5]))
-  const predictGroup = group(kit.predict, [
-    params,
-    positions,
-    velocities,
-    predicted[0],
-    ...(DRIFT ? [drift] : []),
-  ])
-  const clearGroup = group(kit.clearIf, [params, control, counts])
-  const bookGroups = {
-    count: group(file.bookCount, [params, predicted[0], counts, control]),
-    blocks: group(kit.bookBlocks, [params, control, counts, blocks]),
-    scan: group(kit.bookScan, [params, control, blocks]),
-    ends: group(kit.bookEnds, [params, control, counts, blocks, starts]),
-    fill: group(file.bookFill, [params, predicted[0], starts, book, control]),
-    // Moving the particles into the order of the book, in a substep whose levels are read from
-    // levels[k]. The spare buffers: the second buffer of the rounds, free until the first round,
-    // one more for the predicted positions, and the levels the substep is about to write.
-    move: [0, 1].map((k) =>
-      group(kit.bookMove, [
-        params,
-        control,
-        book,
-        positions,
-        predicted[0],
-        levels[k],
-        predicted[1],
-        spare,
-        levels[1 - k],
-      ]),
-    ),
-    settle: [0, 1].map((k) =>
-      group(kit.bookSettle, [
-        params,
-        control,
-        predicted[1],
-        spare,
-        levels[1 - k],
-        positions,
-        predicted[0],
-        levels[k],
-      ]),
-    ),
-  }
-  // µ, the friction of round-push.wgsl: 4 bytes, in a buffer of the usual 16.
-  const rub = device.createBuffer({
-    size: 16,
-    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
-  })
-  buffers.push(rub)
-  const spareProperties = storage(sorted && sizes ? count * 16 : 16)
-  const propertyGroups =
-    sorted && sizes && kit.moveProperties
-      ? [
-          group(kit.moveProperties[0], [params, control, book, properties, spareProperties]),
-          group(kit.moveProperties[1], [params, control, spareProperties, properties]),
-        ]
-      : undefined
-  // The springs (decision 037): one list, each spring once, sorted into groups that share no
-  // particle. A register says in which row each name is. One dispatch per group, in place on the
-  // predicted positions, before the levels and the rounds of the contacts.
-  const springs = roped && kit.springKit ? [...roped.links].sort((p, q) => p[2] - q[2]) : []
-  const rowOf = storage(springs.length ? count * 4 : 4)
-  // Before the first substep files them, the particles are in the order of their names: what is
-  // drawn from the register before the simulation runs is then in its place.
-  if (springs.length)
-    device.queue.writeBuffer(
-      rowOf,
-      0,
-      Uint32Array.from({ length: count }, (_, i) => i),
-    )
-  const springList = storage(Math.max(springs.length, 1) * 20) // the Spring struct: 5 numbers
-  // what each spring has asked for so far in this substep: its running total (chapter 064)
-  const springTotals = storage(Math.max(springs.length, 1) * 4)
-  const writeSprings = (compliance: number, damping = 0, bendCompliance = 0) => {
-    const data = new ArrayBuffer(springs.length * 20)
-    const names = new Uint32Array(data)
-    const floats = new Float32Array(data)
-    springs.forEach(([a, b, , rest, bend], i) => {
-      names.set([a, b], i * 5)
-      floats.set([rest, bend ? bendCompliance : compliance, damping], i * 5 + 2)
-    })
-    if (springs.length) device.queue.writeBuffer(springList, 0, data)
-  }
-  writeSprings(0)
-  const registerGroup =
-    springs.length && kit.springKit ? group(kit.springKit[0], [properties, rowOf]) : undefined
-  // each group: where it begins in the list and how many springs, then its bind group
-  const groupCount = springs.length ? springs[springs.length - 1][2] + 1 : 0
-  if (groupCount > MAX_SPRING_GROUPS)
-    throw new Error(
-      `${groupCount} groups of springs, more than the ${MAX_SPRING_GROUPS} this page has room for`,
-    )
-  const springGroups = Array.from({ length: groupCount }, (_, g) => g).flatMap((g) => {
-    const first = springs.findIndex((link) => link[2] === g)
-    const n = springs.filter((link) => link[2] === g).length
-    if (!n || !kit.springKit) return []
-    // two bind groups: for the first pass of a substep, where the running totals start from zero,
-    // and for the others
-    const pipeline = kit.springKit[1]
-    const [fresh, later] = [1, 0].map((flag) => {
-      const part = device.createBuffer({
-        size: 16,
-        usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
-      })
-      buffers.push(part)
-      device.queue.writeBuffer(part, 0, new Uint32Array([first, n, flag]))
-      return group(pipeline, [
-        params,
-        part,
-        springList,
-        rowOf,
-        predicted[0],
-        springTotals,
-        positions, // where each particle began the substep: the damping measures from there
-      ])
-    })
-    return [{ workgroups: Math.ceil(n / 64), fresh, later }]
-  })
-  // The hand on a cloth (grab.wgsl): for every name, where that particle is held from the handle
-  // and how firmly, and the handle of this substep, copied from `handPath` as the ball is.
-  const grabbed = storage(kit.grab && sizes ? count * 16 : 16)
-  const handle = device.createBuffer({
-    size: 16,
-    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
-  })
-  buffers.push(handle)
-  const grabGroup =
-    kit.grab && sizes ? group(kit.grab, [properties, predicted[0], grabbed, handle]) : undefined
-  let grabbing = false
-  let springRounds = SPRING_ROUNDS
-  // The trial of the cloth's surface: two places for every particle, worked out at every substep
-  // for those of a cloth (normals.wgsl), the shape of each cloth, and the way the round pushes.
-  const nets = clothed?.patches ?? []
-  const surfaced = kit.normals !== undefined && nets.length > 0 && sizes !== undefined
-  const normals = storage(surfaced ? bytes * 2 : 32)
-  const netShapes = storage(Math.max(nets.length, 1) * 16)
-  const surface = device.createBuffer({
-    size: 16,
-    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
-  })
-  buffers.push(surface)
-  const tetherValues = device.createBuffer({
-    size: 16,
-    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
-  })
-  buffers.push(tetherValues)
-  device.queue.writeBuffer(tetherValues, 0, new Float32Array([netPitch(), 0, 1]))
-  // The rounds leave the positions in one buffer or the other, as their number is even or odd:
-  // what comes after them has a bind group for each, and `ends` makes the two.
-  const ends = <T>(make: (left: GPUBuffer) => T) => [make(predicted[0]), make(predicted[1])]
-  const tetherGroups =
-    surfaced && kit.tethers
-      ? ends((left) =>
-          group(kit.tethers as GPUComputePipeline, [
-            tetherValues,
-            properties,
-            rowOf,
-            left,
-            netShapes,
-          ]),
-        )
-      : undefined
-  const normalsGroup =
-    surfaced && kit.normals
-      ? group(kit.normals, [properties, rowOf, positions, normals, netShapes])
-      : undefined
-  // Levels alternate between two buffers, a step each; positions between two, a round each.
-  // The levels and the rounds read the cells of the book: the counts and the starts, then, after
-  // their other buffers, the properties, with sizes, and the book, unless in order.
-  const levelsKit = sorted ? file.levelsInOrder : file.levels
-  const roundKit = sorted ? file.roundInOrder : file.round
-  const bookLast = [...(sizes ? [properties] : []), ...(sorted ? [] : [book])]
-  const levelGroups = [0, 1].map((k) =>
-    group(levelsKit, [
-      params,
-      predicted[0],
-      counts,
-      starts,
-      planes,
-      levels[k],
-      levels[1 - k],
-      ...bookLast,
-    ]),
-  )
-  const roundGroups = [0, 1].map((k) =>
-    [0, 1].map((from) =>
-      group(roundKit, [
-        params,
-        predicted[from],
-        predicted[1 - from],
-        counts,
-        starts,
-        planes,
-        levels[1 - k],
-        pointer,
-        positions, // where each particle was when the substep began: friction measures from there
-        rub,
-        ...bookLast,
-        ...(SURFACE ? [normals, surface] : []),
-      ]),
-    ),
-  )
-  // The speed limit of finish-limit.wgsl, in m/s: 4 bytes, in a buffer of the usual 16.
-  const limit = device.createBuffer({
-    size: 16,
-    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
-  })
-  buffers.push(limit)
-  const finishGroups = ends((left) =>
-    group(kit.finish, [params, positions, velocities, left, limit, properties]),
-  )
-  // Where the particles meet the crates (grains.wgsl): on the positions the rounds leave.
-  let meetingGroups: GPUBindGroup[] | undefined
-  let grainsBuffer: GPUBuffer | undefined
-  let countingGroups: GPUBindGroup[] | undefined
-  if (meeting) {
-    const grains = device.createBuffer({
-      size: 48,
-      usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
-    })
-    buffers.push(grains)
-    grainsBuffer = grains
-    const values = new ArrayBuffer(32)
-    new Uint32Array(values, 0, 1).set([meeting.crates.coverCells])
+  const passes = makeParticlePasses(device, kit, {
+    pointer,
+    handPath,
+    start,
+    sizes,
+    bodyOf,
+    links: roped?.links,
+    nets: clothed?.patches.map(({ first, columns, rows, pitch }) => ({
+      first,
+      columns,
+      rows,
+      always: NET || pitch !== undefined,
+    })),
+    walls: planesOf(half, height),
+    grid,
+    cells,
+    cell,
+    margin,
+    slotsEach,
+    inOrder,
+    radius: RADIUS,
+    step: STEP,
+    gravity,
+    alpha: FORCE_PLUS.alpha,
+    levelStrength: FORCE_PLUS.levels,
+    rounds: ROUNDS,
+    springRounds: SPRING_ROUNDS,
+    maxSpringGroups: MAX_SPRING_GROUPS,
+    netPitch: netPitch(),
     // with no walls, the box a particle is kept in by grains.wgsl is far away on every side
     // and with a gravity toward a point, no floor: a height below 0 says so
-    new Float32Array(values, 4, 3).set([
-      RADIUS,
-      OPEN ? 1e6 : half,
-      WELL ? -1e6 : OPEN ? 1e6 : height,
-    ])
-    device.queue.writeBuffer(grains, 0, values)
-    meetingGroups = ends((left) =>
-      group(meeting.pipeline, [
-        grains,
-        left,
-        meeting.crates.crates,
-        meeting.crates.cover,
-        meeting.crates.pushes,
-        positions,
-        properties,
-        normals,
-      ]),
-    )
-    countingGroups = ends((left) =>
-      group(meeting.counting, [
-        grains,
-        left,
-        meeting.crates.crates,
-        meeting.crates.cover,
-        meeting.crates.pushes,
-        positions,
-        properties,
-        normals,
-      ]),
-    )
-  }
-  const workgroups = Math.ceil(count / 64)
-  const cellWorkgroups = Math.ceil(cellCount / 64)
-  const blockWorkgroups = Math.ceil(blockCount / 64)
-  let parity = 0
-  let substeps = 1
-  let rounds = ROUNDS
-  let levelsOn = true // the levels pass runs only when the rounds read the levels, c > 0
-
-  return {
-    particleCount: count,
-    radius: RADIUS,
-    // four numbers per particle, the radius first: for who draws them
-    propertiesBuffer: sizes ? properties : undefined,
-    // the register: for each name, the row of that particle now (decision 036)
-    registerBuffer: springs.length ? rowOf : undefined,
-    // how many particles a rope has: for who draws the ropes as solids
+    meeting: meeting && {
+      ...meeting,
+      box: [OPEN ? 1e6 : half, WELL ? -1e6 : OPEN ? 1e6 : height],
+      friction: GRAIN_FRICTION,
+    },
+  })
+  // What the page adds for who draws: how many particles a rope has, and the shape of each cloth.
+  return Object.assign(passes, {
     ropeLength: ROPES ? ROPE : undefined,
-    // a cloth's shape, in particles: for who draws it as a surface
     cloths: clothed?.patches.map(({ first, columns, rows }) => ({ first, columns, rows })),
-    positionBuffer: positions,
-    /** The speeds of the particles, in the same order: for a test. */
-    velocityBuffer: velocities,
-    substepCount: 0,
-
-    get substeps() {
-      return substeps
-    },
-
-    /**
-     * One step of 1/60 s, cut into substeps. Each one: predict, the address book, the levels, the
-     * rounds with the ball, finish. Before each substep its own ball is copied from `path`, from
-     * entry `from` on, into the Pointer uniform. With a `clock`, the GPU clock is read when the
-     * first substep starts and when the last one ends. With a `profile`, every shader runs in a
-     * compute pass of its own, between two readings of the profile's clock, and its name is added
-     * to the profile's names: pass k of the step wrote entries 2k and 2k + 1.
-     */
-    encode(
-      encoder: GPUCommandEncoder,
-      path: GPUBuffer,
-      from: number,
-      clock?: GPUQuerySet,
-      profile?: Profile,
-    ) {
-      // The crates, where the page has them, take their turns among the passes of the particles:
-      // their passes are written by the crates' own code, in compute passes of their own.
-      const cratePasses = meeting?.crates.record(encoder)
-      for (let s = 0; s < substeps; s++) {
-        const first = s === 0
-        const last = s === substeps - 1
-        // Once a step, who is near whom among the crates; then each moves on by its speed.
-        if (cratePasses) {
-          if (first) cratePasses.stepStart()
-          cratePasses.substepBegin()
-          cratePasses.pause()
-        }
-        encoder.copyBufferToBuffer(path, (from + s) * 16, pointer, 0, 16)
-        if (grabbing) encoder.copyBufferToBuffer(handPath, (from + s) * 16, handle, 0, 16)
-        encoder.clearBuffer(control, 8, 4) // the largest move, measured again at every substep
-        // The clock is read when the first pass of the step begins and when its last ends. With
-        // crates a substep is two passes, with theirs in between: the second is the one that ends.
-        const timed = (begins: boolean, ends: boolean): GPUComputePassDescriptor | undefined =>
-          clock && (begins || ends)
-            ? {
-                timestampWrites: {
-                  querySet: clock,
-                  beginningOfPassWriteIndex: begins ? 0 : undefined,
-                  endOfPassWriteIndex: ends ? 1 : undefined,
-                },
-              }
-            : undefined
-        let whole = profile
-          ? undefined
-          : encoder.beginComputePass(timed(first, last && !cratePasses))
-        const dispatch = (name: string, p: GPUComputePipeline, g: GPUBindGroup, n = workgroups) => {
-          const k = profile?.names.push(name) ?? 0
-          const pass =
-            whole ??
-            encoder.beginComputePass({
-              timestampWrites: {
-                querySet: (profile as Profile).clock,
-                beginningOfPassWriteIndex: 2 * k - 2,
-                endOfPassWriteIndex: 2 * k - 1,
-              },
-            })
-          pass.setPipeline(p)
-          pass.setBindGroup(0, g)
-          pass.dispatchWorkgroups(n)
-          if (!whole) pass.end()
-        }
-        dispatch('predict', kit.predict, predictGroup)
-        // The address book, made again at every substep: the cells are read at every round.
-        dispatch('clear', kit.clearIf, clearGroup, cellWorkgroups)
-        dispatch('count', file.bookCount, bookGroups.count)
-        dispatch('sum', kit.bookBlocks, bookGroups.blocks, blockWorkgroups)
-        dispatch('sum', kit.bookScan, bookGroups.scan, 1)
-        dispatch('sum', kit.bookEnds, bookGroups.ends, blockWorkgroups)
-        dispatch('fill', file.bookFill, bookGroups.fill)
-        if (sorted) {
-          dispatch('move', kit.bookMove, bookGroups.move[parity])
-          dispatch('move', kit.bookSettle, bookGroups.settle[parity])
-          if (propertyGroups && kit.moveProperties) {
-            dispatch('move', kit.moveProperties[0], propertyGroups[0])
-            dispatch('move', kit.moveProperties[1], propertyGroups[1])
-          }
-        }
-        // The hand moves its particles before the springs, which then pull the rest along.
-        if (grabbing && grabGroup && kit.grab) dispatch('grab', kit.grab, grabGroup)
-        if (registerGroup && kit.springKit) {
-          dispatch('names', kit.springKit[0], registerGroup)
-          for (let r = 0; r < springRounds; r++)
-            for (const g of springGroups)
-              dispatch('springs', kit.springKit[1], r === 0 ? g.fresh : g.later, g.workgroups)
-        }
-        // the normals of the net, from where its particles began the substep, found by their names
-        if (normalsGroup && kit.normals) dispatch('normals', kit.normals, normalsGroup)
-        // The tethers of a net, before the rounds, on the buffer the first round reads: after
-        // them, a net pulled back up went through the loose particles lying on it.
-        if (tetherGroups && kit.tethers) dispatch('tethers', kit.tethers, tetherGroups[0])
-        if (levelsOn) dispatch('levels', levelsKit, levelGroups[parity])
-        for (let r = 0; r < rounds; r++) dispatch('rounds', roundKit, roundGroups[parity][r % 2])
-        const end = rounds % 2 // the buffer the last round wrote
-        // Then the particles and the crates push each other, and the crates are solved, holding
-        // to where the particles left them (decision 053). The particles finish after.
-        if (meeting && meetingGroups && countingGroups && cratePasses) {
-          dispatch('crates', meeting.counting, countingGroups[end])
-          dispatch('crates', meeting.pipeline, meetingGroups[end])
-          whole?.end()
-          cratePasses.substepSolve()
-          if (last) cratePasses.stepEnd()
-          cratePasses.pause()
-          if (!profile) whole = encoder.beginComputePass(timed(false, last))
-        }
-        dispatch('finish', kit.finish, finishGroups[end])
-        whole?.end()
-        parity = 1 - parity
-        this.substepCount++
-      }
-    },
-
-    /**
-     * α, c, the substeps and the speed limit, from the next step on. A substep lasts 1/60 s
-     * divided by their number: predict and finish read it from the params. No particle may go
-     * faster than `maxSpeed`, in m/s, 0 for no limit (decisions 017 to 019). With c = 0 the levels
-     * are not computed: the levels of the pile then catch up in a few steps when c comes back.
-     */
-    setSolver(alpha: number, levelStrength: number, count: number, maxSpeed: number) {
-      substeps = count
-      levelsOn = levelStrength > 0
-      meeting?.crates.setSubsteps(count)
-      // A particle that touches a crate tells it if it moves: more than 10 cm/s is not at rest,
-      // more than 50 cm/s is moving for real. As distances in a substep.
-      if (grainsBuffer) {
-        const h = STEP / count
-        device.queue.writeBuffer(grainsBuffer, 16, new Float32Array([0.1 * h, 0.5 * h, h]))
-      }
-      device.queue.writeBuffer(params, 3 * 4, new Float32Array([STEP / count]))
-      device.queue.writeBuffer(params, 13 * 4, new Float32Array([alpha, levelStrength]))
-      device.queue.writeBuffer(limit, 0, new Float32Array([maxSpeed]))
-    },
-
-    /** How many rounds of pushes in a substep, from the next step on: 1 to MAX_ROUNDS. */
-    setRounds(count: number) {
-      rounds = Math.min(Math.max(Math.round(count), 1), MAX_ROUNDS)
-    },
-
-    /** The floor and the walls, turned as the box is: only their normals change. */
-    setBox(turn: Quaternion) {
-      const normal = new Vector3()
-      const data = walls.flatMap(([x, y, z, offset]) => [
-        ...normal.set(x, y, z).applyQuaternion(turn).toArray(),
-        offset,
-      ])
-      device.queue.writeBuffer(planes, 0, new Float32Array(data))
-    },
-
-    /**
-     * The springs, as two names and a rest length: for who measures how far they stretch. Without
-     * the bend links, which are meant to give.
-     */
-    springs: springs.filter((link) => !link[4]).map(([a, b, , rest]) => [a, b, rest] as const),
-    /**
-     * How many passes over the springs in a substep, their compliance, 1 / stiffness in meters
-     * per newton, 0 for a rod, their damping ratio, 0 for none, and the compliance of the bend links.
-     */
-    setSprings(rounds: number, compliance: number, damping: number, bendCompliance = 0) {
-      springRounds = rounds
-      writeSprings(compliance, damping, bendCompliance)
-    },
-
-    /** The drag on every particle, in 1 / s: 0 is none (finish-limit.wgsl). */
-    /**
-     * The trials of a cloth that must hold crates: how much longer than the net a tether is, 0
-     * for none; the part of a tether from which a particle gives way less; whether a particle
-     * of a cloth leaves a crate along the cloth's normal; and half the thickness of the cloth's
-     * surface, in meters, how near its particles a crate then comes.
-     */
-    setCloth(slack: number, taut: number, byNormal: boolean, half: number) {
-      device.queue.writeBuffer(tetherValues, 4, new Float32Array([slack, taut]))
-      if (grainsBuffer)
-        device.queue.writeBuffer(grainsBuffer, 32, new Float32Array([byNormal ? 1 : 0, half]))
-    },
-    setDrag(drag: number) {
-      device.queue.writeBuffer(limit, 4, new Float32Array([drag]))
-    },
-    /**
-     * Rest: a particle that moved less than this part of g × h² in a substep stays where it was
-     * (finish-limit.wgsl, decision 064). 0 is none.
-     */
-    /** How strong gravity is, in m/s², from the next step on. */
-    setGravity(strength: number) {
-      device.queue.writeBuffer(params, 0, new Float32Array([0, -strength, 0]))
-    },
-
-    setStill(part: number, ofBodies = 0) {
-      // for the particles of a cloth or a rope, a part of their own: only where particles have
-      // properties, on a page with sizes
-      device.queue.writeBuffer(limit, 8, new Float32Array([part, sizes ? ofBodies : 0]))
-    },
-
-    /**
-     * The drift, from the next step on: the time, in seconds, how strong it is, in m/s², and how
-     * wide its currents, in radians per meter. Only on a page with a drift.
-     */
-    setDrift(time: number, strength: number, scale: number) {
-      device.queue.writeBuffer(drift, 0, new Float32Array([time, strength, scale]))
-    },
-
-    /**
-     * A hand takes hold of a cloth, or lets it go. `held` has four numbers for every name: where
-     * that particle is from the handle, in meters, and its weight, 1 for the firmest hold and 0
-     * for a particle left alone. While it holds, each substep reads its handle from the path
-     * given when the simulation was made. With nothing, the hand lets go.
-     */
-    grab(held?: Float32Array) {
-      grabbing = held !== undefined && grabGroup !== undefined
-      if (held && grabbing) device.queue.writeBuffer(grabbed, 0, held)
-    },
-
-    /**
-     * How a loose particle on the net is pushed (round-cells-surface.wgsl): the way, half the
-     * thickness of the cloth in meters, the radius of the large sphere, in radii of a particle
-     * of the net, and whether the cloth ends with a rounded edge. Only on the page of that trial.
-     */
-    /**
-     * Which cloths push with their surface: all of them, or the net alone (the only cloth of the
-     * page of the net, the one that catches on the page of the pile). The others push with their
-     * spheres. The fourth number of each cloth in the table normals.wgsl reads.
-     */
-    setSurfaced(which: 'all' | 'net') {
-      const table = nets.flatMap(({ first, columns, rows, pitch }) => [
-        first,
-        columns,
-        rows,
-        which === 'all' || NET || pitch !== undefined ? 1 : 0,
-      ])
-      device.queue.writeBuffer(netShapes, 0, new Uint32Array(table))
-    },
-
-    setSurface(method: SurfaceMethod, half: number, large: number, rounded: boolean) {
-      const data = new ArrayBuffer(16)
-      new Uint32Array(data).set([SURFACE_METHODS[method], 0, 0, rounded ? 1 : 0])
-      new Float32Array(data).set([half, large], 1)
-      device.queue.writeBuffer(surface, 0, data)
-    },
-
-    /** µ, how much of their slide two touching particles take back: 0 is none (decision 020). */
-    setFriction(mu: number) {
-      device.queue.writeBuffer(rub, 0, new Float32Array([mu]))
-      // between a particle and a crate too, unless ?grainFriction= asks for another
-      if (grainsBuffer)
-        device.queue.writeBuffer(grainsBuffer, 28, new Float32Array([GRAIN_FRICTION ?? mu]))
-    },
-
-    destroy() {
-      for (const b of buffers) b.destroy()
-    },
-  }
+  })
 }
 type Simulation = ReturnType<typeof makeSimulation>
 /** A clock with two entries per shader of a step, and the names of the shaders that wrote them. */
-type Profile = { clock: GPUQuerySet; names: string[] }
 // The most shaders a step runs: seventeen, the rounds, and the groups of springs in each of their
 // rounds, in every substep.
 const MAX_PASSES = (17 + MAX_ROUNDS + MAX_SPRING_GROUPS * MAX_SPRING_ROUNDS) * MAX_SUBSTEPS
@@ -1905,7 +1068,19 @@ async function start() {
     if (!seen.has(message)) showError(message)
     seen.add(message)
   })
-  const kit = await makePipelines(device, new URLSearchParams(location.search).get('hash') ?? '')
+  // ?hash= in the address, to measure: another hash for the table of cells (see the options of
+  // makeParticlePipelines).
+  const kit = await makeParticlePipelines(device, {
+    hash: new URLSearchParams(location.search).get('hash') ?? '',
+    sizes: MIXED,
+    springs: SPRINGS !== undefined,
+    cloth: CLOTH,
+    surface: SURFACE,
+    drift: DRIFT,
+    well: WELL,
+    sideKept: SIDE_KEPT,
+    rewrite: tried,
+  })
   // The crates, where the page has them, on the same device: they run their own steps, and leave
   // a grid where a particle finds those near it.
   const crates = CRATES
@@ -3032,7 +2207,7 @@ async function start() {
       meeting,
     )
     crates?.restart()
-    simulation.setBox(world.quaternion)
+    simulation.setBox(world.quaternion.toArray())
     applySolver()
     redraw()
     owed = 0
@@ -3043,7 +2218,7 @@ async function start() {
   const turnBox = () => {
     world.rotation.set(MathUtils.degToRad(tilt.x), 0, MathUtils.degToRad(tilt.z))
     world.updateMatrixWorld()
-    simulation?.setBox(world.quaternion)
+    simulation?.setBox(world.quaternion.toArray())
   }
   turnBox()
   /** Moves the box toward the tilt the sliders ask, for a frame that lasted dt seconds. */

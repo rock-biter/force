@@ -49,7 +49,7 @@ The passes over the springs change nothing, 3 or 10. With ζ = 1 it never goes p
 ## Sources
 
 - Macklin and others, [XPBD](https://doi.org/10.1145/2994258.2994272), section 5, equation 26. FleX, [NvFlex.h](https://github.com/NVIDIAGameWorks/FleX/blob/master/include/NvFlex.h): `damping`, "viscous drag force", and `drag`.
-- The page's code: [springs.wgsl](../../examples/ropes/springs.wgsl) and [finish-limit.wgsl](../../examples/heap-simulation/finish-limit.wgsl).
+- The page's code: [springs.wgsl](../../src/shaders/particles/springs.wgsl) and [finish-limit.wgsl](../../src/shaders/particles/finish-limit.wgsl).
 
 ## Next step
 

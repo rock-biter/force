@@ -8,9 +8,9 @@
 
 **Two things that did not go together.** Keeping the particles in the order of their cells means moving them in memory: after the move, particle number 7 is whoever sits in row 7 of the address book ([chapter 041](./041-next-to-each-other.md)). Its position, its predicted position and its level in the pile move with it. Its properties, the buffer of [chapter 049](./049-a-radius-each.md) with the radius first, did not: row 7 would have kept the radius of the particle that was there before. So the page with sizes had the order switched off.
 
-**No room in the shader that moves.** [book-move.wgsl](../../examples/heap-simulation/book-move.wgsl) reads three buffers and the book, writes three spare ones and reads the counters: 8 storage buffers, all a shader gets. The properties and their spare copy would be the ninth and the tenth. And that file is one the benchmark page times.
+**No room in the shader that moves.** [book-move.wgsl](../../src/shaders/particles/book-move.wgsl) reads three buffers and the book, writes three spare ones and reads the counters: 8 storage buffers, all a shader gets. The properties and their spare copy would be the ninth and the tenth. And that file is one the benchmark page times.
 
-**A pass of their own.** Two small shaders, [properties-move.wgsl](../../examples/mixed-sizes/properties-move.wgsl) and its other half: each row of the book copies the properties of the particle written there into a spare buffer, then a second pass copies them back. Two passes, as for the positions, because a pass cannot read a buffer while other threads write it. They run only when the book is made again, right after the positions move.
+**A pass of their own.** Two small shaders, [properties-move.wgsl](../../src/shaders/particles/properties-move.wgsl) and its other half: each row of the book copies the properties of the particle written there into a spare buffer, then a second pass copies them back. Two passes, as for the positions, because a pass cannot read a buffer while other threads write it. They run only when the book is made again, right after the positions move.
 
 **Does the radius still belong to its particle?** With one material a larger particle is heavier, and the viewer colors by mass, which travels with the position, and sizes the sphere by the properties. After 12 seconds in order every large sphere is still red and every small one blue: had the radii stayed behind, colors and sizes would be mixed.
 
@@ -37,7 +37,7 @@ Making the lists was most of a step, 22 ms in the table: the cells are made for 
 
 ## Sources
 
-- The page with `?sorted&profile=60` ([main.ts](../../examples/heap-simulation/main.ts)), and the two shaders in [examples/mixed-sizes](../../examples/mixed-sizes/properties-move.wgsl).
+- The page with `?sorted&profile=60` ([main.ts](../../examples/heap-simulation/main.ts)), and the two shaders in [examples/mixed-sizes](../../src/shaders/particles/properties-move.wgsl).
 
 ## Next step
 

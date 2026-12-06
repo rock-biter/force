@@ -258,7 +258,12 @@ lines, and a first page that uses the package alone
 ([chapter 107](./docs/logbook/107-a-world-of-bodies.md),
 [decision 071](./docs/decisions/071-a-world-for-the-bodies.md)).
 
-**Next:** the particles into the package, and a large body under many others, which today lets some through. Then cloth on cloth, other shapes for rigid bodies, and letting
+The particles, the ropes and the cloths followed: their shaders and the code that runs them are in
+the package, with no three.js in the part that simulates
+([chapter 108](./docs/logbook/108-the-particles-move-in.md),
+[decision 072](./docs/decisions/072-no-three-js-where-we-simulate.md)).
+
+**Next:** cleaning the shaders of what the trials left, then one world for bodies and particles, and a large body under many others, which today lets some through. Then cloth on cloth, other shapes for rigid bodies, and letting
 the engine's user choose how each body is solved
 ([decision 054](./docs/decisions/054-the-user-chooses-how-each-body-is-solved.md)). Only crates so
 far: other shapes and joints are still to study. The T-shirt's limits wait until rigid bodies are

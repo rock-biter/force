@@ -8,7 +8,7 @@
 
 **A default that was not one.** "I thought the order was already the default with the tables," the user said, "but it seems not." It was not: since [chapter 041](./041-next-to-each-other.md) the particles were kept in order only with `?sorted` in the address. Every page people opened ran the slow way. Now it is the other way round, and `?sorted=off` is for comparing ([decision 033](../decisions/033-particles-in-order-by-default.md)). The benchmark page has its own code and still measures both.
 
-**No lists, with sizes.** The user wants the lists of neighbours gone, after [chapter 051](./051-read-once.md), but first the same step for particles of different sizes. Two more copies, [round-cells-sized.wgsl](../../examples/mixed-sizes/round-cells-sized.wgsl) and its levels: the search through the cells of chapter 050, with each pair touching at the sum of its two radii.
+**No lists, with sizes.** The user wants the lists of neighbours gone, after [chapter 051](./051-read-once.md), but first the same step for particles of different sizes. Two more copies, [round-cells-sized.wgsl](../../src/shaders/particles/round-cells-sized.wgsl) and its levels: the search through the cells of chapter 050, with each pair touching at the sum of its two radii.
 
 **Counting to 8 again.** A round with no lists reads two buffers of positions, the counts and the starts of the cells, the planes, the levels, where each particle began the substep, and the properties: 8 storage buffers. The book would be the ninth. In order no book is needed, row 7 is particle 7, so with sizes and no lists the order is not a choice.
 
