@@ -75,11 +75,6 @@ export interface CratesOptions {
   rolling?: number
   /** How strong gravity is, in m/s²: 9.81 when a page does not say. */
   gravity?: number
-  /**
-   * A trial: one body more, after those of the scene, that is kinematic. A ball that goes where
-   * `moveKinematic` says and gives way to nothing, in place of the ball of `setBall`.
-   */
-  hand?: boolean
 }
 
 /** The same numbers at every start: a small generator with a seed (mulberry32). */
@@ -120,7 +115,7 @@ function brickRow(groups: number, shift: number): [number, number, boolean][] {
   return row
 }
 
-/** The crates at the start, as the buffer wants them: see the struct Crate in the engine's bodies.wgsl. */
+/** The crates at the start, as the buffer wants them: see the struct Body in the engine's bodies.wgsl. */
 export function cratesScene(
   count: number,
   {
@@ -267,10 +262,11 @@ export function cratesScene(
 /** The crates on the GPU, and how to run steps of them: the engine's passes, with a scene. */
 export async function makeCrates(device: GPUDevice, options: CratesOptions) {
   const { count, scene, rehearsals = 20 } = options
-  // With a hand, one body more than the scene has, after all the others: see `moveKinematic`.
+  // One body more than the scene has, after all the others: the hand, a ball that is kinematic
+  // (decision 069). It goes where `moveKinematic` says and gives way to nothing.
   const passes = await makeBodyPasses(device, {
     ...options,
-    capacity: count + (options.hand ? 1 : 0),
+    capacity: count + 1,
     step: STEP,
   })
   const crates = passes.buffer
@@ -282,15 +278,14 @@ export async function makeCrates(device: GPUDevice, options: CratesOptions) {
   // without asking the GPU, since nothing but us moves it. Until it is wanted it waits far away,
   // as small as nothing.
   const AWAY = [0, 5000, 0] as const
-  const table = options.hand ? new Bodies(1) : undefined
-  const hand = table?.add({ type: 'kinematic', shape: { ball: 0.001 }, position: AWAY })
+  const table = new Bodies(1)
+  const hand = table.add({ type: 'kinematic', shape: { ball: 0.001 }, position: AWAY })
   let shown = false
   /**
    * Says where the kinematic body must be after the steps run next: a radius of 0 is no body.
    * Coming from nowhere it does not travel: it is put where it must be.
    */
   const moveKinematic = (x: number, y: number, z: number, radius: number) => {
-    if (!hand) return
     if (radius > 0) {
       hand.reshape({ ball: radius })
       if (shown) hand.moveTo([x, y, z])
@@ -303,7 +298,7 @@ export async function makeCrates(device: GPUDevice, options: CratesOptions) {
   }
   /** Writes on the GPU the rows of the table that changed, before `steps` steps. */
   const writeHand = (steps: number) => {
-    for (const { index, row } of table?.changes(steps * STEP) ?? []) {
+    for (const { index, row } of table.changes(steps * STEP)) {
       device.queue.writeBuffer(crates, (count + index) * CRATE_FLOATS * 4, row)
     }
   }
@@ -330,10 +325,12 @@ export async function makeCrates(device: GPUDevice, options: CratesOptions) {
   return {
     ...passes,
     count,
-    /** The crates: see the struct Crate in bodies.wgsl. The page draws from it. */
+    /** The crates: see the struct Body in bodies.wgsl. The page draws from it. */
     crates,
     run,
     moveKinematic,
+    /** For a page that records the passes itself: the hand, written before `steps` steps. */
+    writeHand,
     /** Starts the scene again. */
     restart() {
       restart()

@@ -85,6 +85,7 @@ The choices that shape FORCE, one per page: what we decided, why, what we left o
 | 070 | [A body as who uses the engine says it](./070-a-body-as-who-uses-the-engine-says-it.md) | Accepted | December 6, 2026 |
 | 071 | [A world for the bodies](./071-a-world-for-the-bodies.md) | Accepted | December 6, 2026 |
 | 072 | [No three.js where we simulate](./072-no-three-js-where-we-simulate.md) | Accepted | December 6, 2026 |
+| 073 | [A soft landing, as an option](./073-a-soft-landing-as-an-option.md) | Accepted | December 6, 2026 |
 
 ## Rules
 

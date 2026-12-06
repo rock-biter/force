@@ -1566,10 +1566,9 @@ async function start() {
       pathData.set([center.x, center.y, center.z, ball.radius], k * 4)
     }
     if (steps) device.queue.writeBuffer(ballPath, 0, pathData, 0, steps * substeps * 4)
-    // The crates take the same ball, once a frame: where it is at the end of the frame, since
-    // they keep one ball and not a path of them.
+    // For the crates the ball is a kinematic body: told once a frame where to be at its end.
     center.set(ball.x, ball.y, ball.z).applyMatrix4(world.matrixWorld)
-    crates?.setBall(center.x, center.y, center.z, ball.radius)
+    crates?.moveKinematic(center.x, center.y, center.z, ball.radius)
     ballMesh.visible = ball.radius > 0
     ballMesh.scale.setScalar(ball.radius)
     ballMesh.position.set(ball.x, ball.y, ball.z)
@@ -3317,6 +3316,7 @@ async function start() {
       // at the start about one time in two ("Metal command buffer failed: Insufficient Memory").
       // Without the clock, never in 12 starts. The panel then shows no GPU step.
       const encoder = device.createCommandEncoder()
+      if (steps > 0) crates?.writeHand(steps)
       for (let s = 0; s < steps; s++)
         sim.encode(
           encoder,

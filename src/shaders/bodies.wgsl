@@ -1,7 +1,7 @@
-// Rigid crates that fall on a floor and on each other, solved by AVBD (Augmented Vertex Block
+// Rigid bodies that fall on a floor and on each other, solved by AVBD (Augmented Vertex Block
 // Descent) on the GPU, as docs/topics/coupling-trial.mjs does on the CPU (chapter 086). A trial.
 //
-// A crate is a block of 6 numbers to find, 3 to move and 3 to turn. At each substep it starts from
+// A body is a block of 6 numbers to find, 3 to move and 3 to turn. At each substep it starts from
 // where it would go by its speed and gravity alone; then, a few times over, it sums what pulls it
 // back there and what each of its contacts pushes, and solves a system of 6 equations for the move
 // and the turn that balance them. Each contact remembers, from substep to substep, its force
@@ -12,47 +12,47 @@
 // with a force of at most the friction times the push along the normal, and beyond that it slides.
 // While it holds, the contact keeps the two points that stuck together (static friction).
 //
-// Two crates that touch cannot be solved at the same moment: each would move as if the other
-// stood still. So every crate has a color, different from those of the crates near it, and each
-// color is solved in a launch of its own, where a crate reads its neighbours and none of them
-// moves. A step is these passes, each a launch over all crates. Once a step:
+// Two bodies that touch cannot be solved at the same moment: each would move as if the other
+// stood still. So every body has a color, different from those of the bodies near it, and each
+// color is solved in a launch of its own, where a body reads its neighbours and none of them
+// moves. A step is these passes, each a launch over all bodies. Once a step:
 //
-//   mark      says which crates have moved, by more than 2 mm, since their contacts were found
-//   tire      counts for how many steps each crate has been calm, slow enough to be at rest
-//   spread    a few times: how many neighbours away the nearest crate not at rest is, so that
-//             one crate that moves keeps awake, or wakes, those around it
-//   doze      a crate at rest with none such near sleeps: it stays where it is, as if it were
+//   mark      says which bodies have moved, by more than 2 mm, since their contacts were found
+//   tire      counts for how many steps each body has been calm, slow enough to be at rest
+//   spread    a few times: how many neighbours away the nearest body not at rest is, so that
+//             one body that moves keeps awake, or wakes, those around it
+//   doze      a body at rest with none such near sleeps: it stays where it is, as if it were
 //             the ground, and the passes of the substeps leave it alone
 //   clear     empties the grid of cells; this one is a launch over the cells
-//   fill      writes the crate in its cell
-//   link      finds the crates near it, in its cell and the 26 around: LINKS at most, each kept in
+//   fill      writes the body in its cell
+//   link      finds the bodies near it, in its cell and the 26 around: LINKS at most, each kept in
 //             its place from step to step
 //   color     twice: the smallest color no neighbour of a lower number has. There are only so
-//             many colors: a crate that finds none free takes the last, and is then solved at
+//             many colors: a body that finds none free takes the last, and is then solved at
 //             the same moment as a neighbour, each from where the other was (as webphysics does)
 //   find      finds the points of contact with the floor and with each neighbour of a higher
 //             number, which is the one that keeps the contacts of the pair: by separating axes,
-//             face against face cut to shape, or edge against edge. Two crates that have not
+//             face against face cut to shape, or edge against edge. Two bodies that have not
 //             moved keep the contacts they had, as three-avbd does: in a pile at rest that is
 //             almost every pair
-//   gather    lists, for each crate, the sets of contacts it is part of
+//   gather    lists, for each body, the sets of contacts it is part of
 //
 // Then at each substep:
 //
-//   begin     keeps where the crate starts, and moves it on to its first guess; a crate the
-//             ball under the pointer is in gets its push first
-//   shove     where there are particles: the crate takes what they pushed it by
+//   begin     keeps where the body starts, and moves it on to its first guess; a kinematic
+//             body goes on by the speed it was given
+//   shove     where there are particles: the body takes what they pushed it by
 //   prepare   makes each contact ready: where its points are now, what it remembers
 //   solve     once for each color, a few times over: the system of 6 equations
 //   learn     after each round of solves: what each contact has learned
-//   finish    the new speed, from how far the crate moved and turned; and a contact whose two
+//   finish    the new speed, from how far the body moved and turned; and a contact whose two
 //             points are moving apart forgets the force it remembered, against bounce
 //
 // Neighbours and points of contact were found at every substep at first: once a step is a third
 // of that work, and a pair that will meet within the step is found by its speed.
 //
-// Still simple: a cell holds PLACES crates and no more, a crate LINKS neighbours, and one
-// friction serves all. With 8 neighbours a crate in a pile had no place left for some it
+// Still simple: a cell holds PLACES bodies and no more, a body LINKS neighbours, and one
+// friction serves all. With 8 neighbours a body in a pile had no place left for some it
 // touched, and sank into them: almost every deep overlap was such a pair.
 
 struct Params {
@@ -63,11 +63,11 @@ struct Params {
   friction: f32, // one for all, until materials have a table (decision 055)
   step: f32, // the time of a whole step, in seconds
   colors: u32, // how many colors there are
-  sleepAfter: u32, // steps of calm after which a crate sleeps; 0: never
-  ball: vec4f, // the ball under the pointer: its center, and in w its radius, 0 for no ball
+  sleepAfter: u32, // steps of calm after which a body sleeps; 0: never
   coverCells: u32, // how many cells the table of `cover` has: a power of 2
-  grain: f32, // meters: how near a crate a particle can be and still touch it
-  // More than 0, a trial: the push of the particles stops a crate, and does not send it back.
+  grain: f32, // meters: how near a body a particle can be and still touch it
+  // More than 0, a soft landing (decision 073): the push of the particles stops a body, and does
+  // not send it back.
   // See `shove`.
   soft: f32,
   // How much a ball resists rolling: the part of what presses it on what it touches that brakes
@@ -79,49 +79,49 @@ struct Params {
 }
 
 // 96 bytes: six sets of four numbers. The page draws from the first two and the last two.
-struct Crate {
+struct Body {
   position: vec3f, // of its center, in meters
-  mass: f32, // in kg; 0 for a crate that never moves
+  mass: f32, // in kg; 0 for a body that never moves
   turn: vec4f, // a quaternion, x y z w
   velocity: vec3f, // in m/s
   fall: f32, // its velocity upward, against the way things fall, one substep ago
   spin: vec3f, // how fast it turns, in radians a second, around the direction of the vector
   moved: f32, // 1 if it has moved since its contacts were last found: see mark
   half: vec3f, // its half sizes, in meters; for a ball, its radius three times
-  asleep: f32, // 0 awake; 1 asleep next to a crate that is awake; 2 asleep among the asleep
+  asleep: f32, // 0 awake; 1 asleep next to a body that is awake; 2 asleep among the asleep
   shape: f32, // BOX or BALL
   row: f32, // its row in the table of materials (decision 055): not read yet
-  // A trial. 1 for a body that is kinematic: who uses the engine says where it goes, as a speed for
+  // 1 for a body that is kinematic (decision 069): who uses the engine says where it goes, as a speed for
   // the step, and nothing in the simulation moves it or stops it. The others feel it as a body
   // that moves and never gives way. Its mass is 0, as for one that never moves.
   kinematic: f32,
   free: f32,
 }
 
-// The shapes a body can have. A crate is a box; a ball touches everything at one point.
+// The shapes a body can have: a box, or a ball, which touches everything at one point.
 const BOX = 0.0;
 const BALL = 1.0;
 const BALL_KEY = 0x10000000u; // the key of the one contact a ball has with another body
 
-// Where a crate was when the substep began, and where it would go alone.
+// Where a body was when the substep began, and where it would go alone.
 struct Start {
   position: vec3f,
-  // Whether a particle that moves touched the crate in the last substep (grains.wgsl): 1 for one
-  // that creeps, 2 for one that moves for real. Not a part of where the crate starts: it is
+  // Whether a particle that moves touched the body in the last substep (grains.wgsl): 1 for one
+  // that creeps, 2 for one that moves for real. Not a part of where the body starts: it is
   // here because here four bytes were free.
   stirred: f32,
   turn: vec4f,
   alone: vec3f,
-  // How many particles touched the crate in the last substep it was awake (grains.wgsl): what
+  // How many particles touched the body in the last substep it was awake (grains.wgsl): what
   // held it up when it fell asleep. Here too because four bytes were free.
   held: f32,
   turnAlone: vec4f,
 }
 
-// One point of contact between a crate A and a crate B, or the floor as B. Its three numbers are
+// One point of contact between a body A and a body B, or the floor as B. Its three numbers are
 // along the normal from B to A, then along the two directions across it. 64 bytes, so that a
 // pass reads one stretch of memory for each: most of what a step costs is reading contacts. The
-// two points are kept as each crate sees them, and turned into the world when needed.
+// two points are kept as each body sees them, and turned into the world when needed.
 struct Contact {
   localA: vec3f, // A's point as A sees it
   key: u32, // which point of the pair it is; its highest bit, HELD: it did not slide one substep ago
@@ -133,7 +133,7 @@ struct Contact {
   goalAcross2: f32, // and for the second
 }
 
-// The contacts of a crate with one neighbour, or with the floor: their normal, and where they
+// The contacts of a body with one neighbour, or with the floor: their normal, and where they
 // are in the list of all contacts.
 struct Set {
   normal: vec3f,
@@ -141,7 +141,7 @@ struct Set {
   first: u32,
 }
 
-// Where a crate was when its contacts were last found.
+// Where a body was when its contacts were last found.
 struct Anchor {
   position: vec3f,
   turn: vec4f,
@@ -152,36 +152,36 @@ struct Pick {
 }
 
 @group(0) @binding(0) var<uniform> params: Params;
-@group(0) @binding(1) var<storage, read_write> crates: array<Crate>;
+@group(0) @binding(1) var<storage, read_write> bodies: array<Body>;
 @group(0) @binding(2) var<storage, read_write> starts: array<Start>;
-// The crates near each crate: LINKS numbers each, NONE where there is none. Then, as many numbers
-// again for each crate: the sets of contacts it is part of with its neighbours, its own and
+// The bodies near each body: LINKS numbers each, NONE where there is none. Then, as many numbers
+// again for each body: the sets of contacts it is part of with its neighbours, its own and
 // theirs, only those that have contacts, one after the other and NONE after the last. Written
 // once a step, so that the passes of each substep go through a short list and not all the places.
 @group(0) @binding(3) var<storage, read_write> links: array<u32>;
-// Each crate has SLOTS sets of contacts: one for each link, used when the neighbour has a higher
-// number, and a last one for the floor. The contacts themselves are in one list for all crates,
-// each set a run of it: a crate takes as many places as it has contacts, and no more.
+// Each body has SLOTS sets of contacts: one for each link, used when the neighbour has a higher
+// number, and a last one for the floor. The contacts themselves are in one list for all bodies,
+// each set a run of it: a body takes as many places as it has contacts, and no more.
 @group(0) @binding(4) var<storage, read_write> sets: array<Set>;
 @group(0) @binding(5) var<storage, read_write> contacts: array<Contact>;
 @group(1) @binding(0) var<storage, read> colors: array<u32>;
 @group(1) @binding(1) var<storage, read_write> newColors: array<u32>;
 @group(2) @binding(0) var<uniform> pick: Pick;
-// For `tire`, `spread` and `doze`, in the place of the colors: for how many steps each crate has
-// been calm, and how near a crate not at rest is. Twice, as the colors: read from one, written in
+// For `tire`, `spread` and `doze`, in the place of the colors: for how many steps each body has
+// been calm, and how near a body not at rest is. Twice, as the colors: read from one, written in
 // the other.
 @group(1) @binding(0) var<storage, read> restBefore: array<u32>;
 @group(1) @binding(1) var<storage, read_write> restNow: array<u32>;
 // For `uncover` and `cover`, in the place of the colors: a second grid, of small cells, for the
-// particles that meet the crates (grains.wgsl). A crate is written in every cell its box reaches
-// into, so that a particle reads the one cell it is in and finds every crate it may touch. Each
-// cell is how many crates asked for a place, then COVER_PLACES crates.
+// particles that meet the bodies (grains.wgsl). A body is written in every cell its box reaches
+// into, so that a particle reads the one cell it is in and finds every body it may touch. Each
+// cell is how many bodies asked for a place, then COVER_PLACES bodies.
 @group(1) @binding(0) var<storage, read_write> coverCells: array<atomic<u32>>;
-// For `shove`, in the place of the colors: what the particles that touched a crate in this
-// substep pushed it by (grains.wgsl), 8 whole numbers for each crate. Many particles add to the
-// same crate at once, and only whole numbers can be added by many threads: so the pushes are kept
+// For `shove`, in the place of the colors: what the particles that touched a body in this
+// substep pushed it by (grains.wgsl), 8 whole numbers for each body. Many particles add to the
+// same body at once, and only whole numbers can be added by many threads: so the pushes are kept
 // in units of 1 / PUSH_UNITS. First three: the sum of the pushes, each along its normal. Next
-// three: the sum of how each would turn the crate, its arm × the push. Then whether a particle
+// three: the sum of how each would turn the body, its arm × the push. Then whether a particle
 // that moves touches it, 1 for one that creeps and 2 for one that moves for real. The last: how
 // many particles touch it, counted before they push.
 @group(1) @binding(0) var<storage, read_write> pushes: array<atomic<i32>>;
@@ -189,7 +189,7 @@ struct Pick {
 @group(1) @binding(0) var<storage, read_write> anchors: array<Anchor>;
 // The grid: space cut into cells of CELL meters, kept in a table where a cell's place comes from
 // its three whole coordinates (a hash), so the world has no walls. Each cell is PLACES + 1
-// numbers: how many crates asked for a place, then the crates that got one. Many threads write
+// numbers: how many bodies asked for a place, then the bodies that got one. Many threads write
 // the same cell, so only atomic functions may touch it. Only clear, fill and link use it, with a
 // layout of their own where it takes the place of the colors: no pass needs both.
 @group(1) @binding(0) var<storage, read_write> cells: array<atomic<u32>>;
@@ -206,15 +206,15 @@ const FLOOR = 20u; // the slot of the floor
 const POINTS = 8u; // contacts a set can have
 const NONE = 0xffffffffu;
 const HELD = 0x80000000u; // in a contact's key: the contact is stuck
-const CELL = 2.2; // meters: no smaller than how far apart two crates that may touch in a step can be
+const CELL = 2.2; // meters: no smaller than how far apart two bodies that may touch in a step can be
 const PUSH_UNITS = 100000.0; // as in grains.wgsl
 const COVER = 0.6; // meters: the side of a cell of the second grid, as in grains.wgsl
-const COVER_PLACES = 8u; // crates a cell of it can hold
-const PLACES = 63u; // crates a cell can hold
-const STIRRED = 0x80000000u; // in a cell's count: a crate in it has moved
+const COVER_PLACES = 8u; // bodies a cell of it can hold
+const PLACES = 63u; // bodies a cell can hold
+const STIRRED = 0x80000000u; // in a cell's count: a body in it has moved
 
 const ALPHA = 0.99; // the share of an overlap already there that is left for later. With 0.95,
-// right for our particles (chapter 084), more crates bounced off a pile and it ended less still
+// right for our particles (chapter 084), more bodies bounced off a pile and it ended less still
 const GAMMA = 0.999; // how much of what a contact remembers is kept
 const BETA = 1e6; // how fast a contact stiffens, for each meter still wrong
 const STIFFNESS_MIN = 1.0;
@@ -222,10 +222,8 @@ const STIFFNESS_MAX = 1e10;
 const TOUCHING = 0.001; // meters: two points nearer than this along the normal are touching
 const SHARE = 0.2; // the share of how far a contact's force would push two things apart that is enough, once they part by it, for the contact to forget the force
 const LET_GO = 0.0002; // meters: the least of that, for a contact that holds almost nothing // meters: a contact whose points part by this much in a substep forgets its force
-const BALL_SUBSTEPS = 6.0; // substeps in which the ball pushes a crate out of itself
-const BALL_FASTEST = 6.0; // m/s: the most speed its push gives
-const CALM = 0.03; // m/s: a crate slower than this, at its center and at its corners, is calm
-const SAME = 0.002; // meters: a crate that moved less than this since its contacts were found has not moved
+const CALM = 0.03; // m/s: a body slower than this, at its center and at its corners, is calm
+const SAME = 0.002; // meters: a body that moved less than this since its contacts were found has not moved
 const MARGIN = 0.1; // two things this near, in meters, have a contact
 const STUCK = 0.00001; // a contact that slid less than this, in meters, is stuck
 const START = 1.0; // the share of mass ÷ substep² a new contact's stiffness starts from
@@ -329,7 +327,7 @@ fn wrongBy(contact: Contact, along: mat3x3f, armA: vec3f, armB: vec3f, movedA: v
  * How hard a body is to turn about each of its own axes, in kg m²: a box of its half sizes, or a
  * solid ball, 2/5 of its mass times its radius squared.
  */
-fn momentsOf(body: Crate) -> vec3f {
+fn momentsOf(body: Body) -> vec3f {
   if (body.shape == BALL) {
     return vec3f(0.4 * body.mass * body.half.x * body.half.x);
   }
@@ -345,8 +343,8 @@ fn momentsOf(body: Crate) -> vec3f {
  */
 fn armOf(j: u32, turn: vec4f, local: vec3f, toOther: vec3f) -> vec3f {
   if (j != NONE) {
-    if (crates[j].shape == BALL) {
-      return toOther * crates[j].half.x;
+    if (bodies[j].shape == BALL) {
+      return toOther * bodies[j].half.x;
     }
   }
   return rotate(turn, local);
@@ -370,14 +368,14 @@ fn downAt(point: vec3f) -> vec3f {
   return vec3f(0, -1, 0);
 }
 
-/** How far the crate j has moved since the substep began. */
+/** How far the body j has moved since the substep began. */
 fn movedOf(j: u32) -> vec3f {
-  return crates[j].position - starts[j].position;
+  return bodies[j].position - starts[j].position;
 }
 
-/** How far the crate j has turned since the substep began, as a rotation vector. */
+/** How far the body j has turned since the substep began, as a rotation vector. */
 fn turnedOf(j: u32) -> vec3f {
-  return turned(crates[j].turn, starts[j].turn);
+  return turned(bodies[j].turn, starts[j].turn);
 }
 
 /** The three axes of a box turned by q. */
@@ -467,23 +465,23 @@ fn meet(ca: vec3f, axesA: mat3x3f, halfA: vec3f, cb: vec3f, axesB: mat3x3f, half
   return faces;
 }
 
-/** How near two crates must be to get a contact: the margin, and how far they close in a step. */
+/** How near two bodies must be to get a contact: the margin, and how far they close in a step. */
 fn reachOf(i: u32, j: u32) -> f32 {
-  return MARGIN + distance(crates[i].velocity, crates[j].velocity) * params.step;
+  return MARGIN + distance(bodies[i].velocity, bodies[j].velocity) * params.step;
 }
 
-/** Whether the crates i and j are near enough to touch within this step. */
+/** Whether the bodies i and j are near enough to touch within this step. */
 fn near(i: u32, j: u32) -> bool {
   // First each as a ball around its corners, which costs little and rules out most; then the
-  // boxes themselves, so that a crate's few places for neighbours go to those that may touch it.
+  // boxes themselves, so that a body's few places for neighbours go to those that may touch it.
   let reach = reachOf(i, j);
-  let balls = length(crates[i].half) + length(crates[j].half) + reach;
-  if (distance(crates[i].position, crates[j].position) >= balls) {
+  let balls = length(bodies[i].half) + length(bodies[j].half) + reach;
+  if (distance(bodies[i].position, bodies[j].position) >= balls) {
     return false;
   }
   let between = meet(
-    crates[i].position, axesOf(crates[i].turn), crates[i].half,
-    crates[j].position, axesOf(crates[j].turn), crates[j].half,
+    bodies[i].position, axesOf(bodies[i].turn), bodies[i].half,
+    bodies[j].position, axesOf(bodies[j].turn), bodies[j].half,
   );
   return between.apart < reach;
 }
@@ -506,34 +504,16 @@ fn begin(@builtin(global_invocation_id) id: vec3u) {
   if (i >= params.count) {
     return;
   }
-  var body = crates[i];
+  var body = bodies[i];
   // A kinematic body goes on by the speed it was given, and by nothing else: its neighbours see how
   // far it has moved in this substep, as they do of any other.
   if (body.kinematic > 0) {
     starts[i] = Start(body.position, 0, body.turn, body.position, 0, body.turn);
-    crates[i].position = body.position + body.velocity * params.h;
+    bodies[i].position = body.position + body.velocity * params.h;
     return;
   }
   if (body.asleep > 0) {
     return; // where it starts is where it is: doze wrote it
-  }
-  // The ball pushes a crate it is in out of itself, not at once but in a few substeps: a push
-  // at the point of the crate nearest to the ball's center, as large as it takes for the crate
-  // to leave at that pace, which moves it and turns it. The ball itself gives way to nothing.
-  let touch = ballTouch(body.position, body.turn, body.half, body.shape);
-  if (touch.w > 0 && body.mass > 0) {
-    let pace = min(touch.w / (params.h * BALL_SUBSTEPS), BALL_FASTEST);
-    let lacking = pace - dot(body.velocity, touch.xyz);
-    if (lacking > 0) {
-      let push = touch.xyz * (lacking * body.mass); // an impulse, in kg m/s
-      let arm = params.ball.xyz + touch.xyz * (params.ball.w - touch.w) - body.position;
-      let moments = momentsOf(body);
-      let back = conjugate(body.turn);
-      body.velocity += push / body.mass;
-      body.spin += rotate(body.turn, rotate(back, cross(arm, push)) / moments);
-      crates[i].velocity = body.velocity;
-      crates[i].spin = body.spin;
-    }
   }
   var start: Start;
   start.position = body.position;
@@ -547,16 +527,16 @@ fn begin(@builtin(global_invocation_id) id: vec3u) {
     let gravity = down * params.gravity;
     start.alone = body.position + body.velocity * h + gravity * (h * h);
     start.turnAlone = turnBy(body.turn, body.spin * h);
-    // The first guess: with as much of gravity as it fell by one substep ago, so a crate at rest
+    // The first guess: with as much of gravity as it fell by one substep ago, so a body at rest
     // starts from where it is (VBD, section 3.7).
     let fell = clamp((dot(body.velocity, down) + body.fall) / h / max(params.gravity, 0.000001), 0, 1);
-    crates[i].position = body.position + body.velocity * h + gravity * (fell * h * h);
-    crates[i].turn = start.turnAlone;
+    bodies[i].position = body.position + body.velocity * h + gravity * (fell * h * h);
+    bodies[i].turn = start.turnAlone;
   }
   starts[i] = start;
 }
 
-// Once a step, first: whether the crate has moved or turned since its contacts were last found,
+// Once a step, first: whether the body has moved or turned since its contacts were last found,
 // by more than SAME at its farthest corner. If it has, they will be found again now, and where it
 // is now is kept to compare with later; if not, it keeps them, and what it is compared with stays,
 // so that many small moves add up.
@@ -566,52 +546,17 @@ fn mark(@builtin(global_invocation_id) id: vec3u) {
   if (i >= params.count) {
     return;
   }
-  let body = crates[i];
+  let body = bodies[i];
   let was = anchors[i];
   var moved = dot(was.turn, was.turn) < 0.5; // nothing kept yet
   if (!moved) {
     let swept = length(turned(body.turn, was.turn)) * length(body.half);
     moved = distance(body.position, was.position) + swept > SAME;
   }
-  crates[i].moved = f32(moved);
+  bodies[i].moved = f32(moved);
   if (moved) {
     anchors[i] = Anchor(body.position, body.turn);
   }
-}
-
-// The ball under the pointer: a hand on the pile. Where a crate is with respect to it: in xyz the
-// way out of the ball, from its center through the point of the crate nearest to it, in the
-// world; in w how deep that point is in the ball, negative if it is outside.
-fn ballTouch(position: vec3f, turn: vec4f, half: vec3f, shape: f32) -> vec4f {
-  if (params.ball.w == 0) {
-    return vec4f(0, 1, 0, -1);
-  }
-  // A ball: along the line between the two centers.
-  if (shape == BALL) {
-    let between = position - params.ball.xyz;
-    let apart = length(between);
-    return vec4f(select(UP, between / apart, apart > 0), params.ball.w - (apart - half.x));
-  }
-  // The center of the ball as the crate sees it, and the point of the crate nearest to it.
-  let center = rotate(conjugate(turn), params.ball.xyz - position);
-  let nearest = clamp(center, -half, half);
-  let away = nearest - center;
-  let far = length(away);
-  if (far > 0.0001) {
-    return vec4f(rotate(turn, away / far), params.ball.w - far);
-  }
-  // The center is inside the crate: out through the face it is nearest to.
-  let depth = half - abs(center);
-  var out = vec3f(0, 0, -side(center.z));
-  var least = depth.z;
-  if (depth.x <= depth.y && depth.x <= depth.z) {
-    out = vec3f(-side(center.x), 0, 0);
-    least = depth.x;
-  } else if (depth.y <= depth.z) {
-    out = vec3f(0, -side(center.y), 0);
-    least = depth.y;
-  }
-  return vec4f(rotate(turn, out), params.ball.w + least);
 }
 
 /** A cell of the second grid, as its place in the table. */
@@ -628,7 +573,7 @@ fn uncover(@builtin(global_invocation_id) id: vec3u) {
   }
 }
 
-// At the end of a step: the crate writes itself in every cell that a box around it, straight
+// At the end of a step: the body writes itself in every cell that a box around it, straight
 // along the axes of the world and a particle wider, reaches into.
 @compute @workgroup_size(64)
 fn cover(@builtin(global_invocation_id) id: vec3u) {
@@ -636,7 +581,7 @@ fn cover(@builtin(global_invocation_id) id: vec3u) {
   if (i >= params.count) {
     return;
   }
-  let body = crates[i];
+  let body = bodies[i];
   let axes = axesOf(body.turn);
   let reach = abs(axes[0]) * body.half.x + abs(axes[1]) * body.half.y + abs(axes[2]) * body.half.z + params.grain;
   let low = vec3i(floor((body.position - reach) / COVER));
@@ -654,18 +599,18 @@ fn cover(@builtin(global_invocation_id) id: vec3u) {
   }
 }
 
-// Sleep. A heap at rest is most of a scene and needs no solving: nothing in it changes. A crate
-// sleeps when it has been calm for params.sleepAfter steps and no crate that has not is within a
-// few neighbours of it. So one crate that stirs keeps awake, or wakes, those around it, a few
-// crates farther at every step, and not a whole heap of thousands for one that trembles.
+// Sleep. A heap at rest is most of a scene and needs no solving: nothing in it changes. A body
+// sleeps when it has been calm for params.sleepAfter steps and no body that has not is within a
+// few neighbours of it. So one body that stirs keeps awake, or wakes, those around it, a few
+// bodies farther at every step, and not a whole heap of thousands for one that trembles.
 //
-// Each crate keeps two numbers in one: in the low half, for how many steps it has been calm; in
-// the high half, how many neighbours away the nearest crate that is not at rest is, FAR if none
+// Each body keeps two numbers in one: in the low half, for how many steps it has been calm; in
+// the high half, how many neighbours away the nearest body that is not at rest is, FAR if none
 // was found. `tire` counts the steps and starts the second number, 0 or FAR; `spread`, a few
 // times, takes the least of the neighbours' and adds one.
 const FAR = 0xffffu;
-const REACH = 7u; // neighbours away a crate that moves is felt: as many as the times `spread` runs
-const BRISK = 0.3; // m/s: above this a crate is moving for real, below it is only creeping
+const REACH = 7u; // neighbours away a body that moves is felt: as many as the times `spread` runs
+const BRISK = 0.3; // m/s: above this a body is moving for real, below it is only creeping
 
 @compute @workgroup_size(64)
 fn tire(@builtin(global_invocation_id) id: vec3u) {
@@ -673,18 +618,16 @@ fn tire(@builtin(global_invocation_id) id: vec3u) {
   if (i >= params.count) {
     return;
   }
-  let body = crates[i];
-  // A crate the ball touches, or is about to, is not calm: the hand wakes what it reaches.
-  let handled = ballTouch(body.position, body.turn, body.half, body.shape).w > -MARGIN;
-  // So is a crate that a moving particle touches: the particles under a crate asleep hold it up,
-  // and when they go the crate must wake and fall, not hang where it was.
+  let body = bodies[i];
+  // So is a body that a moving particle touches: the particles under a body asleep hold it up,
+  // and when they go the body must wake and fall, not hang where it was.
   let stirred = starts[i].stirred;
-  let calm = !handled && stirred == 0 && length(body.velocity) < CALM && length(body.spin) * length(body.half) < CALM;
+  let calm = stirred == 0 && length(body.velocity) < CALM && length(body.spin) * length(body.half) < CALM;
   let steps = select(0u, min((restBefore[i] & 0xffffu) + 1, 0xffffu), calm);
   // At rest: nothing to tell. Moving for real: it counts as 0 away from itself, and is felt
-  // REACH neighbours far. Only creeping, as crates in a large pile do for a long time: it starts
-  // one short of REACH, and keeps awake itself and the crates next to it, no farther.
-  let brisk = handled || stirred > 1 || length(body.velocity) > BRISK || length(body.spin) * length(body.half) > BRISK;
+  // REACH neighbours far. Only creeping, as bodies in a large pile do for a long time: it starts
+  // one short of REACH, and keeps awake itself and the bodies next to it, no farther.
+  let brisk = stirred > 1 || length(body.velocity) > BRISK || length(body.spin) * length(body.half) > BRISK;
   var away = select(REACH - 1, 0u, brisk);
   if (steps >= params.sleepAfter) {
     away = FAR;
@@ -708,12 +651,12 @@ fn spread(@builtin(global_invocation_id) id: vec3u) {
   restNow[i] = (restBefore[i] & 0xffffu) | (away << 16);
 }
 
-/** Whether a crate sleeps: no crate that is not at rest is near enough to matter. */
+/** Whether a body sleeps: no body that is not at rest is near enough to matter. */
 fn sleepy(i: u32) -> bool {
   return params.sleepAfter > 0 && (restBefore[i] >> 16) > REACH;
 }
 
-// A crate asleep has no speed, and where a substep would begin is where it is: to its neighbours
+// A body asleep has no speed, and where a substep would begin is where it is: to its neighbours
 // it is something that does not move.
 @compute @workgroup_size(64)
 fn doze(@builtin(global_invocation_id) id: vec3u) {
@@ -723,7 +666,7 @@ fn doze(@builtin(global_invocation_id) id: vec3u) {
   }
   var asleep = 0.0;
   // A kinematic body never sleeps: sleep would take away the speed it was given.
-  if (sleepy(i) && crates[i].kinematic == 0) {
+  if (sleepy(i) && bodies[i].kinematic == 0) {
     asleep = 2.0;
     for (var s = 0u; s < LINKS; s++) {
       let j = links[i * LINKS + s];
@@ -731,13 +674,13 @@ fn doze(@builtin(global_invocation_id) id: vec3u) {
         asleep = 1.0;
       }
     }
-    let body = crates[i];
-    crates[i].velocity = vec3f();
-    crates[i].spin = vec3f();
-    crates[i].fall = 0;
+    let body = bodies[i];
+    bodies[i].velocity = vec3f();
+    bodies[i].spin = vec3f();
+    bodies[i].fall = 0;
     starts[i] = Start(body.position, 0, body.turn, body.position, starts[i].held, body.turn);
   }
-  crates[i].asleep = asleep;
+  bodies[i].asleep = asleep;
 }
 
 @compute @workgroup_size(64)
@@ -757,15 +700,15 @@ fn fill(@builtin(global_invocation_id) id: vec3u) {
   if (i >= params.count) {
     return;
   }
-  let cell = cellOf(vec3i(floor(crates[i].position / CELL)));
-  // The ticket machine of chapter 024: the count before the addition is this crate's place.
+  let cell = cellOf(vec3i(floor(bodies[i].position / CELL)));
+  // The ticket machine of chapter 024: the count before the addition is this body's place.
   let place = atomicAdd(&cells[cell], 1u) & ~STIRRED;
-  if (crates[i].moved > 0) {
-    atomicOr(&cells[cell], STIRRED); // a crate that moved is in this cell
+  if (bodies[i].moved > 0) {
+    atomicOr(&cells[cell], STIRRED); // a body that moved is in this cell
   }
   if (place < PLACES) {
     atomicStore(&cells[cell + 1 + place], i);
-  } // one crate too many stays out of the grid, and no crate finds it
+  } // one body too many stays out of the grid, and no body finds it
 }
 
 @compute @workgroup_size(64)
@@ -778,20 +721,20 @@ fn link(@builtin(global_invocation_id) id: vec3u) {
   var list: array<u32, LINKS>;
   for (var s = 0u; s < LINKS; s++) {
     list[s] = links[i * LINKS + s];
-    // Two crates that have not moved are as near as they were: no need to look.
-    if (list[s] != NONE && (crates[i].moved > 0 || crates[list[s]].moved > 0) && !near(i, list[s])) {
+    // Two bodies that have not moved are as near as they were: no need to look.
+    if (list[s] != NONE && (bodies[i].moved > 0 || bodies[list[s]].moved > 0) && !near(i, list[s])) {
       list[s] = NONE;
       clearSet(i * SLOTS + s);
     }
   }
-  // Then the crates of its cell and of the 26 around it. Two cells may share a place in the
-  // table, and then a crate is met twice: the second time it is already in the list.
-  let home = vec3i(floor(crates[i].position / CELL));
-  let stirred = crates[i].moved > 0;
+  // Then the bodies of its cell and of the 26 around it. Two cells may share a place in the
+  // table, and then a body is met twice: the second time it is already in the list.
+  let home = vec3i(floor(bodies[i].position / CELL));
+  let stirred = bodies[i].moved > 0;
   for (var around = 0; around < 27; around++) {
     let cell = cellOf(home + vec3i(around % 3, (around / 3) % 3, around / 9) - 1);
-    // A crate that has not moved can only get a new neighbour from one that has: it skips the
-    // cells where nothing moved, and in the others the crates that did not.
+    // A body that has not moved can only get a new neighbour from one that has: it skips the
+    // cells where nothing moved, and in the others the bodies that did not.
     let head = atomicLoad(&cells[cell]);
     if (!stirred && (head & STIRRED) == 0) {
       continue;
@@ -799,7 +742,7 @@ fn link(@builtin(global_invocation_id) id: vec3u) {
     let held = min(head & ~STIRRED, PLACES);
     for (var place = 0u; place < held; place++) {
       let j = atomicLoad(&cells[cell + 1 + place]);
-      if (j == i || (!stirred && crates[j].moved == 0) || !near(i, j)) {
+      if (j == i || (!stirred && bodies[j].moved == 0) || !near(i, j)) {
         continue;
       }
       var has = false;
@@ -879,7 +822,7 @@ fn edgeMiddle(c: vec3f, axes: mat3x3f, half: vec3f, axis: u32, toward: vec3f) ->
 
 /**
  * Writes a set: takes `total` places in the list of contacts and fills them with the points found
- * now, each as its own crate sees it. A contact that was in the set one step ago, known by its
+ * now, each as its own body sees it. A contact that was in the set one step ago, known by its
  * key, keeps what it remembers, and if it was stuck the two points that held (not with a ball,
  * whose point of contact is another at every step); a new one starts soft. With no place left in the list, the set stays empty.
  */
@@ -930,12 +873,12 @@ fn keepSet(
   sets[block] = Set(normal, count, first);
 }
 
-/** Whether a set can stay as it was one step ago: it was found then, and neither crate has moved. */
+/** Whether a set can stay as it was one step ago: it was found then, and neither body has moved. */
 fn unmoved(block: u32, i: u32, j: u32) -> bool {
-  if (crates[i].moved > 0 || oldSets[block].first == NONE) {
+  if (bodies[i].moved > 0 || oldSets[block].first == NONE) {
     return false;
   }
-  return j == NONE || crates[j].moved == 0;
+  return j == NONE || bodies[j].moved == 0;
 }
 
 /** Keeps a set as it was one step ago: its contacts copied into the new list, nothing found again. */
@@ -955,18 +898,18 @@ fn copySet(block: u32) {
   sets[block] = Set(old.normal, count, first);
 }
 
-// Once a step: the points of contact of a crate with the floor and with each neighbour of a
-// higher number, from where the crates are now. They are kept as each crate sees them, so they
-// follow the crates through the substeps of the step.
+// Once a step: the points of contact of a body with the floor and with each neighbour of a
+// higher number, from where the bodies are now. They are kept as each body sees them, so they
+// follow the bodies through the substeps of the step.
 @compute @workgroup_size(64)
 fn find(@builtin(global_invocation_id) id: vec3u) {
   let i = id.x;
   if (i >= params.count) {
     return;
   }
-  let ca = crates[i].position;
-  let qa = crates[i].turn;
-  let halfA = crates[i].half;
+  let ca = bodies[i].position;
+  let qa = bodies[i].turn;
+  let halfA = bodies[i].half;
   let back = conjugate(qa);
   var keys: array<u32, POINTS>;
   var pointsA: array<vec3f, POINTS>;
@@ -974,12 +917,12 @@ fn find(@builtin(global_invocation_id) id: vec3u) {
 
   // The floor: each corner near it, or that will be within the step, against the point of the
   // floor under it.
-  let floorReach = MARGIN + max(-crates[i].velocity.y, 0) * params.step;
+  let floorReach = MARGIN + max(-bodies[i].velocity.y, 0) * params.step;
   // With a well there is no floor; and a kinematic body goes through it, as the hand does.
-  let floorOn = params.well.w == 0 && crates[i].kinematic == 0;
+  let floorOn = params.well.w == 0 && bodies[i].kinematic == 0;
   let floorKept = floorOn && unmoved(i * SLOTS + FLOOR, i, NONE);
   var total = 0u;
-  let ballA = crates[i].shape == BALL;
+  let ballA = bodies[i].shape == BALL;
   for (var k = 0u; k < 8 * u32(floorOn && !floorKept && !ballA); k++) {
     let local = cornerOf(k, halfA);
     let corner = ca + rotate(qa, local);
@@ -1000,7 +943,7 @@ fn find(@builtin(global_invocation_id) id: vec3u) {
   if (floorKept) {
     copySet(i * SLOTS + FLOOR);
   } else {
-    keepSet(i * SLOTS + FLOOR, UP, total, crates[i].mass, ballA, &keys, &pointsA, &pointsB);
+    keepSet(i * SLOTS + FLOOR, UP, total, bodies[i].mass, ballA, &keys, &pointsA, &pointsB);
   }
 
   // Each neighbour of a higher number: how the two boxes meet, then the points where they do.
@@ -1016,13 +959,13 @@ fn find(@builtin(global_invocation_id) id: vec3u) {
       copySet(block);
       continue;
     }
-    let cb = crates[j].position;
-    let qb = crates[j].turn;
-    let halfB = crates[j].half;
+    let cb = bodies[j].position;
+    let qb = bodies[j].turn;
+    let halfB = bodies[j].half;
     let backB = conjugate(qb);
     let axesB = axesOf(qb);
     let reach = reachOf(i, j);
-    let ballB = crates[j].shape == BALL;
+    let ballB = bodies[j].shape == BALL;
     if (ballA || ballB) {
       // With a ball there is one point of contact. `toA` is the normal of the set, from B to A.
       var toA = UP;
@@ -1076,7 +1019,7 @@ fn find(@builtin(global_invocation_id) id: vec3u) {
         keys[0] = BALL_KEY;
         total = 1u;
       }
-      keepSet(block, toA, total, lighterOf(crates[i].mass, crates[j].mass), true, &keys, &pointsA, &pointsB);
+      keepSet(block, toA, total, lighterOf(bodies[i].mass, bodies[j].mass), true, &keys, &pointsA, &pointsB);
       continue;
     }
     let met = meet(ca, axesA, halfA, cb, axesB, halfB);
@@ -1167,13 +1110,13 @@ fn find(@builtin(global_invocation_id) id: vec3u) {
       }
     }
     // The normal of a set goes from B to A.
-    keepSet(block, -met.normal, total, lighterOf(crates[i].mass, crates[j].mass), false, &keys, &pointsA, &pointsB);
+    keepSet(block, -met.normal, total, lighterOf(bodies[i].mass, bodies[j].mass), false, &keys, &pointsA, &pointsB);
   }
 }
 
-// Once a step, after the contacts are found: the sets of contacts a crate is part of with its
-// neighbours, as a short list. With a neighbour of a higher number the set is the crate's own;
-// with one of a lower number it is that neighbour's, in the place the crate has in its list.
+// Once a step, after the contacts are found: the sets of contacts a body is part of with its
+// neighbours, as a short list. With a neighbour of a higher number the set is the body's own;
+// with one of a lower number it is that neighbour's, in the place the body has in its list.
 @compute @workgroup_size(64)
 fn gather(@builtin(global_invocation_id) id: vec3u) {
   let i = id.x;
@@ -1211,8 +1154,8 @@ fn gather(@builtin(global_invocation_id) id: vec3u) {
 }
 
 /**
- * The n-th set of contacts a crate is part of: 0 is its set with the floor, then those of the
- * list `gather` made. Gives the set, NONE after the last, and the other crate, NONE for the floor.
+ * The n-th set of contacts a body is part of: 0 is its set with the floor, then those of the
+ * list `gather` made. Gives the set, NONE after the last, and the other body, NONE for the floor.
  */
 fn setOf(i: u32, n: u32) -> vec2u {
   if (n == 0) {
@@ -1222,7 +1165,7 @@ fn setOf(i: u32, n: u32) -> vec2u {
   if (block == NONE) {
     return vec2u(NONE, NONE);
   }
-  // The set is this crate's own, and the other is the neighbour in that place; or the other's.
+  // The set is this body's own, and the other is the neighbour in that place; or the other's.
   let owner = block / SLOTS;
   if (owner == i) {
     return vec2u(block, links[i * LINKS + block % SLOTS]);
@@ -1230,17 +1173,17 @@ fn setOf(i: u32, n: u32) -> vec2u {
   return vec2u(block, owner);
 }
 
-/** Whether a set needs no work: the crate that keeps it sleeps, and so does the other, or it is the floor. */
+/** Whether a set needs no work: the body that keeps it sleeps, and so does the other, or it is the floor. */
 fn resting(asleep: f32, other: u32) -> bool {
   if (asleep == 0) {
     return false;
   }
-  return other == NONE || crates[other].asleep > 0;
+  return other == NONE || bodies[other].asleep > 0;
 }
 
-// Once a substep, where there are particles, after they have pushed each other and the crates: the
-// crate takes what they pushed it by. It moves and turns by it, and so does where it would go
-// alone: the solve that follows holds the crate to where the particles left it, and adds only
+// Once a substep, where there are particles, after they have pushed each other and the bodies: the
+// body takes what they pushed it by. It moves and turns by it, and so does where it would go
+// alone: the solve that follows holds the body to where the particles left it, and adds only
 // its contacts (decision 053).
 @compute @workgroup_size(64)
 fn shove(@builtin(global_invocation_id) id: vec3u) {
@@ -1253,13 +1196,13 @@ fn shove(@builtin(global_invocation_id) id: vec3u) {
   let push = vec3f(vec3i(atomicExchange(&pushes[at], 0), atomicExchange(&pushes[at + 1], 0), atomicExchange(&pushes[at + 2], 0))) / PUSH_UNITS;
   let twist = vec3f(vec3i(atomicExchange(&pushes[at + 3], 0), atomicExchange(&pushes[at + 4], 0), atomicExchange(&pushes[at + 5], 0))) / PUSH_UNITS;
   let pushers = atomicExchange(&pushes[at + 7], 0);
-  // A particle that moves touched it: the crate is told, asleep or not, and `tire` will see.
+  // A particle that moves touched it: the body is told, asleep or not, and `tire` will see.
   let stirred = atomicExchange(&pushes[at + 6], 0);
   if (stirred > 0) {
     starts[i].stirred = max(starts[i].stirred, f32(stirred));
   }
-  let body = crates[i];
-  // A crate asleep on particles that are no longer there: a cloth let down under it, grains that
+  let body = bodies[i];
+  // A body asleep on particles that are no longer there: a cloth let down under it, grains that
   // flowed away slowly. Fewer than half of those that held it when it fell asleep touch it: it
   // wakes, as one a moving particle touched.
   if (body.asleep > 0 && starts[i].held > 0 && f32(pushers) < 0.5 * starts[i].held) {
@@ -1271,15 +1214,15 @@ fn shove(@builtin(global_invocation_id) id: vec3u) {
   if (pushers == 0 || body.mass == 0 || body.asleep > 0) {
     return;
   }
-  // A push moves the crate by push ÷ mass, and turns it by its twist over how hard it is to
+  // A push moves the body by push ÷ mass, and turns it by its twist over how hard it is to
   // turn, about each of its own axes.
   let moments = momentsOf(body);
   let shift = push / body.mass;
   let turn = rotate(body.turn, rotate(conjugate(body.turn), twist) / moments);
-  // The push moves the crate out of the particles. How much of it also becomes speed: as much as
-  // stops the crate going into them, and no more. A crate moves from where it began the substep
+  // The push moves the body out of the particles. How much of it also becomes speed: as much as
+  // stops the body going into them, and no more. A body moves from where it began the substep
   // to where it ends it, and its speed is that distance over the time: so the part of the push
-  // that must not become speed is given to where it began too. Without this a crate that fell on
+  // that must not become speed is given to where it began too. Without this a body that fell on
   // particles that cannot give way, a taut net, came back up at 3 m/s and spun faster each time.
   var kept = 1.0; // the part of the push that becomes speed
   let size = length(shift);
@@ -1287,15 +1230,15 @@ fn shove(@builtin(global_invocation_id) id: vec3u) {
     let closing = -dot(starts[i].alone - starts[i].position, shift / size); // meters, this substep
     kept = clamp(closing / size, 0.0, 1.0);
   }
-  crates[i].position = body.position + shift;
-  crates[i].turn = turnBy(body.turn, turn);
+  bodies[i].position = body.position + shift;
+  bodies[i].turn = turnBy(body.turn, turn);
   starts[i].position += shift * (1 - kept);
   starts[i].turn = turnBy(starts[i].turn, turn * (1 - kept));
   starts[i].alone += shift;
   starts[i].turnAlone = turnBy(starts[i].turnAlone, turn);
 }
 
-// Once a substep: each contact a crate keeps, made ready for the solve. Where its two points are
+// Once a substep: each contact a body keeps, made ready for the solve. Where its two points are
 // now, how wrong its rules are, and what it takes of the force and stiffness it remembers.
 @compute @workgroup_size(64)
 fn prepare(@builtin(global_invocation_id) id: vec3u) {
@@ -1303,7 +1246,7 @@ fn prepare(@builtin(global_invocation_id) id: vec3u) {
   if (i >= params.count) {
     return;
   }
-  let asleep = crates[i].asleep;
+  let asleep = bodies[i].asleep;
   if (asleep > 1) {
     return; // nothing it touches is awake: its contacts stay as they are
   }
@@ -1315,7 +1258,7 @@ fn prepare(@builtin(global_invocation_id) id: vec3u) {
       break;
     }
     if (which.x / SLOTS != i || resting(asleep, which.y)) {
-      continue; // the other crate keeps this set, or both sleep
+      continue; // the other body keeps this set, or both sleep
     }
     var cb = vec3f();
     var qb = STILL;
@@ -1331,7 +1274,7 @@ fn prepare(@builtin(global_invocation_id) id: vec3u) {
       let armA = armOf(i, qa, contact.localA, -held.normal);
       let armB = armOf(which.y, qb, contact.localB, held.normal);
       // What it remembers, a little less at every substep. We once cut the force to what the
-      // stiffness takes back in 1 mm, then 1 cm, of the two moving apart, against crates thrown
+      // stiffness takes back in 1 mm, then 1 cm, of the two moving apart, against bodies thrown
       // off by a force learned in an impact: since contacts begin stiff it is not needed, and
       // towers stand a little taller without it (decision 056, withdrawn).
       let force = contact.force * ALPHA * GAMMA;
@@ -1353,14 +1296,14 @@ fn solve(@builtin(global_invocation_id) id: vec3u) {
   if (i >= params.count || colors[i] != pick.color) {
     return;
   }
-  let body = crates[i];
+  let body = bodies[i];
   if (body.mass == 0 || body.asleep > 0) {
     return;
   }
   let start = starts[i];
   let h2 = params.h * params.h;
 
-  // How hard the crate is to turn, in the world: its moments about its own axes, turned with it.
+  // How hard the body is to turn, in the world: its moments about its own axes, turned with it.
   let moments = momentsOf(body);
   let q0 = start.turn;
   let axes = mat3x3f(rotate(q0, vec3f(1, 0, 0)), rotate(q0, vec3f(0, 1, 0)), rotate(q0, vec3f(0, 0, 1)));
@@ -1370,7 +1313,7 @@ fn solve(@builtin(global_invocation_id) id: vec3u) {
   // times the turn, must give `pull`; `cross` times the move, plus `spin` times the turn, must
   // give `twist`. Vectors and 3 × 3 matrices, which a GPU works on whole, and no loop over rows:
   // an array of 42 numbers with loops took most of the time of this pass. First what pulls the
-  // crate to where it would go alone.
+  // body to where it would go alone.
   var moveBlock = mat3x3f(vec3f(body.mass / h2, 0, 0), vec3f(0, body.mass / h2, 0), vec3f(0, 0, body.mass / h2));
   var spinBlock = inertia * (1 / h2);
   var crossBlock = mat3x3f();
@@ -1378,7 +1321,7 @@ fn solve(@builtin(global_invocation_id) id: vec3u) {
   var twist = inertia * turned(body.turn, start.turnAlone) * (-1 / h2);
 
   // Then every contact: with the floor, and with each neighbour. The contacts of a pair are kept
-  // by the crate of the lower number, as A: with a neighbour of a lower number this crate is B.
+  // by the body of the lower number, as A: with a neighbour of a lower number this body is B.
   let moved = body.position - start.position;
   let turnedBy = turned(body.turn, q0);
   for (var n = 0u; n <= LINKS; n++) {
@@ -1412,7 +1355,7 @@ fn solve(@builtin(global_invocation_id) id: vec3u) {
         side = -1.0;
       }
       let push = contactForce(contact.stiffness, wrong, contact.force);
-      // How each rule's error grows as this crate moves (`ways`) and as it turns (`levers`):
+      // How each rule's error grows as this body moves (`ways`) and as it turns (`levers`):
       // a column for each rule. Each adds its push to the right side and its stiffness to the left.
       let ways = mat3x3f(along[0] * side, along[1] * side, along[2] * side);
       let levers = mat3x3f(cross(arm, ways[0]), cross(arm, ways[1]), cross(arm, ways[2]));
@@ -1432,8 +1375,8 @@ fn solve(@builtin(global_invocation_id) id: vec3u) {
   let left = spinBlock - crossBlock * moveInverse * transpose(crossBlock);
   let turnChange = inverse(left) * (twist - crossBlock * moveInverse * pull);
   let moveChange = moveInverse * (pull - transpose(crossBlock) * turnChange);
-  crates[i].position = body.position + moveChange;
-  crates[i].turn = turnBy(body.turn, turnChange);
+  bodies[i].position = body.position + moveChange;
+  bodies[i].turn = turnBy(body.turn, turnChange);
 }
 
 @compute @workgroup_size(64)
@@ -1442,7 +1385,7 @@ fn learn(@builtin(global_invocation_id) id: vec3u) {
   if (i >= params.count) {
     return;
   }
-  let asleep = crates[i].asleep;
+  let asleep = bodies[i].asleep;
   if (asleep > 1) {
     return;
   }
@@ -1454,7 +1397,7 @@ fn learn(@builtin(global_invocation_id) id: vec3u) {
       break;
     }
     if (which.x / SLOTS != i || resting(asleep, which.y)) {
-      continue; // the other crate keeps this set, or both sleep
+      continue; // the other body keeps this set, or both sleep
     }
     var movedOther = vec3f();
     var turnedOther = vec3f();
@@ -1490,9 +1433,9 @@ fn learn(@builtin(global_invocation_id) id: vec3u) {
   }
 }
 
-// The last pass of a substep: the new speed of a crate, from how far it moved and turned. And a
-// rule against bounce. A contact that stopped a crate, or a column of them, remembers the force it
-// took, many times their weight, and at the next substeps pushes with it still: the crates leave
+// The last pass of a substep: the new speed of a body, from how far it moved and turned. And a
+// rule against bounce. A contact that stopped a body, or a column of them, remembers the force it
+// took, many times their weight, and at the next substeps pushes with it still: the bodies leave
 // again, each a little faster than the one below, as if on a spring. So a contact whose two
 // points were touching when the substep began, and end it moving apart, forgets its force. How
 // much depends on how far they parted, against how far that force could push them, force ÷
@@ -1502,16 +1445,16 @@ fn learn(@builtin(global_invocation_id) id: vec3u) {
 @compute @workgroup_size(64)
 fn finish(@builtin(global_invocation_id) id: vec3u) {
   let i = id.x;
-  if (i >= params.count || crates[i].mass == 0 || crates[i].asleep > 0) {
+  if (i >= params.count || bodies[i].mass == 0 || bodies[i].asleep > 0) {
     return;
   }
   let moved = movedOf(i);
   let turnedBy = turnedOf(i);
-  crates[i].fall = -dot(crates[i].velocity, downAt(crates[i].position));
-  crates[i].velocity = moved / params.h;
-  crates[i].spin = turnedBy / params.h;
+  bodies[i].fall = -dot(bodies[i].velocity, downAt(bodies[i].position));
+  bodies[i].velocity = moved / params.h;
+  bodies[i].spin = turnedBy / params.h;
 
-  // The contacts this crate keeps: with the floor, and with its neighbours of a higher number.
+  // The contacts this body keeps: with the floor, and with its neighbours of a higher number.
   let q0 = starts[i].turn;
   var pressed = 0.0;
   for (var n = 0u; n <= LINKS; n++) {
@@ -1541,7 +1484,7 @@ fn finish(@builtin(global_invocation_id) id: vec3u) {
       if (contact.goalNormal > TOUCHING || contact.force.x == 0) {
         continue;
       }
-      // How far this crate's point went from the other's along the normal, in this substep.
+      // How far this body's point went from the other's along the normal, in this substep.
       let gained = moved + cross(turnedBy, armOf(i, q0, contact.localA, -held.normal)) - movedOther - cross(turnedOther, armOf(which.y, startOther, contact.localB, held.normal));
       let parted = dot(held.normal, gained);
       if (parted > 0) {
@@ -1557,13 +1500,13 @@ fn finish(@builtin(global_invocation_id) id: vec3u) {
   // little where they press. So what presses a ball brakes its turning: a torque of `rolling` ×
   // that force × its radius, against its spin, which can stop it and not turn it back. The
   // friction of the contact then slows the ball itself, by 5/7 of rolling × g on a level floor.
-  let body = crates[i];
+  let body = bodies[i];
   if (body.shape == BALL && params.rolling > 0 && pressed > 0) {
     let fast = length(body.spin);
     if (fast > 0) {
       let radius = body.half.x;
       let slower = params.rolling * pressed * radius / (0.4 * body.mass * radius * radius) * params.h;
-      crates[i].spin = body.spin * max(1 - slower / fast, 0);
+      bodies[i].spin = body.spin * max(1 - slower / fast, 0);
     }
   }
 }

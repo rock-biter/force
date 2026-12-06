@@ -38,7 +38,10 @@ export interface BodyPassesOptions {
    * meters. With it the bodies keep a second grid where a particle finds them.
    */
   grain?: number
-  /** A trial: the push of the particles stops a body, and does not send it back. */
+  /**
+   * A soft landing (decision 073): the push of the particles stops a body, and does not send it
+   * back. For bodies that land on a cloth or a net. Default: off.
+   */
   softLanding?: boolean
   /** A point gravity pulls toward, in meters: then nothing falls down, and there is no floor. */
   well?: readonly [number, number, number]
@@ -91,12 +94,12 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
   const tableCells = 2 ** Math.ceil(Math.log2(Math.max(128, bodies * 2)))
   const cells = storage(tableCells * (PLACES + 1))
   const params = device.createBuffer({
-    size: 80,
+    size: 64,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   })
   owned.push(params)
-  const values = new ArrayBuffer(80)
-  if (options.well) new Float32Array(values, 64, 4).set([...options.well, 1])
+  const values = new ArrayBuffer(64)
+  if (options.well) new Float32Array(values, 48, 4).set([...options.well, 1])
   new Float32Array(values, 0, 2).set([STEP / SUBSTEPS, options.gravity ?? 9.81])
   new Uint32Array(values, 8, 2).set([bodies, tableCells])
   new Float32Array(values, 16, 2).set([friction, STEP])
@@ -104,8 +107,8 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
   // The second grid, for particles: a table of small cells, many more than there are crates.
   const coverCells = 2 ** Math.ceil(Math.log2(Math.max(1024, bodies * 64)))
   const cover = storage(options.grain ? coverCells * (COVER_PLACES + 1) : 4)
-  new Uint32Array(values, 48, 1).set([coverCells])
-  new Float32Array(values, 52, 3).set([
+  new Uint32Array(values, 32, 1).set([coverCells])
+  new Float32Array(values, 36, 3).set([
     options.grain ?? 0,
     options.softLanding ? 1 : 0,
     options.rolling ?? 0.03,
@@ -389,15 +392,10 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
     device.queue.submit([encoder.finish()])
   }
 
-  /** Tells the simulation where the ball under the pointer is: a radius of 0 is no ball. */
-  const setBall = (x: number, y: number, z: number, radius: number) => {
-    device.queue.writeBuffer(params, 32, new Float32Array([x, y, z, radius]))
-  }
-
   return {
     /** How many bodies there is room for. */
     capacity: bodies,
-    /** The bodies, a row each: see the struct Crate in bodies.wgsl. A renderer draws from it. */
+    /** The bodies, a row each: see the struct Body in bodies.wgsl. A renderer draws from it. */
     buffer: crates,
     /** Writes rows of bodies, as `Bodies` makes them, from the row `first` on. */
     write(rows: Float32Array, first = 0) {
@@ -420,14 +418,13 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
     setSubsteps(substeps: number) {
       device.queue.writeBuffer(params, 0, new Float32Array([STEP / substeps]))
     },
-    setBall,
     /** A trial: the push of the particles stops a crate, and does not send it back (`shove`). */
     setSoftLanding(on: boolean) {
-      device.queue.writeBuffer(params, 56, new Float32Array([on ? 1 : 0]))
+      device.queue.writeBuffer(params, 40, new Float32Array([on ? 1 : 0]))
     },
     /** How much a ball resists rolling: 0 is not at all. */
     setRolling(rolling: number) {
-      device.queue.writeBuffer(params, 60, new Float32Array([rolling]))
+      device.queue.writeBuffer(params, 44, new Float32Array([rolling]))
     },
     /** How strong gravity is, in m/s², from the next step on. */
     setGravity(gravity: number) {
