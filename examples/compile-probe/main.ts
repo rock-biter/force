@@ -13,10 +13,10 @@
 // has a time limit: a compiler that hangs gives no error. A way that hangs may also hold up the
 // ones after it, so the ways go from the one least like the first to the first itself, last.
 
-import cellsGridCode from '../../src/shaders/particles/cells-grid.wgsl?raw'
-import cellsTableCode from '../../src/shaders/particles/cells-table.wgsl?raw'
-import commonCode from '../../src/shaders/particles/common.wgsl?raw'
-import levelsCode from '../../src/shaders/particles/levels-cells.wgsl?raw'
+import cellsGridCode from './cells-grid.wgsl?raw'
+import cellsTableCode from './cells-table.wgsl?raw'
+import commonCode from './common.wgsl?raw'
+import levelsCode from './levels-cells.wgsl?raw'
 
 const LIMIT = 8000 // milliseconds to wait for a pipeline, and for its first run
 const COUNT = 64 // particles

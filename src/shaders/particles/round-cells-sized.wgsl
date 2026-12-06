@@ -14,7 +14,7 @@
 @group(0) @binding(7) var<storage, read> start: array<vec4f>; // positions when the substep began
 @group(0) @binding(8) var<uniform> friction: f32;             // µ, 0 for none
 @group(0) @binding(9) var<storage, read> properties: array<vec4f>; // x: the radius, in meters, z: the body
-@group(0) @binding(10) var<storage, read> book: array<u32>;
+
 
 // The side kept (decision 046): a push goes along the line the two centers were on when the
 // substep began, not the one they are on now, and asks that they stay a diameter apart along it.
@@ -22,8 +22,6 @@
 // Not between two particles of one body, a cloth or a rope: a fold that has crossed another must
 // be free to cross back, and the springs pull it. The body is the third of the properties, a
 // whole number from 1 on, or 0 for a particle that belongs to none.
-// ?kept=0 in the address writes `false` here, to compare with the push as it was.
-const SIDE_KEPT = true;
 
 // How heavy the solver thinks a particle is, as 1 / m^alpha; 0 never moves.
 fn lightness(w: f32) -> f32 {
@@ -82,7 +80,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
         let cell = slot(c, slots);
         let first = starts[cell];
         for (var s = 0u; s < counts[cell]; s++) {
-          let j = book[first + s];
+          let j = first + s;
           if (j == i) {
             continue;
           }
@@ -101,7 +99,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
           let was = start[i].xyz - start[j].xyz;
           let wasFar = length(was);
           let apart = body == 0.0 || body != theirKind.z; // not two of one body
-          if (SIDE_KEPT && apart && wasFar > 0.0) {
+          if (apart && wasFar > 0.0) {
             out = was / wasFar;
             overlap = diameter - dot(away, out);
           }

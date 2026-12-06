@@ -117,6 +117,7 @@ This is where we tell how FORCE gets built, one step at a time. If you are new h
 | 108 | [The Particles Move In](./logbook/108-the-particles-move-in.md) | Particles, ropes and cloths run from the package: 27 shaders, who compiles them and who runs them, moved in two cuts and compared page by page; the scene is given from outside, and the simulation knows nothing of three.js |
 | 109 | [One Hand](./logbook/109-one-hand.md) | The shader of the bodies cleaned: every crate is a body, and the old ball of the pointer is gone, its place taken by a kinematic body on every page; a soft landing stays as an option; a cut too wide, found by the first run |
 | 110 | [Nothing Outside the Engine](./logbook/110-nothing-outside-the-engine.md) | The ball of the pointer is gone as a thing of its own: a kinematic body on every page, which the particles meet as they meet a crate; a grid that takes a large, fast body; the GPU clock read in sends of its own, after a fault that lost the device |
+| 111 | [What the Trials Left](./logbook/111-what-the-trials-left.md) | The particles' shaders cleaned of eight switches that only an address turned on; three shaders and a pass of every substep gone; the benchmark keeps its own copies; a radius for each particle costs 5% more than one for all, on a heap of 50 000 |
 
 ## For reference
 

@@ -62,15 +62,9 @@ struct Body {
 // Where each particle was when the substep began.
 @group(0) @binding(5) var<storage, read> began: array<vec4f>;
 
-// Two trials of a cloth that must hold a body: the panel of a page with a net and bodies, or
-// ?meet= in its address.
-// What each particle is: x its radius, on a page with sizes.
-@group(0) @binding(6) var<storage, read> properties: array<vec4f>;
-// The normal of the cloth at each of its particles, two places each (net-surface/normals.wgsl):
-// zero for a loose particle, and on a page with no surface.
-@group(0) @binding(7) var<storage, read> normals: array<vec4f>;
-// ?meet=radii: a particle meets a body with its own radius, not the largest of the page.
-const OWN_RADIUS = false;
+// The normal of the cloth at each of its particles, two places each (normals.wgsl): zero for a
+// loose particle, and where no cloth has a surface.
+@group(0) @binding(6) var<storage, read> normals: array<vec4f>;
 
 const COVER = 0.6; // meters: the side of a cell, as in bodies.wgsl
 const COVER_PLACES = 8u; // bodies a cell can hold
@@ -113,9 +107,6 @@ fn count(@builtin(global_invocation_id) id: vec3u) {
   let p = positions[i]; // one that never moves presses on a body too
   let gone = distance(p.xyz, began[i].xyz); // how far it has moved in this substep
   var radius = grains.radius;
-  if (OWN_RADIUS) {
-    radius = properties[i].x;
-  }
   if (grains.byNormal > 0 && grains.clothHalf > 0 && dot(normals[2 * i].xyz, normals[2 * i].xyz) > 0) {
     radius = grains.clothHalf; // a particle of a cloth with a surface
   }
@@ -150,9 +141,6 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
   }
   var p = positions[i];
   var radius = grains.radius;
-  if (OWN_RADIUS) {
-    radius = properties[i].x;
-  }
   if (grains.byNormal > 0 && grains.clothHalf > 0 && dot(normals[2 * i].xyz, normals[2 * i].xyz) > 0) {
     radius = grains.clothHalf; // a particle of a cloth with a surface
   }

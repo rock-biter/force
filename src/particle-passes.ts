@@ -11,22 +11,6 @@ export const MAX_ROUNDS = 12
 const NO_LEVEL = 0xffffffff
 const BLOCK = 512 // cells per block of the prefix sum, as in book-blocks.wgsl
 
-/** The ways the surface of a cloth pushes what lies on it (round-cells-surface.wgsl): a trial. */
-export const SURFACE_METHODS = { today: 0, deepest: 1, blended: 2, large: 3 } as const
-export type SurfaceMethod = keyof typeof SURFACE_METHODS
-
-/** The grid of cells: where its first corner is, in meters, and how many cells along x, y, z. */
-export interface Grid {
-  origin: readonly [number, number, number]
-  size: readonly [number, number, number]
-}
-/**
- * How the cells keep their particles: one list of all the particles sorted by cell, the address
- * book of chapter 024, where a cell is never full. 'book': with a slot for every cell of the grid.
- * 'table': with the slots of a table, about two per particle, shared by all the cells of a space
- * with no border (spatial hashing).
- */
-export type Cells = 'book' | 'table'
 /** A clock with two entries per shader of a step, and the names of the shaders that wrote them. */
 export type Profile = { clock: GPUQuerySet; names: string[] }
 /**
@@ -59,16 +43,17 @@ export interface ParticlePassesOptions {
   nets?: readonly ParticleNet[]
   /** The floor and the walls, as planes: a normal and an offset each, 6 at most. */
   walls: readonly (readonly number[])[]
-  grid: Grid
-  cells: Cells
+  /**
+   * The corner the cells are counted from, in meters. They are kept in a table with no border
+   * (spatial hashing), so it is only where cell 0 is. Default: the origin.
+   */
+  origin?: readonly [number, number, number]
   /** The width of a cell, in meters. */
   cell: number
   /** How much wider than a particle a cell is, in meters (decision 034). */
   margin: number
-  /** With a table: slots for each particle, at least. */
-  slotsEach: number
-  /** Whether the particles are kept in the order of the address book (decision 033). */
-  inOrder: boolean
+  /** Slots of the table of cells for each particle, at least. Default: 2. */
+  slotsEach?: number
   /** The radius of the largest particle, in meters. */
   radius: number
   /** Seconds of a step. Default: 1/60. */
@@ -118,12 +103,10 @@ export function makeParticlePasses(
     links,
     nets = [],
     walls,
-    grid,
-    cells,
+    origin = [0, 0, 0],
     cell,
     margin,
-    slotsEach,
-    inOrder,
+    slotsEach = 2,
     radius: RADIUS,
     step: STEP = 1 / 60,
     gravity = 9.81,
@@ -137,12 +120,9 @@ export function makeParticlePasses(
   } = options
   const count = start.length / 4
   const bytes = start.byteLength
-  // The slots that count particles: one per cell of the grid, or those of the table, the first
-  // power of two that gives at least `slotsEach` per particle.
-  const cellCount =
-    cells === 'table'
-      ? 2 ** Math.ceil(Math.log2(Math.max(slotsEach * count, 1024)))
-      : grid.size[0] * grid.size[1] * grid.size[2]
+  // The slots of the table that counts particles by cell: the first power of two that gives at
+  // least `slotsEach` per particle.
+  const cellCount = 2 ** Math.ceil(Math.log2(Math.max(slotsEach * count, 1024)))
   const buffers: GPUBuffer[] = []
   const storage = (size: number, extra = 0) => {
     const buffer = device.createBuffer({
@@ -161,17 +141,14 @@ export function makeParticlePasses(
   const blockCount = Math.ceil(cellCount / BLOCK)
   // The particles kept in the order of the book (book-move.wgsl). With sizes their properties
   // move with them, in two passes of their own.
-  const sorted = inOrder
-  const spare = storage(sorted ? bytes : 16)
+  const spare = storage(bytes)
   const book = storage(count * 4)
   const starts = storage(cellCount * 4)
   const blocks = storage(blockCount * 4)
-  const file = cells === 'table' ? kit.byTable : kit.byGrid
   const levels = [storage(count * 4), storage(count * 4)]
   // Room for 6 planes, and a uniform too: round-cells-surface.wgsl reads them as a fixed array, to
   // stay within the 8 storage buffers a shader has.
   const planes = storage(6 * 16, GPUBufferUsage.UNIFORM)
-  const control = storage(32, GPUBufferUsage.COPY_SRC) // see rebuild.wgsl
   const params = device.createBuffer({
     size: 80,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
@@ -196,15 +173,11 @@ export function makeParticlePasses(
   device.queue.writeBuffer(positions, 0, start)
   for (const b of levels) device.queue.writeBuffer(b, 0, new Uint32Array(count).fill(NO_LEVEL))
   device.queue.writeBuffer(planes, 0, new Float32Array(walls.flat()))
-  // The shaders of the address book ask `rebuild()` whether to run (contact-cost/rebuild.wgsl), as
-  // when lists of neighbours decided it: here the first flag stays up, and they always do.
-  device.queue.writeBuffer(control, 0, new Uint32Array([1, 1, 0, 0, 0]))
   // The Params struct of common.wgsl: 80 bytes, in its order.
   const data = new ArrayBuffer(80)
   const floats = new Float32Array(data)
   const words = new Uint32Array(data)
-  floats.set([0, -gravity, 0, STEP, ...grid.origin, cell])
-  words.set([...grid.size, 0], 8) // no places per cell: the address book
+  floats.set([0, -gravity, 0, STEP, ...origin, cell]) // 8 to 11, a grid's size: not used
   floats.set([RADIUS, alpha, levelStrength], 12)
   words[15] = walls.length
   floats[19] = margin // 16 to 18 belong to the spring, not used here
@@ -229,20 +202,17 @@ export function makeParticlePasses(
     predicted[0],
     ...(kit.drift ? [drift] : []),
   ])
-  const clearGroup = group(kit.clearIf, [params, control, counts])
   const bookGroups = {
-    count: group(file.bookCount, [params, predicted[0], counts, control]),
-    blocks: group(kit.bookBlocks, [params, control, counts, blocks]),
-    scan: group(kit.bookScan, [params, control, blocks]),
-    ends: group(kit.bookEnds, [params, control, counts, blocks, starts]),
-    fill: group(file.bookFill, [params, predicted[0], starts, book, control]),
+    count: group(kit.bookCount, [params, predicted[0], counts]),
+    blocks: group(kit.bookBlocks, [counts, blocks]),
+    scan: group(kit.bookScan, [blocks]),
+    ends: group(kit.bookEnds, [counts, blocks, starts]),
+    fill: group(kit.bookFill, [params, predicted[0], starts, book]),
     // Moving the particles into the order of the book, in a substep whose levels are read from
     // levels[k]. The spare buffers: the second buffer of the rounds, free until the first round,
     // one more for the predicted positions, and the levels the substep is about to write.
     move: [0, 1].map((k) =>
       group(kit.bookMove, [
-        params,
-        control,
         book,
         positions,
         predicted[0],
@@ -254,8 +224,6 @@ export function makeParticlePasses(
     ),
     settle: [0, 1].map((k) =>
       group(kit.bookSettle, [
-        params,
-        control,
         predicted[1],
         spare,
         levels[1 - k],
@@ -271,12 +239,12 @@ export function makeParticlePasses(
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   })
   buffers.push(rub)
-  const spareProperties = storage(sorted && sizes ? count * 16 : 16)
+  const spareProperties = storage(sizes ? count * 16 : 16)
   const propertyGroups =
-    sorted && sizes && kit.moveProperties
+    sizes && kit.moveProperties
       ? [
-          group(kit.moveProperties[0], [params, control, book, properties, spareProperties]),
-          group(kit.moveProperties[1], [params, control, spareProperties, properties]),
+          group(kit.moveProperties[0], [book, properties, spareProperties]),
+          group(kit.moveProperties[1], [spareProperties, properties]),
         ]
       : undefined
   // The springs (decision 037): one list, each spring once, sorted into groups that share no
@@ -390,9 +358,9 @@ export function makeParticlePasses(
   // Levels alternate between two buffers, a step each; positions between two, a round each.
   // The levels and the rounds read the cells of the book: the counts and the starts, then, after
   // their other buffers, the properties, with sizes, and the book, unless in order.
-  const levelsKit = sorted ? file.levelsInOrder : file.levels
-  const roundKit = sorted ? file.roundInOrder : file.round
-  const bookLast = [...(sizes ? [properties] : []), ...(sorted ? [] : [book])]
+  const levelsKit = kit.levels
+  const roundKit = kit.round
+  const bookLast = sizes ? [properties] : []
   const levelGroups = [0, 1].map((k) =>
     group(levelsKit, [
       params,
@@ -457,7 +425,6 @@ export function makeParticlePasses(
         meeting.crates.cover,
         meeting.crates.pushes,
         positions,
-        properties,
         normals,
       ]),
     )
@@ -469,13 +436,12 @@ export function makeParticlePasses(
         meeting.crates.cover,
         meeting.crates.pushes,
         positions,
-        properties,
         normals,
       ]),
     )
   }
   const workgroups = Math.ceil(count / 64)
-  const cellWorkgroups = Math.ceil(cellCount / 64)
+  const _cellWorkgroups = Math.ceil(cellCount / 64)
   const blockWorkgroups = Math.ceil(blockCount / 64)
   let parity = 0
   let substeps = 1
@@ -520,7 +486,8 @@ export function makeParticlePasses(
           cratePasses.pause()
         }
         if (grabbing) encoder.copyBufferToBuffer(handPath, (from + s) * 16, handle, 0, 16)
-        encoder.clearBuffer(control, 8, 4) // the largest move, measured again at every substep
+        // The address book is made again at every substep: its counts start from nothing.
+        encoder.clearBuffer(counts)
         // The clock is read when the first pass of the step begins and when its last ends. With
         // crates a substep is two passes, with theirs in between: the second is the one that ends.
         const timed = (begins: boolean, ends: boolean): GPUComputePassDescriptor | undefined =>
@@ -554,19 +521,17 @@ export function makeParticlePasses(
         }
         dispatch('predict', kit.predict, predictGroup)
         // The address book, made again at every substep: the cells are read at every round.
-        dispatch('clear', kit.clearIf, clearGroup, cellWorkgroups)
-        dispatch('count', file.bookCount, bookGroups.count)
+        dispatch('count', kit.bookCount, bookGroups.count)
         dispatch('sum', kit.bookBlocks, bookGroups.blocks, blockWorkgroups)
         dispatch('sum', kit.bookScan, bookGroups.scan, 1)
         dispatch('sum', kit.bookEnds, bookGroups.ends, blockWorkgroups)
-        dispatch('fill', file.bookFill, bookGroups.fill)
-        if (sorted) {
-          dispatch('move', kit.bookMove, bookGroups.move[parity])
-          dispatch('move', kit.bookSettle, bookGroups.settle[parity])
-          if (propertyGroups && kit.moveProperties) {
-            dispatch('move', kit.moveProperties[0], propertyGroups[0])
-            dispatch('move', kit.moveProperties[1], propertyGroups[1])
-          }
+        dispatch('fill', kit.bookFill, bookGroups.fill)
+        // The particles are kept in the order of the book (decision 033), and what each is with them.
+        dispatch('move', kit.bookMove, bookGroups.move[parity])
+        dispatch('move', kit.bookSettle, bookGroups.settle[parity])
+        if (propertyGroups && kit.moveProperties) {
+          dispatch('move', kit.moveProperties[0], propertyGroups[0])
+          dispatch('move', kit.moveProperties[1], propertyGroups[1])
         }
         // The hand moves its particles before the springs, which then pull the rest along.
         if (grabbing && grabGroup && kit.grab) dispatch('grab', kit.grab, grabGroup)
@@ -710,9 +675,8 @@ export function makeParticlePasses(
     },
 
     /**
-     * How a loose particle on the net is pushed (round-cells-surface.wgsl): the way, half the
-     * thickness of the cloth in meters, the radius of the large sphere, in radii of a particle
-     * of the net, and whether the cloth ends with a rounded edge. Only on the page of that trial.
+     * The surface of the cloths (round-cells-surface.wgsl): half the thickness of a cloth, in
+     * meters, and whether a cloth ends with a rounded edge.
      */
     /**
      * Which cloths push with their surface: all of them, or the net alone (the only cloth of the
@@ -729,10 +693,10 @@ export function makeParticlePasses(
       device.queue.writeBuffer(netShapes, 0, new Uint32Array(table))
     },
 
-    setSurface(method: SurfaceMethod, half: number, large: number, rounded: boolean) {
+    setSurface(half: number, rounded: boolean) {
       const data = new ArrayBuffer(16)
-      new Uint32Array(data).set([SURFACE_METHODS[method], 0, 0, rounded ? 1 : 0])
-      new Float32Array(data).set([half, large], 1)
+      new Float32Array(data).set([half])
+      new Uint32Array(data).set([rounded ? 1 : 0], 1)
       device.queue.writeBuffer(surface, 0, data)
     },
 

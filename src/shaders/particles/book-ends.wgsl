@@ -4,17 +4,15 @@
 
 const BLOCK = 512u;
 
-@group(0) @binding(0) var<uniform> params: Params;
-@group(0) @binding(1) var<storage, read_write> control: array<atomic<u32>>; // see rebuild.wgsl
-@group(0) @binding(2) var<storage, read> counts: array<u32>;
-@group(0) @binding(3) var<storage, read> blocks: array<u32>;
-@group(0) @binding(4) var<storage, read_write> ends: array<u32>;
+@group(0) @binding(0) var<storage, read> counts: array<u32>;
+@group(0) @binding(1) var<storage, read> blocks: array<u32>;
+@group(0) @binding(2) var<storage, read_write> ends: array<u32>;
 
 @compute @workgroup_size(64)
 fn main(@builtin(global_invocation_id) id: vec3u) {
   let cells = arrayLength(&counts);
   let first = id.x * BLOCK;
-  if (id.x >= arrayLength(&blocks) || !rebuild()) {
+  if (id.x >= arrayLength(&blocks)) {
     return;
   }
   var row = blocks[id.x];

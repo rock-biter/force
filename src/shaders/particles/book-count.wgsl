@@ -7,12 +7,11 @@
 @group(0) @binding(0) var<uniform> params: Params;
 @group(0) @binding(1) var<storage, read> positions: array<vec4f>;
 @group(0) @binding(2) var<storage, read_write> counts: array<atomic<u32>>;
-@group(0) @binding(3) var<storage, read_write> control: array<atomic<u32>>; // see rebuild.wgsl
 
 @compute @workgroup_size(64)
 fn main(@builtin(global_invocation_id) id: vec3u) {
   let i = id.x;
-  if (i >= arrayLength(&positions) || !rebuild()) {
+  if (i >= arrayLength(&positions)) {
     return;
   }
   // which slot a cell has is said by cells-grid.wgsl or cells-table.wgsl

@@ -270,7 +270,10 @@ thing the engine knows
 [chapter 110](./docs/logbook/110-nothing-outside-the-engine.md),
 [decision 074](./docs/decisions/074-nothing-in-a-simulation-outside-the-engine.md)).
 
-**Next:** cleaning the shaders of the particles, then one world for bodies and particles, every demo written as someone who installs the package would, and pages of documentation; and a large body under many others, which today lets some through. Then cloth on cloth, other shapes for rigid bodies, and letting
+The shaders of the particles lost the switches that closed studies had left in them
+([chapter 111](./docs/logbook/111-what-the-trials-left.md)).
+
+**Next:** one world for bodies and particles, every demo written as someone who installs the package would, and pages of documentation; and a large body under many others, which today lets some through. Then cloth on cloth, other shapes for rigid bodies, and letting
 the engine's user choose how each body is solved
 ([decision 054](./docs/decisions/054-the-user-chooses-how-each-body-is-solved.md)). Only crates so
 far: other shapes and joints are still to study. The T-shirt's limits wait until rigid bodies are

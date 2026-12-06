@@ -23,18 +23,16 @@
 @group(0) @binding(6) var<storage, read> levels: array<u32>;
 @group(0) @binding(7) var<storage, read> start: array<vec4f>; // positions when the substep began
 @group(0) @binding(8) var<uniform> friction: f32;             // µ, 0 for none
-@group(0) @binding(9) var<storage, read> book: array<u32>;
 
 // How heavy the solver thinks a particle is, as 1 / m^alpha; 0 never moves.
 fn lightness(w: f32) -> f32 {
   return select(pow(w, params.alpha), 0.0, w == 0.0);
 }
 
+
 // The side kept (decision 046): a push goes along the line the two centers were on when the
 // substep began, not the one they are on now, and asks that they stay a diameter apart along it.
 // A particle that got past another in this substep is then pushed back to the side it came from.
-// ?kept=0 in the address writes `false` here, to compare with the push as it was.
-const SIDE_KEPT = true;
 
 // What one contact asks friction to take back: the part of `slide` across the way out `n`, all of
 // it if it is shorter than µ × overlap (static friction), µ × overlap of it otherwise (kinetic).
@@ -87,7 +85,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
         let cell = slot(c, slots);
         let first = starts[cell];
         for (var s = 0u; s < counts[cell]; s++) {
-          let j = book[first + s];
+          let j = first + s;
           if (j == i) {
             continue;
           }
@@ -103,7 +101,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
           var overlap = diameter - distance;
           let was = start[i].xyz - start[j].xyz;
           let wasFar = length(was);
-          if (SIDE_KEPT && wasFar > 0.0) {
+          if (wasFar > 0.0) {
             out = was / wasFar;
             overlap = diameter - dot(away, out);
           }

@@ -8,7 +8,6 @@
 @group(0) @binding(4) var<storage, read> planes: array<vec4f>; // normal in xyz, offset in w
 @group(0) @binding(5) var<storage, read> before: array<u32>;   // last step's levels
 @group(0) @binding(6) var<storage, read_write> levels: array<u32>;
-@group(0) @binding(7) var<storage, read> book: array<u32>;
 
 const RESTS = 0.001; // touching, within 1 mm
 const BELOW = 0.5;   // the other one is below: within 60 degrees of straight down
@@ -41,7 +40,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
         let cell = slot(c, slots);
         let first = starts[cell];
         for (var s = 0u; s < counts[cell]; s++) {
-          let j = book[first + s];
+          let j = first + s;
           let under = before[j];
           if (j == i || under == NO_LEVEL) {
             continue;

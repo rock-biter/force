@@ -6,20 +6,18 @@
 // NVIDIA FleX keep them (chapter 041). Velocities are not moved: the end of the step writes them
 // again from the positions.
 
-@group(0) @binding(0) var<uniform> params: Params;
-@group(0) @binding(1) var<storage, read_write> control: array<atomic<u32>>; // see rebuild.wgsl
-@group(0) @binding(2) var<storage, read> book: array<u32>;
-@group(0) @binding(3) var<storage, read> positions: array<vec4f>;
-@group(0) @binding(4) var<storage, read> predicted: array<vec4f>;
-@group(0) @binding(5) var<storage, read> levels: array<u32>;
-@group(0) @binding(6) var<storage, read_write> movedPositions: array<vec4f>;
-@group(0) @binding(7) var<storage, read_write> movedPredicted: array<vec4f>;
-@group(0) @binding(8) var<storage, read_write> movedLevels: array<u32>;
+@group(0) @binding(0) var<storage, read> book: array<u32>;
+@group(0) @binding(1) var<storage, read> positions: array<vec4f>;
+@group(0) @binding(2) var<storage, read> predicted: array<vec4f>;
+@group(0) @binding(3) var<storage, read> levels: array<u32>;
+@group(0) @binding(4) var<storage, read_write> movedPositions: array<vec4f>;
+@group(0) @binding(5) var<storage, read_write> movedPredicted: array<vec4f>;
+@group(0) @binding(6) var<storage, read_write> movedLevels: array<u32>;
 
 @compute @workgroup_size(64)
 fn main(@builtin(global_invocation_id) id: vec3u) {
   let row = id.x;
-  if (row >= arrayLength(&book) || !rebuild()) {
+  if (row >= arrayLength(&book)) {
     return;
   }
   let i = book[row];

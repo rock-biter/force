@@ -13,14 +13,10 @@
 import type { ButtonGridApi, FpsGraphBladeApi } from '@tweakpane/plugin-essentials'
 import * as EssentialsPlugin from '@tweakpane/plugin-essentials'
 import {
-  type Cells,
-  type Grid,
   MAX_ROUNDS,
   makeParticlePasses,
   makeParticlePipelines,
   type ParticlePipelines,
-  SURFACE_METHODS,
-  type SurfaceMethod,
 } from 'force-gpu'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import {
@@ -218,30 +214,6 @@ const netPitch = () => (2 * 0.1) / FINE
 const NET_SIDE = (side: number) => (FINE > 1 ? Math.round(side * FINE * 0.75) : side)
 /** How many particles a side the net that catches a pile has: as wide as CATCH large ones. */
 const catchSide = () => Math.round(CATCH * FINE)
-// ?kept=0 in the address, to compare: the pushes as they were before decision 046, along the line
-// two particles are on now.
-const SIDE_KEPT = new URLSearchParams(location.search).get('kept') !== '0'
-// ?try=avg,down in the address, for a study of why a pile never rests: each name changes one
-// line of the round of pushes. avg: the average of the pushes, not half the sum and half the
-// average. quarter: a quarter of the sum. down: the levels count by how upright a contact is, not
-// at all between two particles side by side. one: a difference of levels counts as 1 at most.
-const TRIES: Record<string, [string, string]> = {
-  avg: ['sum * (0.5 + 0.5 / n)', 'sum * (1.0 / n)'],
-  quarter: ['sum * (0.5 + 0.5 / n)', 'sum * (0.25 + 0.75 / n)'],
-  down: [
-    'exp(params.levelStrength * (f32(level) - f32(theirs)))',
-    'exp(params.levelStrength * abs(out.y) * (f32(level) - f32(theirs)))',
-  ],
-  one: [
-    'exp(params.levelStrength * (f32(level) - f32(theirs)))',
-    'exp(params.levelStrength * clamp(f32(level) - f32(theirs), -1.0, 1.0))',
-  ],
-}
-const tried = (code: string) =>
-  (new URLSearchParams(location.search).get('try') ?? '')
-    .split(',')
-    .filter((name) => TRIES[name])
-    .reduce((text, name) => text.replace(TRIES[name][0], TRIES[name][1]), code)
 // in a pile; the trial of ?drop= takes as many as the pile it copies
 const MAX_CLOTHS = new URLSearchParams(location.search).has('drop') ? 64 : 30
 const MAX_SIDE = 60 // particles on a side of a cloth of the pile: 12 m
@@ -376,7 +348,6 @@ const MAX_SPRING_GROUPS = MESH ? 32 : 12
 // panel changes it.
 const SPRING_ROUNDS = CLOTH ? 4 : 3
 const MAX_SPRING_ROUNDS = 10
-const IN_ORDER = new URLSearchParams(location.search).get('sorted') !== 'off' || MIXED
 const MAX_SIZES = 4 // the largest radius over the smallest, at most (decision 035)
 const MAX_TILT = 30 // degrees, around X and around Z, on the page that tilts the box
 const TILT_SPEED = 20 // degrees per second: the floor's far corner, 17 m away, then moves 9.9 cm per step, just under a radius. A wider box turns slower, to keep that
@@ -883,6 +854,10 @@ const safeSpeed = (substeps: number) =>
 const DEFAULT_SHARE = 1.5
 
 /** The grid of cells: where its first corner is, in meters, and how many cells along x, y, z. */
+interface Grid {
+  origin: Vec3
+  size: Vec3
+}
 /**
  * How the cells keep their particles: one list of all the particles sorted by cell, the address
  * book of chapter 024, where a cell is never full. 'book': with a slot for every cell of the grid.
@@ -936,13 +911,11 @@ function makeSimulation(
   kit: Pipelines,
   count: number,
   masses: readonly [number, number],
-  grid: Grid,
+  origin: Vec3,
   box: Matrix4,
-  cells: Cells,
   margin: number,
   cell: number,
   slotsEach: number,
-  inOrder: boolean,
   half: number,
   height: number,
   handPath: GPUBuffer,
@@ -1007,12 +980,10 @@ function makeSimulation(
       always: NET || pitch !== undefined,
     })),
     walls: planesOf(half, height),
-    grid,
-    cells,
+    origin,
     cell,
     margin,
     slotsEach,
-    inOrder,
     radius: RADIUS,
     step: STEP,
     gravity,
@@ -1065,20 +1036,14 @@ async function start() {
     if (!seen.has(message)) showError(message)
     seen.add(message)
   })
-  // ?hash= in the address, to measure: another hash for the table of cells (see the options of
-  // makeParticlePipelines).
   const kit = await makeParticlePipelines(device, {
-    hash: new URLSearchParams(location.search).get('hash') ?? '',
     sizes: MIXED,
     meeting: true,
-    ownRadius: MEET.includes('radii') && MIXED,
     springs: SPRINGS !== undefined,
     cloth: CLOTH,
     surface: SURFACE,
     drift: DRIFT,
     well: WELL,
-    sideKept: SIDE_KEPT,
-    rewrite: tried,
   })
   // The crates, where the page has them, on the same device: they run their own steps, and leave
   // a grid where a particle finds those near it.
@@ -1160,7 +1125,6 @@ async function start() {
   // in, and how many share the fullest cell of 20 cm.
   let watched = 0
   let watching = false
-  let lastPlaces: Float32Array | undefined
   const watchParticles = (sim: Simulation, steps: number) => {
     const every = Number(address.get('watch'))
     const report = address.get('report')
@@ -1221,32 +1185,6 @@ async function start() {
             return `${((band[Math.floor(0.9 * band.length)] ?? 0) * 100).toFixed(1)} (${band.length})`
           })
           .join(', ')}`
-        // With ?sorted=off a row is always the same particle: how far each went since the last
-        // look, in a straight line, whatever it did in between. In cm.
-        if (!IN_ORDER) {
-          if (lastPlaces && lastPlaces.length === places.length) {
-            const gone: number[] = []
-            let fell = 0 // the sum of how far down each went
-            let aside = 0 // and of how far to the side
-            for (let i = 0; i < places.length; i += 4) {
-              fell += lastPlaces[i + 1] - places[i + 1]
-              aside += Math.hypot(places[i] - lastPlaces[i], places[i + 2] - lastPlaces[i + 2])
-            }
-            for (let i = 0; i < places.length; i += 4)
-              gone.push(
-                Math.hypot(
-                  places[i] - lastPlaces[i],
-                  places[i + 1] - lastPlaces[i + 1],
-                  places[i + 2] - lastPlaces[i + 2],
-                ),
-              )
-            gone.sort((a, b) => a - b)
-            const part = (q: number) =>
-              (gone[Math.min(gone.length - 1, Math.floor(q * gone.length))] * 100).toFixed(2)
-            speedLine += `; gone in ${every} steps, cm: half under ${part(0.5)}, 90% under ${part(0.9)}, 99% under ${part(0.99)}, farthest ${part(1)}; on average down ${((fell / gone.length) * 100).toFixed(2)}, aside ${((aside / gone.length) * 100).toFixed(2)}`
-          }
-          lastPlaces = places.slice()
-        }
         speedsCopy.destroy()
         // the crates: how many are not numbers, how far the farthest is, how fast the fastest
         const boxes = new Float32Array(cratesCopy.getMappedRange())
@@ -1861,9 +1799,6 @@ async function start() {
     darkness: query.has('dark')
       ? MathUtils.clamp(Number(query.get('dark')) || 0, 0, 1)
       : stage.darkness.value,
-    // How the cells keep their particles: the address book with a table (decision 024), or with
-    // a slot per cell of the grid, with ?cells=book in the address.
-    cells: (query.get('cells') === 'book' ? 'book' : 'table') as Cells,
     ball: Number(document.body.dataset.ball) || BALL_RADIUS, // data-ball on the page's <body>
     // The springs of a page with ropes: passes over them in a substep, and how much they give,
     // in millimeters per newton (the compliance, 1 / stiffness): 0 is a rod.
@@ -1934,15 +1869,10 @@ async function start() {
     side: MathUtils.clamp(Math.round(Number(query.get('side'))) || PATCH_ROWS || 24, 4, MAX_SIDE),
     // How many times smaller than a loose particle those of the net are: see FINE.
     fine: FINE,
-    // The trial of the cloth's surface (SURFACE): how a loose particle on the net is pushed, how
-    // thick the cloth is, in centimeters, and the large sphere, in radii of a particle of the net.
-    // ?surface=today, deepest, blended or large in the address, ?cloth-thickness=4 and ?large=4.
-    surface: (Object.keys(SURFACE_METHODS).includes(query.get('surface') ?? '')
-      ? query.get('surface')
-      : 'blended') as SurfaceMethod,
+    // The surface of the cloth (SURFACE): how thick the cloth is, in centimeters.
+    // ?cloth-thickness=4 in the address.
     clothThickness: MathUtils.clamp(Number(query.get('cloth-thickness') ?? 4), 0, 16),
-    large: MathUtils.clamp(Number(query.get('large')) || 4, 1, 8),
-    // The cloth ends with a rounded edge, for the two pushes along the normal. ?rounded=0 for
+    // The cloth ends with a rounded edge. ?rounded=0 for
     // the flat slab that goes on past the last particle.
     rounded: query.get('rounded') !== '0',
     // Which cloths push with their surface: 'all', or the 'net' alone, where a net catches a pile
@@ -2001,7 +1931,6 @@ async function start() {
       : levelGrid(cell, half, height)
   // ?slots=8 in the address: slots of the table per particle, at least; 2 without it.
   const slotsEach = Math.max(Number(query.get('slots')) || 2, 1)
-  let switching = false
   let fitBallSlider = () => {} // set when the panel is made
   const note = document.createElement('p')
   note.style.cssText = 'position:fixed;left:16px;bottom:16px;margin:0;max-width:60ch'
@@ -2142,10 +2071,8 @@ async function start() {
   }
 
   // On the trial of the cloth's surface the cloth is drawn as thick as it is to the particles.
-  if (SURFACE && settings.surface !== 'today')
-    settings.thickness = Math.max(settings.clothThickness / 100, 0.01)
+  if (SURFACE) settings.thickness = Math.max(settings.clothThickness / 100, 0.01)
   function restart() {
-    if (switching) return // the menu was only told of the change below
     letGo()
     // In a pile the panel says how many cloths and how large: the count of particles follows.
     if (PILE) {
@@ -2157,37 +2084,17 @@ async function start() {
     simulation?.destroy()
     fitBox(halfFor(settings.particles), heightFor(settings.particles))
     fitBallSlider()
-    // A grid has a slot per cell, and a shader with a thread per cell: beyond what the device
-    // can dispatch or bind, the cells go into the table, which has no such limit (decision 024).
-    note.textContent = ''
-    if (settings.cells !== 'table') {
-      const cellCount = gridOf(cellWidth()).size.reduce((a, b) => a * b)
-      const perCell = 4 // bytes
-      const most = Math.min(
-        device.limits.maxComputeWorkgroupsPerDimension * 64,
-        device.limits.maxStorageBufferBindingSize / perCell,
-      )
-      if (cellCount > most) {
-        note.textContent = `A grid for this box has ${cellCount.toLocaleString('en')} cells, more than the ${most.toLocaleString('en')} this device takes: switched to the table.`
-        settings.cells = 'table'
-        switching = true
-        cellsMenu.refresh()
-        switching = false
-      }
-    }
     const masses = MASSES[settings.masses]
     simulation = makeSimulation(
       device,
       kit,
       CLOTH ? clothFit(settings.particles) : settings.particles,
       masses,
-      gridOf(cellWidth()),
+      gridOf(cellWidth()).origin,
       world.matrixWorld,
-      settings.cells,
       listMargin(),
       cellWidth(),
       slotsEach,
-      IN_ORDER,
       half,
       height,
       handPath,
@@ -2248,12 +2155,7 @@ async function start() {
       settings.clothThickness / 200,
     )
     crates?.setSoftLanding(settings.softLanding)
-    simulation?.setSurface(
-      settings.surface,
-      settings.clothThickness / 200,
-      settings.large,
-      settings.rounded,
-    )
+    simulation?.setSurface(settings.clothThickness / 200, settings.rounded)
     simulation?.setSurfaced(settings.surfaceOf)
   }
 
@@ -2263,49 +2165,22 @@ async function start() {
   // drawn as thick as it is to the particles.
   const surfaceFolder = pane.addFolder({ title: 'Cloth surface', hidden: !SURFACE })
   const drawThickness = () => {
-    if (!SURFACE || settings.surface === 'today') return
+    if (!SURFACE) return
     settings.thickness = Math.max(settings.clothThickness / 100, 0.01)
     for (const each of clothViews) each.thickness.value = settings.thickness
     pane.refresh()
   }
   surfaceFolder
-    .addBinding(settings, 'surface', {
-      label: 'push',
-      options: {
-        'as today, between centers': 'today',
-        'normal, of the nearest': 'deepest',
-        'normal, blended with neighbours': 'blended',
-        'large sphere': 'large',
-      },
-    })
-    .on('change', () => {
-      thick.disabled = settings.surface === 'today'
-      largeSlider.disabled = settings.surface !== 'large'
-      rounded.disabled = settings.surface !== 'deepest' && settings.surface !== 'blended'
-      applySolver()
-      drawThickness()
-    })
-  const thick = surfaceFolder
     .addBinding(settings, 'clothThickness', {
       label: 'thickness, cm',
       min: 0,
       max: 16,
       step: 0.5,
-      disabled: settings.surface === 'today',
     })
     .on('change', () => {
       applySolver()
       drawThickness()
     })
-  const largeSlider = surfaceFolder
-    .addBinding(settings, 'large', {
-      label: 'sphere, radii',
-      min: 1,
-      max: 8,
-      step: 0.5,
-      disabled: settings.surface !== 'large',
-    })
-    .on('change', applySolver)
   surfaceFolder
     .addBinding(settings, 'surfaceOf', {
       label: 'surface of',
@@ -2313,12 +2188,7 @@ async function start() {
       hidden: !CATCH,
     })
     .on('change', applySolver)
-  const rounded = surfaceFolder
-    .addBinding(settings, 'rounded', {
-      label: 'rounded edge',
-      disabled: settings.surface !== 'deepest' && settings.surface !== 'blended',
-    })
-    .on('change', applySolver)
+  surfaceFolder.addBinding(settings, 'rounded', { label: 'rounded edge' }).on('change', applySolver)
   // The debug-viewer page keeps the solver as decided, and does not show it.
   const solver = pane.addFolder({ title: 'Solver', hidden: renderPage })
   // FORCE or FORCE+: with FORCE, α and c do not apply, and their sliders rest.
@@ -2534,14 +2404,6 @@ async function start() {
       max: MAX_SIZES,
       step: 0.1,
       hidden: !MIXED,
-    })
-    .on('change', restart)
-  // A new way to keep the grid builds everything again.
-  const cellsMenu = particles
-    .addBinding(settings, 'cells', {
-      label: 'grid',
-      options: { 'address book': 'book', 'address book, table': 'table' },
-      hidden: renderPage,
     })
     .on('change', restart)
   const buttons = particles.addBlade({
@@ -3103,7 +2965,7 @@ async function start() {
     whole: Number.NaN, // a step in one pass, as the panel showed it just before
   }
   /** The positions as they are now, read back from the GPU: x, y, z and 1 / mass each. */
-  async function positionsOf(sim: Simulation) {
+  async function _positionsOf(sim: Simulation) {
     const size = sim.particleCount * 16
     const back = device.createBuffer({
       size,
@@ -3116,39 +2978,6 @@ async function start() {
     const p = new Float32Array(back.getMappedRange().slice(0))
     back.destroy()
     return p
-  }
-
-  /**
-   * How still the particles are: how far each one goes in about a second, as a speed. Not with
-   * the particles kept in order, which moves them to other rows between the two readings.
-   */
-  async function rest(sim: Simulation) {
-    const from = sim.substepCount
-    const before = await positionsOf(sim)
-    while (sim.substepCount < from + 60 * settings.substeps)
-      await new Promise((done) => setTimeout(done, 50))
-    const after = await positionsOf(sim)
-    const seconds = ((sim.substepCount - from) / settings.substeps) * STEP
-    let fast = 0
-    let slow = 0
-    let fastest = 0
-    let height = 0
-    for (let i = 0; i < sim.particleCount; i++) {
-      const speed =
-        Math.hypot(
-          after[i * 4] - before[i * 4],
-          after[i * 4 + 1] - before[i * 4 + 1],
-          after[i * 4 + 2] - before[i * 4 + 2],
-        ) / seconds
-      if (speed > 0.1) fast++
-      if (speed > 0.01) slow++
-      fastest = Math.max(fastest, speed)
-      height += after[i * 4 + 1] / sim.particleCount
-    }
-    return (
-      `rest: over ${seconds.toFixed(2)} s, ${fast} particles faster than 10 cm/s, ${slow} faster ` +
-      `than 1 cm/s, the fastest at ${(100 * fastest).toFixed(1)} cm/s, mean height ${height.toFixed(4)} m`
-    )
   }
 
   /**
@@ -3231,8 +3060,8 @@ async function start() {
     if (++profiled.read < profileSteps) return
     const total = [...profiled.ms.values()].reduce((a, b) => a + b, 0) / profileSteps
     const lines = [
-      `profile ${settings.cells}: ${settings.particles} particles, ${profileSteps} steps after ` +
-        `${profileAfter}, ${settings.substeps} substeps, margin ${margin()} m, cells of ${cellWidth()} m${query.has('hash') ? `, hash ${query.get('hash')}` : ''}${settings.cells === 'table' ? `, ${slotsEach} slots each` : ''}${IN_ORDER ? ', particles in order' : ''}`,
+      `profile: ${settings.particles} particles, ${profileSteps} steps after ` +
+        `${profileAfter}, ${settings.substeps} substeps, margin ${margin()} m, cells of ${cellWidth()} m, ${slotsEach} slots each`,
       ...[...profiled.ms].map(
         ([name, ms]) =>
           `${name.padEnd(8)} ${(ms / profileSteps).toFixed(3).padStart(7)} ms  ` +
@@ -3241,11 +3070,13 @@ async function start() {
       `${'total'.padEnd(8)} ${total.toFixed(3).padStart(7)} ms`,
       `a step in one pass, just before: ${profiled.whole.toFixed(2)} ms`,
       simulation ? await overlaps(simulation) : '',
-      simulation && !IN_ORDER ? await rest(simulation) : '',
     ]
     const note = document.createElement('pre')
     note.id = 'profile'
     note.textContent = lines.join('\n')
+    // for a test with no screen: the same lines, sent to ?report=<address>
+    const report = address.get('report')
+    if (report) fetch(report, { method: 'POST', body: lines.join('\n') }).catch(() => {})
     document.querySelector('.crumb')?.append(note)
   }
 

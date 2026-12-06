@@ -24,8 +24,6 @@ export {
 export { BodyWorld, type BodyWorldOptions } from './body-world.js'
 export { isWebGPUSupported, requestGPUDevice, WebGPUUnavailableError } from './gpu/device.js'
 export {
-  type Cells,
-  type Grid,
   type Link,
   MAX_ROUNDS,
   makeParticlePasses,
@@ -33,8 +31,6 @@ export {
   type ParticlePasses,
   type ParticlePassesOptions,
   type Profile,
-  SURFACE_METHODS,
-  type SurfaceMethod,
 } from './particle-passes.js'
 export {
   makeParticlePipelines,
