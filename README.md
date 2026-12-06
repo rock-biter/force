@@ -249,8 +249,11 @@ user moves and nothing else does
 ([chapter 105](./docs/logbook/105-a-hand-that-is-a-body.md),
 [decision 069](./docs/decisions/069-three-kinds-of-bodies.md)).
 
-**Next:** a first world in the package itself, with bodies that are fixed, moved by the simulation
-or kinematic, moved by the user. Then cloth on cloth, other shapes for rigid bodies, and letting
+The first piece is in the package: a table that says what a rigid body is, with sizes given as in
+three.js, and that the demos of the crates already build their scenes with
+([chapter 106](./docs/logbook/106-a-table-of-bodies.md)).
+
+**Next:** a world in the package that owns the bodies on the GPU and runs their steps. Then cloth on cloth, other shapes for rigid bodies, and letting
 the engine's user choose how each body is solved
 ([decision 054](./docs/decisions/054-the-user-chooses-how-each-body-is-solved.md)). Only crates so
 far: other shapes and joints are still to study. The T-shirt's limits wait until rigid bodies are

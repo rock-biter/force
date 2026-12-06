@@ -1,0 +1,260 @@
+// The rigid bodies as who uses the engine describes them, and as the GPU holds them: a table with a
+// row of 96 bytes for each (decision 066). Pure arithmetic, no GPU: what runs the steps takes the
+// rows from here and writes them in its buffer.
+
+export type Vec3 = readonly [number, number, number]
+/** A turn, as a quaternion: x, y, z, w. */
+export type Quat = readonly [number, number, number, number]
+
+/**
+ * How a body moves (decision 069).
+ *
+ * - `dynamic`: the simulation moves it, by gravity, contacts and pushes.
+ * - `fixed`: it never moves, as if its mass had no end.
+ * - `kinematic`: who uses the engine moves it, nothing in the simulation does, and the other
+ *   bodies feel it as a body that moves and never gives way.
+ */
+export type BodyType = 'dynamic' | 'fixed' | 'kinematic'
+
+/**
+ * The shape of a body, in meters. A box by its three sizes, whole and not half, as three.js's
+ * `BoxGeometry`; a ball by its radius, as `SphereGeometry`.
+ */
+export type BodyShape = { readonly box: Vec3 } | { readonly ball: number }
+
+export interface BodyOptions {
+  /** Default: `dynamic`. */
+  type?: BodyType
+  shape: BodyShape
+  /** Where its center is, in meters. Default: the origin. */
+  position?: Vec3
+  /** How it is turned. Any length: it is made of length 1. Default: not turned. */
+  turn?: Quat
+  /** In m/s. Default: at rest. */
+  velocity?: Vec3
+  /** How fast it turns, in radians a second, around the direction of the vector. Default: none. */
+  spin?: Vec3
+  /** In kg/m³: its mass is this times its volume. Default: 1000, as water. */
+  density?: number
+  /** In kg, in place of a density. A body that is not dynamic has none. */
+  mass?: number
+}
+
+/** Numbers in a row of the table: six sets of four, 96 bytes. */
+export const BODY_FLOATS = 24
+/** The shapes, as the shaders name them. */
+export const SHAPE_BOX = 0
+export const SHAPE_BALL = 1
+
+// Where each thing is in a row: see the struct of a body in the shader.
+const POSITION = 0
+const MASS = 3
+const TURN = 4
+const VELOCITY = 8
+const SPIN = 12
+const HALF = 16
+const SHAPE = 20
+const KINEMATIC = 22
+
+const DENSITY = 1000 // kg/m³
+
+/** Half the sizes of a shape along x, y and z, and the number the shaders know it by. */
+function measure(shape: BodyShape): { half: Vec3; code: number; volume: number } {
+  if ('ball' in shape) {
+    const r = shape.ball
+    if (!(r > 0 && Number.isFinite(r))) {
+      throw new RangeError(`the radius of a ball must be more than 0 meters, got ${r}`)
+    }
+    return { half: [r, r, r], code: SHAPE_BALL, volume: (4 / 3) * Math.PI * r ** 3 }
+  }
+  const [x, y, z] = shape.box
+  if (!(x > 0 && y > 0 && z > 0 && Number.isFinite(x + y + z))) {
+    throw new RangeError(`the sizes of a box must be more than 0 meters, got ${shape.box}`)
+  }
+  return { half: [x / 2, y / 2, z / 2], code: SHAPE_BOX, volume: x * y * z }
+}
+
+/**
+ * Writes a body in `row`, as the GPU holds it. What a step works out and keeps in the row (how it
+ * fell, whether it moved, whether it sleeps) starts at 0.
+ *
+ * @throws {RangeError} If a size, the mass or the density is not a number more than 0.
+ */
+export function writeBody(row: Float32Array, options: BodyOptions): void {
+  const { type = 'dynamic', position = [0, 0, 0], turn = [0, 0, 0, 1] } = options
+  const { half, code, volume } = measure(options.shape)
+  let mass = 0 // a body nothing moves: the shaders read a mass of 0 as one with no end
+  if (type === 'dynamic') {
+    mass = options.mass ?? (options.density ?? DENSITY) * volume
+    if (!(mass > 0 && Number.isFinite(mass))) {
+      throw new RangeError(`the mass of a dynamic body must be more than 0 kg, got ${mass}`)
+    }
+  }
+  const length = Math.hypot(...turn)
+  if (!(length > 0)) {
+    throw new RangeError('a turn of length 0 says no direction')
+  }
+  row.fill(0, 0, BODY_FLOATS)
+  row.set(position, POSITION)
+  row[MASS] = mass
+  row.set(
+    turn.map((v) => v / length),
+    TURN,
+  )
+  row.set(options.velocity ?? [0, 0, 0], VELOCITY)
+  row.set(options.spin ?? [0, 0, 0], SPIN)
+  row.set(half, HALF)
+  row[SHAPE] = code
+  row[KINEMATIC] = type === 'kinematic' ? 1 : 0
+}
+
+/**
+ * A body of the table: what `Bodies.add` gives back, to command the body through. A command does
+ * nothing at once: it is written on the GPU before the next steps.
+ */
+export class Body {
+  /** Its row in the table. */
+  readonly index: number
+  readonly type: BodyType
+  /** Where a kinematic body is after the steps sent so far. */
+  private at: Vec3
+  /** Where it must be after the next steps, if it was told. */
+  private target: Vec3 | undefined
+  /** Whether the row on the GPU still holds a speed, which the next steps must not keep. */
+  private moving = false
+  /** Whether the whole row must be written again. */
+  private changed = true
+
+  /** Made by `Bodies.add`: `row` is its part of the table. */
+  constructor(
+    index: number,
+    private readonly row: Float32Array,
+    private readonly options: BodyOptions,
+  ) {
+    this.index = index
+    this.type = options.type ?? 'dynamic'
+    this.at = options.position ?? [0, 0, 0]
+    writeBody(row, options)
+  }
+
+  /**
+   * For a kinematic body: where it must be after the next steps. It travels there, at the speed
+   * that takes it there, so what it meets on the way is pushed as by a body that comes at it.
+   *
+   * @throws {TypeError} If the body is not kinematic.
+   */
+  moveTo(position: Vec3): void {
+    if (this.type !== 'kinematic') {
+      throw new TypeError(`only a kinematic body can be moved, and this one is ${this.type}`)
+    }
+    this.target = position
+  }
+
+  /**
+   * Puts the body somewhere at once, at rest, without travelling: a teleport. What is there finds
+   * the body inside it, and is not pushed by how fast it came. For a start, not for a move.
+   */
+  place(position: Vec3): void {
+    this.at = position
+    this.target = undefined
+    this.options.position = position
+    this.options.velocity = undefined
+    this.options.spin = undefined
+    this.changed = true
+  }
+
+  /**
+   * Changes its shape. The contacts see a body that is larger or smaller at once, not a surface
+   * that comes at a speed.
+   */
+  reshape(shape: BodyShape): void {
+    this.options.shape = shape
+    this.changed = true
+  }
+
+  /**
+   * Makes the row ready for steps that last `seconds`, and says whether it must be written on the
+   * GPU. For `Bodies.changes`.
+   */
+  prepare(seconds: number): boolean {
+    const written = this.changed || this.target !== undefined || this.moving
+    if (this.changed) {
+      writeBody(this.row, { ...this.options, position: this.at })
+      this.changed = false
+    }
+    if (this.type === 'kinematic' && written) {
+      // Where it is, written again each time so that the GPU's small errors do not add up, and
+      // the speed that takes it to where it must be: none, once it is there.
+      const to = this.target ?? this.at
+      this.row.set(this.at, POSITION)
+      this.row.set(
+        to.map((v, k) => (v - this.at[k]) / seconds),
+        VELOCITY,
+      )
+      this.moving = this.target !== undefined
+      this.at = to
+      this.target = undefined
+    }
+    return written
+  }
+}
+
+/**
+ * The table of the bodies: room for so many, a row each, and the bodies added to it. It does not
+ * know the GPU: `changes` says which rows to write there before the next steps.
+ */
+export class Bodies {
+  /** The rows, one after the other, `BODY_FLOATS` numbers each. */
+  readonly data: Float32Array<ArrayBuffer>
+  /** How many bodies the table has room for. */
+  readonly capacity: number
+  private readonly bodies: Body[] = []
+
+  constructor(capacity: number) {
+    if (!Number.isInteger(capacity) || capacity < 1) {
+      throw new RangeError(`capacity must be a whole number of at least 1, got ${capacity}`)
+    }
+    this.capacity = capacity
+    this.data = new Float32Array(capacity * BODY_FLOATS)
+  }
+
+  /** How many bodies there are: they fill the first rows. */
+  get count(): number {
+    return this.bodies.length
+  }
+
+  /**
+   * Adds a body, in the first row that is free.
+   *
+   * @throws {RangeError} If the table is full, or a number of the body cannot be.
+   */
+  add(options: BodyOptions): Body {
+    const index = this.bodies.length
+    if (index >= this.capacity) {
+      throw new RangeError(`the table has room for ${this.capacity} bodies, and is full`)
+    }
+    const row = this.data.subarray(index * BODY_FLOATS, (index + 1) * BODY_FLOATS)
+    const body = new Body(index, row, { ...options })
+    this.bodies.push(body)
+    return body
+  }
+
+  /**
+   * The rows to write on the GPU before steps that last `seconds` in all: those of the bodies
+   * added or changed since the last time, and of the kinematic bodies that move or have just
+   * stopped. Each as its index and its part of `data`.
+   */
+  changes(seconds: number): { index: number; row: Float32Array }[] {
+    if (!(seconds > 0)) {
+      throw new RangeError(`seconds must be more than 0, got ${seconds}`)
+    }
+    const rows = []
+    for (const body of this.bodies) {
+      if (body.prepare(seconds)) {
+        const at = body.index * BODY_FLOATS
+        rows.push({ index: body.index, row: this.data.subarray(at, at + BODY_FLOATS) })
+      }
+    }
+    return rows
+  }
+}

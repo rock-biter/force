@@ -25,7 +25,7 @@ The engines we opened, Rapier and Box2D, tell the three apart, and whoever comes
 
 ## Still open
 
-A body that changes size, whose growth is not a speed to its contacts. Kinematic bodies among particles. A kinematic body that turns. How the API names all this, and how bodies are added and taken away.
+A body that changes size, whose growth is not a speed to its contacts. Kinematic bodies among particles. A kinematic body that turns. How bodies are taken away. How the API names a body and adds it is [decision 070](./070-a-body-as-who-uses-the-engine-says-it.md).
 
 ## Revisit if
 

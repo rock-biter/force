@@ -435,9 +435,11 @@
         "docs/logbook/091-a-column-on-a-spring.md",
         "docs/logbook/092-a-hand-on-the-pile.md",
         "docs/logbook/102-a-ball-that-rolls.md",
-        "docs/logbook/105-a-hand-that-is-a-body.md"
+        "docs/logbook/105-a-hand-that-is-a-body.md",
+        "docs/logbook/106-a-table-of-bodies.md",
+        "docs/decisions/070-a-body-as-who-uses-the-engine-says-it.md"
       ],
-      "code": ["examples/crates/crates.wgsl"]
+      "code": ["examples/crates/crates.wgsl", "src/bodies.ts"]
     },
     {
       "id": "spring",
@@ -11412,9 +11414,11 @@
         "docs/logbook/105-a-hand-that-is-a-body.md",
         "docs/decisions/069-three-kinds-of-bodies.md",
         "rapier-js-rigid-bodies",
-        "box2d-simulation"
+        "box2d-simulation",
+        "docs/logbook/106-a-table-of-bodies.md",
+        "docs/decisions/070-a-body-as-who-uses-the-engine-says-it.md"
       ],
-      "code": ["examples/crates/crates.wgsl", "examples/crates/simulation.ts"]
+      "code": ["src/bodies.ts", "examples/crates/crates.wgsl", "examples/crates/simulation.ts"]
     },
     {
       "id": "rapier-js-rigid-bodies",

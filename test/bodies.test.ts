@@ -1,0 +1,104 @@
+import { describe, expect, it } from 'vitest'
+import { BODY_FLOATS, Bodies, SHAPE_BALL, SHAPE_BOX, writeBody } from '../src/index.js'
+
+const rowOf = (options: Parameters<typeof writeBody>[1]) => {
+  const row = new Float32Array(BODY_FLOATS)
+  writeBody(row, options)
+  return Array.from(row)
+}
+
+describe('writeBody', () => {
+  it('writes a box by its half sizes, and its mass from its density', () => {
+    const row = rowOf({ shape: { box: [1, 2, 4] }, position: [1, 2, 3], density: 500 })
+    expect(row.slice(0, 4)).toEqual([1, 2, 3, 4000]) // 8 m³ at 500 kg/m³
+    expect(row.slice(4, 8)).toEqual([0, 0, 0, 1])
+    expect(row.slice(16, 19)).toEqual([0.5, 1, 2])
+    expect(row[20]).toBe(SHAPE_BOX)
+    expect(row[22]).toBe(0)
+  })
+
+  it('writes a ball by its radius three times', () => {
+    const row = rowOf({ shape: { ball: 0.5 }, mass: 3 })
+    expect(row[3]).toBe(3)
+    expect(row.slice(16, 19)).toEqual([0.5, 0.5, 0.5])
+    expect(row[20]).toBe(SHAPE_BALL)
+  })
+
+  it('gives a mass of 0 to a body that is fixed or kinematic, and marks the kinematic one', () => {
+    const fixed = rowOf({ type: 'fixed', shape: { ball: 1 }, mass: 9 })
+    const kinematic = rowOf({ type: 'kinematic', shape: { ball: 1 } })
+    expect([fixed[3], fixed[22]]).toEqual([0, 0])
+    expect([kinematic[3], kinematic[22]]).toEqual([0, 1])
+  })
+
+  it('makes the turn of length 1', () => {
+    expect(rowOf({ shape: { ball: 1 }, turn: [0, 0, 0, 5] }).slice(4, 8)).toEqual([0, 0, 0, 1])
+  })
+
+  it('rejects sizes, masses and turns that cannot be', () => {
+    expect(() => rowOf({ shape: { ball: 0 } })).toThrow(RangeError)
+    expect(() => rowOf({ shape: { box: [1, -1, 1] } })).toThrow(RangeError)
+    expect(() => rowOf({ shape: { ball: 1 }, mass: 0 })).toThrow(RangeError)
+    expect(() => rowOf({ shape: { ball: 1 }, density: Number.NaN })).toThrow(RangeError)
+    expect(() => rowOf({ shape: { ball: 1 }, turn: [0, 0, 0, 0] })).toThrow(RangeError)
+  })
+})
+
+describe('Bodies', () => {
+  it('fills its rows in order, and says when it is full', () => {
+    const bodies = new Bodies(2)
+    expect(bodies.add({ shape: { ball: 1 } }).index).toBe(0)
+    expect(bodies.add({ shape: { ball: 2 } }).index).toBe(1)
+    expect(bodies.count).toBe(2)
+    expect(bodies.data[BODY_FLOATS + 16]).toBe(2)
+    expect(() => bodies.add({ shape: { ball: 1 } })).toThrow(RangeError)
+  })
+
+  it('writes a new body once, and then leaves it to the simulation', () => {
+    const bodies = new Bodies(1)
+    bodies.add({ shape: { ball: 1 } })
+    expect(bodies.changes(1 / 60).map((change) => change.index)).toEqual([0])
+    expect(bodies.changes(1 / 60)).toEqual([])
+  })
+
+  it('takes a kinematic body where it must be, at the speed that gets it there', () => {
+    const bodies = new Bodies(1)
+    const hand = bodies.add({ type: 'kinematic', shape: { ball: 1 }, position: [1, 0, 0] })
+    bodies.changes(0.5)
+    hand.moveTo([2, 0, 4])
+    const [moving] = bodies.changes(0.5)
+    expect(Array.from(moving.row.slice(0, 3))).toEqual([1, 0, 0]) // where it is now
+    expect(Array.from(moving.row.slice(8, 11))).toEqual([2, 0, 8]) // 1 m and 4 m in half a second
+    // Then it has arrived: one more write, with no speed, and after that none.
+    const [stopped] = bodies.changes(0.5)
+    expect(Array.from(stopped.row.slice(0, 3))).toEqual([2, 0, 4])
+    expect(Array.from(stopped.row.slice(8, 11))).toEqual([0, 0, 0])
+    expect(bodies.changes(0.5)).toEqual([])
+  })
+
+  it('places a body at once, with no speed', () => {
+    const bodies = new Bodies(1)
+    const hand = bodies.add({ type: 'kinematic', shape: { ball: 1 } })
+    bodies.changes(1)
+    hand.place([0, 5, 0])
+    const [placed] = bodies.changes(1)
+    expect(Array.from(placed.row.slice(0, 3))).toEqual([0, 5, 0])
+    expect(Array.from(placed.row.slice(8, 11))).toEqual([0, 0, 0])
+  })
+
+  it('changes the shape of a body where it is', () => {
+    const bodies = new Bodies(1)
+    const hand = bodies.add({ type: 'kinematic', shape: { ball: 1 } })
+    hand.moveTo([3, 0, 0])
+    bodies.changes(1)
+    hand.reshape({ ball: 2 })
+    const [grown] = bodies.changes(1)
+    expect(Array.from(grown.row.slice(0, 3))).toEqual([3, 0, 0])
+    expect(grown.row[16]).toBe(2)
+  })
+
+  it('lets only a kinematic body be moved', () => {
+    const body = new Bodies(1).add({ shape: { ball: 1 } })
+    expect(() => body.moveTo([0, 0, 0])).toThrow(TypeError)
+  })
+})

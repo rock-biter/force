@@ -1,13 +1,14 @@
 // The crates on the GPU: their buffers, the passes of crates.wgsl, and how to run a step of them.
 // The page of the crates uses it, and so does a page where they meet our particles.
 
+import { BODY_FLOATS, Bodies, SHAPE_BALL, SHAPE_BOX, writeBody } from 'force-gpu'
 import code from './crates.wgsl?raw'
 
 export const STEP = 1 / 60 // seconds
 export const GRAVITY = 9.81 // m/s²
 const DENSITY = 400 // kg/m³, about a light wood
-export const CRATE_FLOATS = 24 // six sets of four numbers: see the struct Crate in crates.wgsl
-/** The shapes a body can have, as crates.wgsl names them. */
+/** Numbers in the row of a body: the table of the bodies is in the engine now (src/bodies.ts). */
+export const CRATE_FLOATS = BODY_FLOATS
 /** How much a ball resists rolling, when a page does not say: about a ball on a carpet. */
 export const ROLLING = 0.03
 /** A brick of the scene 'wall': how long, how tall and how deep, in meters. */
@@ -16,8 +17,9 @@ export const BRICK = [0.6, 0.3, 0.3] as const
 const BRICK_DENSITY = 1800
 /** How far the walls of the scene 'wall' are from each other, in meters. */
 export const WALL_GAP = 5
-export const BOX = 0
-export const BALL = 1
+/** The shapes a body can have, as crates.wgsl names them. */
+export const BOX = SHAPE_BOX
+export const BALL = SHAPE_BALL
 const START_FLOATS = 16 // the struct Start
 export const CONTACT_FLOATS = 16 // the struct Contact
 export const LINKS = 20 // neighbours a crate can have
@@ -256,20 +258,17 @@ export function cratesScene(
         ((Math.floor(i / wide) % wide) - (wide - 1) / 2) * 1.2 + (random() - 0.5) * 0.3,
       ]
     }
-    const length = Math.hypot(...turn)
-    if (ball) half = [half[0], half[0], half[0]]
-    data.set(position, at)
-    // Its mass, from its volume: 0 for one that never moves.
-    const volume = ball ? (4 / 3) * Math.PI * half[0] ** 3 : 8 * half[0] * half[1] * half[2]
-    data[at + 3] = sceneName === 'ramp' ? 0 : mass >= 0 ? mass : DENSITY * volume
-    data[at + 20] = ball ? BALL : BOX
-    data.set(
-      turn.map((v) => v / length),
-      at + 4,
-    )
-    data[at + 8] = push // its velocity: only that push along x
-    data.set(spin, at + 12)
-    data.set(half, at + 16)
+    // The engine writes the row: its mass from its volume, none for one that never moves.
+    const still = sceneName === 'ramp' || mass === 0
+    writeBody(data.subarray(at, at + CRATE_FLOATS), {
+      type: still ? 'fixed' : 'dynamic',
+      shape: ball ? { ball: half[0] } : { box: [half[0] * 2, half[1] * 2, half[2] * 2] },
+      position: position as [number, number, number],
+      turn: turn as [number, number, number, number],
+      velocity: [push, 0, 0], // only that push along x
+      spin: spin as [number, number, number],
+      ...(mass > 0 ? { mass } : { density: DENSITY }),
+    })
   }
   return data
 }
@@ -349,35 +348,36 @@ export async function makeCrates(device: GPUDevice, options: CratesOptions) {
     device.queue.writeBuffer(anchors, 0, new Float32Array(bodies * 8))
     for (const buffer of rest) device.queue.writeBuffer(buffer, 0, new Uint32Array(bodies))
     device.queue.writeBuffer(pushes, 0, new Int32Array(bodies * 8))
-    hand.at = undefined
-    hand.next = undefined
   }
 
-  // The kinematic body. Here we know where it is without asking the GPU, since nothing but us moves
-  // it: `at` after the steps sent so far, `next` where it must be after the steps sent next.
-  const hand: { at?: number[]; next?: number[]; radius: number } = { radius: 0 }
-  /** Says where the kinematic body must be after the steps run next: a radius of 0 is no body. */
-  const moveKinematic = (x: number, y: number, z: number, radius: number) => {
-    hand.next = radius > 0 ? [x, y, z] : undefined
-    hand.radius = radius
-  }
+  // The kinematic body: a table of the engine with one body in it, which knows where the body is
+  // without asking the GPU, since nothing but us moves it. Until it is wanted it waits far away,
+  // as small as nothing.
+  const AWAY = [0, 5000, 0] as const
+  const table = options.hand ? new Bodies(1) : undefined
+  const hand = table?.add({ type: 'kinematic', shape: { ball: 0.001 }, position: AWAY })
+  let shown = false
   /**
-   * Writes the row of the kinematic body before `steps` steps: where it is, and the speed that takes
-   * it to where it must be at the end of them. With nowhere to be it waits far away, as small as
-   * nothing; coming from there it does not travel, it is put where it must be.
+   * Says where the kinematic body must be after the steps run next: a radius of 0 is no body.
+   * Coming from nowhere it does not travel: it is put where it must be.
    */
+  const moveKinematic = (x: number, y: number, z: number, radius: number) => {
+    if (!hand) return
+    if (radius > 0) {
+      hand.reshape({ ball: radius })
+      if (shown) hand.moveTo([x, y, z])
+      else hand.place([x, y, z])
+    } else if (shown) {
+      hand.reshape({ ball: 0.001 })
+      hand.place(AWAY)
+    }
+    shown = radius > 0
+  }
+  /** Writes on the GPU the rows of the table that changed, before `steps` steps. */
   const writeHand = (steps: number) => {
-    const next = hand.next ?? [0, 5000, 0]
-    const at = hand.at && hand.next ? hand.at : next
-    const radius = hand.next ? hand.radius : 0.001
-    const time = steps * STEP
-    const row = new Float32Array(CRATE_FLOATS)
-    row.set([at[0], at[1], at[2], 0]) // a mass of 0: nothing moves it
-    row.set([0, 0, 0, 1], 4)
-    row.set([(next[0] - at[0]) / time, (next[1] - at[1]) / time, (next[2] - at[2]) / time], 8)
-    row.set([radius, radius, radius, 0, BALL, 0, 1], 16) // the 1: kinematic
-    device.queue.writeBuffer(crates, count * CRATE_FLOATS * 4, row)
-    hand.at = hand.next
+    for (const { index, row } of table?.changes(steps * STEP) ?? []) {
+      device.queue.writeBuffer(crates, (count + index) * CRATE_FLOATS * 4, row)
+    }
   }
   restart()
 
@@ -629,7 +629,7 @@ export async function makeCrates(device: GPUDevice, options: CratesOptions) {
 
   /** Runs whole steps, each the passes listed in crates.wgsl, and sends them to the GPU. */
   const run = (steps: number, timed?: { clocks: GPUQuerySet; names: string[] }) => {
-    if (options.hand) writeHand(steps)
+    writeHand(steps)
     const encoder = device.createCommandEncoder()
     const passes = record(encoder, timed)
     for (let step = 0; step < steps; step++) {
