@@ -287,6 +287,10 @@ The demos of rigid bodies are now written as someone who installs the package wo
 each in a file of its own that can be read alone
 ([chapter 115](./docs/logbook/115-a-file-for-each-demo.md)).
 
+Before giving the world more kinds of gravity and a ground that one adds, we read how six
+engines let their users say the two
+([chapter 116](./docs/logbook/116-gravity-and-ground-in-other-engines.md)).
+
 **Next:** the demos of particles, ropes and cloths moved to that world, every demo written as someone who installs the package would, and pages of documentation; and a large body under many others, which today lets some through. Then cloth on cloth, other shapes for rigid bodies, and letting
 the engine's user choose how each body is solved
 ([decision 054](./docs/decisions/054-the-user-chooses-how-each-body-is-solved.md)). Only crates so

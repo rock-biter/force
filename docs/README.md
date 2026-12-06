@@ -122,6 +122,7 @@ This is where we tell how FORCE gets built, one step at a time. If you are new h
 | 113 | [One World](./logbook/113-one-world.md) | One `World` in the package for rigid bodies and particles, the two older ones out; a page made with it alone, crates and 20 000 particles; the page of the heaps not moved yet; particles thrown 18 m up when a heap falls on crates, found and not solved |
 | 114 | [As a User Would](./logbook/114-as-a-user-would.md) | The seven demos of rigid bodies written with the world alone: clear, rehearse, set and reset added to it; a tower and a slope the same to the last digit; the tools that measure left the page |
 | 115 | [A File for Each Demo](./logbook/115-a-file-for-each-demo.md) | Each demo of rigid bodies in a file of its own, about a hundred lines, with its scene and its panel; what is not physics shared in examples/kit; one world with room for the most, at 5 to 10% |
+| 116 | [Gravity and Ground in Other Engines](./logbook/116-gravity-and-ground-in-other-engines.md) | How six engines let one say gravity and the ground: one vector almost everywhere, gravity toward a point only in Godot's regions, a change of gravity that does not wake what sleeps, and no ground unless one adds it: a plane, a grid of heights, a mesh |
 
 ## For reference
 

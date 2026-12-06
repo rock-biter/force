@@ -188,7 +188,8 @@
       "citedIn": [
         "docs/logbook/001-the-flip-book.md",
         "docs/logbook/004-the-detour.md",
-        "docs/logbook/103-gravity-toward-a-point.md"
+        "docs/logbook/103-gravity-toward-a-point.md",
+        "docs/logbook/116-gravity-and-ground-in-other-engines.md"
       ],
       "code": [
         "examples/hello-compute/free-fall.wgsl",
@@ -1849,7 +1850,8 @@
         "docs/logbook/102-a-ball-that-rolls.md",
         "docs/logbook/103-gravity-toward-a-point.md",
         "docs/logbook/104-a-wall-and-a-ball.md",
-        "docs/logbook/105-a-hand-that-is-a-body.md"
+        "docs/logbook/105-a-hand-that-is-a-body.md",
+        "docs/logbook/116-gravity-and-ground-in-other-engines.md"
       ],
       "code": ["src/shaders/bodies.wgsl", "src/shaders/particles/finish-limit.wgsl"]
     },
@@ -3555,9 +3557,14 @@
         "relax-pass",
         "substepping",
         "mass-ratio",
-        "split-impulse"
+        "split-impulse",
+        "gravity"
       ],
-      "citedIn": ["docs/logbook/004-the-detour.md", "docs/logbook/016-the-same-road.md"],
+      "citedIn": [
+        "docs/logbook/004-the-detour.md",
+        "docs/logbook/016-the-same-road.md",
+        "docs/logbook/116-gravity-and-ground-in-other-engines.md"
+      ],
       "url": "https://nvidia-omniverse.github.io/PhysX/physx/5.6.1/docs/RigidBodyDynamics.html",
       "claudeRead": "parts"
     },
@@ -3608,11 +3615,12 @@
         "mentioned": "2026-11-05"
       },
       "partOf": "box2d",
-      "about": ["substepping", "soft-step", "kinematic-body"],
+      "about": ["substepping", "soft-step", "kinematic-body", "gravity", "gravity-scale"],
       "citedIn": [
         "docs/logbook/004-the-detour.md",
         "docs/logbook/015-the-stiff-spring.md",
-        "docs/logbook/105-a-hand-that-is-a-body.md"
+        "docs/logbook/105-a-hand-that-is-a-body.md",
+        "docs/logbook/116-gravity-and-ground-in-other-engines.md"
       ],
       "url": "https://github.com/erincatto/box2d/blob/main/docs/simulation.md",
       "claudeRead": "parts"
@@ -9263,7 +9271,10 @@
       "since": {
         "seen": "2026-11-26"
       },
-      "citedIn": ["docs/logbook/067-a-hand-on-the-cloth.md"]
+      "citedIn": [
+        "docs/logbook/067-a-hand-on-the-cloth.md",
+        "docs/logbook/116-gravity-and-ground-in-other-engines.md"
+      ]
     },
     {
       "id": "shader-compiler-limits",
@@ -11440,12 +11451,217 @@
         "mentioned": "2026-12-06"
       },
       "partOf": "rapier",
-      "about": ["kinematic-body", "rigid-body", "sleeping"],
+      "about": ["kinematic-body", "rigid-body", "sleeping", "gravity", "gravity-scale"],
       "citedIn": [
         "docs/logbook/105-a-hand-that-is-a-body.md",
-        "docs/decisions/069-three-kinds-of-bodies.md"
+        "docs/decisions/069-three-kinds-of-bodies.md",
+        "docs/logbook/116-gravity-and-ground-in-other-engines.md"
       ],
       "url": "https://rapier.rs/docs/user_guides/javascript/rigid_bodies",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "gravity-scale",
+      "kind": "concept",
+      "title": "Gravity scale",
+      "summary": "A number on one body that multiplies the world's gravity for it: 0 is none, 2 is twice, and in some engines a negative one turns it upside down",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-06"
+      },
+      "partOf": "gravity",
+      "citedIn": [
+        "docs/logbook/116-gravity-and-ground-in-other-engines.md",
+        "rapier-js-rigid-bodies"
+      ]
+    },
+    {
+      "id": "gravity-area",
+      "kind": "concept",
+      "title": "Area gravity",
+      "summary": "A region of space with a gravity of its own, toward a direction or a point, that is added to the world's or takes its place for what is inside",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-06"
+      },
+      "partOf": "gravity",
+      "related": ["force-field"],
+      "citedIn": ["docs/logbook/116-gravity-and-ground-in-other-engines.md", "godot-area3d"]
+    },
+    {
+      "id": "ground-plane",
+      "kind": "concept",
+      "title": "Ground plane",
+      "summary": "An endless flat plane with everything on one side of it solid: the simplest ground, a shape that a fixed body has",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-06"
+      },
+      "related": ["heightfield"],
+      "citedIn": ["docs/logbook/116-gravity-and-ground-in-other-engines.md", "jolt-plane-shape"]
+    },
+    {
+      "id": "heightfield",
+      "kind": "concept",
+      "title": "Height field",
+      "summary": "A ground with hills, said as a grid of heights: one number for each point of the grid, and two triangles for each square",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-06"
+      },
+      "related": ["triangle-mesh-collider"],
+      "citedIn": [
+        "docs/logbook/116-gravity-and-ground-in-other-engines.md",
+        "godot-heightmapshape3d",
+        "jolt-heightfield-settings",
+        "physx-geometry"
+      ]
+    },
+    {
+      "id": "triangle-mesh-collider",
+      "kind": "concept",
+      "title": "Triangle mesh as a shape",
+      "summary": "A surface of any triangles used to collide with: any ground or level, hollow, the slowest shape, meant for bodies that never move",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-06"
+      },
+      "citedIn": [
+        "docs/logbook/116-gravity-and-ground-in-other-engines.md",
+        "godot-concavepolygonshape3d"
+      ]
+    },
+    {
+      "id": "rapier-js-colliders",
+      "kind": "docs",
+      "title": "Rapier, JavaScript guide: Colliders",
+      "summary": "The shapes a collider can have in Rapier: among them a height field and a triangle mesh, and no endless plane",
+      "area": "engine",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-06"
+      },
+      "partOf": "rapier",
+      "about": ["heightfield", "triangle-mesh-collider"],
+      "citedIn": ["docs/logbook/116-gravity-and-ground-in-other-engines.md"],
+      "url": "https://rapier.rs/docs/user_guides/javascript/colliders",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "godot-area3d",
+      "kind": "docs",
+      "title": "Godot, Area3D",
+      "summary": "A region that changes gravity for what is inside: a direction or a point, constant or falling with the square of the distance, and five ways to combine several regions by priority",
+      "area": "engine",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-06"
+      },
+      "partOf": "godot",
+      "about": ["gravity-area", "gravity", "force-field"],
+      "citedIn": ["docs/logbook/116-gravity-and-ground-in-other-engines.md"],
+      "url": "https://docs.godotengine.org/en/stable/classes/class_area3d.html",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "godot-heightmapshape3d",
+      "kind": "docs",
+      "title": "Godot, HeightMapShape3D",
+      "summary": "Godot's height field: a grid of heights a unit apart, holes as NaN, faster than a triangle mesh and slower than simple shapes",
+      "area": "engine",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-06"
+      },
+      "partOf": "godot",
+      "about": ["heightfield"],
+      "citedIn": ["docs/logbook/116-gravity-and-ground-in-other-engines.md"],
+      "url": "https://docs.godotengine.org/en/stable/classes/class_heightmapshape3d.html",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "godot-concavepolygonshape3d",
+      "kind": "docs",
+      "title": "Godot, ConcavePolygonShape3D",
+      "summary": "Godot's triangle mesh shape: hollow, for static bodies, the slowest 3D shape, and small fast bodies can go through it",
+      "area": "engine",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-06"
+      },
+      "partOf": "godot",
+      "about": ["triangle-mesh-collider"],
+      "citedIn": ["docs/logbook/116-gravity-and-ground-in-other-engines.md"],
+      "url": "https://docs.godotengine.org/en/stable/classes/class_concavepolygonshape3d.html",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "godot-worldboundaryshape3d",
+      "kind": "docs",
+      "title": "Godot, WorldBoundaryShape3D",
+      "summary": "Godot's endless plane that keeps every body above it",
+      "area": "engine",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-06"
+      },
+      "partOf": "godot",
+      "about": ["ground-plane"],
+      "citedIn": ["docs/logbook/116-gravity-and-ground-in-other-engines.md"],
+      "url": "https://docs.godotengine.org/en/stable/classes/class_worldboundaryshape3d.html",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "jolt-plane-shape",
+      "kind": "docs",
+      "title": "Jolt, PlaneShape",
+      "summary": "Jolt's endless plane, solid on its negative side: only for static or kinematic bodies",
+      "area": "engine",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-06"
+      },
+      "partOf": "jolt",
+      "about": ["ground-plane"],
+      "citedIn": ["docs/logbook/116-gravity-and-ground-in-other-engines.md"],
+      "url": "https://jrouwe.github.io/JoltPhysics/class_plane_shape.html",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "jolt-heightfield-settings",
+      "kind": "docs",
+      "title": "Jolt, HeightFieldShapeSettings",
+      "summary": "How Jolt takes a height field: a square grid of samples, an offset and a scale, packed in blocks with 1 to 16 bits a sample; only for static bodies",
+      "area": "engine",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-06"
+      },
+      "partOf": "jolt",
+      "about": ["heightfield"],
+      "citedIn": ["docs/logbook/116-gravity-and-ground-in-other-engines.md"],
+      "url": "https://jrouwe.github.io/JoltPhysics/class_height_field_shape_settings.html",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "physx-geometry",
+      "kind": "docs",
+      "title": "PhysX, Geometry",
+      "summary": "The shapes of PhysX: a plane for static actors only, a height field as a grid of 16-bit samples with three scales, and triangle meshes",
+      "area": "engine",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-06"
+      },
+      "partOf": "physx",
+      "about": ["ground-plane", "heightfield", "triangle-mesh-collider"],
+      "citedIn": ["docs/logbook/116-gravity-and-ground-in-other-engines.md"],
+      "url": "https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/Geometry.html",
       "claudeRead": "parts"
     }
   ]
