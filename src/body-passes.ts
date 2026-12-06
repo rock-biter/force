@@ -1,5 +1,5 @@
 // The passes of the rigid bodies on the GPU: their buffers, the passes of shaders/bodies.wgsl, and
-// how to run a step of them. The engine room: `BodyWorld` is what who uses the engine sees, and a
+// how to run a step of them. The engine room: `World` is what who uses the engine sees, and a
 // page that mixes passes of its own among these takes them from here.
 
 import { BODY_FLOATS } from './bodies.js'

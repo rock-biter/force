@@ -1,164 +1,227 @@
+import { Bodies } from './bodies.js'
+import { type BodyPasses, makeBodyPasses } from './body-passes.js'
 import { FixedTimestep } from './fixed-timestep.js'
 import { requestGPUDevice } from './gpu/device.js'
-import integrateCode from './shaders/integrate.wgsl?raw'
+import { makeParticlePasses, type ParticlePasses } from './particle-passes.js'
+import { makeParticlePipelines, type ParticlePipelines } from './particle-pipelines.js'
 
-const WORKGROUP_SIZE = 64
-/** Floats per particle in each GPU buffer: one vec4f, with w free (decision 008). */
-const STRIDE = 4
-const FLOAT_BYTES = Float32Array.BYTES_PER_ELEMENT
-const DEFAULT_RADIUS = 0.05 // meters
+/** What the particles of a world are, said before any of them is given. */
+export interface WorldParticlesOptions {
+  /** The radius of a particle, in meters; with `sizes`, of the largest. */
+  radius: number
+  /**
+   * Particles of different sizes: a scene then gives a radius for each. Default: all of `radius`.
+   * Said here, since only the shaders for one case are compiled (decision 075).
+   */
+  sizes?: boolean
+  /** µ between two particles, and between a particle and a body. Default: 0.5. */
+  friction?: number
+  /** Equal parts each step is split into, for the bodies too. Default: 2 (decision 029). */
+  substeps?: number
+}
 
 export interface WorldOptions {
   /**
    * The GPU device to simulate on. Give the device your renderer draws with: buffers cannot move
-   * between devices, so sharing one keeps the particles on the GPU (decision 010).
+   * between devices, so sharing one keeps the simulation on the GPU (decision 010).
    * Default: FORCE requests a device of its own.
    */
   device?: GPUDevice
-  /** Where the particles start, in meters: x, y, z for each one. */
-  positions: Float32Array
-  /** How fast they start, in meters per second: x, y, z for each one. Default: at rest. */
-  velocities?: Float32Array
-  /** In m/s². Default: 9.81 down the Y axis (decision 009). */
-  gravity?: readonly [number, number, number]
+  /** How many rigid bodies the world has room for, fixed from here on. Default: 1. */
+  bodies?: number
+  /** With it the world has particles too: see `world.particles`. Default: rigid bodies alone. */
+  particles?: WorldParticlesOptions
+  /** How strong gravity is, in m/s², down the Y axis (decision 009). Default: 9.81. */
+  gravity?: number
+  /** µ between two bodies, and between a body and the floor. Default: 0.5. */
+  friction?: number
   /** Seconds of simulated time per step. Default: 1/60 (decision 007). */
   step?: number
   /** Steps per frame at most, with the time beyond them thrown away. Default: 4 (decision 007). */
   maxStepsPerFrame?: number
-  /** Equal parts each step is split into, one dispatch each. Default: 1 (decision 011). */
-  substeps?: number
-  /** The radius of every particle, in meters: how far above the ground its center stops. Default: 0.05. */
-  radius?: number
-  /** A flat ground that particles bounce on (decision 013). Default: none, particles fall forever. */
-  ground?: GroundOptions
+  /** Steps of calm after which a body sleeps, 0 for never. Default: 45 (decision 060). */
+  sleepAfter?: number
 }
 
-/** An infinite, flat ground, facing up. */
-export interface GroundOptions {
-  /** Its height, in meters. Default: 0. */
-  y?: number
-  /** How much of the speed into the ground comes back: 0 stops dead, 1 bounces back as high. Default: 0.5. */
-  restitution?: number
-  /** How much a hit slows the sliding along the ground: 0 is ice. Default: 0.3. */
-  friction?: number
+/** The particles of a scene, as numbers: all of them at once. */
+export interface ParticleScene {
+  /** Four numbers for each particle: where it starts, in meters, and 1 / its mass, 0 for one that never moves. */
+  positions: Float32Array
+  /** The radius of each particle, in meters: in a world made with `sizes`, and only there. */
+  sizes?: Float32Array
+  /**
+   * Walls, as planes: a normal that points to where the particles are, and how far the plane is
+   * from the origin along it. 6 at most. Default: the floor, [0, 1, 0, 0].
+   */
+  walls?: readonly (readonly [number, number, number, number])[]
 }
 
-/** A set of particles that move on the GPU, one fixed step at a time. */
+/** The particles of a world: given all at once with `set`, read from `buffer`. */
+export interface WorldParticles {
+  /**
+   * Gives the particles of the scene, in place of those there were. Before a step or between two:
+   * the buffers are made again, of the size of the scene.
+   */
+  set(scene: ParticleScene): void
+  /** How many particles there are. */
+  readonly count: number
+  /**
+   * The particles on the GPU, for a renderer on the same device to draw from with no copy
+   * (decision 012): a vec4f each, xyz where it is, in meters. Their order changes at every step
+   * (decision 033). Undefined until a scene is given, and another buffer after each `set`.
+   */
+  readonly buffer: GPUBuffer | undefined
+  /** With sizes: a vec4f for each particle, in the same order, x its radius in meters. */
+  readonly sizesBuffer: GPUBuffer | undefined
+}
+
+/** α and c of the solver (decisions 015 and 028): c as the demos with bodies have it. */
+const ALPHA = 0.5
+const LEVELS = 0.5
+/** No particle goes farther than this many radii in a substep (decision 019). */
+const SPEED_SHARE = 1.5
+/** Cells of the grid where particles find the bodies, for each body: a large one covers many. */
+const COVER_CELLS_EACH = 64
+const COVER_CELLS_LEAST = 16384
+
+/**
+ * A world of rigid bodies and particles that move on the GPU, one fixed step at a time, on a flat
+ * floor at y = 0 (decision 076). Bodies are added to `bodies`, and commanded through what `add`
+ * gives back; particles are given as a scene to `particles`. Nothing acts on the simulation that
+ * is not one of them (decision 074).
+ */
 export class World {
   readonly device: GPUDevice
-  readonly particleCount: number
-  readonly substeps: number
-  /** The radius of every particle, in meters. */
-  readonly radius: number
+  /** The table of the rigid bodies: add them here. */
+  readonly bodies: Bodies
+  /** The particles, in a world made with them. */
+  readonly particles: WorldParticles | undefined
   private readonly clock: FixedTimestep
-  private readonly positions: GPUBuffer
-  private readonly velocities: GPUBuffer
-  private readonly params: GPUBuffer
-  private readonly pipeline: GPUComputePipeline
-  private readonly bindGroup: GPUBindGroup
-  private readonly workgroups: number
+  private readonly bodyPasses: BodyPasses
+  private particlePasses: ParticlePasses | undefined
+  /** A buffer the passes of the particles ask for, for a hand on a cloth: not used yet. */
+  private readonly handPath: GPUBuffer | undefined
   /** Whether FORCE requested the device itself, and so must destroy it. */
   private readonly ownsDevice: boolean
+  /** How many bodies the passes were last told there are. */
+  private told = -1
   private steps = 0
 
   /**
-   * Creates a world on the given device, or on a new one when none is given.
+   * Creates a world on the given device, or on a new one when none is given. It waits for the
+   * shaders to compile.
    *
    * @throws {WebGPUUnavailableError} If no device is given and WebGPU is not available.
    */
-  static async create(options: WorldOptions): Promise<World> {
-    const { positions, velocities, substeps = 1, radius = DEFAULT_RADIUS, ground } = options
-    if (positions.length === 0 || positions.length % 3 !== 0) {
-      throw new RangeError('positions must hold x, y, z for at least one particle')
-    }
-    if (velocities && velocities.length !== positions.length) {
-      throw new RangeError('velocities must hold x, y, z for each particle')
-    }
-    if (!Number.isInteger(substeps) || substeps < 1) {
-      throw new RangeError(`substeps must be a whole number of at least 1, got ${substeps}`)
-    }
-    if (!(radius >= 0 && Number.isFinite(radius))) {
-      throw new RangeError(`radius must be zero or more meters, got ${radius}`)
-    }
-    if (ground) {
-      const { y, restitution, friction } = groundWithDefaults(ground)
-      if (!Number.isFinite(y)) {
-        throw new RangeError(`ground.y must be a finite number of meters, got ${y}`)
+  static async create(options: WorldOptions = {}): Promise<World> {
+    // The table and the clock first: they refuse numbers that cannot be before the GPU is asked.
+    const bodies = new Bodies(options.bodies ?? 1)
+    const clock = new FixedTimestep(options.step, options.maxStepsPerFrame)
+    const grains = options.particles
+    if (grains) {
+      const { radius, substeps = 2, friction = 0.5 } = grains
+      if (!(radius > 0))
+        throw new RangeError(`the radius of a particle must be more than 0, got ${radius}`)
+      if (!Number.isInteger(substeps) || substeps < 1) {
+        throw new RangeError(`substeps must be a whole number of at least 1, got ${substeps}`)
       }
-      if (!(restitution >= 0 && restitution <= 1)) {
-        throw new RangeError(`ground.restitution must be between 0 and 1, got ${restitution}`)
-      }
-      if (!(friction >= 0 && Number.isFinite(friction))) {
-        throw new RangeError(`ground.friction must be zero or more, got ${friction}`)
-      }
+      if (!(friction >= 0)) throw new RangeError(`friction must be 0 or more, got ${friction}`)
     }
-
-    if (options.device) {
-      return new World(options.device, false, options)
-    }
-    return new World(await requestGPUDevice(), true, options)
+    const device = options.device ?? (await requestGPUDevice())
+    const bodyPasses = await makeBodyPasses(device, {
+      capacity: bodies.capacity,
+      step: clock.step,
+      gravity: options.gravity,
+      friction: options.friction,
+      sleepAfter: options.sleepAfter,
+      // with particles, the bodies keep a second grid where a particle finds those near it
+      ...(grains && {
+        grain: 2 * grains.radius,
+        coverCells: Math.max(COVER_CELLS_LEAST, COVER_CELLS_EACH * bodies.capacity),
+      }),
+    })
+    const kit = grains
+      ? await makeParticlePipelines(device, { sizes: grains.sizes, meeting: true })
+      : undefined
+    return new World(device, !options.device, options, bodies, clock, bodyPasses, kit)
   }
 
-  private constructor(device: GPUDevice, ownsDevice: boolean, options: WorldOptions) {
-    const { positions, velocities, gravity = [0, -9.81, 0], ground } = options
+  private constructor(
+    device: GPUDevice,
+    ownsDevice: boolean,
+    options: WorldOptions,
+    bodies: Bodies,
+    clock: FixedTimestep,
+    bodyPasses: BodyPasses,
+    kit: ParticlePipelines | undefined,
+  ) {
     this.device = device
     this.ownsDevice = ownsDevice
-    this.particleCount = positions.length / 3
-    this.substeps = options.substeps ?? 1
-    this.radius = options.radius ?? DEFAULT_RADIUS
-    this.clock = new FixedTimestep(options.step, options.maxStepsPerFrame)
-
-    // Workgroups are counted per dimension, and we only use x.
-    this.workgroups = Math.ceil(this.particleCount / WORKGROUP_SIZE)
-    if (this.workgroups > device.limits.maxComputeWorkgroupsPerDimension) {
-      const max = device.limits.maxComputeWorkgroupsPerDimension * WORKGROUP_SIZE
-      throw new RangeError(
-        `this device can move at most ${max} particles, got ${this.particleCount}`,
-      )
-    }
-
-    const size = this.particleCount * STRIDE * FLOAT_BYTES
-    this.positions = device.createBuffer({
-      size,
-      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC,
-    })
-    this.velocities = device.createBuffer({
-      size,
-      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
-    })
-    device.queue.writeBuffer(this.positions, 0, toVec4(positions))
-    if (velocities) {
-      device.queue.writeBuffer(this.velocities, 0, toVec4(velocities))
-    } // otherwise the buffer stays as WebGPU creates it: all zeros
-
-    // The shader's Params struct, in its order: gravity in xyz and the time it advances in the
-    // fourth slot, then the ground. The shader only ever sees one substep: with 4 substeps, it runs
-    // 4 times on a quarter of the step.
-    const substep = this.clock.step / this.substeps
-    const { y, restitution, friction } = groundWithDefaults(ground ?? {})
-    const params = new Float32Array([...gravity, substep, y, this.radius, restitution, friction])
-    this.params = device.createBuffer({
-      size: params.byteLength,
-      usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
-    })
-    device.queue.writeBuffer(this.params, 0, params)
-
-    this.pipeline = device.createComputePipeline({
-      layout: 'auto',
-      compute: {
-        module: device.createShaderModule({ code: integrateCode }),
-        // With no ground, the shader is built without it: GROUND is fixed when the pipeline is made.
-        constants: { WORKGROUP_SIZE, GROUND: ground ? 1 : 0 },
+    this.bodies = bodies
+    this.clock = clock
+    this.bodyPasses = bodyPasses
+    const grains = options.particles
+    if (!grains || !kit) return
+    const { radius, substeps = 2, friction = 0.5 } = grains
+    const handPath = device.createBuffer({ size: 16, usage: GPUBufferUsage.COPY_SRC })
+    this.handPath = handPath
+    // A cell half a radius wider than a particle (decision 034): the 27 around a particle then
+    // hold every other that can touch it.
+    const margin = radius / 2
+    const world = this
+    this.particles = {
+      set(scene) {
+        const { positions, sizes, walls = [[0, 1, 0, 0]] } = scene
+        if (positions.length % 4 !== 0) {
+          throw new RangeError(
+            `positions must hold four numbers for each particle, got ${positions.length}`,
+          )
+        }
+        if (sizes && sizes.length !== positions.length / 4) {
+          throw new RangeError(
+            `sizes must hold a radius for each of the ${positions.length / 4} particles, got ${sizes.length}`,
+          )
+        }
+        world.particlePasses?.destroy()
+        const passes = makeParticlePasses(device, kit, {
+          handPath,
+          start: positions,
+          sizes,
+          walls,
+          cell: 2 * radius + margin,
+          margin,
+          radius,
+          step: clock.step,
+          gravity: options.gravity,
+          alpha: ALPHA,
+          levelStrength: LEVELS,
+          // where particles and bodies push each other, with no box around: the walls are planes
+          meeting: { crates: bodyPasses, box: [1e6, 1e6] },
+        })
+        passes.setSolver(ALPHA, LEVELS, substeps, (SPEED_SHARE * radius * substeps) / clock.step)
+        passes.setFriction(friction)
+        world.particlePasses = passes
       },
-    })
-    this.bindGroup = device.createBindGroup({
-      layout: this.pipeline.getBindGroupLayout(0),
-      entries: [
-        { binding: 0, resource: { buffer: this.params } },
-        { binding: 1, resource: { buffer: this.positions } },
-        { binding: 2, resource: { buffer: this.velocities } },
-      ],
-    })
+      get count() {
+        return world.particlePasses?.particleCount ?? 0
+      },
+      get buffer() {
+        return world.particlePasses?.positionBuffer
+      },
+      get sizesBuffer() {
+        return world.particlePasses?.propertiesBuffer
+      },
+    }
+  }
+
+  /**
+   * The bodies on the GPU, for a renderer on the same device to draw from with no copy
+   * (decision 012): a row of 96 bytes each, six vec4f (decision 066). In the first, xyz is where
+   * the center is, in meters; the second is the turn, a quaternion; in the fifth, xyz is half the
+   * sizes. Only the first `bodies.count` rows hold a body. Read it, never write it.
+   */
+  get bodyBuffer(): GPUBuffer {
+    return this.bodyPasses.buffer
   }
 
   /** Steps run so far. */
@@ -169,14 +232,6 @@ export class World {
   /** Seconds of simulated time per step. */
   get step(): number {
     return this.clock.step
-  }
-
-  /**
-   * The positions on the GPU, for a renderer on the same device to draw from with no copy: one
-   * vec4f per particle, xyz in meters and w free (decision 008). Read it, never write it.
-   */
-  get positionBuffer(): GPUBuffer {
-    return this.positions
   }
 
   /** Seconds of simulated time so far. */
@@ -190,48 +245,35 @@ export class World {
    */
   update(frameTime: number): number {
     const steps = this.clock.advance(frameTime)
-    if (steps === 0) {
-      return 0
+    if (steps > 0) {
+      this.run(steps)
     }
-
-    const encoder = this.device.createCommandEncoder()
-    const pass = encoder.beginComputePass()
-    pass.setPipeline(this.pipeline)
-    pass.setBindGroup(0, this.bindGroup)
-    // One dispatch per substep. The spec makes each dispatch its own usage scope (§3.4.4); our
-    // reading is that WebGPU orders them, so every substep sees what the one before wrote.
-    // The falling-particles example checks it against the CPU.
-    for (let i = 0; i < steps * this.substeps; i++) {
-      pass.dispatchWorkgroups(this.workgroups)
-    }
-    pass.end()
-    this.device.queue.submit([encoder.finish()])
-
-    this.steps += steps
     return steps
   }
 
-  /**
-   * Copies the positions back from the GPU: x, y, z for each particle. Meant for checks and
-   * debugging, since it waits for the GPU. Commands run in the order they are sent, so the result
-   * holds every step sent before this call, and none sent after.
-   */
-  async readPositions(): Promise<Float32Array> {
-    const size = this.particleCount * STRIDE * FLOAT_BYTES
-    const readback = this.device.createBuffer({
-      size,
-      usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST,
-    })
-    const encoder = this.device.createCommandEncoder()
-    encoder.copyBufferToBuffer(this.positions, 0, readback, 0, size)
-    this.device.queue.submit([encoder.finish()])
-
-    await readback.mapAsync(GPUMapMode.READ)
-    // fromVec4 copies the bytes out: the mapped range cannot be read after unmap().
-    const xyz = fromVec4(new Float32Array(readback.getMappedRange()))
-    readback.unmap()
-    readback.destroy()
-    return xyz
+  /** Runs so many whole steps now, whatever the time: for a test, or a world with its own clock. */
+  run(steps: number): void {
+    if (!Number.isInteger(steps) || steps < 1) {
+      throw new RangeError(`steps must be a whole number of at least 1, got ${steps}`)
+    }
+    // What was added or commanded since the last steps, then the steps.
+    for (const { index, row } of this.bodies.changes(steps * this.clock.step)) {
+      this.bodyPasses.write(row, index)
+    }
+    if (this.told !== this.bodies.count) {
+      this.told = this.bodies.count
+      this.bodyPasses.setCount(this.told)
+    }
+    const particles = this.particlePasses
+    if (particles) {
+      // The passes of the particles, with those of the bodies taking their turns among them.
+      const encoder = this.device.createCommandEncoder()
+      for (let s = 0; s < steps; s++) particles.encode(encoder, 0)
+      this.device.queue.submit([encoder.finish()])
+    } else {
+      this.bodyPasses.run(steps)
+    }
+    this.steps += steps
   }
 
   /**
@@ -239,36 +281,11 @@ export class World {
    * with its owner. The world cannot be used after this.
    */
   destroy(): void {
-    this.positions.destroy()
-    this.velocities.destroy()
-    this.params.destroy()
+    this.particlePasses?.destroy()
+    this.handPath?.destroy()
+    this.bodyPasses.destroy()
     if (this.ownsDevice) {
       this.device.destroy()
     }
   }
-}
-
-/** The ground with every missing value filled in. */
-function groundWithDefaults({ y = 0, restitution = 0.4, friction = 0.1 }: GroundOptions) {
-  return { y, restitution, friction }
-}
-
-/** Three floats per particle to four, as the GPU buffers hold them. */
-function toVec4(xyz: Float32Array): Float32Array {
-  const count = xyz.length / 3
-  const out = new Float32Array(count * STRIDE)
-  for (let i = 0; i < count; i++) {
-    out.set(xyz.subarray(i * 3, i * 3 + 3), i * STRIDE)
-  }
-  return out
-}
-
-/** Four floats per particle back to three. */
-function fromVec4(vec4: Float32Array): Float32Array {
-  const count = vec4.length / STRIDE
-  const out = new Float32Array(count * 3)
-  for (let i = 0; i < count; i++) {
-    out.set(vec4.subarray(i * STRIDE, i * STRIDE + 3), i * 3)
-  }
-  return out
 }

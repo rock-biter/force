@@ -20,7 +20,7 @@ Short guides, one concept each, built from the code of FORCE. They are written f
 
 ## Planned
 
-The first series comes from [`examples/hello-compute`](../../examples/hello-compute/main.ts) and from the engine's first loop, [`src/world.ts`](../../src/world.ts) with its shader [`integrate.wgsl`](../../src/shaders/integrate.wgsl), which already use these concepts:
+The first series comes from [`examples/hello-compute`](../../examples/hello-compute/main.ts) and from the engine's first loop, [`examples/first-world/world.ts`](../../examples/first-world/world.ts) with its shader [`integrate.wgsl`](../../examples/first-world/integrate.wgsl), which already use these concepts:
 
 - [x] How do you get access to the GPU? (adapter and device)
 - [x] How do you send data to the GPU? (buffers)

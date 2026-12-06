@@ -276,7 +276,12 @@ unless who uses the engine asks for many at the start, and only the shaders for 
 ([chapter 112](./docs/logbook/112-a-table-that-moved-the-cost.md),
 [decision 075](./docs/decisions/075-one-radius-unless-sizes-are-asked-for.md)).
 
-**Next:** one world for bodies and particles, every demo written as someone who installs the package would, and pages of documentation; and a large body under many others, which today lets some through. Then cloth on cloth, other shapes for rigid bodies, and letting
+The package now has one `World` for rigid bodies and particles together, and a page made with
+it alone
+([chapter 113](./docs/logbook/113-one-world.md),
+[decision 076](./docs/decisions/076-one-world.md)).
+
+**Next:** the demos moved to that world, every demo written as someone who installs the package would, and pages of documentation; and a large body under many others, which today lets some through. Then cloth on cloth, other shapes for rigid bodies, and letting
 the engine's user choose how each body is solved
 ([decision 054](./docs/decisions/054-the-user-chooses-how-each-body-is-solved.md)). Only crates so
 far: other shapes and joints are still to study. The T-shirt's limits wait until rigid bodies are
@@ -304,15 +309,26 @@ The WebGPU types are built into TypeScript 6 and later. On TypeScript 5, also in
 ```js
 import { World } from 'force-gpu'
 
-// x, y, z for each particle, in meters
-const positions = new Float32Array([0, 10, 0, 1, 12, 0])
-const world = await World.create({ device, positions })
+// room for 100 rigid bodies, and particles of 10 cm
+const world = await World.create({ device, bodies: 100, particles: { radius: 0.1 } })
+
+// a crate of 1 m, and a ball that you move and nothing else does
+world.bodies.add({ shape: { box: [1, 1, 1] }, position: [0, 3, 0], density: 400 })
+const hand = world.bodies.add({ type: 'kinematic', shape: { ball: 0.6 } })
+
+// the particles, all at once: x, y, z in meters and 1 / mass for each
+world.particles.set({ positions: new Float32Array([0, 10, 0, 1, 0.3, 12, 0, 1]) })
 
 function frame(frameTime) {
+  hand.moveTo([x, y, z])
   // seconds since the last frame: the engine runs as many fixed steps as they hold
   world.update(frameTime)
 }
 ```
+
+A renderer on the same device draws from `world.bodyBuffer` and `world.particles.buffer`, with no
+copy. This is what is on the `dev` branch: the version on npm, 0.1, still has the first `World`,
+of particles alone.
 
 **Give FORCE your renderer's GPU device.** A buffer created on one device cannot be used on
 another, so if FORCE and your renderer each had their own, every position would have to travel

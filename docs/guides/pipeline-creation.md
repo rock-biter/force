@@ -45,7 +45,7 @@ What it printed, in milliseconds, the median of 5 runs. A frame at 60 per second
 
 | Shader | Way | The call returns | The other job waits | First run done |
 | --- | --- | --- | --- | --- |
-| [`integrate.wgsl`](../../src/shaders/integrate.wgsl), FORCE's own | immediate | 0.0 | 12.8 | 13.2 |
+| [`integrate.wgsl`](../../examples/first-world/integrate.wgsl), FORCE's own | immediate | 0.0 | 12.8 | 13.2 |
 | | async | 0.0 | 0.1 | 13.2 |
 | A hundred lines of trigonometry | immediate | 0.0 | 141.0 | 141.4 |
 | | async | 0.0 | 0.1 | 145.9 |
@@ -74,7 +74,7 @@ Where exactly the immediate way stalls is left open by the spec: at creation, at
 
 ## Where FORCE uses it
 
-[`World`](../../src/world.ts) creates its one pipeline the immediate way, inside its constructor, and a constructor cannot `await`. Today that costs about 13 ms on the machine above, once, before the first frame, when nothing else is being drawn yet. It would start to matter with a world created in the middle of a game, with longer shaders, or on slower devices. `World.create()`, the function that calls the constructor, is already async and could await the pipeline first, so moving is possible; the choice is still open.
+[`World`](../../examples/first-world/world.ts) creates its one pipeline the immediate way, inside its constructor, and a constructor cannot `await`. Today that costs about 13 ms on the machine above, once, before the first frame, when nothing else is being drawn yet. It would start to matter with a world created in the middle of a game, with longer shaders, or on slower devices. `World.create()`, the function that calls the constructor, is already async and could await the pipeline first, so moving is possible; the choice is still open.
 
 ## Try it
 

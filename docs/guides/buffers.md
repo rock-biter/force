@@ -1,6 +1,6 @@
 # How do you send data to the GPU?
 
-*WebGPU mini guide · 4 min read · Code: [src/world.ts](../../src/world.ts) · Read first: [adapter and device](./adapter-and-device.md)*
+*WebGPU mini guide · 4 min read · Code: [examples/first-world/world.ts](../../examples/first-world/world.ts) · Read first: [adapter and device](./adapter-and-device.md)*
 
 **In short:** you create a *buffer*, a block of GPU memory, giving its size in bytes and everything it will be used for. Then `device.queue.writeBuffer()` copies a typed array into it.
 
@@ -62,7 +62,7 @@ The flags decide what a buffer may do after it is created. The value is what `bu
 
 ## Where FORCE uses it
 
-[`World`](../../src/world.ts) makes three buffers: positions and velocities, one `vec4f` per particle, and `params`, the values every thread shares (a uniform buffer, a guide still to write). The debug viewer, on three.js, draws straight from `world.positionBuffer`, which its vertex shader reads as a storage buffer ([decision 012](../decisions/012-renderers-read-the-gpu-buffer.md)). `World.destroy()` calls `destroy()` on each buffer, so the browser can take the GPU memory back as soon as the GPU is done with it, without waiting for the garbage collector.
+[`World`](../../examples/first-world/world.ts) makes three buffers: positions and velocities, one `vec4f` per particle, and `params`, the values every thread shares (a uniform buffer, a guide still to write). The debug viewer, on three.js, draws straight from `world.positionBuffer`, which its vertex shader reads as a storage buffer ([decision 012](../decisions/012-renderers-read-the-gpu-buffer.md)). `World.destroy()` calls `destroy()` on each buffer, so the browser can take the GPU memory back as soon as the GPU is done with it, without waiting for the garbage collector.
 
 ## Try it
 

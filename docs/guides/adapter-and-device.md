@@ -49,7 +49,7 @@ export async function requestGPUDevice(): Promise<GPUDevice> {
 
 ## Where FORCE uses it
 
-[`World.create()`](../../src/world.ts) takes the device your renderer already uses, and calls [`requestGPUDevice()`](../../src/gpu/device.ts) only when you give none ([decision 010](../decisions/010-device-from-outside.md)). The world then reads `device.limits.maxComputeWorkgroupsPerDimension`, how many groups of threads one command can launch, to know how many particles it can move. FORCE does not handle a *lost* device yet: the browser can take the GPU back at any time, for example after a driver update. Then `device.lost` resolves, and everything has to be created again, starting from a new adapter.
+[`World.create()`](../../examples/first-world/world.ts) takes the device your renderer already uses, and calls [`requestGPUDevice()`](../../src/gpu/device.ts) only when you give none ([decision 010](../decisions/010-device-from-outside.md)). The world then reads `device.limits.maxComputeWorkgroupsPerDimension`, how many groups of threads one command can launch, to know how many particles it can move. FORCE does not handle a *lost* device yet: the browser can take the GPU back at any time, for example after a driver update. Then `device.lost` resolves, and everything has to be created again, starting from a new adapter.
 
 ## Try it
 

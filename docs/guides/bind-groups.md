@@ -1,6 +1,6 @@
 # How does a shader find its data?
 
-*WebGPU mini guide · 4 min read · Code: [src/world.ts](../../src/world.ts) · Read first: [pipelines](./pipelines.md)*
+*WebGPU mini guide · 4 min read · Code: [examples/first-world/world.ts](../../examples/first-world/world.ts) · Read first: [pipelines](./pipelines.md)*
 
 **In short:** a shader never names a buffer: it declares numbered slots, with `@group` and `@binding`. A *bind group* puts a real buffer in each slot. You make it once, with `device.createBindGroup()`, and hand it over before the shader runs, with `setBindGroup()`.
 
@@ -75,7 +75,7 @@ The first four do not throw: the browser prints the error in the console. Three 
 
 ## Where FORCE uses it
 
-[`World`](../../src/world.ts) makes one bind group in its constructor, right after the pipeline, and sets it at every `update()`. It holds the three buffers of the world: `params` (32 bytes, just what its slot asks for), `positions` and `velocities`, in the slots that [`integrate.wgsl`](../../src/shaders/integrate.wgsl) declares. The smallest bind group in the repo, one entry, is in [`hello-compute`](../../examples/hello-compute/main.ts).
+[`World`](../../examples/first-world/world.ts) makes one bind group in its constructor, right after the pipeline, and sets it at every `update()`. It holds the three buffers of the world: `params` (32 bytes, just what its slot asks for), `positions` and `velocities`, in the slots that [`integrate.wgsl`](../../examples/first-world/integrate.wgsl) declares. The smallest bind group in the repo, one entry, is in [`hello-compute`](../../examples/hello-compute/main.ts).
 
 ## Try it
 

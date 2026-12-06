@@ -1,8 +1,8 @@
 // A fountain: 5000 particles thrown up from the origin in a narrow cone, drawn by the debug viewer.
 // They land on the ground at y = 0, bounce a few times and stop: restart throws them again.
 
-import { World } from 'force-gpu'
 import { showError, startDebugViewer } from '../debug/viewer.js'
+import { World } from '../first-world/world.js'
 
 const PARTICLE_COUNT = 5000
 const MIN_SPEED = 4 // m/s

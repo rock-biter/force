@@ -21,7 +21,6 @@ export {
   SET_WORDS,
   SLOTS,
 } from './body-passes.js'
-export { BodyWorld, type BodyWorldOptions } from './body-world.js'
 export { isWebGPUSupported, requestGPUDevice, WebGPUUnavailableError } from './gpu/device.js'
 export {
   type Link,
@@ -37,4 +36,10 @@ export {
   type ParticlePipelines,
   type ParticlePipelinesOptions,
 } from './particle-pipelines.js'
-export { type GroundOptions, World, type WorldOptions } from './world.js'
+export {
+  type ParticleScene,
+  World,
+  type WorldOptions,
+  type WorldParticles,
+  type WorldParticlesOptions,
+} from './world.js'

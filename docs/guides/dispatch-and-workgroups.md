@@ -1,6 +1,6 @@
 # How do you make thousands of threads work?
 
-*WebGPU mini guide · 5 min read · Code: [src/world.ts](../../src/world.ts) · Read first: [bind groups](./bind-groups.md)*
+*WebGPU mini guide · 5 min read · Code: [examples/first-world/world.ts](../../examples/first-world/world.ts) · Read first: [bind groups](./bind-groups.md)*
 
 **In short:** threads start in blocks. The shader fixes how many threads make a block, a *workgroup*, and `dispatchWorkgroups()` says how many blocks to launch. Threads = size × count: you round the count up, and the threads left over do nothing.
 
@@ -86,7 +86,7 @@ On our machine, only at the small end. We moved 1 048 560 particles (65 535 × 1
 
 ## Where FORCE uses it
 
-[`World`](../../src/world.ts) counts its workgroups once, in the constructor, and sends one dispatch for each substep of each step, all in the same pass. Its shader, [`integrate.wgsl`](../../src/shaders/integrate.wgsl), starts with the guard. Three.js users get all of this for free: `compute(count)` in its node system picks 64, rounds up, adds the guard, and moves to the y dimension past 65 535 workgroups.
+[`World`](../../examples/first-world/world.ts) counts its workgroups once, in the constructor, and sends one dispatch for each substep of each step, all in the same pass. Its shader, [`integrate.wgsl`](../../examples/first-world/integrate.wgsl), starts with the guard. Three.js users get all of this for free: `compute(count)` in its node system picks 64, rounds up, adds the guard, and moves to the y dimension past 65 535 workgroups.
 
 ## Try it
 

@@ -1,13 +1,15 @@
-// The first page made with the engine's own world of rigid bodies, `BodyWorld`: everything the
-// physics needs comes from the package, as someone who installs force-gpu would write it. Bodies
-// of the three kinds (decision 069): a slab that is fixed, crates and balls that are dynamic, and
-// a ball under the pointer that is kinematic. Drawn by three.js on the same device, straight from
-// the world's buffer (decision 012).
+// A page made with the engine's `World` alone (decision 076): everything the physics needs comes
+// from the package, as someone who installs force-gpu would write it. Bodies of the three kinds
+// (decision 069): a slab that is fixed, crates and balls that are dynamic, and a ball under the
+// pointer that is kinematic. And particles, a block of them that falls on the rest. Drawn by
+// three.js on the same device, straight from the world's buffers (decision 012).
+//
+// ?particles=0 in the address: rigid bodies alone. ?count= says how many bodies.
 //
 // For a test with no screen: ?check=300 runs that many steps and prints the bodies as numbers
 // (&report=<address> also sends them there; &sweep moves the hand across the slab first).
 
-import { BodyWorld, requestGPUDevice } from 'force-gpu'
+import { requestGPUDevice, World } from 'force-gpu'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import {
   Color,
@@ -21,18 +23,44 @@ import {
   WebGPURenderer,
 } from 'three/webgpu'
 import { crateMesh } from '../crates/view.js'
+import { ParticleView } from '../debug/particles.js'
 import { showError } from '../debug/viewer.js'
 
 const query = new URLSearchParams(location.search)
 const COUNT = Math.max(1, Number(query.get('count') ?? 200))
+const PARTICLES = Math.max(0, Number(query.get('particles') ?? 20000))
+const RADIUS = 0.1 // meters, of a particle
 const HAND_RADIUS = 0.6 // meters
 const HAND_SPEED = 8 // m/s, at most: a kinematic body gives way to nothing, so a fast one throws
 const AWAY = [0, -50, 0] as const // where the hand waits until the pointer is over the floor
 
 async function start() {
   const device = await requestGPUDevice()
-  // Room for the slab, the crates and balls, and the hand.
-  const world = await BodyWorld.create({ device, capacity: COUNT + 2 })
+  // Room for the slab, the crates and balls, and the hand; and particles, all of one size.
+  const world = await World.create({
+    device,
+    bodies: COUNT + 2,
+    particles: PARTICLES > 0 ? { radius: RADIUS } : undefined,
+  })
+  // The particles: a block 3 m above the slab, 30 by 30 in each layer, a little apart. Four
+  // numbers each: where it starts, and 1 / its mass.
+  if (world.particles) {
+    const positions = new Float32Array(PARTICLES * 4)
+    const side = 30
+    const gap = 2.05 * RADIUS
+    for (let i = 0; i < PARTICLES; i++) {
+      positions.set(
+        [
+          ((i % side) - (side - 1) / 2) * gap,
+          6 + Math.floor(i / (side * side)) * gap,
+          ((Math.floor(i / side) % side) - (side - 1) / 2) * gap,
+          1,
+        ],
+        i * 4,
+      )
+    }
+    world.particles.set({ positions })
+  }
 
   // Crates and balls of a light wood, dropped over it in layers: one body in three is a ball.
   const side = 5
@@ -89,7 +117,17 @@ async function start() {
   const view = new Scene()
   view.background = new Color(0xd8d8d8)
   view.add(new GridHelper(40, 40, 0x888888, 0xb0b0b0)) // cells of 1 m
-  view.add(crateMesh(renderer, world.buffer, world.bodies.capacity))
+  view.add(crateMesh(renderer, world.bodyBuffer, world.bodies.capacity))
+  const grains = world.particles
+  if (grains?.buffer) {
+    view.add(
+      new ParticleView(renderer, {
+        particleCount: grains.count,
+        positionBuffer: grains.buffer,
+        radius: RADIUS,
+      }).mesh,
+    )
+  }
   const camera = new PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 400)
   camera.position.set(7, 6, 9)
   const orbit = new OrbitControls(camera, renderer.domElement)
@@ -157,7 +195,7 @@ async function start() {
 }
 
 /** Runs `steps` steps and prints what the bodies are after them, for a test with no screen. */
-async function printBodies(world: BodyWorld, steps: number): Promise<void> {
+async function printBodies(world: World, steps: number): Promise<void> {
   for (let done = 0; done < steps; done += 60) world.run(Math.min(60, steps - done))
   const size = world.bodies.count * 96
   const copy = world.device.createBuffer({
@@ -165,7 +203,7 @@ async function printBodies(world: BodyWorld, steps: number): Promise<void> {
     usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
   })
   const encoder = world.device.createCommandEncoder()
-  encoder.copyBufferToBuffer(world.buffer, 0, copy, 0, size)
+  encoder.copyBufferToBuffer(world.bodyBuffer, 0, copy, 0, size)
   world.device.queue.submit([encoder.finish()])
   await copy.mapAsync(GPUMapMode.READ)
   const data = new Float32Array(copy.getMappedRange())
@@ -185,7 +223,37 @@ async function printBodies(world: BodyWorld, steps: number): Promise<void> {
   }
   const output = document.createElement('pre')
   output.id = 'check'
-  output.textContent = JSON.stringify({ steps, trace: [], taken: [0, 0], rows })
+  // The particles too: how many are not numbers, how low and how high they are, how many lie on
+  // the slab, over it and under 2 m, and how many are higher than 5 m and than 11 m, where the
+  // block they start in ends.
+  let grains: Record<string, number> | undefined
+  const buffer = world.particles?.buffer
+  if (world.particles && buffer) {
+    const count = world.particles.count
+    const back = world.device.createBuffer({
+      size: count * 16,
+      usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+    })
+    const copying = world.device.createCommandEncoder()
+    copying.copyBufferToBuffer(buffer, 0, back, 0, count * 16)
+    world.device.queue.submit([copying.finish()])
+    await back.mapAsync(GPUMapMode.READ)
+    const at = new Float32Array(back.getMappedRange())
+    grains = { count, notNumbers: 0, lowest: 1e9, highest: -1e9, onSlab: 0, above11: 0, above5: 0 }
+    for (let i = 0; i < count; i++) {
+      const [x, y, z] = at.subarray(i * 4, i * 4 + 3)
+      if (!Number.isFinite(x + y + z)) {
+        grains.notNumbers++
+        continue
+      }
+      grains.lowest = Math.min(grains.lowest, y)
+      grains.highest = Math.max(grains.highest, y)
+      if (y > 11) grains.above11++
+      if (y > 5) grains.above5++
+      if (Math.abs(x) < 2.4 && Math.abs(z) < 2.4 && y > 0.7 && y < 2) grains.onSlab++
+    }
+  }
+  output.textContent = JSON.stringify({ steps, trace: [], taken: [0, 0], rows, grains })
   document.body.append(output)
   const report = query.get('report')
   if (report) await fetch(report, { method: 'POST', body: output.textContent })

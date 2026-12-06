@@ -1,6 +1,6 @@
 # What does a compute shader look like?
 
-*WebGPU mini guide · 4 min read · Code: [src/shaders/integrate.wgsl](../../src/shaders/integrate.wgsl) · Read first: [buffers](./buffers.md)*
+*WebGPU mini guide · 4 min read · Code: [examples/first-world/integrate.wgsl](../../examples/first-world/integrate.wgsl) · Read first: [buffers](./buffers.md)*
 
 **In short:** a compute shader is a function written in WGSL, WebGPU's shading language, that the GPU runs many times at once. Each run gets a number saying which one it is, and returns nothing: it works by reading and writing buffers, the blocks of GPU memory that JavaScript fills.
 
@@ -84,7 +84,7 @@ One more thing to know: a shader that does not compile **does not throw**. `crea
 
 ## Where FORCE uses it
 
-The engine has one shader so far, [`integrate.wgsl`](../../src/shaders/integrate.wgsl): it moves every particle by one step and, if the world has a ground, makes it bounce. [`World`](../../src/world.ts) imports the file as text and hands it to `device.createShaderModule({ code })`. A second override, `GROUND`, switches the ground code on or off. The shortest shader in the repo, ten lines, is [`free-fall.wgsl`](../../examples/hello-compute/free-fall.wgsl).
+The engine has one shader so far, [`integrate.wgsl`](../../examples/first-world/integrate.wgsl): it moves every particle by one step and, if the world has a ground, makes it bounce. [`World`](../../examples/first-world/world.ts) imports the file as text and hands it to `device.createShaderModule({ code })`. A second override, `GROUND`, switches the ground code on or off. The shortest shader in the repo, ten lines, is [`free-fall.wgsl`](../../examples/hello-compute/free-fall.wgsl).
 
 ## Try it
 

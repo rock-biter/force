@@ -1,6 +1,6 @@
 # How do you get the results back?
 
-*WebGPU mini guide · 4 min read · Code: [src/world.ts](../../src/world.ts), [examples/round-trip](../../examples/round-trip/main.ts) · Read first: [buffers](./buffers.md)*
+*WebGPU mini guide · 4 min read · Code: [examples/first-world/world.ts](../../examples/first-world/world.ts), [examples/round-trip](../../examples/round-trip/main.ts) · Read first: [buffers](./buffers.md)*
 
 **In short:** JavaScript cannot read the memory a shader writes. You copy it into a second buffer, of a kind JavaScript can open, wait for a promise, copy the numbers out, and give the buffer back. This is a *readback*.
 
@@ -67,7 +67,7 @@ So the wait is short here. What it costs is the `await`: the function that needs
 
 ## Where FORCE uses it
 
-Only for checks. [`World.readPositions()`](../../src/world.ts) feeds [falling-particles](../../examples/falling-particles/main.ts), the example that prints numbers. Drawing never reads back: the debug viewer draws straight from the buffer on the GPU ([decision 012](../decisions/012-renderers-read-the-gpu-buffer.md)). Whether the engine will need a readback at every step of the simulation is an open question, told in [chapter 021](../logbook/021-a-short-trip.md) of the logbook.
+Only for checks. [`World.readPositions()`](../../examples/first-world/world.ts) feeds [falling-particles](../../examples/falling-particles/main.ts), the example that prints numbers. Drawing never reads back: the debug viewer draws straight from the buffer on the GPU ([decision 012](../decisions/012-renderers-read-the-gpu-buffer.md)). Whether the engine will need a readback at every step of the simulation is an open question, told in [chapter 021](../logbook/021-a-short-trip.md) of the logbook.
 
 ## Try it
 

@@ -1,6 +1,6 @@
 # How do you prepare a shader to run?
 
-*WebGPU mini guide · 4 min read · Code: [src/world.ts](../../src/world.ts) · Read first: [compute shaders](./compute-shader.md)*
+*WebGPU mini guide · 4 min read · Code: [examples/first-world/world.ts](../../examples/first-world/world.ts) · Read first: [compute shaders](./compute-shader.md)*
 
 **In short:** you build a *pipeline*: the shader, plus everything about it that will never change, compiled into something the GPU can run. You make it once, with `device.createComputePipeline()`, and use it on every frame.
 
@@ -64,7 +64,7 @@ None of these throws: the browser prints the error in the console. With the firs
 
 ## Where FORCE uses it
 
-[`World`](../../src/world.ts) builds one pipeline in its constructor, from [`integrate.wgsl`](../../src/shaders/integrate.wgsl), and sets it at every `update()`. The `GROUND` constant is why a world with a ground and one without run two different programs from the same file: in the second, the compiler knows `GROUND` is false before it builds the program, so it can leave the ground's code out. FORCE creates its pipeline the immediate way today; whether to move to the async one is [still open](./pipeline-creation.md#where-force-uses-it).
+[`World`](../../examples/first-world/world.ts) builds one pipeline in its constructor, from [`integrate.wgsl`](../../examples/first-world/integrate.wgsl), and sets it at every `update()`. The `GROUND` constant is why a world with a ground and one without run two different programs from the same file: in the second, the compiler knows `GROUND` is false before it builds the program, so it can leave the ground's code out. FORCE creates its pipeline the immediate way today; whether to move to the async one is [still open](./pipeline-creation.md#where-force-uses-it).
 
 ## Try it
 

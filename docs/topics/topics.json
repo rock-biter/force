@@ -158,7 +158,7 @@
         "forged-swarm"
       ],
       "page": "docs/topics/fixed-timestep.md",
-      "code": ["src/fixed-timestep.ts", "src/world.ts"]
+      "code": ["src/fixed-timestep.ts", "examples/first-world/world.ts"]
     },
     {
       "id": "force",
@@ -192,8 +192,8 @@
       ],
       "code": [
         "examples/hello-compute/free-fall.wgsl",
-        "src/shaders/integrate.wgsl",
-        "src/world.ts"
+        "examples/first-world/integrate.wgsl",
+        "examples/first-world/world.ts"
       ]
     },
     {
@@ -214,7 +214,7 @@
         "docs/logbook/024-twenty-seven-cells.md",
         "ogarko-luding-contact-detection"
       ],
-      "code": ["src/shaders/integrate.wgsl"]
+      "code": ["examples/first-world/integrate.wgsl"]
     },
     {
       "id": "broad-phase",
@@ -384,7 +384,7 @@
       "partOf": "simulation-step",
       "citedIn": ["docs/logbook/001-the-flip-book.md", "docs/logbook/004-the-detour.md"],
       "page": "docs/topics/integration.md",
-      "code": ["src/shaders/integrate.wgsl"]
+      "code": ["examples/first-world/integrate.wgsl"]
     },
     {
       "id": "particle",
@@ -581,7 +581,7 @@
         "docs/logbook/004-the-detour.md",
         "docs/logbook/009-the-first-picture.md"
       ],
-      "code": ["src/gpu/device.ts", "src/world.ts", "examples/debug/viewer.ts"],
+      "code": ["src/gpu/device.ts", "examples/first-world/world.ts", "examples/debug/viewer.ts"],
       "page": "docs/guides/adapter-and-device.md"
     },
     {
@@ -603,7 +603,7 @@
         "docs/logbook/004-the-detour.md",
         "docs/guides/buffers.md"
       ],
-      "code": ["examples/hello-compute/free-fall.wgsl", "src/shaders/integrate.wgsl"],
+      "code": ["examples/hello-compute/free-fall.wgsl", "examples/first-world/integrate.wgsl"],
       "page": "docs/guides/compute-shader.md"
     },
     {
@@ -623,7 +623,7 @@
         "docs/logbook/004-the-detour.md",
         "docs/guides/compute-shader.md"
       ],
-      "code": ["examples/hello-compute/free-fall.wgsl", "src/shaders/integrate.wgsl"]
+      "code": ["examples/hello-compute/free-fall.wgsl", "examples/first-world/integrate.wgsl"]
     },
     {
       "id": "buffer",
@@ -644,7 +644,11 @@
         "docs/logbook/009-the-first-picture.md",
         "docs/guides/readback.md"
       ],
-      "code": ["examples/hello-compute/main.ts", "src/world.ts", "examples/debug/particles.ts"],
+      "code": [
+        "examples/hello-compute/main.ts",
+        "examples/first-world/world.ts",
+        "examples/debug/particles.ts"
+      ],
       "page": "docs/guides/buffers.md"
     },
     {
@@ -668,7 +672,7 @@
       ],
       "code": [
         "examples/hello-compute/main.ts",
-        "src/world.ts",
+        "examples/first-world/world.ts",
         "examples/pipeline-creation/main.ts"
       ],
       "page": "docs/guides/pipelines.md"
@@ -695,7 +699,7 @@
       "code": [
         "examples/hello-compute/main.ts",
         "examples/hello-compute/free-fall.wgsl",
-        "src/world.ts"
+        "examples/first-world/world.ts"
       ],
       "page": "docs/guides/bind-groups.md"
     },
@@ -724,7 +728,7 @@
       "code": [
         "examples/hello-compute/main.ts",
         "examples/hello-compute/free-fall.wgsl",
-        "src/world.ts",
+        "examples/first-world/world.ts",
         "examples/dispatch-cost/main.ts"
       ],
       "page": "docs/guides/dispatch-and-workgroups.md"
@@ -751,7 +755,7 @@
       ],
       "code": [
         "examples/hello-compute/main.ts",
-        "src/world.ts",
+        "examples/first-world/world.ts",
         "examples/debug/viewer.ts",
         "examples/dispatch-cost/main.ts",
         "examples/round-trip/main.ts"
@@ -784,7 +788,7 @@
       ],
       "code": [
         "examples/hello-compute/main.ts",
-        "src/world.ts",
+        "examples/first-world/world.ts",
         "examples/dispatch-cost/main.ts",
         "examples/round-trip/main.ts"
       ],
@@ -1037,7 +1041,7 @@
         "docs/logbook/057-three-ways-around.md"
       ],
       "page": "docs/topics/integration.md#semi-implicit-euler",
-      "code": ["src/shaders/integrate.wgsl"]
+      "code": ["examples/first-world/integrate.wgsl"]
     },
     {
       "id": "velocity-verlet",
@@ -1138,7 +1142,7 @@
         "docs/logbook/101-their-pile-on-our-page.md"
       ],
       "page": "docs/topics/integration.md#substeps",
-      "code": ["src/world.ts"]
+      "code": ["examples/first-world/world.ts"]
     },
     {
       "id": "accumulator",
@@ -1609,7 +1613,7 @@
         "docs/logbook/094-grains-that-stay-on-a-slope.md",
         "docs/logbook/102-a-ball-that-rolls.md"
       ],
-      "code": ["src/shaders/integrate.wgsl"]
+      "code": ["examples/first-world/integrate.wgsl"]
     },
     {
       "id": "restitution",
@@ -1633,7 +1637,7 @@
         "docs/logbook/091-a-column-on-a-spring.md",
         "docs/logbook/104-a-wall-and-a-ball.md"
       ],
-      "code": ["src/shaders/integrate.wgsl"]
+      "code": ["examples/first-world/integrate.wgsl"]
     },
     {
       "id": "raycast",
@@ -2401,7 +2405,7 @@
         "forged-lab-squishies"
       ],
       "related": ["memory-alignment"],
-      "code": ["src/world.ts", "src/shaders/integrate.wgsl"]
+      "code": ["examples/first-world/world.ts", "examples/first-world/integrate.wgsl"]
     },
     {
       "id": "gpu-resident-data",
@@ -2443,7 +2447,7 @@
         "docs/guides/uniform-buffers.md",
         "docs/logbook/087-a-row-for-each-material.md"
       ],
-      "code": ["src/world.ts"]
+      "code": ["examples/first-world/world.ts"]
     },
     {
       "id": "compatibility-mode",
@@ -4037,7 +4041,7 @@
         "wgsl-spec-var-declarations",
         "docs/logbook/087-a-row-for-each-material.md"
       ],
-      "code": ["src/shaders/integrate.wgsl", "src/world.ts"]
+      "code": ["examples/first-world/integrate.wgsl", "examples/first-world/world.ts"]
     },
     {
       "id": "uniform-buffer",
@@ -4062,8 +4066,8 @@
         "docs/logbook/087-a-row-for-each-material.md"
       ],
       "code": [
-        "src/world.ts",
-        "src/shaders/integrate.wgsl",
+        "examples/first-world/world.ts",
+        "examples/first-world/integrate.wgsl",
         "src/shaders/particles/round-cells-surface.wgsl"
       ],
       "page": "docs/guides/uniform-buffers.md",
@@ -4089,7 +4093,7 @@
         "wgsl-spec-value-declarations",
         "docs/guides/pipelines.md"
       ],
-      "code": ["examples/hello-compute/free-fall.wgsl", "src/shaders/integrate.wgsl"]
+      "code": ["examples/hello-compute/free-fall.wgsl", "examples/first-world/integrate.wgsl"]
     },
     {
       "id": "usage-scope",
@@ -4103,7 +4107,7 @@
       },
       "partOf": "webgpu",
       "citedIn": ["webgpu-spec", "docs/logbook/008-the-first-loop.md"],
-      "code": ["src/world.ts"]
+      "code": ["examples/first-world/world.ts"]
     },
     {
       "id": "units-and-scale",
@@ -4121,7 +4125,7 @@
         "docs/logbook/008-the-first-loop.md",
         "docs/logbook/081-a-t-shirt-shows-the-limits.md"
       ],
-      "code": ["src/world.ts"]
+      "code": ["examples/first-world/world.ts"]
     },
     {
       "id": "box2d-overview",
@@ -4385,7 +4389,7 @@
         "docs/logbook/028-the-ranking.md",
         "docs/logbook/029-heavy-on-light.md"
       ],
-      "code": ["src/shaders/integrate.wgsl"]
+      "code": ["examples/first-world/integrate.wgsl"]
     },
     {
       "id": "webgpu-errors",
@@ -4512,7 +4516,7 @@
         "wgsl-spec-shader-lifecycle",
         "docs/guides/pipelines.md"
       ],
-      "code": ["src/world.ts", "examples/hello-compute/main.ts"]
+      "code": ["examples/first-world/world.ts", "examples/hello-compute/main.ts"]
     },
     {
       "id": "wgsl-spec-value-declarations",
@@ -4606,7 +4610,7 @@
       "partOf": "wgsl",
       "related": ["shader-module", "compute-pipeline"],
       "citedIn": ["wgsl-spec-value-declarations", "wgsl-spec-shader-lifecycle"],
-      "code": ["src/world.ts"]
+      "code": ["examples/first-world/world.ts"]
     },
     {
       "id": "wgsl-const",
@@ -4698,7 +4702,7 @@
         "mentioned": "2026-11-13"
       },
       "partOf": "value-declaration",
-      "code": ["src/shaders/integrate.wgsl"],
+      "code": ["examples/first-world/integrate.wgsl"],
       "citedIn": ["wgsl-spec-value-declarations", "docs/guides/compute-shader.md"]
     },
     {
@@ -4725,7 +4729,7 @@
         "mentioned": "2026-11-13"
       },
       "partOf": "wgsl",
-      "code": ["src/shaders/integrate.wgsl"],
+      "code": ["examples/first-world/integrate.wgsl"],
       "citedIn": [
         "wgsl-spec-value-declarations",
         "wgsl-spec-var-declarations",
@@ -4743,7 +4747,7 @@
         "mentioned": "2026-11-13"
       },
       "partOf": "wgsl",
-      "code": ["src/shaders/integrate.wgsl"],
+      "code": ["examples/first-world/integrate.wgsl"],
       "citedIn": ["wgsl-spec-var-declarations", "docs/guides/compute-shader.md"]
     },
     {
@@ -4758,7 +4762,7 @@
       },
       "partOf": "wgsl-var",
       "related": ["access-mode"],
-      "code": ["src/shaders/integrate.wgsl"],
+      "code": ["examples/first-world/integrate.wgsl"],
       "citedIn": ["wgsl-spec-var-declarations"]
     },
     {
@@ -4772,7 +4776,7 @@
         "mentioned": "2026-11-13"
       },
       "partOf": "wgsl-var",
-      "code": ["src/shaders/integrate.wgsl"],
+      "code": ["examples/first-world/integrate.wgsl"],
       "citedIn": ["wgsl-spec-var-declarations", "docs/guides/compute-shader.md"]
     },
     {
@@ -4787,7 +4791,7 @@
       },
       "partOf": "buffer",
       "related": ["uniform-buffer"],
-      "code": ["src/world.ts", "src/shaders/integrate.wgsl"],
+      "code": ["examples/first-world/world.ts", "examples/first-world/integrate.wgsl"],
       "citedIn": [
         "wgsl-spec-var-declarations",
         "docs/guides/compute-shader.md",
@@ -4870,7 +4874,7 @@
         "seen": "2026-11-16"
       },
       "partOf": "wgsl",
-      "code": ["src/shaders/integrate.wgsl"],
+      "code": ["examples/first-world/integrate.wgsl"],
       "citedIn": [
         "wgsl-spec-var-declarations",
         "docs/guides/bind-groups.md",
@@ -4959,7 +4963,7 @@
         "docs/guides/pipelines.md",
         "docs/logbook/088-crates-on-the-gpu.md"
       ],
-      "code": ["src/shaders/integrate.wgsl"]
+      "code": ["examples/first-world/integrate.wgsl"]
     },
     {
       "id": "shader-stage",
@@ -5026,7 +5030,7 @@
         "docs/guides/bind-groups.md",
         "docs/logbook/088-crates-on-the-gpu.md"
       ],
-      "code": ["src/world.ts", "examples/hello-compute/main.ts"]
+      "code": ["examples/first-world/world.ts", "examples/hello-compute/main.ts"]
     },
     {
       "id": "async-pipeline-creation",
@@ -5211,7 +5215,7 @@
         "webgpu-spec-resource-binding",
         "docs/logbook/088-crates-on-the-gpu.md"
       ],
-      "code": ["src/world.ts", "examples/hello-compute/main.ts"]
+      "code": ["examples/first-world/world.ts", "examples/hello-compute/main.ts"]
     },
     {
       "id": "force-directed-layout",
@@ -5399,7 +5403,7 @@
       "partOf": "workgroup",
       "related": ["invocation"],
       "citedIn": ["docs/guides/dispatch-and-workgroups.md", "wgsl-spec-compute-shader-workgroups"],
-      "code": ["src/shaders/integrate.wgsl", "examples/hello-compute/free-fall.wgsl"]
+      "code": ["examples/first-world/integrate.wgsl", "examples/hello-compute/free-fall.wgsl"]
     },
     {
       "id": "out-of-bounds-access",
@@ -5414,7 +5418,7 @@
       "partOf": "wgsl",
       "related": ["workgroup"],
       "citedIn": ["docs/guides/dispatch-and-workgroups.md", "wgsl-spec-out-of-bounds-access"],
-      "code": ["src/shaders/integrate.wgsl"]
+      "code": ["examples/first-world/integrate.wgsl"]
     },
     {
       "id": "indirect-dispatch",
@@ -7658,7 +7662,11 @@
         "mdn-map-async",
         "docs/guides/readback.md"
       ],
-      "code": ["examples/hello-compute/main.ts", "src/world.ts", "examples/round-trip/main.ts"],
+      "code": [
+        "examples/hello-compute/main.ts",
+        "examples/first-world/world.ts",
+        "examples/round-trip/main.ts"
+      ],
       "page": "docs/guides/readback.md"
     },
     {
@@ -11419,12 +11427,7 @@
         "docs/decisions/070-a-body-as-who-uses-the-engine-says-it.md",
         "docs/logbook/107-a-world-of-bodies.md"
       ],
-      "code": [
-        "src/bodies.ts",
-        "src/shaders/bodies.wgsl",
-        "src/body-world.ts",
-        "examples/world/main.ts"
-      ]
+      "code": ["src/bodies.ts", "src/shaders/bodies.wgsl", "src/world.ts", "examples/world/main.ts"]
     },
     {
       "id": "rapier-js-rigid-bodies",

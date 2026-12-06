@@ -2,7 +2,7 @@
 // us, not part of the npm package. three.js draws on the same GPU device the world simulates on
 // (decision 010), so the particles go from the simulation to the screen with no copy through the CPU.
 
-import { requestGPUDevice, type World } from 'force-gpu'
+import { requestGPUDevice } from 'force-gpu'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import {
   AxesHelper,
@@ -12,6 +12,7 @@ import {
   Scene,
   WebGPURenderer,
 } from 'three/webgpu'
+import type { World } from '../first-world/world.js'
 import { type Controls, Panel, type Stats } from './panel.js'
 import { ParticleView } from './particles.js'
 

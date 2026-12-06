@@ -2,7 +2,7 @@
 // Every simulated second the page reads the positions back from the GPU and checks them against
 // the same steps computed in JavaScript. Nothing is drawn yet: the numbers are the result.
 
-import { World } from 'force-gpu'
+import { World } from '../first-world/world.js'
 
 const PARTICLE_COUNT = 1000
 const GRAVITY = -9.81 // m/s² along Y, the engine's default
