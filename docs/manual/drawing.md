@@ -95,7 +95,7 @@ const row = register[thing.first + i] // u32
 const center = positions[row].xyz
 ```
 
-Sets of loose particles are named after them, but have no `first` in 0.2.0: their names are not
+Sets of loose particles are named after them, but have no `first` in 0.2.1: their names are not
 yours to use yet.
 
 ## Rigid bodies
@@ -114,7 +114,7 @@ yours to use yet.
 | | 15 | the engine's |
 | 4 | 16–18 | half its sizes, in meters; a ball has its radius three times; a capsule those of the box around it, its radius, its radius plus half its length, its radius |
 | | 19 | 0 awake; 1 or 2 asleep |
-| 5 | 20 | its shape: 0 a box (`SHAPE_BOX`), 1 a ball (`SHAPE_BALL`), 2 a capsule (`SHAPE_CAPSULE`, after 0.2.0) |
+| 5 | 20 | its shape: 0 a box (`SHAPE_BOX`), 1 a ball (`SHAPE_BALL`), 2 a capsule (`SHAPE_CAPSULE`, from 0.2.1) |
 | | 21 | not used yet |
 | | 22 | 1 for a kinematic body |
 | | 23 | its gravity scale |

@@ -49,7 +49,7 @@ renderer.setAnimationLoop((now) => {
    otherwise. A box is given by its full sizes, `{ box: [width, height, depth] }`, a ball by its
    radius, `{ ball: r }`, a capsule by its radius and the length of its straight part along its own
    y axis, `{ capsule: [r, length] }`, as three.js's `CapsuleGeometry(radius, height)` (capsules:
-   versions after 0.2.0). Turns are quaternions `[x, y, z, w]`. Bodies default to 1000 kg/m³.
+   0.2.1 and later). Turns are quaternions `[x, y, z, w]`. Bodies default to 1000 kg/m³.
 6. **Particle data:** positions are 4 numbers a particle, x, y, z and 1 / mass (0 = held still);
    velocities, when given, 3 numbers a particle.
 7. **Walls never move**, and a world has 6 at most, the ground included. A `Wall` is written as a
@@ -109,10 +109,10 @@ Never `dispose()` an attribute that wraps a world's buffer: three.js would destr
 |---|---|
 | `World` | `add`, `prepare`, `remove`, `tie`, `init`, `update`, `run`, `set`, `particles.set`, `clear`, `destroy`, `bodyBuffer`, `bodyCount`, `particles.{buffer,count,registerBuffer,sizesBuffer,velocityBuffer}` |
 | `Body` | `{ shape, type, position, turn, velocity, spin, mass or density }`; `moveTo`, `place`, `reshape`, `reset` |
-| `world.grab` | `await world.grab(rayOrigin, rayDirection, { reach, pull })` → `Grip` or undefined; `grip.moveTo(point)`, `grip.release()`: drag a cloth, rope or soft body (after 0.2.0) |
+| `world.grab` | `await world.grab(rayOrigin, rayDirection, { reach, pull })` → `Grip` or undefined; `grip.moveTo(point)`, `grip.release()`: drag a cloth, rope or soft body (0.2.1 and later) |
 | `Particles` | `{ positions, sizes?, velocities? }`: a set of loose particles |
 | `Rope` | `{ particles or length, position, turn }` or `{ from, to }`; `pin`, `pinStart`, `pinEnd`; `first`, `count` |
-| `Cloth` | `{ columns, rows, position, turn, links: 4/8/12, give, bendGive, damping, mass, thickness }` (thickness after 0.2.0: bodies meet it as a surface; as thick as its particles so no corner slips between them); `pin`, `pinRow`, `pinColumn`, `pinCorners`; laid out as a three.js `PlaneGeometry` |
+| `Cloth` | `{ columns, rows, position, turn, links: 4/8/12, give, bendGive, damping, mass, thickness }` (thickness from 0.2.1: bodies meet it as a surface; as thick as its particles so no corner slips between them); `pin`, `pinRow`, `pinColumn`, `pinCorners`; laid out as a three.js `PlaneGeometry` |
 | `SoftBody` | `{ positions, springs: [a, b, ...], give, damping }`; `spring(a, b, options)`, `pin` |
 | `Wall`, `Ground` | `new Wall({ normal, constant })`; `new Ground()` is the floor at y = 0 |
 | `PointGravity` | `{ position, strength, falloff: 'none' / 'linear' / 'inverse-square', radius, range }`, in `gravity: [...]`; its fields can change while the world runs |

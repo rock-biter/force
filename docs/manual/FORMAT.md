@@ -23,8 +23,10 @@ use the engine, and to understand it enough to set it right.
   ---
   ```
 
-  The groups, in this order: `Start`, `Rendering`, `How the engine works`, `API`, `For agents`.
-  `Rendering` has one page for what any renderer reads, then a page for each library.
+  The groups, in this order: `Start`, `Rendering`, `How the engine works`, `Rigid body shapes`,
+  `API`, `For agents`. `Rendering` has one page for what any renderer reads, then a page for each
+  library. `Rigid body shapes` has a page for each shape a rigid body can have: how it is given, how heavy and
+  how hard to turn it is, how it meets the others, how it is drawn.
 - Then the text, with `##` headings: no `#` heading, the title is shown from the block.
 - English. Short sentences, plain words. The idea with a concrete example first, the technical name
   after. Every number with its unit: meters, seconds, kilograms.

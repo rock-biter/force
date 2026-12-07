@@ -22,7 +22,14 @@ const figures = import.meta.glob<string>('../../docs/manual/figures/*.svg', {
 })
 
 /** The groups of the table of contents, in their order. */
-const GROUPS = ['Start', 'Rendering', 'How the engine works', 'API', 'For agents']
+const GROUPS = [
+  'Start',
+  'Rendering',
+  'How the engine works',
+  'Rigid body shapes',
+  'API',
+  'For agents',
+]
 
 interface Page {
   slug: string

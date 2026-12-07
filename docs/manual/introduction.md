@@ -15,7 +15,6 @@ their contacts say, and leaves where they are in GPU memory, where your renderer
 - **Particles**: small spheres that push each other apart, pile up, flow and slide. A heap of a
   million of them runs on a laptop.
 - **Rigid bodies**: boxes, balls and capsules that never bend, that fall, stack, roll and push.
-  Capsules come in the version after 0.2.0.
 - **Ropes, cloths and soft bodies**: particles joined by springs. A rope is a chain, a cloth a grid,
   a soft body any shape you give.
 - **Walls and the ground**: flat planes that bound a scene.
@@ -37,7 +36,7 @@ FORCE does not draw anything itself, and needs no renderer in particular.
 
 ## Where it stands
 
-Version 0.2.0, in early development: the API will still change without notice. The engine is
+Version 0.2.1, in early development: the API will still change without notice. The engine is
 built in the open, one step at a time, and every step is told in the
 [logbook](https://rock-biter.github.io/force/logbook/). What works today is what these pages describe. Every demo on the
 website has a button at the bottom right that shows its code.

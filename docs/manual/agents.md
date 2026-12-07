@@ -11,7 +11,7 @@ it: what the library is, the shape of every program, the rules that break a scen
 where to look for the rest.
 
 FORCE has one: [`skills/force-gpu/SKILL.md`](../../skills/force-gpu/SKILL.md), in the repository.
-The npm package carries it too from the version after 0.2.0.
+The npm package carries it too, from 0.2.1.
 
 ## What the skill says
 
@@ -35,7 +35,7 @@ mkdir -p .claude/skills/force-gpu
 curl -o .claude/skills/force-gpu/SKILL.md https://raw.githubusercontent.com/rock-biter/force/main/skills/force-gpu/SKILL.md
 ```
 
-or, with a version of the package after 0.2.0, from the package itself:
+or, with version 0.2.1 or later of the package, from the package itself:
 
 ```sh
 mkdir -p .claude/skills

@@ -7,7 +7,7 @@ A GPU-first physics engine for the web, built on [WebGPU](https://www.w3.org/TR/
 **[Demos →](https://rock-biter.github.io/force/)** · [Docs](https://rock-biter.github.io/force/docs/) ·
 [npm](https://www.npmjs.com/package/force-gpu) · [Logbook](./docs/README.md)
 
-> **Early development**, version 0.2.0: the API will still change without notice.
+> **Early development**, version 0.2.1: the API will still change without notice.
 
 ## Usage
 
@@ -79,7 +79,7 @@ Every demo on the [website](https://rock-biter.github.io/force/) has a button th
 
 The [documentation](https://rock-biter.github.io/force/docs/) explains every class, and how a step
 works inside. Coding with an AI agent? Give it the skill in
-[`skills/force-gpu`](./skills/force-gpu/SKILL.md), also in the npm package from the next version.
+[`skills/force-gpu`](./skills/force-gpu/SKILL.md), also in the npm package.
 
 ## Requirements
 
@@ -89,11 +89,9 @@ served from HTTPS or localhost. On TypeScript 5, also install
 
 ## Where we are
 
-*December 7, 2026.* Version 0.2.0: rigid boxes and balls, particles, walls, ropes, cloths and soft
-bodies of your own. The [documentation](https://rock-biter.github.io/force/docs/) explains how to use
-it and how a step works inside, with live examples. Rigid [capsules](./docs/logbook/132-capsules.md)
-are in, for the next version, with a [cloth that covers a pile](./docs/logbook/133-a-cloth-over-a-pile.md)
-of them and that the pointer drags; next, convex hulls, studied before they are built. The whole story is in the [logbook](./docs/README.md).
+*December 7, 2026.* Version 0.2.1: rigid boxes, balls and [capsules](./docs/logbook/132-capsules.md),
+particles, walls, ropes, soft bodies of your own, and cloths that a hand can [drag over a
+pile](./docs/logbook/133-a-cloth-over-a-pile.md). Next, convex hulls, studied before they are built. The whole story is in the [logbook](./docs/README.md).
 
 ## Development
 

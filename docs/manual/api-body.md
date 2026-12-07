@@ -18,8 +18,14 @@ const world = new World({ device, ground: new Ground() })
 // a crate of 1 m of light wood, a ball of 20 cm thrown sideways, a table top that never moves
 world.add(new Body({ shape: { box: [1, 1, 1] }, position: [0, 3, 0], density: 400 }))
 world.add(new Body({ shape: { ball: 0.2 }, position: [-3, 1, 0], velocity: [6, 2, 0], mass: 1 }))
-// a log: a capsule 15 cm thick and 1.2 m long, lying along x
-world.add(new Body({ shape: { capsule: [0.15, 1.2] }, position: [2, 1, 0], turn: [0, 0, -0.707, 0.707] }))
+// a log: a capsule of 15 cm of radius, its straight part 1.2 m long, lying along x
+world.add(
+  new Body({
+    shape: { capsule: [0.15, 1.2] },
+    position: [2, 1, 0],
+    turn: [0, 0, -0.707, 0.707],
+  }),
+)
 world.add(new Body({ type: 'fixed', shape: { box: [4, 0.1, 2] }, position: [0, 1, -3] }))
 
 // a ball that you move, and the simulation does not
@@ -43,7 +49,7 @@ new Body(options: BodyOptions)
 
 | Option | Type | Unit | Default | What it is |
 | --- | --- | --- | --- | --- |
-| `shape` | `BodyShape` | m | required | `{ box: [x, y, z] }`, its whole sizes as a three.js `BoxGeometry`; `{ ball: radius }`, as a `SphereGeometry`; or `{ capsule: [radius, length] }`, as a `CapsuleGeometry(radius, height)`: `length` is its straight part, along its own y axis ([decision 092](../decisions/092-a-capsule-as-three-js-draws-it.md)). Capsules come in the version after 0.2.0. |
+| `shape` | `BodyShape` | m | required | `{ box: [x, y, z] }`, its whole sizes as a three.js `BoxGeometry`; `{ ball: radius }`, as a `SphereGeometry`; or `{ capsule: [radius, length] }`, as a `CapsuleGeometry(radius, height)`: `length` is its straight part, along its own y axis ([decision 092](../decisions/092-a-capsule-as-three-js-draws-it.md)). Capsules from 0.2.1. Each shape has a page: [boxes](./shape-box.md), [balls](./shape-ball.md), [capsules](./shape-capsule.md). |
 | `type` | `BodyType` | | `'dynamic'` | Who moves it: see below. |
 | `position` | `Vec3` | m | `[0, 0, 0]` | Where its center is. |
 | `turn` | `Quat` | | `[0, 0, 0, 1]`, not turned | How it is turned, as a quaternion x, y, z, w. Any length: it is made of length 1. |
@@ -145,7 +151,7 @@ This matters in two places:
 
 - `reset` with no `position`, and `world.add` of a body that was removed, put it back there, not
   where it was when it left.
-- On a dynamic body, `reshape` writes the whole body again: in 0.2.0 it goes back to the last
+- On a dynamic body, `reshape` writes the whole body again: in 0.2.1 it goes back to the last
   position you gave, with the velocity last given in `new Body` or `reset` (at rest after a
   `place`). Change the shape of a dynamic body with `reset`, giving its new position too, or
   before the start.
@@ -160,9 +166,9 @@ from the next `world.update` or `world.run`, or from the `world.add` or `init` t
 `enter`, `leave`, `prepare` and `takeScaled` are public in the types but are the world's: calling
 them breaks the table of bodies. `body.prepare` has nothing to do with `world.prepare`.
 
-## Limits in 0.2.0
+## Limits in 0.2.1
 
-- Two shapes, boxes and balls; capsules come in the next version. No joints yet.
+- Three shapes: boxes, balls and capsules, the last from 0.2.1. No joints yet.
 - A body finds 20 neighbours at most (`LINKS`), the bodies near it it can touch.
 - The friction is one for all bodies, the world's (`friction` in [World](./api-world.md)).
 - Bodies meet particles in a world made with `particles`: see [Particles meet bodies](./particles-meet-bodies.md).

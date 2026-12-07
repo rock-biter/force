@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" font-family="ui-monospace, Menlo, monospace" font-size="12">
+  <title>A ball is a point with a radius around it, a capsule a segment with a radius; two of them touch where their cores pass nearest, closer than the two radii</title>
+  <rect x="0" y="0" width="640" height="300" fill="#f2f1ec"/>
+  <!-- a ball: a point, and a radius -->
+  <circle cx="95" cy="135" r="55" fill="none" stroke="#16161a" stroke-width="1.5"/>
+  <circle cx="95" cy="135" r="4" fill="#d1495b"/>
+  <line x1="95" y1="135" x2="150" y2="135" stroke="#85857f" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="122" y="128" text-anchor="middle" fill="#85857f">r</text>
+  <text x="95" y="228" text-anchor="middle" fill="#16161a">a ball:</text>
+  <text x="95" y="246" text-anchor="middle" fill="#16161a">a point, and a radius</text>
+  <!-- a capsule: a segment, and a radius -->
+  <path d="M 245 80 L 335 80 A 55 55 0 0 1 335 190 L 245 190 A 55 55 0 0 1 245 80 Z" fill="none" stroke="#16161a" stroke-width="1.5"/>
+  <line x1="245" y1="135" x2="335" y2="135" stroke="#d1495b" stroke-width="4"/>
+  <line x1="335" y1="135" x2="390" y2="135" stroke="#85857f" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="362" y="128" text-anchor="middle" fill="#85857f">r</text>
+  <text x="290" y="128" text-anchor="middle" fill="#d1495b">core</text>
+  <text x="290" y="228" text-anchor="middle" fill="#16161a">a capsule:</text>
+  <text x="290" y="246" text-anchor="middle" fill="#16161a">a segment, and a radius</text>
+  <!-- two capsules: where their cores pass nearest -->
+  <path d="M 465 195 L 595 195 A 24 24 0 0 1 595 243 L 465 243 A 24 24 0 0 1 465 195 Z" fill="none" stroke="#16161a" stroke-width="1.5"/>
+  <line x1="465" y1="219" x2="595" y2="219" stroke="#d1495b" stroke-width="4"/>
+  <path d="M 478.7 49.3 L 572.7 96.3 A 24 24 0 0 1 551.3 139.2 L 457.3 92.2 A 24 24 0 0 1 478.7 49.3 Z" fill="none" stroke="#16161a" stroke-width="1.5"/>
+  <line x1="468" y1="70.8" x2="562" y2="117.8" stroke="#d1495b" stroke-width="4"/>
+  <line x1="562" y1="117.8" x2="562" y2="219" stroke="#16161a" stroke-width="1" stroke-dasharray="5 4"/>
+  <circle cx="562" cy="117.8" r="4" fill="#d1495b"/>
+  <circle cx="562" cy="219" r="4" fill="#d1495b"/>
+  <text x="572" y="172" fill="#16161a">nearest</text>
+  <text x="572" y="186" fill="#16161a">points</text>
+  <text x="530" y="272" text-anchor="middle" fill="#16161a">they touch where the cores</text>
+  <text x="530" y="290" text-anchor="middle" fill="#16161a">are nearer than r₁ + r₂</text>
+</svg>

@@ -43,7 +43,7 @@ new Cloth(options: ClothOptions)
 | `bendGive` | `number` | mm/N | 1 | How much a link against folding gives. |
 | `damping` | `number` | | 0 | How fast a spring's own swing dies, a damping ratio: 0 never, 1 with no bounce. |
 | `mass` | `number \| (column: number, row: number) => number` | kg | 1 | The mass of every particle, or of the one in that column of that row. |
-| `thickness` | `number` | m | none | Rigid bodies and loose particles meet the cloth as a surface this thick, pushed along its normal blended over its neighbours, not as its spheres ([decision 094](../decisions/094-a-cloth-with-a-thickness.md)). As thick as its particles, no corner of a crate passes between two of them; thinner, some do. Every cloth of a world that has one has the same. From the version after 0.2.0. |
+| `thickness` | `number` | m | none | Rigid bodies and loose particles meet the cloth as a surface this thick, pushed along its normal blended over its neighbours, not as its spheres ([decision 094](../decisions/094-a-cloth-with-a-thickness.md)). As thick as its particles, no corner of a crate passes between two of them; thinner, some do. Every cloth of a world that has one has the same. From 0.2.1. |
 
 ### Links
 
@@ -93,7 +93,7 @@ Each returns the cloth, so they chain. Call them before `world.init`.
 | `pinColumn(column: number)` | A whole column: 0 is the left one. |
 | `pinCorners(size = 1)` | Its four corners: `size` × `size` particles at each. |
 
-A held particle stays where it starts, as if its mass had no end. In 0.2.0 it cannot be let go, or
+A held particle stays where it starts, as if its mass had no end. In 0.2.1 it cannot be let go, or
 moved, once the world runs.
 
 ## Properties

@@ -78,7 +78,14 @@ const RAW: string = `${JSON.parse(readFileSync(new URL('../package.json', import
  * docs/manual/ at every build, so they never lag behind the pages.
  */
 function forAgents(): Plugin {
-  const GROUPS = ['Start', 'Rendering', 'How the engine works', 'API', 'For agents']
+  const GROUPS = [
+    'Start',
+    'Rendering',
+    'How the engine works',
+    'Rigid body shapes',
+    'API',
+    'For agents',
+  ]
   return {
     name: 'force:for-agents',
     apply: 'build',

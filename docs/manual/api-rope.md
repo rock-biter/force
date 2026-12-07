@@ -82,7 +82,7 @@ Each returns the rope, so they chain: `new Rope({ … }).pinStart().pinEnd()`. C
 | `pinStart()` | Holds its first particle. |
 | `pinEnd()` | Holds its last particle. |
 
-A held particle has 1 / mass of 0 in the world's buffer, and stays where it started. In 0.2.0 it
+A held particle has 1 / mass of 0 in the world's buffer, and stays where it started. In 0.2.1 it
 cannot be let go, or moved, once the world runs.
 
 ## Properties
