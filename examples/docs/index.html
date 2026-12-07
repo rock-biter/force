@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FORCE: documentation</title>
+    <meta
+      name="description"
+      content="How to use FORCE, a GPU physics engine for the web, and how it works inside: a step pass by pass, particles, springs, rigid bodies, and the whole API."
+    />
+    <link rel="stylesheet" href="../site.css" />
+  </head>
+  <!-- The manual: the pages of docs/manual/, put here by main.ts. The table of contents on the
+       left, the page on the right. -->
+  <body class="docs">
+    <header class="docs-top">
+      <a href="../">← FORCE</a> · documentation
+      <button class="docs-toggle" type="button" aria-expanded="false">contents</button>
+    </header>
+    <aside class="docs-toc">
+      <input class="docs-search" type="search" placeholder="search the docs" aria-label="search the docs" />
+      <p class="docs-demos"><a href="../demos/">Demos →</a></p>
+      <nav class="docs-groups"></nav>
+      <ol class="docs-results" hidden></ol>
+      <!-- the rest of the site: the story of the project, and what it studied -->
+      <p class="docs-more"><a href="../logbook/">Logbook</a> · <a href="../topic-map/">Topic map</a></p>
+    </aside>
+    <main class="docs-page">
+      <article class="prose"></article>
+      <nav class="docs-pager"></nav>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

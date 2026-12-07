@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 372" font-family="ui-monospace, Menlo, monospace" font-size="12">
+  <title>The register: for each name, the row that particle is in now</title>
+  <rect x="0" y="0" width="640" height="372" fill="#f2f1ec"/>
+  <defs>
+    <marker id="red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#d1495b"/></marker>
+  </defs>
+  <text x="20" y="54" fill="#85857f">a rope, by names</text>
+  <line x1="230.0" y1="50" x2="310.0" y2="50" stroke="#16161a" stroke-width="1.5"/>
+  <line x1="310.0" y1="50" x2="390.0" y2="50" stroke="#16161a" stroke-width="1.5"/>
+  <line x1="390.0" y1="50" x2="470.0" y2="50" stroke="#d1495b" stroke-width="4"/>
+  <line x1="470.0" y1="50" x2="550.0" y2="50" stroke="#16161a" stroke-width="1.5"/>
+  <circle cx="230.0" cy="50" r="16" fill="#4ea3ff"/>
+  <text x="230.0" y="55" text-anchor="middle" fill="#16161a" font-size="13">0</text>
+  <circle cx="310.0" cy="50" r="16" fill="#4ea3ff"/>
+  <text x="310.0" y="55" text-anchor="middle" fill="#16161a" font-size="13">1</text>
+  <circle cx="390.0" cy="50" r="16" fill="#4ea3ff"/>
+  <text x="390.0" y="55" text-anchor="middle" fill="#16161a" font-size="13">2</text>
+  <circle cx="470.0" cy="50" r="16" fill="#4ea3ff"/>
+  <text x="470.0" y="55" text-anchor="middle" fill="#16161a" font-size="13">3</text>
+  <circle cx="550.0" cy="50" r="16" fill="#4ea3ff"/>
+  <text x="550.0" y="55" text-anchor="middle" fill="#16161a" font-size="13">4</text>
+  <text x="430" y="84" text-anchor="middle" fill="#d1495b">spring 2–3</text>
+  <text x="20" y="160" fill="#85857f">the buffer now:</text>
+  <text x="20" y="176" fill="#85857f">a name in each row</text>
+  <rect x="190" y="146" width="80" height="34" fill="none" stroke="#d1495b" stroke-width="2"/>
+  <text x="230.0" y="168" text-anchor="middle" fill="#16161a" font-size="13">3</text>
+  <text x="230.0" y="138" text-anchor="middle" fill="#85857f">row 0</text>
+  <rect x="270" y="146" width="80" height="34" fill="none" stroke="#16161a" stroke-width="1.2"/>
+  <text x="310.0" y="168" text-anchor="middle" fill="#16161a" font-size="13">0</text>
+  <text x="310.0" y="138" text-anchor="middle" fill="#85857f">row 1</text>
+  <rect x="350" y="146" width="80" height="34" fill="none" stroke="#16161a" stroke-width="1.2"/>
+  <text x="390.0" y="168" text-anchor="middle" fill="#16161a" font-size="13">4</text>
+  <text x="390.0" y="138" text-anchor="middle" fill="#85857f">row 2</text>
+  <rect x="430" y="146" width="80" height="34" fill="none" stroke="#16161a" stroke-width="1.2"/>
+  <text x="470.0" y="168" text-anchor="middle" fill="#16161a" font-size="13">1</text>
+  <text x="470.0" y="138" text-anchor="middle" fill="#85857f">row 3</text>
+  <rect x="510" y="146" width="80" height="34" fill="none" stroke="#d1495b" stroke-width="2"/>
+  <text x="550.0" y="168" text-anchor="middle" fill="#16161a" font-size="13">2</text>
+  <text x="550.0" y="138" text-anchor="middle" fill="#85857f">row 4</text>
+  <text x="20" y="264" fill="#85857f">the register:</text>
+  <text x="20" y="280" fill="#85857f">a row for each name</text>
+  <rect x="190" y="250" width="80" height="34" fill="none" stroke="#16161a" stroke-width="1.2"/>
+  <text x="230.0" y="272" text-anchor="middle" fill="#16161a" font-size="13">1</text>
+  <text x="230.0" y="242" text-anchor="middle" fill="#85857f">name 0</text>
+  <rect x="270" y="250" width="80" height="34" fill="none" stroke="#16161a" stroke-width="1.2"/>
+  <text x="310.0" y="272" text-anchor="middle" fill="#16161a" font-size="13">3</text>
+  <text x="310.0" y="242" text-anchor="middle" fill="#85857f">name 1</text>
+  <rect x="350" y="250" width="80" height="34" fill="none" stroke="#d1495b" stroke-width="2"/>
+  <text x="390.0" y="272" text-anchor="middle" fill="#16161a" font-size="13">4</text>
+  <text x="390.0" y="242" text-anchor="middle" fill="#85857f">name 2</text>
+  <rect x="430" y="250" width="80" height="34" fill="none" stroke="#d1495b" stroke-width="2"/>
+  <text x="470.0" y="272" text-anchor="middle" fill="#16161a" font-size="13">0</text>
+  <text x="470.0" y="242" text-anchor="middle" fill="#85857f">name 3</text>
+  <rect x="510" y="250" width="80" height="34" fill="none" stroke="#16161a" stroke-width="1.2"/>
+  <text x="550.0" y="272" text-anchor="middle" fill="#16161a" font-size="13">2</text>
+  <text x="550.0" y="242" text-anchor="middle" fill="#85857f">name 4</text>
+  <text x="20" y="326" fill="#d1495b">spring 2–3 reads the register: names 2 and 3 are in rows 4 and 0</text>
+  <text x="20" y="346" fill="#85857f">written again at every substep, since the rows change at every substep</text>
+</svg>

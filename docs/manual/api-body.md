@@ -1,0 +1,173 @@
+---
+title: Body
+group: API
+order: 2
+---
+
+A `Body` is a rigid body: a box or a ball that keeps its shape, falls, slides, rolls and stacks. It
+is made with `new`, and given to a world with `world.add`, or with `world.prepare` to come in later
+([decision 081](../decisions/081-a-world-is-filled-then-started.md)). How the engine solves bodies
+is in [Rigid bodies](./rigid-bodies.md).
+
+```ts
+import { Body, Ground, World } from 'force-gpu'
+
+const world = new World({ device, ground: new Ground() })
+
+// a crate of 1 m of light wood, a ball of 20 cm thrown sideways, a table top that never moves
+world.add(new Body({ shape: { box: [1, 1, 1] }, position: [0, 3, 0], density: 400 }))
+world.add(new Body({ shape: { ball: 0.2 }, position: [-3, 1, 0], velocity: [6, 2, 0], mass: 1 }))
+world.add(new Body({ type: 'fixed', shape: { box: [4, 0.1, 2] }, position: [0, 1, -3] }))
+
+// a ball that you move, and the simulation does not
+const hand = world.add(new Body({ type: 'kinematic', shape: { ball: 0.6 }, position: [0, 0.6, 3] }))
+await world.init()
+
+// at every frame
+hand.moveTo([x, 0.6, z])
+world.update(seconds)
+```
+
+[Crates and balls](../../examples/docs/live/bodies/ "live")
+
+## Constructor
+
+```ts
+new Body(options: BodyOptions)
+```
+
+### BodyOptions
+
+| Option | Type | Unit | Default | What it is |
+| --- | --- | --- | --- | --- |
+| `shape` | `BodyShape` | m | required | `{ box: [x, y, z] }`, its whole sizes as a three.js `BoxGeometry`; or `{ ball: radius }`, as a `SphereGeometry`. |
+| `type` | `BodyType` | | `'dynamic'` | Who moves it: see below. |
+| `position` | `Vec3` | m | `[0, 0, 0]` | Where its center is. |
+| `turn` | `Quat` | | `[0, 0, 0, 1]`, not turned | How it is turned, as a quaternion x, y, z, w. Any length: it is made of length 1. |
+| `velocity` | `Vec3` | m/s | `[0, 0, 0]` | How fast it goes at the start. |
+| `spin` | `Vec3` | rad/s | `[0, 0, 0]` | How fast it turns at the start, around the direction of the vector. |
+| `density` | `number` | kg/m³ | 1000, as water | Its mass is this times its volume. |
+| `mass` | `number` | kg | from the density | In place of a density: when both are given, the mass wins. |
+| `gravityScale` | `number` | | 1 | What gravity is multiplied by for this body: 0 none, 2 twice, less than 0 falls the other way. |
+
+A crate of 1 × 1 × 1 m with the default density weighs 1000 kg; a ball of radius 0.2 m, 33.5 kg.
+`mass` and `density` count only for a dynamic body: the others have none.
+
+`Vec3` is `readonly [number, number, number]` and `Quat` is `readonly [number, number, number,
+number]`: a three.js `Vector3` or `Quaternion` gives them with `toArray()`.
+
+### BodyType
+
+| Type | Moved by | Use it for |
+| --- | --- | --- |
+| `'dynamic'` | the simulation: gravity, contacts, particles | crates, balls, bricks |
+| `'fixed'` | nothing: it never moves, as if its mass had no end | a floor, a table, a pillar |
+| `'kinematic'` | you, with `moveTo`; nothing in the simulation stops it | a hand, a paddle, a moving platform |
+
+A kinematic body pushes what it meets as a body that moves at its speed and never gives way, and it
+goes through walls ([decision 069](../decisions/069-three-kinds-of-bodies.md)). A body's type is
+fixed when it is made.
+
+### Throws
+
+`RangeError` if a size or the radius is not more than 0, the mass of a dynamic body (given, or from
+the density) is not more than 0, the turn has a length of 0, or the gravity scale is not a number.
+
+## Properties
+
+| Property | Type | What it is |
+| --- | --- | --- |
+| `type` | `BodyType` | Read only. |
+| `index` | `number` | Its row in the world's body buffer while it is in a world, -1 when it is in none. Read only. A renderer finds the body there: see [What a renderer reads](./drawing.md#rigid-bodies). |
+| `gravityScale` | `number` | Read and written. Changed while the world runs, the body goes on from where it is, and wakes if it slept. Throws `RangeError` if it is not a number. |
+
+## Methods
+
+A command does nothing at once: it is written on the GPU before the next steps. Before the body
+is in a world, a command changes how it will come in.
+
+### moveTo
+
+```ts
+moveTo(position: Vec3): void
+```
+
+For a kinematic body: where its center must be after the next steps, in meters. It travels there at
+the speed that takes it there in the time of those steps, so what it meets on the way is pushed as
+by a body that comes at it. Call it at every frame, before `world.update`; with no new `moveTo`, it
+stops where it is.
+
+Throws `TypeError` if the body is not kinematic.
+
+### place
+
+```ts
+place(position: Vec3): void
+```
+
+Puts the body somewhere at once, at rest, without travelling: a teleport. What is there finds the
+body inside it, and is not pushed by how fast it came. For a start, not for a move: a kinematic
+body that must push things moves with `moveTo`.
+
+### reset
+
+```ts
+reset(options: Partial<Omit<BodyOptions, 'type'>>): void
+```
+
+Makes the body again, with what is given in place of what it had: where it is, how it is turned,
+its shape, its mass, its speed. It is at rest unless a `velocity` or a `spin` is given. For a body
+used again, as a ball shot a second time:
+
+```ts
+ball.reset({ position: [0, 2, 5], velocity: [0, 3, -8] })
+world.add(ball) // if it was prepared, or removed
+```
+
+### reshape
+
+```ts
+reshape(shape: BodyShape): void
+```
+
+Changes its shape. The contacts see a larger or smaller body at once, not a surface that comes at a
+speed. The demos use it to grow and shrink the kinematic ball under the pointer.
+
+## What the CPU knows of a body
+
+FORCE does not read back where the GPU has moved a body. So "where it was last put" is the last
+position you gave: in `new Body`, `place` or `reset`, or for a kinematic body the last `moveTo`.
+This matters in two places:
+
+- `reset` with no `position`, and `world.add` of a body that was removed, put it back there, not
+  where it was when it left.
+- On a dynamic body, `reshape` writes the whole body again: in 0.2.0 it goes back to the last
+  position you gave, with the velocity last given in `new Body` or `reset` (at rest after a
+  `place`). Change the shape of a dynamic body with `reset`, giving its new position too, or
+  before the start.
+
+To know where a body is now, read the body buffer: [Reading on the CPU](./drawing.md#reading-on-the-cpu).
+
+The errors of a `reset` or a `reshape`, a size of 0 for one, come only when the body is written:
+from the next `world.update` or `world.run`, or from the `world.add` or `init` that lets it in.
+
+## Methods for the engine
+
+`enter`, `leave`, `prepare` and `takeScaled` are public in the types but are the world's: calling
+them breaks the table of bodies. `body.prepare` has nothing to do with `world.prepare`.
+
+## Limits in 0.2.0
+
+- Two shapes, boxes and balls. No joints yet.
+- A body finds 20 neighbours at most (`LINKS`), the bodies near it it can touch.
+- The friction is one for all bodies, the world's (`friction` in [World](./api-world.md)).
+- Bodies meet particles in a world made with `particles`: see [Particles meet bodies](./particles-meet-bodies.md).
+
+## Types
+
+| Type | What it is |
+| --- | --- |
+| `BodyOptions` | what `new Body` takes |
+| `BodyShape` | `{ box: Vec3 } \| { ball: number }` |
+| `BodyType` | `'dynamic' \| 'fixed' \| 'kinematic'` |
+| `Vec3`, `Quat` | three and four numbers |

@@ -12137,6 +12137,34 @@
       "related": ["counting-sort", "prefix-sum"],
       "citedIn": ["docs/logbook/125-particles-that-come-and-go.md"],
       "code": ["src/shaders/particles/book-count.wgsl", "src/shaders/particles/comings.wgsl"]
+    },
+    {
+      "id": "llms-txt",
+      "kind": "spec",
+      "title": "llms.txt",
+      "summary": "A proposal for a markdown file at /llms.txt that tells an AI agent what a site is and where its pages are, as plain markdown: a title, a summary, then lists of links",
+      "area": "method",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-07"
+      },
+      "citedIn": ["docs/logbook/130-a-manual.md", "docs/manual/agents.md"],
+      "url": "https://llmstxt.org/",
+      "claudeRead": "parts",
+      "about": ["agent-skill"]
+    },
+    {
+      "id": "agent-skill",
+      "kind": "concept",
+      "title": "A skill for AI agents",
+      "summary": "A short file of instructions an AI coding agent reads when a task calls for it: what a library is, the shape of every program, the mistakes to avoid, where to read more",
+      "area": "method",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-07"
+      },
+      "citedIn": ["docs/logbook/130-a-manual.md", "docs/manual/agents.md"],
+      "code": ["skills/force-gpu/SKILL.md", "examples/vite.config.ts"]
     }
   ]
 }

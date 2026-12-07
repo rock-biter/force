@@ -1,0 +1,307 @@
+---
+title: World
+group: API
+order: 1
+---
+
+A `World` holds everything that is simulated: rigid bodies, particles, ropes, cloths, soft bodies,
+walls, and a ground. It moves them on the GPU one fixed step at a time. You fill it, start it with
+`init`, then call `update` at every frame ([decision 081](../decisions/081-a-world-is-filled-then-started.md)).
+
+```ts
+import { Body, Ground, Particles, World } from 'force-gpu'
+
+const world = new World({ device, ground: new Ground(), particles: { radius: 0.1 } })
+world.add(new Body({ shape: { box: [1, 1, 1] }, position: [0, 3, 0], density: 400 }))
+world.add(new Particles({ positions: new Float32Array([0, 6, 0, 1, 0.3, 7, 0, 1]) }))
+const ball = new Body({ shape: { ball: 0.2 }, mass: 1 })
+world.prepare(ball) // it will come in later: the world keeps room for it
+await world.init()
+
+// at every frame
+world.update(seconds)
+
+// later
+ball.reset({ position: [0, 2, 5], velocity: [0, 3, -8] })
+world.add(ball)
+```
+
+The order of the calls, and what each does on the GPU, is in [The life of a world](./world-lifecycle.md).
+
+## Constructor
+
+```ts
+new World(options?: WorldOptions)
+```
+
+Makes a world with nothing in it. It asks nothing of the GPU: `init` does.
+
+### WorldOptions
+
+| Option | Type | Unit | Default | What it is |
+| --- | --- | --- | --- | --- |
+| `device` | `GPUDevice` | | one FORCE requests at `init` | The device to simulate on. Give the one your renderer draws with ([decision 010](../decisions/010-device-from-outside.md)). |
+| `particles` | `WorldParticlesOptions` | | none: rigid bodies only | Lets the world hold particles, ropes, cloths and soft bodies. See below. |
+| `gravity` | `Gravity` | m/s² | `[0, -9.81, 0]` | A vector, the same everywhere, or up to 8 sources whose pulls add up. See [Gravity](./api-gravity.md). |
+| `ground` | `Ground` | | none | A flat floor at y = 0. Without one, what nothing holds falls for ever. See [Walls and ground](./api-walls.md). |
+| `friction` | `number` | µ | 0.5 | Friction between two bodies, and between a body and the ground or a wall. |
+| `step` | `number` | s | 1/60 | Simulated time in one step. |
+| `maxStepsPerFrame` | `number` | steps | 4 | The most steps one `update` runs; the time beyond is dropped. |
+| `sleepAfter` | `number` | steps | 45 | Steps of calm after which a body sleeps: it is not solved until something near it moves ([decision 060](../decisions/060-what-is-at-rest-sleeps.md)); 0 for never. |
+| `rolling` | `number` | | 0.03 | How much a ball resists rolling: 0 not at all, 0.03 about a ball on a carpet. |
+| `substeps` | `number` | | 3, or 2 with particles, or 3 with a cloth | Equal parts each step is split into: more is steadier and slower. |
+| `iterations` | `number` | | 3 | Times every body is solved in a substep. |
+| `contactsPerBody` | `number` | | 16 | Places for contacts, for each body on average. A brick in a thick wall uses 18. |
+| `colors` | `number` | | 10 | The most groups (colors) the bodies are split into: the bodies of a group, which mostly touch none of each other, are solved at the same time, one group after the other ([rigid bodies](./rigid-bodies.md)). |
+
+The substeps of a world of bodies alone default to 3. In a world that starts with particles they
+default to 2, and to 3 if it has a cloth. Bodies among particles take the particles' substeps. What
+substeps and iterations change is in [Stability](./stability.md).
+
+### WorldParticlesOptions
+
+| Option | Type | Unit | Default | What it is |
+| --- | --- | --- | --- | --- |
+| `radius` | `number` | m | required | The radius of every particle; with `sizes`, of the largest. |
+| `sizes` | `boolean` | | `false` | Particles of different sizes: a set of particles may then give a radius for each. The shaders for one size are lighter, so this is said before anything is given ([decision 075](../decisions/075-one-radius-unless-sizes-are-asked-for.md)). |
+| `friction` | `number` | µ | 0.5 | Friction between two particles, and between a particle and a body. |
+
+A world keeps its radius: for particles of another size, make another world.
+
+### Throws
+
+`RangeError` if `step` is not more than 0, `maxStepsPerFrame` or `substeps` is not a whole number of
+at least 1, the radius of the particles is not more than 0, their friction is less than 0, or the
+gravity cannot be (more than 8 sources, a number that is not one).
+
+## Filling the world
+
+These come before `init`, except `add` and `remove` of things that were prepared.
+
+### add
+
+```ts
+add<T extends Thing>(thing: T, ...more: Thing[]): T
+```
+
+Gives the world things that are there from the start, and returns the first one, so that you can
+keep it: `const rope = world.add(new Rope({ … }))`. A `Thing` is a `Body`, `Particles`, `Rope`,
+`Cloth`, `SoftBody` or `Wall`.
+
+After `init`, `add` lets in a body or a set of particles that was prepared, or that was in the
+world and was removed. A body enters where it was last told to be (its `position`, or the last
+`place` or `reset`), not where it was when it left. A set of particles enters from what its
+`positions` and `velocities` hold now. Up to 16 sets can come in or go out between two steps.
+
+| Throws | When |
+| --- | --- |
+| `TypeError` | the thing is not one a world holds |
+| `Error` | it was already given to this world; a body is in another world; particles, a rope, a cloth or a soft body in a world made without `particles`; particles with sizes in a world made without `sizes: true`; after `init`, a thing that was not prepared, a wall, a rope, a cloth or a soft body; while `init` is on its way |
+| `RangeError` | a seventh wall, the ground counted; a seventeenth set coming or going between two steps |
+
+### prepare
+
+```ts
+prepare(...things: (Body | Particles)[]): void
+```
+
+Announces bodies and sets of particles that will come in only later, with `add`. The world keeps
+room for them in its buffers, and they wait out of it. Before `init`. Ropes, cloths and soft bodies
+cannot be prepared in 0.2.0: they are added, and stay.
+
+Throws `Error` after `init`, for a wall, a rope, a cloth or a soft body, for a thing already given,
+and for the same reasons as `add`.
+
+### remove
+
+```ts
+remove(...things: Thing[]): void
+```
+
+After `init`, takes bodies and sets of particles out of the world. A body leaves a hole in the body
+buffer, which the next body added fills; a set of particles leaves from the next step on. Either
+can be added again. Before `init`, it takes back what was added or prepared, and the ties of a rope,
+cloth or soft body taken back.
+
+Throws `Error` for a wall ([decision 086](../decisions/086-walls-stay-where-they-are.md)), a thing
+not in the world, and, after `init`, a rope, a cloth or a soft body.
+
+### tie
+
+```ts
+tie(one: Rope | Cloth | SoftBody, i: number, other: Rope | Cloth | SoftBody, j: number, options?: TieOptions): void
+```
+
+Joins particle `i` of one thing to particle `j` of another, or of the same one, with a spring.
+Before `init`, and after both were added. See [Soft body and ties](./api-soft-body.md#ties).
+
+### init
+
+```ts
+init(): Promise<void>
+```
+
+Starts the world with what it was given. It requests a device if none was given, keeps the room
+every thing needs, those prepared too, writes the things added in its buffers, lays out ropes and
+cloths now that it knows the radius, and compiles the shaders they need. It waits for the device and
+the shaders. After it, the world steps, and its buffers exist.
+
+Call it again after `clear`. The room for bodies only grows: an `init` that needs no more keeps the
+body buffer it has ([decision 083](../decisions/083-starting-again-and-the-room-that-grows.md)). The
+particles get new buffers at every `init`.
+
+| Throws | When |
+| --- | --- |
+| `WebGPUUnavailableError` | no device was given, and WebGPU is not available |
+| `Error` | the world has started already; `init` is already on its way; `clear` was called while it waited; the contacts of so many bodies need more memory than one buffer of the device holds; the shader of the bodies does not compile |
+| `RangeError` | a rope pinned at a particle it does not have; a tie that names a particle its thing does not have; a mass of a rope or cloth that is not more than 0; two particles tied, or joined by a soft body's spring, that start in the same place with no rest length |
+
+### clear
+
+```ts
+clear(): void
+```
+
+Takes every thing out, bodies, particles, ropes, cloths, walls and ties, and brings the world back
+to before `init`, ready to be given things again. The things keep what they were last told, and can
+be given again; the ground, an option of the world, stays. The steps already run stay counted. A
+scene starts again with `clear`, the things added again, and `init`.
+
+The particles' buffers are destroyed: take out of your scene what draws them before you call it.
+
+### destroy
+
+```ts
+destroy(): void
+```
+
+Frees the GPU memory of the world, and the device too if FORCE requested it; a device you gave
+stays yours. The world cannot be used after this.
+
+## Running
+
+### update
+
+```ts
+update(frameTime: number): number
+```
+
+Moves the world on by the real time of one frame, in seconds, and returns the steps it ran. It runs
+as many whole steps as the time holds, keeps the rest for the next frame, and runs
+`maxStepsPerFrame` at most. The steps are sent to the GPU without waiting for them. Before `init`
+it does nothing and returns 0. See [A step, from start to end](./a-step.md).
+
+Throws `RangeError` if `frameTime` is less than 0 or not a number, once the world has started.
+
+### run
+
+```ts
+run(steps: number): void
+```
+
+Runs so many whole steps now, whatever the time: for a test, or a world with a clock of its own.
+Throws `RangeError` if `steps` is not a whole number of at least 1, `Error` before `init`.
+
+### rehearse
+
+```ts
+rehearse(steps?: number): void
+```
+
+Lets the contacts of a scene learn the forces they must hold before it starts: so many steps run
+(20 if not said), and after each the bodies are put back as they were added, with the speed they
+were given, if any, while
+the contacts keep what they learned. Without it a tower built with its crates touching sinks for a
+moment at the start, since no contact yet holds the weight above it. Call it after `init`. The
+steps are not counted in `stepCount`. Particles are not put back: in a world with particles, they
+move during these steps.
+
+Throws `RangeError` if `steps` is not a whole number of at least 0, and `Error` before `init`
+unless `steps` is 0, which does nothing.
+
+### set
+
+```ts
+set(settings: WorldSettings): void
+```
+
+Changes how the world behaves, from the next step on: only what is given. It can be called before
+`init` too.
+
+| Setting | Type | What it changes |
+| --- | --- | --- |
+| `friction` | `number` | µ between two bodies, and between a body and the ground or a wall |
+| `rolling` | `number` | how much a ball resists rolling |
+| `gravity` | `Gravity` | the gravity, in place of the one the world had; bodies that sleep wake |
+| `substeps` | `number` | the substeps, in a world made with `particles` only; in one that started with no particle, rope, cloth or soft body it changes nothing |
+
+Throws `RangeError` if `substeps` is not a whole number of at least 1, and `Error` for `substeps` in
+a world made without `particles`: there they are fixed when it is made. A gravity that cannot be is
+refused only at the next `update` or `run`, which throws.
+
+## Properties
+
+| Property | Type | What it is |
+| --- | --- | --- |
+| `particles` | `WorldParticles \| undefined` | The particles: how they are solved, and their buffers. `undefined` in a world made without `particles`. |
+| `device` | `GPUDevice` | The device the world simulates on. Throws `Error` before `init` if none was given. |
+| `isStarted` | `boolean` | Whether `init` has run and the world steps. |
+| `step` | `number` | Seconds of simulated time per step. |
+| `stepCount` | `number` | Steps run so far. |
+| `time` | `number` | Seconds of simulated time so far: `stepCount × step`. |
+| `bodyBuffer` | `GPUBuffer` | The bodies on the GPU, a row of 96 bytes each, for a renderer: see [What a renderer reads](./drawing.md#rigid-bodies). Throws `Error` before `init`. |
+| `bodyCount` | `number` | Rows of `bodyBuffer` in use: the bodies, and the holes that bodies which left keep among them. |
+| `bodyRoom` | `number` | Rows there is room for: the bodies added and prepared, at least. 0 before `init`. |
+
+## world.particles
+
+In a world made with `particles`, `world.particles` is how its particles are solved, and where
+they are on the GPU.
+
+| Member | Type | What it is |
+| --- | --- | --- |
+| `set(settings)` | `(settings: ParticleSettings) => void` | Changes how the particles are solved, from the next step on: only what is given. |
+| `count` | `number` | How many particles are in the world now: ropes, cloths and soft bodies too. 0 before `init`. |
+| `buffer` | `GPUBuffer \| undefined` | A `vec4f` per particle: the center in xyz, in meters, 1 / mass in w. |
+| `sizesBuffer` | `GPUBuffer \| undefined` | A `vec4f` per particle: radius, name, body, out. With sizes, ropes, cloths or soft bodies. |
+| `velocityBuffer` | `GPUBuffer \| undefined` | A `vec4f` per particle: the velocity in xyz, in m/s. |
+| `registerBuffer` | `GPUBuffer \| undefined` | A `u32` per name: the row that particle is in now. With springs. |
+
+The buffers are `undefined` until the world starts with particles, and new after each `init`. The
+rows change order at every step. What each holds, and how to draw from them, is in
+[What a renderer reads](./drawing.md#particles).
+
+### ParticleSettings
+
+All of them can also be set before `init`. A number less than 0 throws `RangeError`, and then
+nothing is changed.
+
+| Setting | Type | Unit | Default | What it is |
+| --- | --- | --- | --- | --- |
+| `friction` | `number` | µ | the one of `WorldParticlesOptions` | Friction between two particles, and between a particle and a body. |
+| `rest` | `boolean` | | `true` | A particle that friction would hold still stays exactly where it is, so a heap stops creeping ([decision 064](../decisions/064-a-particle-that-hardly-moved-stays.md)). With a friction of 0 it holds nothing. |
+| `rounds` | `number` | | 3 | Rounds of pushes between particles in a substep. Rounded, and kept between 1 and 12. |
+| `levels` | `number` | | 0.5 | How much harder a particle with others above it pushes, so that the bottom of a pile does not sink; 0 turns it off ([decision 028](../decisions/028-level-strength.md)). Decision 068 chose 0.5 for the demos of heaps; the World uses it everywhere. |
+| `alpha` | `number` | | 0.5 | The solver sees a mass m as m^α: with 0.5, a particle of 100 kg pushes as one of 10 kg, which keeps piles of very different masses steady; 1 is the real masses ([decision 015](../decisions/015-half-and-half-on-positions.md)). |
+| `maxSpeed` | `number` | m/s | a radius per substep | The fastest a particle can go; 0 for no limit. The default is 12 m/s for particles of 10 cm and 2 substeps, three quarters of a radius per substep from 3 substeps on ([decision 027](../decisions/027-the-safe-speed-limit-by-default.md)). |
+| `springRounds` | `number` | | 4 with a cloth, 3 without | Passes over the springs of ropes, cloths and soft bodies in a substep: more, stiffer. |
+| `drag` | `number` | 1/s | 0 | How fast the air slows every particle: with 1, a particle left alone loses about two thirds of its speed in a second. It is what stops a rope from swinging. |
+
+Why these exist, and how to set them for a scene, is in [Particles and cells](./particles-and-cells.md),
+[Springs](./springs.md) and [Stability](./stability.md).
+
+```ts
+world.particles?.set({ friction: 0.3, drag: 0.5 })
+```
+
+## Types
+
+| Type | What it is |
+| --- | --- |
+| `Thing` | `Body \| Particles \| Wall \| Rope \| Cloth \| SoftBody`: what `add` takes. |
+| `WorldOptions`, `WorldParticlesOptions`, `WorldSettings`, `ParticleSettings`, `WorldParticles` | the objects of this page. |
+
+[A fountain](../../examples/fountain/ "demo")
+
+The fountain prepares 200 sets of 25 particles, lets one in at every frame, and when all are out
+removes the oldest, aims it again, and adds it back.

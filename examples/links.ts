@@ -12,12 +12,12 @@ export const chapterOf = (path: string): string | undefined =>
  * from there.
  *
  * A link to another file of the repo opens on GitHub, unless `onSite` knows a page of the site
- * that shows that file and returns its address. Every link that leaves the site opens a new tab.
+ * that shows that file and returns its address: it is given the link's `#part` too, if any. Every link that leaves the site opens a new tab.
  */
 export function fixLinks(
   element: HTMLElement,
   file: string,
-  onSite?: (path: string) => string | undefined,
+  onSite?: (path: string, hash: string) => string | undefined,
 ): void {
   for (const link of element.querySelectorAll('a')) {
     const href = link.getAttribute('href') ?? ''
@@ -27,7 +27,7 @@ export function fixLinks(
     if (!/^[a-z]+:/i.test(href)) {
       const target = new URL(href, `https://repo/${file}`)
       const path = target.pathname.slice(1)
-      const here = onSite?.(path)
+      const here = onSite?.(path, target.hash)
       if (here) {
         link.setAttribute('href', here)
         continue

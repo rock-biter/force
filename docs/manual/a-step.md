@@ -1,0 +1,118 @@
+---
+title: A step, from start to end
+group: How the engine works
+order: 2
+---
+
+A film is a row of still pictures, shown fast enough to look like motion. A simulation is the
+same: the world jumps from one moment to the next, a *step* at a time. This page follows one step,
+from the frame that asks for it to the last pass on the GPU.
+
+## Frames and fixed steps
+
+A step is 1/60 s of simulated time by default, about 16.7 ms, whatever the screen
+([decision 007](../decisions/007-step-length-and-limit.md)). Frames are not: a screen at 120 Hz
+draws every 8.3 ms, a slow phone every 33 ms. So `world.update(seconds)` puts the real time of the
+frame into an *accumulator*, runs a step for each whole 1/60 s it holds, and keeps the rest for
+the next frame:
+
+```js
+// a screen at 120 Hz
+world.update(1 / 120) // 0 steps: 8.3 ms wait in the accumulator
+world.update(1 / 120) // 1 step: now 16.7 ms have gathered
+// a frame of 30 FPS
+world.update(1 / 30) // 2 steps
+```
+
+A fixed step makes the world behave the same on every screen. At most 4 steps run in a frame, and
+the time beyond them is thrown away: below 15 frames a second the world runs in slow motion
+instead of falling further and further behind. Both numbers are options of the world: `step` and
+`maxStepsPerFrame`.
+
+## Substeps
+
+Each step is cut into equal *substeps*, and every substep is a small step of its own. Things move
+less in 1/120 s than in 1/60 s, so fewer contacts are missed and fewer overlaps grow deep. How many:
+
+- 2 in a world with particles ([decision 029](../decisions/029-three-rounds-two-substeps.md));
+  a world made with `particles` that starts with none has no particle passes, and its bodies keep
+  3;
+- 3 when it has a cloth ([decision 043](../decisions/043-three-substeps-for-cloths.md));
+- 3 in a world of rigid bodies alone ([decision 059](../decisions/059-blocks-are-solved-three-times-in-each-substep.md)).
+
+The option `substeps` says another number. In a world with particles, `world.set({ substeps })`
+changes it while it runs; without particles it is fixed when the world is made.
+
+## The passes, in order
+
+A *pass* is one launch of a compute shader over all the particles, or all the bodies: one thread
+for each, as a fragment shader runs once for each pixel. A step is many passes, often more than a
+hundred, written one after the other into one command buffer and sent to the GPU together.
+
+![The passes of a step, in order: once a step for the bodies, then the passes of each substep](./figures/step-pipeline.svg)
+
+**Once a step, for the bodies,** at the start of the first substep:
+
+- **mark**: which bodies have moved by more than 2 mm since their contacts were last found.
+- **clear, fill, link**: a grid of cells 2.2 m wide; each body writes itself in its cell, then
+  finds the bodies near it, in its cell and the 26 around.
+- **tire, spread** (7 times), **doze**: which bodies have been calm long enough to sleep.
+- **color** (twice): each body takes the smallest color none of its neighbours with a lower number
+  had, so that bodies that touch are mostly not solved at the same moment; two rounds do not
+  always part them all ([rigid bodies](./rigid-bodies.md)).
+- **find, gather**: the points of contact with the walls and with each neighbour, and for each
+  body the list of the contacts it is part of. See [rigid bodies](./rigid-bodies.md).
+
+**Then, in each substep:**
+
+1. **begin**: each body moves on to a first guess, by its speed and gravity. A kinematic body moves
+   by the speed it was given.
+2. **predict**: gravity is added to each particle's speed, and the particle moves to where that
+   speed takes it in a substep: its first guess. Everything after corrects that guess.
+3. **The address book**: count, sum, fill, move. The particles are sorted by the cell they are in,
+   so that each finds its neighbours fast. See [particles and cells](./particles-and-cells.md).
+4. **grab**: a hand that drags a cloth. Only on demo pages that build the passes themselves: a
+   `World` has no hand yet.
+5. **names, springs**: the register says in which row each particle is now, then the springs pull
+   their ends to their length, in a few passes over all their groups. See [springs](./springs.md).
+6. **normals, tethers**: trials for cloths that hold crates, again only on such pages.
+7. **levels**: how high each particle is in a pile, when the levels are on.
+8. **rounds**: 3 rounds of pushes between particles that overlap. See [contacts](./contacts.md).
+9. **count, push**: particles that touch a body push it, and are pushed back. See
+   [particles meet bodies](./particles-meet-bodies.md).
+10. **shove, prepare, solve, learn, finish**: each body takes what the particles pushed it by, then
+    the bodies are solved against each other and the walls, color after color, 3 times over.
+11. **uncover, cover**: in the last substep only, each body writes itself in a second grid, where
+    the particles will find it during the next step.
+12. **finish**: a particle that hardly moved stays where it was, at rest; any other gets its new
+    speed, how far it moved over the length of the substep, then the drag and the speed limit.
+    See [contacts](./contacts.md) and [stability](./stability.md).
+
+The bodies are solved after the particles have pushed them, so the ground and the other bodies have
+the last word in each substep: with the bodies first, a crate under a falling cloth went 190 mm
+into the floor, and 6 mm with the bodies last ([decision 053](../decisions/053-rigid-bodies-as-blocks-after-the-particles.md)).
+
+## Before the steps
+
+Before it writes the steps, `update` writes on the GPU what changed since the last frame: gravity,
+if another was set (every sleeping body then wakes); the bodies added, commanded or changed; and
+the sets of particles that came in or left. When the particles carry names, one more pass,
+`comings`, marks them by their names; a world with a single set of loose particles writes all of
+its rows again instead.
+
+## A world with no particles
+
+It runs the passes of the bodies alone: those of once a step, then in each substep begin, prepare,
+the solves and finish. No address book; no shove and no second grid, unless the world was made
+with `particles`.
+
+## What it costs
+
+Most passes run over every particle or every body once. A few run many times:
+
+- the springs: spring passes × groups, 4 × 12 = 48 launches a substep for a cloth with 12 links;
+- the rounds: 3 a substep, each reading the 27 cells around every particle;
+- the solve of the bodies: 3 times (one launch per color, then learn), 33 launches a substep with
+  the 10 colors there is room for by default. A body not of the color being solved stops at once.
+
+What a step costs in milliseconds depends on the scene and the device, and is not given here.

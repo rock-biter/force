@@ -1,0 +1,57 @@
+---
+title: Low-level exports
+group: API
+order: 10
+---
+
+> **These are the engine's inside.** The package exports them because some demos and lab pages
+> build on them: the page of the crates runs the passes of the bodies with its own options, the lab
+> of the heaps runs the passes of the particles. They follow the shaders, and **will change without
+> notice**, in any version. Most users need only the [World](./api-world.md) and the things it
+> holds.
+
+The world is made of two engines that share a device: the passes of the rigid bodies, and the
+passes of the particles, which ropes, cloths and soft bodies use too. A *pass* is one compute shader
+run over every body or every particle; a step is more than a hundred of them, in order
+([A step, from start to end](./a-step.md)). These exports make those passes and their buffers
+directly, with no world around them.
+
+## Functions and classes
+
+| Export | What it is for |
+| --- | --- |
+| `makeBodyPasses(device, options)` | Makes the buffers and compiles the passes of the rigid bodies, for a fixed number of them; returns a `BodyPasses`, which writes rows, runs whole steps, and gives the body buffer. Async. |
+| `makeParticlePipelines(device, options)` | Compiles the shaders of the particles, in the variants a scene asks for: sizes, springs, meeting bodies. Async. A world makes them once, and uses them again at every restart that needs the same ones. |
+| `makeParticlePasses(device, pipelines, options)` | Makes the buffers of a scene of particles, ropes and cloths, from the numbers it is given, and encodes their steps; returns a `ParticlePasses`. |
+| `Bodies` | The table of the bodies on the CPU: a row of `BODY_FLOATS` numbers for each, holes where bodies left, and the rows to write on the GPU before the next steps. No GPU. |
+| `writeBody(row, options)` | Writes one body, as `BodyOptions` say it, in a row of 24 numbers as the GPU holds it. Throws `RangeError` as `new Body` does. |
+| `gravityTable(gravity)` | A gravity as the shaders read it: how many sources, and 8 numbers for each of the 8 places. Throws `RangeError` for a gravity that cannot be. |
+
+## Numbers
+
+| Export | Value | What it is |
+| --- | --- | --- |
+| `BODY_FLOATS` | 24 | Numbers in a row of the body buffer: six `vec4f`, 96 bytes. A renderer needs it: see [What a renderer reads](./drawing.md#rigid-bodies). |
+| `SHAPE_BOX`, `SHAPE_BALL` | 0, 1 | The shape of a body, as its row says it. |
+| `WALLS` | 6 | Walls a world can have, the ground among them. |
+| `LINKS` | 20 | Neighbours a body can have. |
+| `SLOTS` | 26 | Sets of contacts of a body: one for each neighbour, and one for each wall. |
+| `SET_WORDS` | 8 | Numbers in a set of contacts: a normal, how many contacts, where the first is. |
+| `CONTACT_FLOATS` | 16 | Numbers in one contact. |
+| `NONE` | `0xffffffff` | "Nothing" in a buffer of whole numbers: no neighbour, no set. |
+| `MAX_ROUNDS` | 12 | The most rounds of pushes between particles in a substep. |
+
+## Types
+
+| Type | What it is |
+| --- | --- |
+| `BodyPasses`, `BodyPassesOptions` | what `makeBodyPasses` returns, and takes |
+| `ParticlePipelines`, `ParticlePipelinesOptions` | what `makeParticlePipelines` returns, and takes |
+| `ParticlePasses`, `ParticlePassesOptions` | what `makeParticlePasses` returns, and takes |
+| `Link` | one spring as the passes take it: two particle names, its group, its rest length, whether it resists folding, its compliance in m/N, its damping |
+| `ParticleNet` | a cloth as a sheet, for the trial of its surface |
+| `Profile` | a GPU timer and the names of the passes it times |
+
+The options of these functions, and what each returned member does, are documented in the source,
+in `src/body-passes.ts`, `src/particle-pipelines.ts`, `src/particle-passes.ts` and `src/bodies.ts`.
+Some options there are trials that the world does not use.

@@ -8,14 +8,28 @@
 
 import { REPO } from '../repo.js'
 
-/** The code of each demo, as text, loaded when asked: by its path from here. */
-const sources = import.meta.glob<string>('../*/main.ts', { query: '?raw', import: 'default' })
+// A demo shown inside a page of the documentation, in a frame: the way back to the home page at
+// its top left would lead the frame away, so the page hides it (site.css, .embedded).
+if (window.top !== window.self) document.body.classList.add('embedded')
 
-/** The folder of this page: "ropes" for ".../force/ropes/" or ".../ropes/index.html". */
-const folder = location.pathname
-  .split('/')
-  .filter((part) => part && part !== 'index.html')
-  .at(-1)
+/**
+ * The code of each demo, and of each live example of the documentation, as text, loaded when
+ * asked: by its path from here.
+ */
+const sources = import.meta.glob<string>(['../*/main.ts', '../docs/live/*/main.ts'], {
+  query: '?raw',
+  import: 'default',
+})
+
+/**
+ * The folder of this page from examples/: "ropes" for ".../force/ropes/", "docs/live/rope-give"
+ * for ".../docs/live/rope-give/index.html". The code is the one whose folder ends the address.
+ */
+const here = location.pathname.replace(/index\.html$/, '').replace(/\/$/, '')
+const folder = Object.keys(sources)
+  .map((key) => key.slice('../'.length, -'/main.ts'.length))
+  .filter((name) => here.endsWith(`/${name}`))
+  .sort((a, b) => b.length - a.length)[0]
 const load = folder ? sources[`../${folder}/main.ts`] : undefined
 if (folder && load) addButton(folder, load)
 

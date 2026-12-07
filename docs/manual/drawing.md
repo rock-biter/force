@@ -1,0 +1,193 @@
+---
+title: What a renderer reads
+group: Rendering
+order: 1
+---
+
+FORCE draws nothing. The world keeps where everything is in GPU buffers, and a renderer on the same
+device draws from them, with no copy: the positions never travel to the CPU and back
+([decision 012](../decisions/012-renderers-read-the-gpu-buffer.md)). This page says what is in each
+buffer and when a buffer is replaced by another, for any renderer. How to draw with a library is in
+a page of its own:
+
+- [three.js](./render-threejs.md);
+- Babylon.js, WebGPU directly, TypeGPU, PixiJS 3D: pages to come.
+
+## Why the renderer must share the device
+
+A WebGPU buffer belongs to the device that made it, and no other device can read it. If the
+renderer drew with one device and FORCE simulated on another, every position would have to be
+copied to the CPU and up again at every frame: 16 bytes per particle, a frame late. So you give the
+world the device your renderer draws with, or the other way round
+([decision 010](../decisions/010-device-from-outside.md)):
+
+```ts
+const device = await requestGPUDevice()
+const world = new World({ device /* , … */ })
+// then the renderer, on `device`: three.js takes it as new WebGPURenderer({ device })
+```
+
+One device has one queue, and the GPU runs what it is sent in that order. The steps that
+`world.update` sends run before the render that follows reads their results: there is nothing to
+wait for.
+
+## The buffers
+
+| Buffer | Exists | One row | Rows to draw |
+| --- | --- | --- | --- |
+| `world.particles.buffer` | in a world started with particles | `vec4f`: the center in xyz, in meters; 1 / mass in w, in 1/kg, 0 for a particle held still | the first `world.particles.count` |
+| `world.particles.sizesBuffer` | with `particles: { sizes: true }`, or a rope, a cloth or a soft body | `vec4f`: radius, name, body, out (below) | the same rows |
+| `world.particles.velocityBuffer` | with particles | `vec4f`: the velocity in xyz, in m/s | the same rows |
+| `world.particles.registerBuffer` | with springs: a rope, a cloth, a soft body with springs, a tie | `u32`: for each name, the row its particle is in now | one per name |
+| `world.bodyBuffer` | after `init` | six `vec4f`, 96 bytes (below) | the first `world.bodyCount` |
+
+All of them can be read, none written: what you write there is overwritten at the next step, or
+breaks it.
+
+## Particles
+
+### The rows move
+
+The world keeps its particles sorted by the cell of space they are in, so that particles near each
+other in space are near each other in memory, and the GPU reads less scattered memory
+([decision 033](../decisions/033-particles-in-order-by-default.md)). So a particle changes row as it
+moves: the particle in row 5 now may be in row 812 after the next step. How the cells work is in
+[Particles and cells](./particles-and-cells.md).
+
+For loose particles drawn all alike this changes nothing: draw the rows from 0 to
+`world.particles.count - 1`, as [Getting started](./getting-started.md) does. The mass, in w,
+moves with its particle, so coloring by mass works too. The heap demo colors each particle from
+light blue to red by `log(1 / w)`.
+
+The particles that are not in the world now, sets prepared and not yet added, or removed, wait in
+the rows after `count`. So if sets come and go, make the drawing for every row there is room for,
+`world.particles.buffer.size / 16` (16 bytes a row), and draw the first `count` at every frame.
+
+### What each particle is
+
+`world.particles.sizesBuffer` holds four numbers for each particle, in the same rows as the
+positions. Its name says sizes, but it holds more:
+
+| | What |
+| --- | --- |
+| x | the radius, in meters |
+| y | the name: a number that never changes, stored as a float |
+| z | the body: 0 for a loose particle; 1 for one of the first rope, cloth or soft body added, 2 for the second, and so on |
+| w | 1 for a particle that is not in the world now, 0 for one that is |
+
+Without sizes, ropes, cloths or soft bodies it does not exist, and every particle has the radius the world was
+made with.
+
+### Names and the register
+
+A rope is a chain: to draw it as a line or a tube you need its particles in order, from its first to
+its last, and the rows mix them up at every step. So every particle has a *name*, a number that
+never changes, and the world keeps a *register*: for each name, the row that particle is in now
+([decision 036](../decisions/036-names-and-a-register.md)). Reading the register is one more step
+of indirection, like reading an index buffer before the vertices.
+
+The names are given when the world starts. Ropes, cloths and soft bodies come first, in the order
+they were added; each says the name of its first particle in `first`, and particle `i` of it is
+name `thing.first + i`. In a shader:
+
+```ts
+const row = register[thing.first + i] // u32
+const center = positions[row].xyz
+```
+
+Sets of loose particles are named after them, but have no `first` in 0.2.0: their names are not
+yours to use yet.
+
+## Rigid bodies
+
+`world.bodyBuffer` has a row of 24 numbers for each body (`BODY_FLOATS`), six `vec4f`, 96 bytes
+([decision 066](../decisions/066-a-body-says-its-shape.md)):
+
+| `vec4f` | Numbers | What |
+| --- | --- | --- |
+| 0 | 0–2 | where its center is, in meters |
+| | 3 | its mass, in kg; 0 for a fixed or kinematic body |
+| 1 | 4–7 | how it is turned: a quaternion, x y z w |
+| 2 | 8–10 | its velocity, in m/s |
+| | 11 | the engine's |
+| 3 | 12–14 | its spin: radians a second, around the direction of the vector |
+| | 15 | the engine's |
+| 4 | 16–18 | half its sizes, in meters; a ball has its radius three times |
+| | 19 | 0 awake; 1 or 2 asleep |
+| 5 | 20 | its shape: 0 a box (`SHAPE_BOX`), 1 a ball (`SHAPE_BALL`) |
+| | 21 | not used yet |
+| | 22 | 1 for a kinematic body |
+| | 23 | its gravity scale |
+
+A body keeps its row while it is in the world: the row is `body.index`. When a body is removed, its
+row becomes a *hole*: a body with no size, far above the scene at y = 5000 m, that nothing meets.
+The next body added takes it. So draw the first `world.bodyCount` rows, holes included: a hole has
+half sizes of 0, and a shader that scales a mesh by them draws nothing there.
+
+To draw a body: scale a mesh of its shape by the half sizes, turn it by the quaternion, and move it
+to its center, in the vertex shader. With three.js: [rigid bodies](./render-threejs.md#rigid-bodies).
+
+## Ropes and cloths
+
+A rope, a cloth or a soft body is drawn through the register: particle `i` of it is the name
+`thing.first + i`, and the register gives its row now.
+
+- **A cloth** is laid out as a three.js `PlaneGeometry`, whatever the renderer: particle `i` of a
+  cloth of `columns` × `rows` is vertex `i` of a grid of `columns − 1` × `rows − 1` squares, row
+  after row from the top ([Cloth](./api-cloth.md)). So the triangles of such a grid join the right
+  particles, and a vertex shader only has to find where each one is.
+- **A rope** is its names in order, from `rope.first` to `rope.first + rope.count − 1`: a line, or
+  a tube with a ring of vertices around each particle.
+- **A net or a soft body** of your own: you know which particles each line or triangle joins, since
+  you gave them.
+
+With three.js: [ropes and cloths](./render-threejs.md#ropes-and-cloths).
+
+## When a buffer is replaced
+
+A GPU buffer never changes size once it is made. So when a world needs more room, it makes new
+buffers, and a renderer must read the new ones.
+
+| Buffer | A new one | Destroyed by |
+| --- | --- | --- |
+| the four buffers of `world.particles` | at every `init` | `clear()`, `destroy()` |
+| `world.bodyBuffer` | at an `init` that needs room for more bodies than any before | that `init`, and `destroy()` |
+
+Between `clear()` and the next `init`, `world.particles.buffer` is `undefined`. The rule the demos
+follow:
+
+- Before `world.clear()` or `world.destroy()`, take out of the scene what reads the particles: the
+  renderer would go on reading a buffer that no longer exists.
+- After `await world.init()`, make the meshes of the particles again, and those of the bodies if
+  `world.bodyBuffer` is not the one they read.
+
+## Reading on the CPU
+
+For a game you sometimes need a number on the CPU: whether a crate fell off the table. Copy the
+buffer into one the CPU can map, and wait for it:
+
+```ts
+import { BODY_FLOATS, type World } from 'force-gpu'
+
+/** The rows of the bodies as they are once the steps sent so far are done. */
+async function readBodies(world: World): Promise<Float32Array> {
+  const { device } = world
+  const size = world.bodyCount * BODY_FLOATS * 4 // bytes
+  const copy = device.createBuffer({ size, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ })
+  const encoder = device.createCommandEncoder()
+  encoder.copyBufferToBuffer(world.bodyBuffer, 0, copy, 0, size)
+  device.queue.submit([encoder.finish()])
+  await copy.mapAsync(GPUMapMode.READ)
+  const rows = new Float32Array(copy.getMappedRange().slice(0))
+  copy.destroy()
+  return rows
+}
+
+// where a body is: its row, then the first three numbers
+const rows = await readBodies(world)
+const y = rows[body.index * BODY_FLOATS + 1]
+```
+
+It waits for the GPU to finish every step sent so far, and the answer arrives a frame or more
+late: fine now and then, not for every body at every frame. The particles' buffers can be copied
+the same way, 16 bytes a row.

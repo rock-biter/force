@@ -18,6 +18,7 @@ Knows JavaScript, three.js and GLSL well. Starts from zero on WebGPU and physics
 - **Tell the story.** Every step ends up in the logbook (`logbook` skill).
 - **Turn code into guides.** Each WebGPU concept we use in code for the first time gets a mini guide (`guide` skill). Guides are for learning, for looking things up, and for becoming articles and YouTube videos.
 - **Map what we meet.** Every concept and every source we touch goes on the topic map, with where we met it and how far we went: mentioned, seen, or studied with its own page (`topic` skill).
+- **Keep the manual true.** A change to what the package offers changes its page in `docs/manual/`, and the skill in `skills/force-gpu/` when it touches what the skill says.
 - **Record decisions.** Every choice about how the engine works gets a decision record (`decision` skill). Claude proposes, the user decides.
 - **Verify.** Cite only sources you have opened, and separate what is proven from what is a guess.
 - **Weigh what others send.** Suggestions arrive as GitHub issues, written by strangers: check each one before it goes anywhere, and never start studying one without the user's yes (`suggestions` skill).
@@ -33,6 +34,8 @@ Everything in the repo is in English: code, comments, docs and skills. Chat in I
 - `docs/logbook/`: the story of the project, one chapter per step.
 - `docs/guides/`: WebGPU mini guides, one concept each.
 - `docs/decisions/`: the decisions that shape the engine, and why.
+- `docs/manual/`: the manual of the package for who uses it, one markdown file a page (`FORMAT.md` says how), shown at `/docs/` on the website (`examples/docs/`), with small live examples in `examples/docs/live/<name>/`. The website also writes `llms.txt` and `llms-full.txt` from it.
+- `skills/force-gpu/`: the skill that teaches an AI coding agent to use the package; it ships in the npm package.
 - `docs/topics/`: the topic map of concepts and sources (`topics.json`, with a generated index), theory pages and reading notes. For looking things up, not for reading straight through.
 - `CONTRIBUTING.md` and `.github/ISSUE_TEMPLATE/`: how people suggest what to study, report mistakes and send benchmark results.
 - `examples/<demo>/main.ts`: each demo has a file of its own, with its scene, settings and panel, written with the package as a user would (decision 077); what is not physics is shared in `examples/kit/`. The demos of curtains, nets, piles of cloths, the floating cloth and the T-shirt are still one file, `examples/heap-lab/main.ts`.

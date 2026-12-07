@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 390" font-family="ui-monospace, Menlo, monospace" font-size="12">
+  <title>The address book: count, sum, fill</title>
+  <rect x="0" y="0" width="640" height="390" fill="#f2f1ec"/>
+  <text x="20" y="46" fill="#85857f">particles</text>
+  <circle cx="230.0" cy="42" r="15" fill="#4ea3ff"/>
+  <text x="230.0" y="46" text-anchor="middle" fill="#16161a" font-size="13">a</text>
+  <circle cx="290.0" cy="42" r="15" fill="#4ea3ff"/>
+  <text x="290.0" y="46" text-anchor="middle" fill="#16161a" font-size="13">b</text>
+  <circle cx="350.0" cy="42" r="15" fill="#4ea3ff"/>
+  <text x="350.0" y="46" text-anchor="middle" fill="#16161a" font-size="13">c</text>
+  <circle cx="410.0" cy="42" r="15" fill="#4ea3ff"/>
+  <text x="410.0" y="46" text-anchor="middle" fill="#16161a" font-size="13">d</text>
+  <circle cx="470.0" cy="42" r="15" fill="#4ea3ff"/>
+  <text x="470.0" y="46" text-anchor="middle" fill="#16161a" font-size="13">e</text>
+  <circle cx="530.0" cy="42" r="15" fill="#4ea3ff"/>
+  <text x="530.0" y="46" text-anchor="middle" fill="#16161a" font-size="13">f</text>
+  <text x="20" y="84" fill="#85857f">in cell</text>
+  <text x="230.0" y="84" text-anchor="middle" fill="#16161a" font-size="13">0</text>
+  <text x="290.0" y="84" text-anchor="middle" fill="#16161a" font-size="13">3</text>
+  <text x="350.0" y="84" text-anchor="middle" fill="#16161a" font-size="13">0</text>
+  <text x="410.0" y="84" text-anchor="middle" fill="#16161a" font-size="13">1</text>
+  <text x="470.0" y="84" text-anchor="middle" fill="#16161a" font-size="13">3</text>
+  <text x="530.0" y="84" text-anchor="middle" fill="#16161a" font-size="13">0</text>
+  <text x="20" y="144" fill="#d1495b">1 count</text>
+  <rect x="200" y="124" width="60" height="30" fill="none" stroke="#16161a" stroke-width="1.2"/>
+  <text x="230.0" y="144" text-anchor="middle" fill="#16161a" font-size="13">3</text>
+  <text x="230.0" y="116" text-anchor="middle" fill="#85857f">cell 0</text>
+  <rect x="260" y="124" width="60" height="30" fill="none" stroke="#16161a" stroke-width="1.2"/>
+  <text x="290.0" y="144" text-anchor="middle" fill="#16161a" font-size="13">1</text>
+  <text x="290.0" y="116" text-anchor="middle" fill="#85857f">cell 1</text>
+  <rect x="320" y="124" width="60" height="30" fill="none" stroke="#16161a" stroke-width="1.2"/>
+  <text x="350.0" y="144" text-anchor="middle" fill="#16161a" font-size="13">0</text>
+  <text x="350.0" y="116" text-anchor="middle" fill="#85857f">cell 2</text>
+  <rect x="380" y="124" width="60" height="30" fill="none" stroke="#16161a" stroke-width="1.2"/>
+  <text x="410.0" y="144" text-anchor="middle" fill="#16161a" font-size="13">2</text>
+  <text x="410.0" y="116" text-anchor="middle" fill="#85857f">cell 3</text>
+  <text x="456" y="144" fill="#85857f">particles in each cell</text>
+  <text x="20" y="214" fill="#d1495b">2 sum</text>
+  <rect x="200" y="194" width="60" height="30" fill="none" stroke="#16161a" stroke-width="1.2"/>
+  <text x="230.0" y="214" text-anchor="middle" fill="#16161a" font-size="13">0</text>
+  <text x="230.0" y="186" text-anchor="middle" fill="#85857f">cell 0</text>
+  <rect x="260" y="194" width="60" height="30" fill="none" stroke="#16161a" stroke-width="1.2"/>
+  <text x="290.0" y="214" text-anchor="middle" fill="#16161a" font-size="13">3</text>
+  <text x="290.0" y="186" text-anchor="middle" fill="#85857f">cell 1</text>
+  <rect x="320" y="194" width="60" height="30" fill="none" stroke="#16161a" stroke-width="1.2"/>
+  <text x="350.0" y="214" text-anchor="middle" fill="#16161a" font-size="13">4</text>
+  <text x="350.0" y="186" text-anchor="middle" fill="#85857f">cell 2</text>
+  <rect x="380" y="194" width="60" height="30" fill="none" stroke="#16161a" stroke-width="1.2"/>
+  <text x="410.0" y="214" text-anchor="middle" fill="#16161a" font-size="13">4</text>
+  <text x="410.0" y="186" text-anchor="middle" fill="#85857f">cell 3</text>
+  <text x="456" y="214" fill="#85857f">the row where it begins</text>
+  <text x="20" y="294" fill="#d1495b">3 fill</text>
+  <rect x="200" y="274" width="60" height="30" fill="none" stroke="#16161a" stroke-width="1.2"/>
+  <text x="230.0" y="294" text-anchor="middle" fill="#16161a" font-size="13">a</text>
+  <text x="230.0" y="266" text-anchor="middle" fill="#85857f">row 0</text>
+  <rect x="260" y="274" width="60" height="30" fill="none" stroke="#16161a" stroke-width="1.2"/>
+  <text x="290.0" y="294" text-anchor="middle" fill="#16161a" font-size="13">c</text>
+  <text x="290.0" y="266" text-anchor="middle" fill="#85857f">row 1</text>
+  <rect x="320" y="274" width="60" height="30" fill="none" stroke="#16161a" stroke-width="1.2"/>
+  <text x="350.0" y="294" text-anchor="middle" fill="#16161a" font-size="13">f</text>
+  <text x="350.0" y="266" text-anchor="middle" fill="#85857f">row 2</text>
+  <rect x="380" y="274" width="60" height="30" fill="none" stroke="#16161a" stroke-width="1.2"/>
+  <text x="410.0" y="294" text-anchor="middle" fill="#16161a" font-size="13">d</text>
+  <text x="410.0" y="266" text-anchor="middle" fill="#85857f">row 3</text>
+  <rect x="440" y="274" width="60" height="30" fill="none" stroke="#16161a" stroke-width="1.2"/>
+  <text x="470.0" y="294" text-anchor="middle" fill="#16161a" font-size="13">b</text>
+  <text x="470.0" y="266" text-anchor="middle" fill="#85857f">row 4</text>
+  <rect x="500" y="274" width="60" height="30" fill="none" stroke="#16161a" stroke-width="1.2"/>
+  <text x="530.0" y="294" text-anchor="middle" fill="#16161a" font-size="13">e</text>
+  <text x="530.0" y="266" text-anchor="middle" fill="#85857f">row 5</text>
+  <path d="M 204 312 L 204 318 L 376 318 L 376 312" fill="none" stroke="#85857f" stroke-width="1.2"/>
+  <text x="290.0" y="336" text-anchor="middle" fill="#85857f">cell 0</text>
+  <path d="M 384 312 L 384 318 L 436 318 L 436 312" fill="none" stroke="#85857f" stroke-width="1.2"/>
+  <text x="410.0" y="336" text-anchor="middle" fill="#85857f">cell 1</text>
+  <path d="M 444 312 L 444 318 L 556 318 L 556 312" fill="none" stroke="#85857f" stroke-width="1.2"/>
+  <text x="500.0" y="336" text-anchor="middle" fill="#85857f">cell 3</text>
+  <text x="20" y="372" fill="#85857f">a cell finds its particles in one stretch of rows; in a cell, any order</text>
+</svg>

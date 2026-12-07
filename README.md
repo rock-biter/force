@@ -4,8 +4,8 @@
 
 A GPU-first physics engine for the web, built on [WebGPU](https://www.w3.org/TR/webgpu/).
 
-**[Demos →](https://rock-biter.github.io/force/)** · [npm](https://www.npmjs.com/package/force-gpu) ·
-[Logbook](./docs/README.md)
+**[Demos →](https://rock-biter.github.io/force/)** · [Docs](https://rock-biter.github.io/force/docs/) ·
+[npm](https://www.npmjs.com/package/force-gpu) · [Logbook](./docs/README.md)
 
 > **Early development**, version 0.2.0: the API will still change without notice.
 
@@ -77,6 +77,10 @@ device each, every position would travel through the CPU. With no `device`, FORC
 
 Every demo on the [website](https://rock-biter.github.io/force/) has a button that shows its code.
 
+The [documentation](https://rock-biter.github.io/force/docs/) explains every class, and how a step
+works inside. Coding with an AI agent? Give it the skill in
+[`skills/force-gpu`](./skills/force-gpu/SKILL.md), also in the npm package from the next version.
+
 ## Requirements
 
 A [browser with WebGPU](https://github.com/gpuweb/gpuweb/wiki/Implementation-Status), on a page
@@ -86,9 +90,9 @@ served from HTTPS or localhost. On TypeScript 5, also install
 ## Where we are
 
 *December 7, 2026.* Version 0.2.0: rigid boxes and balls, particles, walls, ropes, cloths and soft
-bodies of your own, with a [net of ropes](https://rock-biter.github.io/force/rope-net/) as the
-latest demo. Next: the hand that grabs a cloth, and the last demos moved to the package. The whole
-story is in the [logbook](./docs/README.md).
+bodies of your own. The [documentation](https://rock-biter.github.io/force/docs/) explains how to use
+it and how a step works inside, with live examples. Next: the hand that grabs a cloth, and the last
+demos moved to the package. The whole story is in the [logbook](./docs/README.md).
 
 ## Development
 

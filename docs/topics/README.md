@@ -5,8 +5,8 @@
 Everything we have met while building FORCE, concepts and sources, and how far we went with each
 one. Use it to look up a term, to find what to read, or to pick what to explore next.
 
-- **408 concepts:** ● 33 studied · ◐ 218 seen · ○ 157 mentioned
-- **242 sources:** ● 15 studied · ◐ 17 seen · ○ 210 mentioned · read by Claude: 124 parts, 51 in full
+- **409 concepts:** ● 33 studied · ◐ 219 seen · ○ 157 mentioned
+- **243 sources:** ● 15 studied · ◐ 18 seen · ○ 210 mentioned · read by Claude: 125 parts, 51 in full
 
 | | Status | What it means |
 | --- | --- | --- |
@@ -708,6 +708,7 @@ How we learn and write things down.
 | | Concept | In short | Part of | First cited in |
 | --- | --- | --- | --- | --- |
 | ◐ | A clock on every pass | Timing one step with each launch as a pass of its own, the GPU writing when it begins and ends, and summing the time of each kind: slower than a real step, but it shows where the time goes |  | [090](../logbook/090-what-a-step-costs.md) |
+| ◐ | A skill for AI agents | A short file of instructions an AI coding agent reads when a task calls for it: what a library is, the shape of every program, the mistakes to avoid, where to read more |  | [130](../logbook/130-a-manual.md) |
 | ◐ | Decision record | A short page per design choice: what we chose, why, and what we left out, so nobody has to accept or reverse it blindly |  | [006](../logbook/006-the-decision-log.md) |
 | ◐ | Kinds of documentation | Texts for learning, for doing, for looking up and for understanding work best kept apart |  | [002](../logbook/002-the-toolbox.md) |
 | ◐ | Measuring overlaps | Counting, by script, how deep every pair of bodies of a scene ends into each other: what the eye sees as crates sunk in a pile, as a number to compare before and after |  | [089](../logbook/089-crates-that-hold.md) |
@@ -718,3 +719,4 @@ How we learn and write things down.
 | --- | --- | --- | --- | --- | --- | --- |
 | ◐ | [Diátaxis](https://diataxis.fr/) | Documentation | Keeping what you read to learn apart from what you look up | Kinds of documentation | [002](../logbook/002-the-toolbox.md) |  |
 | ◐ | [Documenting Architecture Decisions](https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions)<br>*Michael Nygard, 2011* | Article | The post that proposed decision records: context, decision, status and consequences, superseded but never deleted | Decision record | [006](../logbook/006-the-decision-log.md) |  |
+| ◐ | [llms.txt](https://llmstxt.org/) | Specification | A proposal for a markdown file at /llms.txt that tells an AI agent what a site is and where its pages are, as plain markdown: a title, a summary, then lists of links | A skill for AI agents | [130](../logbook/130-a-manual.md) | Parts |

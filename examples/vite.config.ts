@@ -4,10 +4,15 @@ import { defineConfig, type HtmlTagDescriptor, type Plugin } from 'vite'
 
 const root = fileURLToPath(new URL('.', import.meta.url))
 
-// The pages of the site: the home page, and every folder here that has an index.html of its own.
-const pages = readdirSync(root, { withFileTypes: true })
-  .filter((entry) => entry.isDirectory() && existsSync(`${root}${entry.name}/index.html`))
-  .map((entry) => `${root}${entry.name}/index.html`)
+// The pages of the site: the home page, every folder here that has an index.html of its own, and
+// the small live examples of the documentation, in docs/live/<name>/.
+const pagesIn = (folder: string) =>
+  existsSync(folder)
+    ? readdirSync(folder, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory() && existsSync(`${folder}${entry.name}/index.html`))
+        .map((entry) => `${folder}${entry.name}/index.html`)
+    : []
+const pages = [...pagesIn(root), ...pagesIn(`${root}docs/live/`)]
 
 /** Where the site is online, from package.json: "https://<user>.github.io/force/". */
 const SITE: string = JSON.parse(
@@ -61,12 +66,69 @@ function sharedHead(): Plugin {
   }
 }
 
+/** Where the repo's files are served as they are: "https://raw.githubusercontent.com/<owner>/<repo>/main/". */
+const RAW: string = `${JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+  .repository.url.replace(/^git\+/, '')
+  .replace(/\.git$/, '')
+  .replace('github.com', 'raw.githubusercontent.com')}/main/`
+
+/**
+ * For AI agents (llmstxt.org): `llms.txt`, the pages of the manual by group, each with the address
+ * of its markdown, and the agents' skill; `llms-full.txt`, every page in one file. Written from
+ * docs/manual/ at every build, so they never lag behind the pages.
+ */
+function forAgents(): Plugin {
+  const GROUPS = ['Start', 'Rendering', 'How the engine works', 'API', 'For agents']
+  return {
+    name: 'force:for-agents',
+    apply: 'build',
+    generateBundle() {
+      const folder = fileURLToPath(new URL('../docs/manual/', import.meta.url))
+      const pages = readdirSync(folder)
+        .filter((name) => name.endsWith('.md') && name !== 'FORMAT.md')
+        .map((name) => {
+          const text = readFileSync(`${folder}${name}`, 'utf8')
+          const field = (key: string) => text.match(new RegExp(`^${key}: (.+)$`, 'm'))?.[1]
+          return {
+            name,
+            title: field('title') ?? name,
+            group: field('group') ?? 'Start',
+            order: Number(field('order') ?? 99),
+            body: text.replace(/^---\n[\s\S]*?\n---\n/, ''),
+          }
+        })
+        .sort((a, b) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group) || a.order - b.order)
+      const list = GROUPS.map((group) => {
+        const inGroup = pages.filter((page) => page.group === group)
+        return inGroup.length
+          ? `## ${group}\n\n${inGroup.map((page) => `- [${page.title}](${RAW}docs/manual/${page.name})`).join('\n')}\n`
+          : ''
+      })
+        .filter(Boolean)
+        .join('\n')
+      const head =
+        '# FORCE\n\n> A GPU-first physics engine for the web, built on WebGPU: the npm package force-gpu.' +
+        ` Documentation for people: ${SITE}docs/\n\n`
+      this.emitFile({
+        type: 'asset',
+        fileName: 'llms.txt',
+        source: `${head}${list}\n## Skill\n\n- [force-gpu](${RAW}skills/force-gpu/SKILL.md): how an agent writes code with the engine\n`,
+      })
+      this.emitFile({
+        type: 'asset',
+        fileName: 'llms-full.txt',
+        source: head + pages.map((page) => `# ${page.title}\n\n${page.body.trim()}\n`).join('\n'),
+      })
+    },
+  }
+}
+
 // Examples import 'force-gpu' like real users do, but resolve it to the source for live reload.
 export default defineConfig({
   // Relative addresses: the built site works at the root of a domain and inside a folder, such as
   // "<user>.github.io/force/", without knowing which.
   base: './',
-  plugins: [sharedHead()],
+  plugins: [sharedHead(), forAgents()],
   resolve: {
     alias: { 'force-gpu': fileURLToPath(new URL('../src/index.ts', import.meta.url)) },
   },

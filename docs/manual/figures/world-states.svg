@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" font-family="ui-monospace, Menlo, monospace" font-size="12">
+  <title>The states of a world</title>
+  <rect x="0" y="0" width="640" height="300" fill="#f2f1ec"/>
+  <defs>
+    <marker id="ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#16161a"/>
+    </marker>
+    <marker id="red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#d1495b"/>
+    </marker>
+  </defs>
+
+  <!-- new World() -->
+  <text x="145" y="34" text-anchor="middle" fill="#16161a" font-size="13">new World(options)</text>
+  <line x1="145" y1="44" x2="145" y2="118" stroke="#16161a" stroke-width="1.5" marker-end="url(#ink)"/>
+
+  <!-- not started -->
+  <rect x="60" y="120" width="170" height="70" rx="8" fill="none" stroke="#16161a" stroke-width="1.5"/>
+  <text x="145" y="144" text-anchor="middle" fill="#16161a" font-size="13">not started</text>
+  <text x="145" y="164" text-anchor="middle" fill="#85857f">add · prepare</text>
+  <text x="145" y="180" text-anchor="middle" fill="#85857f">tie · remove</text>
+
+  <!-- init -->
+  <line x1="232" y1="155" x2="276" y2="155" stroke="#d1495b" stroke-width="2" marker-end="url(#red)"/>
+  <text x="254" y="144" text-anchor="middle" fill="#d1495b">init()</text>
+
+  <!-- starting -->
+  <rect x="278" y="120" width="130" height="70" rx="8" fill="none" stroke="#d1495b" stroke-width="1.5"/>
+  <text x="343" y="144" text-anchor="middle" fill="#16161a" font-size="13">starting</text>
+  <text x="343" y="164" text-anchor="middle" fill="#85857f">takes nothing:</text>
+  <text x="343" y="180" text-anchor="middle" fill="#85857f">await it</text>
+
+  <!-- ready -->
+  <line x1="410" y1="155" x2="448" y2="155" stroke="#16161a" stroke-width="1.5" marker-end="url(#ink)"/>
+
+  <!-- running -->
+  <rect x="450" y="120" width="170" height="70" rx="8" fill="none" stroke="#16161a" stroke-width="1.5"/>
+  <text x="535" y="144" text-anchor="middle" fill="#16161a" font-size="13">running</text>
+  <text x="535" y="164" text-anchor="middle" fill="#85857f">update · run · set</text>
+  <text x="535" y="180" text-anchor="middle" fill="#85857f">add · remove</text>
+
+  <!-- clear -->
+  <path d="M 500 192 C 500 250, 145 250, 145 194" fill="none" stroke="#16161a" stroke-width="1.5" marker-end="url(#ink)"/>
+  <text x="322" y="262" text-anchor="middle" fill="#16161a">clear()</text>
+  <text x="322" y="280" text-anchor="middle" fill="#85857f">every thing out; the bodies' room kept</text>
+
+  <!-- destroy -->
+  <line x1="590" y1="192" x2="590" y2="236" stroke="#16161a" stroke-width="1.5" marker-end="url(#ink)"/>
+  <text x="582" y="219" text-anchor="end" fill="#16161a">destroy()</text>
+  <rect x="540" y="238" width="80" height="34" rx="8" fill="none" stroke="#85857f" stroke-width="1.5"/>
+  <text x="580" y="260" text-anchor="middle" fill="#85857f">gone</text>
+  <text x="580" y="291" text-anchor="middle" fill="#85857f">from any state</text>
+</svg>

@@ -1,0 +1,126 @@
+---
+name: force-gpu
+description: Writes and fixes code that uses force-gpu (FORCE), a physics engine for the web that runs on the GPU with WebGPU - worlds of particles, rigid boxes and balls, ropes, cloths, soft bodies, walls and gravity, stepped on the GPU and drawn by three.js or another renderer straight from GPU buffers. Use whenever a project imports force-gpu, or the user wants GPU physics, particles, cloth or ropes in a web page with WebGPU.
+---
+
+# force-gpu
+
+FORCE simulates and draws nothing. A `World` holds what you give it, moves it on in fixed steps of
+1/60 s on the GPU, and leaves the results in GPU buffers that a renderer on the same `GPUDevice`
+reads with no copy. Version 0.2: the API still changes. When unsure of a name or an option, read
+`node_modules/force-gpu/dist/*.d.ts`: every option is documented there, with its unit and default.
+
+## The shape of every program
+
+```ts
+import { Body, Ground, Particles, requestGPUDevice, World } from 'force-gpu'
+
+const device = await requestGPUDevice() // throws WebGPUUnavailableError with no WebGPU
+const world = new World({ device, ground: new Ground(), particles: { radius: 0.1 } })
+
+// 1. Fill it: everything the world will hold, before init.
+world.add(new Particles({ positions })) // Float32Array, 4 numbers a particle: x, y, z, 1/mass
+world.add(new Body({ shape: { box: [1, 1, 1] }, position: [0, 3, 0], density: 400 }))
+
+// 2. Start it: GPU memory is kept and shaders are compiled here.
+await world.init()
+
+// 3. Step it at every frame, with the frame's time in SECONDS (not milliseconds).
+renderer.setAnimationLoop((now) => {
+  world.update(seconds) // runs as many 1/60 s steps as the time holds, 4 at most
+  renderer.render(scene, camera)
+})
+```
+
+## Rules that break a scene when missed
+
+1. **One device.** Give the world the same `GPUDevice` as the renderer
+   (`new WebGPURenderer({ device })`). Buffers cannot cross devices.
+2. **Fill, then start.** Things are given with `world.add` before `await world.init()`. After init
+   only bodies and particle sets that were announced with `world.prepare(...)` before init can
+   enter (`world.add`) and leave (`world.remove`). Ropes, cloths, soft bodies, walls and ties
+   (`world.tie`) are given before init only.
+3. **To change what a world holds otherwise:** `world.clear()`, add again, `await world.init()`
+   again. Every init gives new buffers: make the drawing again after it.
+4. **The particle radius belongs to the world**, set in `new World({ particles: { radius } })`. For
+   another radius make another world (`world.destroy()` the old one after taking its drawing out of
+   the scene). A world made without `particles` takes no particles, ropes, cloths or soft bodies.
+5. **Units:** meters, kilograms, seconds; Y up; gravity 9.81 m/s² down unless `gravity` says
+   otherwise. A box is given by its full sizes, `{ box: [width, height, depth] }`, a ball by its
+   radius, `{ ball: r }`. Turns are quaternions `[x, y, z, w]`. Bodies default to 1000 kg/m³.
+6. **Particle data:** positions are 4 numbers a particle, x, y, z and 1 / mass (0 = held still);
+   velocities, when given, 3 numbers a particle.
+7. **Walls never move**, and a world has 6 at most, the ground included. A `Wall` is written as a
+   three.js `Plane`: `normal · p + constant = 0`, the normal pointing to the side things stay on.
+8. **Held particles stay where they start** (`pin`, `pinStart`, `pinRow`, 1/mass of 0): give a
+   rope, cloth or soft body its final shape at the start, do not plan to pull it into shape later.
+9. **Springs:** `give` is in millimeters per newton, 0 is a rod; `damping` is a ratio from 0 to 1
+   and does nothing to a spring that does not give. A spring of a `SoftBody` or a tie rests at the
+   distance its two particles have at the start, unless `rest` is given.
+10. **Kinematic bodies** (`type: 'kinematic'`) go where the page says, with `moveTo(position)`
+    before `update`: nothing in the simulation stops them. Use one for a hand or a paddle.
+
+## Drawing (three.js r187, WebGPURenderer)
+
+- `world.particles.buffer`: one vec4 per particle, the center in xyz; `world.particles.count` of
+  them. The rows change order at every substep (particles are kept sorted by space).
+- To find a given particle of a rope, cloth or soft body, use `world.particles.registerBuffer`:
+  one u32 per name, the row that particle is in now; particle `i` of a thing has the name
+  `thing.first + i` (set by init).
+- `world.bodyBuffer`: `BODY_FLOATS` (24) floats per body, `world.bodyCount` rows: position 0-2,
+  mass 3, turn (quaternion) 4-7, velocity 8-10, spin 12-14, half sizes 16-18, asleep 19, shape 20
+  (0 box, 1 ball), kinematic 22. A row of a body that left the world is parked far away.
+
+three.js has no public way to read a buffer it did not create; this works in r187:
+
+```ts
+import { instanceIndex, positionGeometry, storage } from 'three/tsl'
+import { InstancedMesh, MeshStandardNodeMaterial, SphereGeometry, StorageInstancedBufferAttribute } from 'three/webgpu'
+
+const { count, buffer } = world.particles! // after init
+const centers = new StorageInstancedBufferAttribute(count, 4)
+;(renderer.backend as any).get(centers).buffer = buffer // the world's buffer, no copy
+const material = new MeshStandardNodeMaterial({ color: 0x4ea3ff })
+material.positionNode = positionGeometry.add(storage(centers, 'vec4', count).toReadOnly().element(instanceIndex).xyz)
+const mesh = new InstancedMesh(new SphereGeometry(radius, 16, 8), material, count)
+mesh.frustumCulled = false
+```
+
+Never `dispose()` an attribute that wraps a world's buffer: three.js would destroy it.
+
+## What to change when it looks wrong
+
+| You see | Try |
+|---|---|
+| A pile that never rests, or flows like a liquid | particle `friction` up (default 0.5): `world.particles.set({ friction })` |
+| Particles go through each other at speed | `substeps` up in `new World` (default 2, 3 with a cloth) |
+| Ropes or nets sag and stretch too much | `world.particles.set({ springRounds })` up (default 3, 4 with a cloth), more substeps, `give: 0` |
+| A cloth passes through itself | 3 or more substeps (the default with a cloth) |
+| Particles stop at a speed | the safe speed limit, one radius per substep: `world.particles.set({ maxSpeed })` in m/s |
+| Bodies slide too much, or balls roll for ever | `world.set({ friction, rolling })` |
+| Particles go into a rigid body among many | more than 16 bodies share a 60 cm cell of the grid particles find bodies in: fewer, larger bodies |
+
+## API at a glance
+
+| Export | What |
+|---|---|
+| `World` | `add`, `prepare`, `remove`, `tie`, `init`, `update`, `run`, `set`, `particles.set`, `clear`, `destroy`, `bodyBuffer`, `bodyCount`, `particles.{buffer,count,registerBuffer,sizesBuffer,velocityBuffer}` |
+| `Body` | `{ shape, type, position, turn, velocity, spin, mass or density }`; `moveTo`, `place`, `reshape`, `reset` |
+| `Particles` | `{ positions, sizes?, velocities? }`: a set of loose particles |
+| `Rope` | `{ particles or length, position, turn }` or `{ from, to }`; `pin`, `pinStart`, `pinEnd`; `first`, `count` |
+| `Cloth` | `{ columns, rows, position, turn, links: 4/8/12, give, bendGive, damping, mass }`; `pin`, `pinRow`, `pinColumn`, `pinCorners`; laid out as a three.js `PlaneGeometry` |
+| `SoftBody` | `{ positions, springs: [a, b, ...], give, damping }`; `spring(a, b, options)`, `pin` |
+| `Wall`, `Ground` | `new Wall({ normal, constant })`; `new Ground()` is the floor at y = 0 |
+| `PointGravity` | `{ position, strength, falloff: 'none' / 'linear' / 'inverse-square', radius, range }`, in `gravity: [...]`; its fields can change while the world runs |
+| `requestGPUDevice`, `isWebGPUSupported`, `WebGPUUnavailableError` | getting a device |
+
+The other exports (`makeParticlePasses`, `makeBodyPasses`, `SLOTS`…) are the engine's inside and
+change without notice: do not use them in an app.
+
+## More
+
+The manual, one page per topic, in markdown:
+https://raw.githubusercontent.com/rock-biter/force/main/docs/manual/ (index: https://rock-biter.github.io/force/llms.txt,
+everything in one file: https://rock-biter.github.io/force/llms-full.txt). Every demo of
+https://rock-biter.github.io/force/demos/ has a `</> code` button with its full source, written
+with this API.

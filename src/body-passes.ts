@@ -335,7 +335,9 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
       const here = open()
       timed?.names.push(names[made.indexOf(pipeline)])
       here.setPipeline(pipeline)
-      here.dispatchWorkgroups(Math.ceil(over / 64))
+      // A world of particles alone has no body: no work, and no launch of nothing, which the
+      // browser would warn about in the console.
+      if (over > 0) here.dispatchWorkgroups(Math.ceil(over / 64))
     }
     set(2, picks[0])
     return {

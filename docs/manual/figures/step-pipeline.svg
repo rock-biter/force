@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 632" font-family="ui-monospace, Menlo, monospace" font-size="12">
+  <title>The passes of a step, in order</title>
+  <rect x="0" y="0" width="640" height="632" fill="#f2f1ec"/>
+  <text x="20" y="30" fill="#16161a" font-size="13">a frame: world.update(seconds) runs 0 to 4 steps</text>
+  <rect x="20" y="47" width="9" height="9" fill="none" stroke="#16161a" stroke-width="1.5"/>
+  <text x="36" y="56" fill="#85857f">bodies</text>
+  <circle cx="106" cy="51.5" r="5" fill="#4ea3ff"/>
+  <text x="118" y="56" fill="#85857f">particles</text>
+  <text x="20" y="88" fill="#85857f">once a step, at the start of its first substep</text>
+  <rect x="46" y="105" width="9" height="9" fill="none" stroke="#16161a" stroke-width="1.5"/>
+  <text x="70" y="114" fill="#16161a">mark · clear · fill · link</text>
+  <text x="420" y="114" fill="#85857f">who moved, who is near whom</text>
+  <rect x="46" y="131" width="9" height="9" fill="none" stroke="#16161a" stroke-width="1.5"/>
+  <text x="70" y="140" fill="#16161a">tire · spread ×7 · doze</text>
+  <text x="420" y="140" fill="#85857f">who falls asleep</text>
+  <rect x="46" y="157" width="9" height="9" fill="none" stroke="#16161a" stroke-width="1.5"/>
+  <text x="70" y="166" fill="#16161a">color ×2 · find · gather</text>
+  <text x="420" y="166" fill="#85857f">colors, points of contact</text>
+  <text x="20" y="200" fill="#85857f">then in each substep: 2, or 3 with a cloth</text>
+  <rect x="46" y="217" width="9" height="9" fill="none" stroke="#16161a" stroke-width="1.5"/>
+  <text x="70" y="226" fill="#16161a">begin</text>
+  <text x="420" y="226" fill="#85857f">bodies: speed and gravity</text>
+  <circle cx="50.5" cy="247.5" r="5" fill="#4ea3ff"/>
+  <text x="70" y="252" fill="#16161a">predict</text>
+  <text x="420" y="252" fill="#85857f">gravity, then a first guess</text>
+  <circle cx="50.5" cy="273.5" r="5" fill="#4ea3ff"/>
+  <text x="70" y="278" fill="#16161a">count · sum ×3 · fill · move</text>
+  <text x="420" y="278" fill="#85857f">the address book</text>
+  <circle cx="50.5" cy="299.5" r="5" fill="#4ea3ff"/>
+  <text x="70" y="304" fill="#16161a">grab *</text>
+  <text x="420" y="304" fill="#85857f">a hand on a cloth</text>
+  <circle cx="50.5" cy="325.5" r="5" fill="#4ea3ff"/>
+  <text x="70" y="330" fill="#16161a">names · springs (passes × groups)</text>
+  <text x="420" y="330" fill="#85857f">register, then springs</text>
+  <circle cx="50.5" cy="351.5" r="5" fill="#4ea3ff"/>
+  <text x="70" y="356" fill="#16161a">normals · tethers *</text>
+  <text x="420" y="356" fill="#85857f">cloth surfaces</text>
+  <circle cx="50.5" cy="377.5" r="5" fill="#4ea3ff"/>
+  <text x="70" y="382" fill="#16161a">levels</text>
+  <text x="420" y="382" fill="#85857f">levels of a pile, if c &gt; 0</text>
+  <circle cx="50.5" cy="403.5" r="5" fill="#4ea3ff"/>
+  <text x="70" y="408" fill="#16161a">rounds ×3</text>
+  <text x="420" y="408" fill="#85857f">pushes between particles</text>
+  <circle cx="50.5" cy="429.5" r="5" fill="#4ea3ff"/>
+  <text x="70" y="434" fill="#16161a">count · push</text>
+  <text x="420" y="434" fill="#85857f">particles meet bodies</text>
+  <rect x="46" y="451" width="9" height="9" fill="none" stroke="#16161a" stroke-width="1.5"/>
+  <text x="70" y="460" fill="#16161a">shove · prepare</text>
+  <text x="420" y="460" fill="#85857f">take what particles pushed</text>
+  <rect x="46" y="477" width="9" height="9" fill="none" stroke="#16161a" stroke-width="1.5"/>
+  <text x="70" y="486" fill="#16161a">(solve each color · learn) ×3</text>
+  <text x="420" y="486" fill="#85857f">the solver, AVBD</text>
+  <rect x="46" y="503" width="9" height="9" fill="none" stroke="#16161a" stroke-width="1.5"/>
+  <text x="70" y="512" fill="#16161a">finish</text>
+  <text x="420" y="512" fill="#85857f">new speeds</text>
+  <rect x="46" y="529" width="9" height="9" fill="none" stroke="#16161a" stroke-width="1.5"/>
+  <text x="70" y="538" fill="#16161a">uncover · cover</text>
+  <text x="420" y="538" fill="#85857f">last substep: second grid</text>
+  <circle cx="50.5" cy="559.5" r="5" fill="#4ea3ff"/>
+  <text x="70" y="564" fill="#16161a">finish</text>
+  <text x="420" y="564" fill="#85857f">rest, speed, drag, limit</text>
+  <path d="M 40 210 L 32 210 L 32 572 L 40 572" fill="none" stroke="#d1495b" stroke-width="2"/>
+  <text x="24" y="391.0" fill="#d1495b" text-anchor="middle" transform="rotate(-90 24 391.0)">each substep</text>
+  <text x="20" y="610" fill="#85857f">* only where a page builds the passes itself: a World runs none of them yet</text>
+</svg>
