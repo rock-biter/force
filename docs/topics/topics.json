@@ -514,7 +514,8 @@
         "docs/logbook/077-the-surface-of-a-cloth.md",
         "docs/decisions/047-pushed-by-the-surface.md",
         "docs/logbook/101-their-pile-on-our-page.md",
-        "docs/logbook/119-ropes-and-cloths-in-other-engines.md"
+        "docs/logbook/119-ropes-and-cloths-in-other-engines.md",
+        "docs/logbook/120-a-cloth-like-a-mesh.md"
       ],
       "code": ["examples/cloth/index.html"]
     },
@@ -4335,7 +4336,8 @@
       },
       "citedIn": [
         "docs/logbook/009-the-first-picture.md",
-        "docs/logbook/076-cloths-and-loose-particles.md"
+        "docs/logbook/076-cloths-and-loose-particles.md",
+        "docs/logbook/120-a-cloth-like-a-mesh.md"
       ],
       "code": ["examples/debug/particles.ts"]
     },
@@ -6938,7 +6940,8 @@
         "docs/topics/three-avbd-contacts-in-advance.md",
         "docs/logbook/099-their-fold-on-our-page.md",
         "docs/logbook/101-their-pile-on-our-page.md",
-        "docs/logbook/119-ropes-and-cloths-in-other-engines.md"
+        "docs/logbook/119-ropes-and-cloths-in-other-engines.md",
+        "docs/logbook/120-a-cloth-like-a-mesh.md"
       ],
       "url": "https://github.com/sbobyn/three-avbd",
       "claudeRead": "parts"
@@ -11755,7 +11758,10 @@
       },
       "partOf": "cloth",
       "related": ["particle-attachment", "long-range-attachment"],
-      "citedIn": ["docs/logbook/119-ropes-and-cloths-in-other-engines.md"]
+      "citedIn": [
+        "docs/logbook/119-ropes-and-cloths-in-other-engines.md",
+        "docs/logbook/120-a-cloth-like-a-mesh.md"
+      ]
     },
     {
       "id": "particle-attachment",
@@ -11782,7 +11788,10 @@
       },
       "partOf": "cloth",
       "related": ["mesh-to-cloth", "graph-coloring"],
-      "citedIn": ["docs/logbook/119-ropes-and-cloths-in-other-engines.md"]
+      "citedIn": [
+        "docs/logbook/119-ropes-and-cloths-in-other-engines.md",
+        "docs/logbook/120-a-cloth-like-a-mesh.md"
+      ]
     },
     {
       "id": "skinned-cloth",
@@ -11980,6 +11989,19 @@
       "citedIn": ["docs/logbook/119-ropes-and-cloths-in-other-engines.md"],
       "url": "https://github.com/sbobyn/three-avbd/blob/main/examples/rope-field-scene.ts",
       "claudeRead": "parts"
+    },
+    {
+      "id": "room-kept-in-advance",
+      "kind": "concept",
+      "title": "Room kept in advance",
+      "summary": "A GPU buffer cannot grow, so it is made for the most there will be, with a count of what is in use: things then enter and leave while the simulation runs",
+      "area": "gpu",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-07"
+      },
+      "related": ["instancing", "contact-pool"],
+      "citedIn": ["docs/logbook/120-a-cloth-like-a-mesh.md"]
     }
   ]
 }

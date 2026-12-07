@@ -1,6 +1,6 @@
 # Springs
 
-*Theory · 4 min read · Updated November 25, 2026 · [Topic map](./README.md)*
+*Theory · 4 min read · Updated December 7, 2026 · [Topic map](./README.md)*
 
 **In short:** a spring wants one length and pulls back harder the further it is from it. Left alone it swings forever at a pace set by its stiffness and the mass it carries; a damper makes it stop. Four numbers say it all: rest length, stiffness, damping, mass.
 
@@ -76,7 +76,7 @@ Not yet: where springs live in memory, and how the many threads of a compute sha
 
 ## In FORCE
 
-No springs between particles yet. A spring was one of the two ways we tried for pushing touching particles apart, set in hertz and ζ ([chapter 030](../logbook/030-the-lazy-list.md)); we chose the other. Why a stiff spring is hard to simulate, one small step of time after another, is in [Numerical integration](./integration.md#the-spring-test).
+Ropes, cloths and nets are particles joined by springs, each spring naming its two particles ([decision 036](../decisions/036-names-and-a-register.md)), solved in groups that share no particle ([decision 037](../decisions/037-springs-one-by-one-in-groups.md)). The user of the engine never writes them: a `Rope` or a `Cloth` makes them, and the world sorts them into groups when it starts ([decisions 081](../decisions/081-a-world-is-filled-then-started.md) and [082](../decisions/082-a-cloth-and-a-rope-placed-like-a-mesh.md)). Earlier, a spring was one of the two ways we tried for pushing touching particles apart, set in hertz and ζ ([chapter 030](../logbook/030-the-lazy-list.md)); we chose the other. Why a stiff spring is hard to simulate, one small step of time after another, is in [Numerical integration](./integration.md#the-spring-test).
 
 ## Check yourself
 

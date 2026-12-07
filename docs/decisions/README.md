@@ -92,6 +92,9 @@ The choices that shape FORCE, one per page: what we decided, why, what we left o
 | 077 | [Demos as a user would write them](./077-demos-as-a-user-would-write-them.md) | Accepted | December 6, 2026 |
 | 078 | [Gravity as sources that add up](./078-gravity-as-sources-that-add-up.md) | Accepted | December 6, 2026 |
 | 079 | [A ground one adds](./079-a-ground-one-adds.md) | Accepted | December 6, 2026 |
+| 080 | [Ropes and cloths as one description, with builders on top](./080-ropes-and-cloths-as-one-description-with-builders.md) | Withdrawn | December 7, 2026 |
+| 081 | [A world is filled, then started](./081-a-world-is-filled-then-started.md) | Accepted | December 7, 2026 |
+| 082 | [A cloth and a rope, placed like a mesh](./082-a-cloth-and-a-rope-placed-like-a-mesh.md) | Accepted | December 7, 2026 |
 
 ## Rules
 

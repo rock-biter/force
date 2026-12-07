@@ -305,7 +305,14 @@ say them: most have a general list of points and springs, with builders on top f
 a 3D model, and none asks its user to sort the springs
 ([chapter 119](./docs/logbook/119-ropes-and-cloths-in-other-engines.md)).
 
-**Next:** a decision on how a rope, a cloth and a net are said to the world; then their demos moved to it, every demo written as someone who installs the package would, and pages of documentation; and a large body under many others, which today lets some through. Then cloth on cloth, other shapes for rigid bodies, and letting
+And we decided how: one adds ropes, cloths, particles and bodies to the world, then starts it; a
+cloth is placed like a three.js mesh, by its center and a turn; and what will come later is
+announced, so the engine keeps room for it
+([chapter 120](./docs/logbook/120-a-cloth-like-a-mesh.md), decisions
+[081](./docs/decisions/081-a-world-is-filled-then-started.md) and
+[082](./docs/decisions/082-a-cloth-and-a-rope-placed-like-a-mesh.md)).
+
+**Next:** the world that is filled, then started; then ropes and cloths as things one adds, and their demos moved to it, every demo written as someone who installs the package would, and pages of documentation; and a large body under many others, which today lets some through. Then cloth on cloth, other shapes for rigid bodies, and letting
 the engine's user choose how each body is solved
 ([decision 054](./docs/decisions/054-the-user-chooses-how-each-body-is-solved.md)). Only crates so
 far: other shapes and joints are still to study. The T-shirt's limits wait until rigid bodies are

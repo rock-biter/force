@@ -126,6 +126,7 @@ This is where we tell how FORCE gets built, one step at a time. If you are new h
 | 117 | [More Than One Gravity](./logbook/117-more-than-one-gravity.md) | Gravity as up to 8 sources that add up: a vector, and pulls toward points that move, with a range and three ways to fall with the distance; a gravity scale for each rigid body; bodies woken when a source changes; a ground only if one adds it; 8 sources cost about 1% of a step |
 | 118 | [Loose Particles, a File Each](./logbook/118-loose-particles-a-file-each.md) | Six demos of loose particles in a file each, on the world: settings of the solver, walls that turn, the speeds; small particles that hung in the air; and particles thrown away by crates, which were particles of 1 kg under bodies of 30 |
 | 119 | [Ropes and Cloths in Other Engines](./logbook/119-ropes-and-cloths-in-other-engines.md) | How Jolt, PhysX, Bullet, Godot, Unity, MuJoCo and three-avbd let one say a rope or a cloth: a general list of points, springs and triangles with builders on top in five of them, groups of springs made by the engine, points held still or tied to a moving body, and a surface always made of triangles |
+| 120 | [A Cloth Like a Mesh](./logbook/120-a-cloth-like-a-mesh.md) | How a rope and a cloth are said to the world: things added one by one and placed like a three.js mesh, the world started when it is full, every thing known to the engine before it starts, added or announced to enter later, and a margin with `tryAdd` for what the developer cannot foresee (decisions 081 and 082) |
 
 ## For reference
 

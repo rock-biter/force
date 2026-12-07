@@ -5,7 +5,7 @@
 Everything we have met while building FORCE, concepts and sources, and how far we went with each
 one. Use it to look up a term, to find what to read, or to pick what to explore next.
 
-- **404 concepts:** ● 33 studied · ◐ 214 seen · ○ 157 mentioned
+- **405 concepts:** ● 33 studied · ◐ 215 seen · ○ 157 mentioned
 - **242 sources:** ● 15 studied · ◐ 17 seen · ○ 210 mentioned · read by Claude: 124 parts, 51 in full
 
 | | Status | What it means |
@@ -520,6 +520,7 @@ WebGPU, WGSL and how to make thousands of threads work.
 | ○ | Render pipeline | The pipeline that draws: a vertex and a fragment shader plus their fixed settings, made with createRenderPipeline() | WebGPU | [WGSL specification, §2.1 Shader Lifecycle](https://www.w3.org/TR/WGSL/#shader-lifecycle) |
 | ◐ | Reordering particles by cell | Moving the positions and velocities themselves into the order of their cells, so that particles close in space are close in memory when their neighbours are read | Memory locality | [Particle Simulation using CUDA](https://developer.download.nvidia.com/assets/cuda/files/particles.pdf) |
 | ◐ | Resource interface | Everything a shader expects from outside: its uniform buffers, storage buffers, textures and samplers, each with a @group and a @binding | WGSL | [WGSL specification, §7.3 var Declarations](https://www.w3.org/TR/WGSL/#var-decls) |
+| ◐ | Room kept in advance | A GPU buffer cannot grow, so it is made for the most there will be, with a count of what is in use: things then enter and leave while the simulation runs |  | [120](../logbook/120-a-cloth-like-a-mesh.md) |
 | ◐ | Secure context | A page on https or on localhost: the only pages a browser gives WebGPU to |  | [069](../logbook/069-three-walls.md) |
 | ○ | Shader cache | Browsers keep what they have compiled: in Chrome a shader text seen before took 0.3 ms instead of 141. It makes naive timings lie | Compute pipeline | [pipeline-creation](../guides/pipeline-creation.md) |
 | ◐ | Shader lifecycle | The four moments in the life of a shader: its code becomes a module, the module becomes a pipeline, a draw or dispatch starts it, and it ends when every thread is done. Each kind of constant is fixed at one of them | WGSL | [WGSL specification, §7.2 Value Declarations](https://www.w3.org/TR/WGSL/#value-decls) |
