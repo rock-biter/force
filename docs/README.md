@@ -137,6 +137,7 @@ This is where we tell how FORCE gets built, one step at a time. If you are new h
 | 128 | [The Code Behind Each Demo](./logbook/128-the-code-behind-each-demo.md) | A button on every demo with a code file of its own that shows that code, colored on black, loaded only when pressed; a panel that scrolls and leaves the button free; a faster ball under the pointer; bodies of one's own and ties between them decided for after the release (decision 089) |
 | 129 | [A Sack of Ropes](./logbook/129-a-sack-of-ropes.md) | A net of ropes hung as a sack, wooden balls inside: `SoftBody` and `world.tie` of decision 089 built for it; long ropes left stretchy by a few passes; a grid of 8 bodies a cell that let balls through, now 16 (decision 090) |
 | 130 | [A Manual](./logbook/130-a-manual.md) | The documentation of the package: 23 pages on the website with contents and search, how a step works inside, rendering by library, every class; demos and six live examples in the pages, 13 drawings; a skill and llms.txt for AI agents; what writing it found in the engine |
+| 131 | [The Shapes of Other Engines](./logbook/131-the-shapes-of-other-engines.md) | Which collider shapes eight engines offer and how they find contacts: spheres, boxes and capsules everywhere, cylinders touchy, hulls for the rest, meshes for what does not move; pairs by hand or one method for every convex pair, and what each costs on a GPU; three-avbd read in its code: hulls of 32 corners, meshes that never fall, no cylinders |
 
 ## For reference
 

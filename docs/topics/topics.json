@@ -880,9 +880,10 @@
       "title": "Bounding volume hierarchy (BVH)",
       "summary": "Boxes nested inside boxes: a tree that skips whole groups of far-away objects at once",
       "area": "physics",
-      "status": "mentioned",
+      "status": "seen",
       "since": {
-        "mentioned": "2026-11-05"
+        "mentioned": "2026-11-05",
+        "seen": "2026-12-07"
       },
       "partOf": "broad-phase",
       "related": ["bounding-box"],
@@ -890,7 +891,9 @@
         "ten-minute-physics",
         "docs/logbook/004-the-detour.md",
         "docs/logbook/023-the-first-free-turn.md",
-        "docs/logbook/024-twenty-seven-cells.md"
+        "docs/logbook/024-twenty-seven-cells.md",
+        "docs/logbook/131-the-shapes-of-other-engines.md",
+        "docs/topics/collider-shape.md"
       ]
     },
     {
@@ -1529,12 +1532,18 @@
       "title": "GJK",
       "summary": "A test that tells whether two convex shapes overlap, using only their farthest points in each direction",
       "area": "physics",
-      "status": "mentioned",
+      "status": "seen",
       "since": {
-        "mentioned": "2026-11-05"
+        "mentioned": "2026-11-05",
+        "seen": "2026-12-07"
       },
       "partOf": "narrow-phase",
-      "citedIn": ["docs/logbook/004-the-detour.md", "docs/logbook/083-a-die-on-the-table.md"]
+      "citedIn": [
+        "docs/logbook/004-the-detour.md",
+        "docs/logbook/083-a-die-on-the-table.md",
+        "docs/logbook/131-the-shapes-of-other-engines.md",
+        "docs/topics/collider-shape.md"
+      ]
     },
     {
       "id": "epa",
@@ -1542,13 +1551,18 @@
       "title": "EPA",
       "summary": "Run after GJK when two shapes overlap, to find how deep and in which direction",
       "area": "physics",
-      "status": "mentioned",
+      "status": "seen",
       "since": {
-        "mentioned": "2026-11-05"
+        "mentioned": "2026-11-05",
+        "seen": "2026-12-07"
       },
       "partOf": "narrow-phase",
       "related": ["gjk"],
-      "citedIn": ["docs/logbook/004-the-detour.md"]
+      "citedIn": [
+        "docs/logbook/004-the-detour.md",
+        "docs/logbook/131-the-shapes-of-other-engines.md",
+        "docs/topics/collider-shape.md"
+      ]
     },
     {
       "id": "sdf-collision",
@@ -1610,7 +1624,9 @@
         "iterative-dynamics-paper",
         "docs/logbook/083-a-die-on-the-table.md",
         "docs/logbook/088-crates-on-the-gpu.md",
-        "docs/logbook/089-crates-that-hold.md"
+        "docs/logbook/089-crates-that-hold.md",
+        "docs/logbook/131-the-shapes-of-other-engines.md",
+        "docs/topics/collider-shape.md"
       ]
     },
     {
@@ -2721,7 +2737,9 @@
         "docs/logbook/004-the-detour.md",
         "docs/logbook/015-the-stiff-spring.md",
         "docs/logbook/083-a-die-on-the-table.md",
-        "docs/logbook/105-a-hand-that-is-a-body.md"
+        "docs/logbook/105-a-hand-that-is-a-body.md",
+        "docs/logbook/131-the-shapes-of-other-engines.md",
+        "docs/topics/collider-shape.md"
       ],
       "url": "https://github.com/erincatto/box2d",
       "authors": "Erin Catto"
@@ -2853,7 +2871,9 @@
         "docs/logbook/001-the-flip-book.md",
         "docs/logbook/004-the-detour.md",
         "docs/logbook/016-the-same-road.md",
-        "docs/logbook/105-a-hand-that-is-a-body.md"
+        "docs/logbook/105-a-hand-that-is-a-body.md",
+        "docs/logbook/131-the-shapes-of-other-engines.md",
+        "docs/topics/collider-shape.md"
       ],
       "url": "https://github.com/dimforge/rapier"
     },
@@ -3864,7 +3884,9 @@
         "docs/logbook/004-the-detour.md",
         "docs/logbook/016-the-same-road.md",
         "docs/logbook/017-taking-turns.md",
-        "docs/logbook/119-ropes-and-cloths-in-other-engines.md"
+        "docs/logbook/119-ropes-and-cloths-in-other-engines.md",
+        "docs/logbook/131-the-shapes-of-other-engines.md",
+        "docs/topics/collider-shape.md"
       ],
       "url": "https://developer.nvidia.com/physx-sdk"
     },
@@ -3882,7 +3904,9 @@
       "citedIn": [
         "docs/logbook/004-the-detour.md",
         "docs/logbook/072-read-to-the-end.md",
-        "docs/logbook/119-ropes-and-cloths-in-other-engines.md"
+        "docs/logbook/119-ropes-and-cloths-in-other-engines.md",
+        "docs/logbook/131-the-shapes-of-other-engines.md",
+        "docs/topics/collider-shape.md"
       ],
       "url": "https://github.com/bulletphysics/bullet3"
     },
@@ -3907,7 +3931,9 @@
         "docs/logbook/004-the-detour.md",
         "docs/logbook/016-the-same-road.md",
         "docs/logbook/072-read-to-the-end.md",
-        "docs/logbook/119-ropes-and-cloths-in-other-engines.md"
+        "docs/logbook/119-ropes-and-cloths-in-other-engines.md",
+        "docs/logbook/131-the-shapes-of-other-engines.md",
+        "docs/topics/collider-shape.md"
       ],
       "url": "https://github.com/jrouwe/JoltPhysics"
     },
@@ -4010,7 +4036,12 @@
         "mentioned": "2026-11-05"
       },
       "about": ["physics-engine"],
-      "citedIn": ["docs/logbook/004-the-detour.md", "docs/logbook/072-read-to-the-end.md"],
+      "citedIn": [
+        "docs/logbook/004-the-detour.md",
+        "docs/logbook/072-read-to-the-end.md",
+        "docs/logbook/131-the-shapes-of-other-engines.md",
+        "docs/topics/collider-shape.md"
+      ],
       "url": "https://www.havok.com/"
     },
     {
@@ -4042,7 +4073,11 @@
         "mentioned": "2026-11-05"
       },
       "about": ["rigid-body"],
-      "citedIn": ["docs/logbook/004-the-detour.md"],
+      "citedIn": [
+        "docs/logbook/004-the-detour.md",
+        "docs/logbook/131-the-shapes-of-other-engines.md",
+        "docs/topics/collider-shape.md"
+      ],
       "url": "https://github.com/pmndrs/cannon-es"
     },
     {
@@ -6747,11 +6782,16 @@
       "title": "Capsule",
       "summary": "A cylinder with round caps: a cheap collision shape for limbs and characters",
       "area": "physics",
-      "status": "mentioned",
+      "status": "seen",
       "since": {
-        "mentioned": "2026-11-17"
+        "mentioned": "2026-11-17",
+        "seen": "2026-12-07"
       },
-      "citedIn": ["advanced-character-physics"]
+      "citedIn": [
+        "advanced-character-physics",
+        "docs/logbook/131-the-shapes-of-other-engines.md",
+        "docs/topics/collider-shape.md"
+      ]
     },
     {
       "id": "inequality-constraint",
@@ -6977,7 +7017,9 @@
         "docs/logbook/099-their-fold-on-our-page.md",
         "docs/logbook/101-their-pile-on-our-page.md",
         "docs/logbook/119-ropes-and-cloths-in-other-engines.md",
-        "docs/logbook/120-a-cloth-like-a-mesh.md"
+        "docs/logbook/120-a-cloth-like-a-mesh.md",
+        "docs/logbook/131-the-shapes-of-other-engines.md",
+        "docs/topics/collider-shape.md"
       ],
       "url": "https://github.com/sbobyn/three-avbd",
       "claudeRead": "parts"
@@ -10897,7 +10939,9 @@
       "citedIn": [
         "docs/logbook/086-who-moves-whom.md",
         "docs/logbook/088-crates-on-the-gpu.md",
-        "docs/logbook/089-crates-that-hold.md"
+        "docs/logbook/089-crates-that-hold.md",
+        "docs/logbook/131-the-shapes-of-other-engines.md",
+        "docs/topics/collider-shape.md"
       ],
       "code": ["src/shaders/bodies.wgsl"]
     },
@@ -11298,12 +11342,17 @@
       "title": "Signed distance field",
       "summary": "A function that gives, for each point, how far the surface of a shape is: negative inside, zero on the surface. The SDF of GLSL raymarching",
       "area": "math",
-      "status": "mentioned",
+      "status": "seen",
       "since": {
-        "mentioned": "2026-12-05"
+        "mentioned": "2026-12-05",
+        "seen": "2026-12-07"
       },
       "related": ["sdf-collision"],
-      "citedIn": ["forged-lab-squishies"]
+      "citedIn": [
+        "forged-lab-squishies",
+        "docs/logbook/131-the-shapes-of-other-engines.md",
+        "docs/topics/collider-shape.md"
+      ]
     },
     {
       "id": "surface-nets",
@@ -11657,9 +11706,10 @@
       "title": "Height field",
       "summary": "A ground with hills, said as a grid of heights: one number for each point of the grid, and two triangles for each square",
       "area": "physics",
-      "status": "mentioned",
+      "status": "seen",
       "since": {
-        "mentioned": "2026-12-06"
+        "mentioned": "2026-12-06",
+        "seen": "2026-12-07"
       },
       "related": ["triangle-mesh-collider"],
       "citedIn": [
@@ -11668,7 +11718,9 @@
         "jolt-heightfield-settings",
         "physx-geometry",
         "docs/logbook/117-more-than-one-gravity.md",
-        "docs/decisions/079-a-ground-one-adds.md"
+        "docs/decisions/079-a-ground-one-adds.md",
+        "docs/logbook/131-the-shapes-of-other-engines.md",
+        "docs/topics/collider-shape.md"
       ]
     },
     {
@@ -11677,13 +11729,16 @@
       "title": "Triangle mesh as a shape",
       "summary": "A surface of any triangles used to collide with: any ground or level, hollow, the slowest shape, meant for bodies that never move",
       "area": "physics",
-      "status": "mentioned",
+      "status": "seen",
       "since": {
-        "mentioned": "2026-12-06"
+        "mentioned": "2026-12-06",
+        "seen": "2026-12-07"
       },
       "citedIn": [
         "docs/logbook/116-gravity-and-ground-in-other-engines.md",
-        "godot-concavepolygonshape3d"
+        "godot-concavepolygonshape3d",
+        "docs/logbook/131-the-shapes-of-other-engines.md",
+        "docs/topics/collider-shape.md"
       ]
     },
     {
@@ -11808,17 +11863,20 @@
       "id": "physx-geometry",
       "kind": "docs",
       "title": "PhysX, Geometry",
-      "summary": "The shapes of PhysX: a plane for static actors only, a height field as a grid of 16-bit samples with three scales, and triangle meshes",
+      "summary": "The geometries of PhysX: a plane for static actors only, convex meshes of at most 255 vertices, triangle meshes (a distance field for dynamic ones), height fields of 16-bit samples",
       "area": "engine",
-      "status": "mentioned",
+      "status": "seen",
       "since": {
-        "mentioned": "2026-12-06"
+        "mentioned": "2026-12-06",
+        "seen": "2026-12-07"
       },
       "partOf": "physx",
-      "about": ["ground-plane", "heightfield", "triangle-mesh-collider"],
+      "about": ["collider-shape", "ground-plane", "heightfield", "triangle-mesh-collider"],
       "citedIn": [
         "docs/logbook/116-gravity-and-ground-in-other-engines.md",
-        "docs/logbook/122-walls-that-bodies-meet.md"
+        "docs/logbook/122-walls-that-bodies-meet.md",
+        "docs/logbook/131-the-shapes-of-other-engines.md",
+        "docs/topics/collider-shape.md"
       ],
       "url": "https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/Geometry.html",
       "claudeRead": "parts"
@@ -12165,6 +12223,391 @@
       },
       "citedIn": ["docs/logbook/130-a-manual.md", "docs/manual/agents.md"],
       "code": ["skills/force-gpu/SKILL.md", "examples/vite.config.ts"]
+    },
+    {
+      "id": "collider-shape",
+      "kind": "concept",
+      "title": "Collider shapes",
+      "summary": "The simple shape a rigid body collides with, apart from what is drawn: sphere, box, capsule, cylinder, cone, convex hull, compound, triangle mesh, heightfield",
+      "area": "physics",
+      "status": "studied",
+      "since": {
+        "studied": "2026-12-07"
+      },
+      "citedIn": [
+        "docs/logbook/131-the-shapes-of-other-engines.md",
+        "docs/topics/collider-shape.md"
+      ],
+      "related": [
+        "convex-hull",
+        "capsule",
+        "compound-shape",
+        "triangle-mesh-collider",
+        "heightfield",
+        "gjk",
+        "separating-axis"
+      ],
+      "page": "docs/topics/collider-shape.md"
+    },
+    {
+      "id": "convex-hull",
+      "kind": "concept",
+      "title": "Convex hull",
+      "summary": "The convex shape that wraps a set of points, as plastic shrunk around them: the general convex collider of most engines",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-07"
+      },
+      "citedIn": [
+        "docs/logbook/131-the-shapes-of-other-engines.md",
+        "docs/topics/collider-shape.md"
+      ],
+      "related": ["collider-shape", "support-function"]
+    },
+    {
+      "id": "convex-radius",
+      "kind": "concept",
+      "title": "Convex radius",
+      "summary": "A shape made as a smaller shape grown by a radius: rounded edges, faster and steadier contacts, a little less exact",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-07"
+      },
+      "citedIn": [
+        "docs/logbook/131-the-shapes-of-other-engines.md",
+        "docs/topics/collider-shape.md"
+      ],
+      "related": ["collider-shape", "gjk"]
+    },
+    {
+      "id": "compound-shape",
+      "kind": "concept",
+      "title": "Compound shape",
+      "summary": "Several convex shapes glued into one rigid body with one mass and inertia: how engines make concave bodies that move",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-07"
+      },
+      "citedIn": [
+        "docs/logbook/131-the-shapes-of-other-engines.md",
+        "docs/topics/collider-shape.md"
+      ],
+      "related": ["collider-shape", "convex-hull"]
+    },
+    {
+      "id": "support-function",
+      "kind": "concept",
+      "title": "Support function",
+      "summary": "A convex shape described by its farthest point in any direction: all GJK and EPA need to know of it",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-07"
+      },
+      "citedIn": [
+        "docs/logbook/131-the-shapes-of-other-engines.md",
+        "docs/topics/collider-shape.md"
+      ],
+      "related": ["gjk", "epa", "convex-hull"]
+    },
+    {
+      "id": "cylinder-shape",
+      "kind": "concept",
+      "title": "Cylinder as a shape",
+      "summary": "A collider shaped as a cylinder: in Rapier, Jolt, Bullet and Havok; Jolt calls it the least stable shape, cannon-es builds it as a hull",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-07"
+      },
+      "citedIn": [
+        "docs/logbook/131-the-shapes-of-other-engines.md",
+        "docs/topics/collider-shape.md"
+      ],
+      "related": ["collider-shape", "convex-hull"]
+    },
+    {
+      "id": "cone-shape",
+      "kind": "concept",
+      "title": "Cone as a shape",
+      "summary": "A collider shaped as a cone: only in Rapier and Bullet of the engines read",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-07"
+      },
+      "citedIn": [
+        "docs/logbook/131-the-shapes-of-other-engines.md",
+        "docs/topics/collider-shape.md"
+      ],
+      "related": ["collider-shape"]
+    },
+    {
+      "id": "rapier-colliders",
+      "kind": "docs",
+      "title": "Rapier, colliders (JavaScript)",
+      "summary": "The collider shapes of Rapier in JavaScript, round shapes, and the advice against triangle meshes on dynamic bodies",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-07"
+      },
+      "partOf": "rapier",
+      "about": ["collider-shape", "compound-shape", "convex-hull"],
+      "citedIn": [
+        "docs/logbook/131-the-shapes-of-other-engines.md",
+        "docs/topics/collider-shape.md"
+      ],
+      "url": "https://rapier.rs/docs/user_guides/javascript/colliders",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "parry-shapes-queries",
+      "kind": "docs",
+      "title": "Parry, shapes and queries",
+      "summary": "The shape types of Rapier's geometry library, and its contact functions: special pairs, GJK, EPA, SAT, clipping",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-07"
+      },
+      "partOf": "rapier",
+      "about": ["collider-shape", "gjk", "epa", "separating-axis"],
+      "citedIn": [
+        "docs/logbook/131-the-shapes-of-other-engines.md",
+        "docs/topics/collider-shape.md"
+      ],
+      "url": "https://docs.rs/parry3d/latest/parry3d/query/index.html",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "jolt-shapes-docs",
+      "kind": "docs",
+      "title": "Jolt Physics, shapes",
+      "summary": "The shapes of Jolt in order of cost, the convex radius, cylinders the least stable, meshes and heightfields",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-07"
+      },
+      "partOf": "jolt",
+      "about": ["collider-shape", "convex-radius"],
+      "citedIn": [
+        "docs/logbook/131-the-shapes-of-other-engines.md",
+        "docs/topics/collider-shape.md"
+      ],
+      "url": "https://jrouwe.github.io/JoltPhysics/index.html",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "jolt-convex-shape",
+      "kind": "code",
+      "title": "Jolt Physics, ConvexShape.cpp",
+      "summary": "Convex against convex: GJK on the shapes without their radius, EPA when it cannot tell, then the supporting faces of both",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-07"
+      },
+      "partOf": "jolt",
+      "about": ["gjk", "epa", "support-function"],
+      "citedIn": [
+        "docs/logbook/131-the-shapes-of-other-engines.md",
+        "docs/topics/collider-shape.md"
+      ],
+      "url": "https://github.com/jrouwe/JoltPhysics/blob/master/Jolt/Physics/Collision/Shape/ConvexShape.cpp",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "bullet-shape-types",
+      "kind": "code",
+      "title": "Bullet, btBroadphaseProxy.h",
+      "summary": "The list of Bullet's shape types: polyhedral convex, implicit convex, concave, compound",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-07"
+      },
+      "partOf": "bullet",
+      "about": ["collider-shape"],
+      "citedIn": [
+        "docs/logbook/131-the-shapes-of-other-engines.md",
+        "docs/topics/collider-shape.md"
+      ],
+      "url": "https://github.com/bulletphysics/bullet3/blob/master/src/BulletCollision/BroadphaseCollision/btBroadphaseProxy.h",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "cannon-es-shapes",
+      "kind": "code",
+      "title": "cannon-es, shapes",
+      "summary": "The shapes of cannon-es, with the cylinder made as a convex polyhedron",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-07"
+      },
+      "partOf": "cannon-es",
+      "about": ["collider-shape", "cylinder-shape"],
+      "citedIn": [
+        "docs/logbook/131-the-shapes-of-other-engines.md",
+        "docs/topics/collider-shape.md"
+      ],
+      "url": "https://github.com/pmndrs/cannon-es/tree/master/src/shapes",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "box2d-collision-docs",
+      "kind": "docs",
+      "title": "Box2D v3, collision",
+      "summary": "The 2D shapes of Box2D, rounded polygons of up to 8 vertices, manifolds of up to two points",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-07"
+      },
+      "partOf": "box2d",
+      "about": ["collider-shape", "convex-radius"],
+      "citedIn": [
+        "docs/logbook/131-the-shapes-of-other-engines.md",
+        "docs/topics/collider-shape.md"
+      ],
+      "url": "https://box2d.org/documentation/md_collision.html",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "babylon-havok-shapes",
+      "kind": "docs",
+      "title": "Babylon.js, physics shapes",
+      "summary": "The shapes of Havok in Babylon.js, the convex hull as the best trade, meshes for static bodies",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-07"
+      },
+      "partOf": "havok",
+      "about": ["collider-shape", "convex-hull", "compound-shape"],
+      "citedIn": [
+        "docs/logbook/131-the-shapes-of-other-engines.md",
+        "docs/topics/collider-shape.md"
+      ],
+      "url": "https://doc.babylonjs.com/features/featuresDeepDive/physics/shapes",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "three-avbd-world-colliders",
+      "kind": "docs",
+      "title": "three-avbd, WORLD_COLLIDERS_DESIGN.md",
+      "summary": "The design of static meshes, heightfields and compounds on the GPU, since built, with the cost of hulls and one shared buffer for every geometry",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-07"
+      },
+      "partOf": "three-avbd",
+      "about": ["collider-shape", "triangle-mesh-collider", "compound-shape"],
+      "citedIn": [
+        "docs/logbook/131-the-shapes-of-other-engines.md",
+        "docs/topics/collider-shape.md"
+      ],
+      "url": "https://github.com/sbobyn/three-avbd/blob/main/docs/WORLD_COLLIDERS_DESIGN.md",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "three-avbd-hull-code",
+      "kind": "code",
+      "title": "three-avbd, hull.ts and wgsl-hull.ts",
+      "summary": "Convex hulls built once on the CPU from points, at most 32 vertices kept by spreading them out; contacts by separating axes on the GPU, one thread a pair, testing only the pairs of edges that can touch",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-07"
+      },
+      "partOf": "three-avbd",
+      "about": ["convex-hull", "separating-axis"],
+      "citedIn": [
+        "docs/logbook/131-the-shapes-of-other-engines.md",
+        "docs/topics/collider-shape.md"
+      ],
+      "url": "https://github.com/sbobyn/three-avbd/blob/615bfc6/src/avbd3d/hull.ts",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "three-avbd-geometry-path",
+      "kind": "code",
+      "title": "three-avbd, wgsl-geometry.ts and static-mesh.ts",
+      "summary": "Pairs with a mesh, heightfield or compound sent to a path of their own: a BVH walked on the GPU, one-sided triangles, at most 64 triangles and 4 contact normals a pair, written to a staging buffer and then to the usual contacts",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-07"
+      },
+      "partOf": "three-avbd",
+      "about": [
+        "triangle-mesh-collider",
+        "bounding-volume-hierarchy",
+        "compound-shape",
+        "heightfield"
+      ],
+      "citedIn": [
+        "docs/logbook/131-the-shapes-of-other-engines.md",
+        "docs/topics/collider-shape.md"
+      ],
+      "url": "https://github.com/sbobyn/three-avbd/blob/615bfc6/src/avbd3d/gpu/wgsl-geometry.ts",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "three-avbd-mesh-ingest",
+      "kind": "docs",
+      "title": "three-avbd, MESH_INGEST_DESIGN.md",
+      "summary": "From a drawn mesh to a collider: what the library already offers and refuses (capsules and hulls never meet, a hull body needs a ninth buffer), a ladder of colliders from a fitted box to a signed distance field with measured costs, and a function that fits one",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-07"
+      },
+      "partOf": "three-avbd",
+      "about": ["collider-shape", "convex-decomposition", "triangle-mesh-collider"],
+      "citedIn": [
+        "docs/logbook/131-the-shapes-of-other-engines.md",
+        "docs/topics/collider-shape.md"
+      ],
+      "url": "https://github.com/sbobyn/three-avbd/blob/615bfc6/docs/MESH_INGEST_DESIGN.md",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "gregorius-sat-2013",
+      "kind": "talk",
+      "title": "Gregorius, The Separating Axis Test between Convex Polyhedra (GDC 2013)",
+      "summary": "A talk on separating axes between convex hulls, which three-avbd follows to skip the pairs of edges that cannot touch; not opened",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-07"
+      },
+      "about": ["separating-axis", "convex-hull"],
+      "citedIn": [
+        "docs/logbook/131-the-shapes-of-other-engines.md",
+        "docs/topics/collider-shape.md",
+        "three-avbd-hull-code"
+      ],
+      "url": "https://gdcvault.com/play/1017646/"
+    },
+    {
+      "id": "convex-decomposition",
+      "kind": "concept",
+      "title": "Convex decomposition",
+      "summary": "Splitting a concave mesh by itself into a few convex pieces, to make a compound of it; V-HACD is the known tool",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-07"
+      },
+      "related": ["compound-shape", "convex-hull"],
+      "citedIn": ["docs/logbook/131-the-shapes-of-other-engines.md", "three-avbd-mesh-ingest"]
     }
   ]
 }
