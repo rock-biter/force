@@ -8180,7 +8180,8 @@
         "docs/logbook/072-read-to-the-end.md",
         "docs/logbook/081-a-t-shirt-shows-the-limits.md",
         "docs/logbook/084-a-particle-that-jumps-to-balance.md",
-        "docs/logbook/099-their-fold-on-our-page.md"
+        "docs/logbook/099-their-fold-on-our-page.md",
+        "docs/logbook/126-two-pages-move-over.md"
       ],
       "code": ["src/shaders/particles/finish-limit.wgsl"]
     },
@@ -12040,7 +12041,8 @@
       "citedIn": [
         "docs/logbook/120-a-cloth-like-a-mesh.md",
         "docs/logbook/121-a-world-that-fills-then-starts.md",
-        "docs/logbook/125-particles-that-come-and-go.md"
+        "docs/logbook/125-particles-that-come-and-go.md",
+        "docs/logbook/126-two-pages-move-over.md"
       ],
       "code": ["src/world.ts"]
     },

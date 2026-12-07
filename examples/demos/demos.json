@@ -132,6 +132,6 @@
   {
     "id": "fountain",
     "title": "A fountain",
-    "text": "Particles under gravity, in the debug viewer."
+    "text": "5000 particles thrown up from a pillar in sets of 25: they land around it and pile up, and the oldest are thrown again."
   }
 ]

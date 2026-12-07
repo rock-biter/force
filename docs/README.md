@@ -132,6 +132,7 @@ This is where we tell how FORCE gets built, one step at a time. If you are new h
 | 123 | [Walls That Stay](./logbook/123-walls-that-stay.md) | Walls never move: they bound a scene, and what moves is a body; the code for moving walls and the demo of the box that tilts go |
 | 124 | [A Solar System](./logbook/124-a-solar-system.md) | The demo of two points that pull made into a solar system: a sun and seven planets as red points on a black sky, each pull falling with the square of the distance, and a disk of particles and small bodies that starts turning; particles given a speed at the start |
 | 125 | [Particles That Come and Go](./logbook/125-particles-that-come-and-go.md) | Sets of particles let in and out of a world that runs, the absent ones kept after the others where no pass goes, and bodies that leave holes; the same particles to the last bit, no time for empty room; a uniform read at another place than written, and WebGPU's errors that our test did not see |
+| 126 | [Two Pages Move Over](./logbook/126-two-pages-move-over.md) | The page about drawing particles and the fountain on the package: the first as it looked, the fountain made again as a jet of grains in sets that come and go, since particles now meet and do not bounce; a speed limit raised for a thin jet |
 
 ## For reference
 

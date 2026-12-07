@@ -335,6 +335,10 @@ Particles and bodies can now enter and leave a world while it runs; room kept fo
 costs no time ([chapter 125](./docs/logbook/125-particles-that-come-and-go.md),
 [decision 087](./docs/decisions/087-present-particles-first.md)).
 
+The page about drawing particles and the fountain run on the package too
+([chapter 126](./docs/logbook/126-two-pages-move-over.md)); the demos of ropes, cloths and nets
+are next.
+
 **Next:** a margin for what nobody announced; then ropes and cloths as things one adds, and their demos moved to it, every demo written as someone who installs the package would, and pages of documentation; and a large body under many others, which today lets some through. Then cloth on cloth, other shapes for rigid bodies, and letting
 the engine's user choose how each body is solved
 ([decision 054](./docs/decisions/054-the-user-chooses-how-each-body-is-solved.md)). Only crates so

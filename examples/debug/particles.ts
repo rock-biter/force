@@ -206,6 +206,8 @@ export class ParticleView {
   readonly mesh: Mesh
   readonly color = uniform(new Color(0x0031f5)) // the blue of the cover in the README
   private geometry: InstancedBufferGeometry
+  /** How many particles the view was made for. */
+  private made = 0
   private readonly cones: boolean
   private sides: number
   private readonly material: MeshBasicNodeMaterial
@@ -306,6 +308,7 @@ export class ParticleView {
       this.geometry.setAttribute('position', new Float32BufferAttribute(CORNERS, 3))
     }
     this.geometry.instanceCount = world.particleCount
+    this.made = world.particleCount
 
     // Vertex shader. The center goes to view space, where the camera looks down -Z, through the
     // mesh's own matrix too, so a mesh that is turned turns its particles. Then the corner
@@ -381,6 +384,14 @@ export class ParticleView {
   /** For 'cones': how many sides a cone has. Changing it changes only the triangles drawn. */
   get segments(): number {
     return this.sides
+  }
+
+  /**
+   * How many particles are drawn, the first rows of the buffer: those in the world, for a world
+   * whose particles come and go (decision 087). No more than the view was made for.
+   */
+  set count(count: number) {
+    this.geometry.instanceCount = Math.min(count, this.made)
   }
 
   set segments(segments: number) {
