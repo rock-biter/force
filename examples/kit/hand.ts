@@ -9,6 +9,8 @@
 import { Body, type World } from 'force-gpu'
 import { normalView, vec3 } from 'three/tsl'
 import {
+  Color,
+  LinearSRGBColorSpace,
   Mesh,
   MeshBasicNodeMaterial,
   Plane,
@@ -44,13 +46,19 @@ export interface Hand {
  * `through`: a point, in meters, for a scene with no floor: the ball then follows the pointer on
  * the plane that faces the camera through that point, and is drawn whole. `follow` and `speed`:
  * the part of the way to the pointer the ball covers in a step, and how fast it goes at most, in
- * m/s, for a scene where the pointer covers more ground.
+ * m/s, for a scene where the pointer covers more ground. `height`: the ball follows the pointer on
+ * a level plane that high, to reach what hangs, and is drawn whole. `color`: its color.
  */
 export function makeHand(
   stage: Stage,
   radius = 1,
   through?: readonly [number, number, number],
-  { follow = FOLLOW, speed = SPEED }: { follow?: number; speed?: number } = {},
+  {
+    follow = FOLLOW,
+    speed = SPEED,
+    height = 0,
+    color = 0xf2c200,
+  }: { follow?: number; speed?: number; height?: number; color?: number } = {},
 ): Hand {
   const { renderer, camera, view } = stage
   const aim = new Vector2()
@@ -70,16 +78,18 @@ export function makeHand(
     })
   }
   const raycaster = new Raycaster()
-  const floor = new Plane(new Vector3(0, 1, 0), 0)
+  const floor = new Plane(new Vector3(0, 1, 0), -height)
   const center = through && new Vector3(...through)
   const facing = new Vector3()
   const hit = new Vector3()
 
   const look = new MeshBasicNodeMaterial()
-  look.colorNode = vec3(0.95, 0.76, 0).mul(shade(normalView).diffuse)
+  // the numbers of the hex as they are, as the yellow was written before: not turned to linear
+  const tint = new Color().setHex(color, LinearSRGBColorSpace)
+  look.colorNode = vec3(tint.r, tint.g, tint.b).mul(shade(normalView).diffuse)
   // its upper half, on a floor; the whole of it, in the air
   const mesh = new Mesh(
-    through
+    through || height > 0
       ? new SphereGeometry(1, 48, 24)
       : new SphereGeometry(1, 48, 12, 0, 2 * Math.PI, 0, Math.PI / 2),
     look,

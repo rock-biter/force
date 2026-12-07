@@ -22,6 +22,7 @@ export {
   SLOTS,
   WALLS,
 } from './body-passes.js'
+export { Cloth, type ClothOptions } from './cloth.js'
 export { isWebGPUSupported, requestGPUDevice, WebGPUUnavailableError } from './gpu/device.js'
 export {
   type Falloff,
@@ -48,6 +49,7 @@ export {
   type ParticlePipelinesOptions,
 } from './particle-pipelines.js'
 export { Particles, type ParticlesOptions } from './particles.js'
+export { Rope, type RopeOptions } from './rope.js'
 export { Wall, type WallOptions } from './wall.js'
 export {
   type ParticleSettings,

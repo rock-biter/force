@@ -1,6 +1,6 @@
 # 075 · One radius unless sizes are asked for
 
-*Accepted · December 6, 2026 · The user, after two measures on a heap of 50 000 particles ([chapter 111](../logbook/111-what-the-trials-left.md), [chapter 112](../logbook/112-a-table-that-moved-the-cost.md))*
+*Accepted · December 6, 2026 · The user, after two measures on a heap of 50 000 particles ([chapter 111](../logbook/111-what-the-trials-left.md), [chapter 112](../logbook/112-a-table-that-moved-the-cost.md)) · For worlds with ropes or cloths, changed by [decision 088](./088-ropes-and-cloths-choose-the-shaders-for-sizes.md)*
 
 **Decision:** we will keep two copies of the shaders that push particles apart and work out their levels: one for particles all of one radius, which is the default, and one with a radius for each particle. Who uses the engine says which at the start, before any scene, and only that copy is compiled.
 

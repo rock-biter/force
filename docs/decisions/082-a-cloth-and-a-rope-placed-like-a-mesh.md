@@ -23,3 +23,7 @@ The user wants a cloth handled like a mesh: one says its size, then where it goe
 ## Still open
 
 A cloth made from a 3D model, such as the T-shirt, and a surface made of triangles. Holding or letting go of particles after `init`. A particle tied to a moving body. A rope that twists. The hand that grabs a cloth. The names of the options and the methods, fixed when we build them.
+
+## A correction
+
+*December 7, 2026, [chapter 127](../logbook/127-ropes-and-a-cloth-on-the-world.md).* "With no table between the two", in Why, is wrong. Particle *i* of a cloth is vertex *i* of a `PlaneGeometry` by its name, but the world keeps its particles in the order of the cells they are in, which changes at every substep ([decision 033](./033-particles-in-order-by-default.md)). A renderer finds the row of a name in the world's register ([decision 036](./036-names-and-a-register.md)), `world.particles.registerBuffer`. The decision itself does not change.

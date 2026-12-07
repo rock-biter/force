@@ -17,9 +17,18 @@ export type Profile = { clock: GPUQuerySet; names: string[] }
 /**
  * A spring between the particles named `a` and `b`: the group it is solved in, which shares no
  * particle with another spring of the same group, its length at rest in meters, and whether it is
- * a link that lets a cloth bend.
+ * a link that lets a cloth bend. With `compliance`, in meters per newton, and `damping`, a ratio,
+ * the spring has its own, in place of those `setSprings` gives all (decision 082).
  */
-export type Link = readonly [a: number, b: number, group: number, rest: number, bend?: boolean]
+export type Link = readonly [
+  a: number,
+  b: number,
+  group: number,
+  rest: number,
+  bend?: boolean,
+  compliance?: number,
+  damping?: number,
+]
 /** A cloth, as a sheet of particles: its first, how many across and down. */
 export interface ParticleNet {
   first: number
@@ -291,7 +300,8 @@ export function makeParticlePasses(
   // particle. A register says in which row each name is. One dispatch per group, in place on the
   // predicted positions, before the levels and the rounds of the contacts.
   const springs = links && kit.springKit ? [...links].sort((p, q) => p[2] - q[2]) : []
-  const rowOf = storage(springs.length ? count * 4 : 4)
+  // read back by a page that wants to know where a named particle is
+  const rowOf = storage(springs.length ? count * 4 : 4, GPUBufferUsage.COPY_SRC)
   // Before the first substep files them, the particles are in the order of their names: what is
   // drawn from the register before the simulation runs is then in its place.
   if (springs.length)
@@ -307,9 +317,12 @@ export function makeParticlePasses(
     const data = new ArrayBuffer(springs.length * 20)
     const names = new Uint32Array(data)
     const floats = new Float32Array(data)
-    springs.forEach(([a, b, , rest, bend], i) => {
+    springs.forEach(([a, b, , rest, bend, own, ownDamping], i) => {
       names.set([a, b], i * 5)
-      floats.set([rest, bend ? bendCompliance : compliance, damping], i * 5 + 2)
+      floats.set(
+        [rest, own ?? (bend ? bendCompliance : compliance), ownDamping ?? damping],
+        i * 5 + 2,
+      )
     })
     if (springs.length) device.queue.writeBuffer(springList, 0, data)
   }
@@ -683,6 +696,10 @@ export function makeParticlePasses(
     setSprings(rounds: number, compliance: number, damping: number, bendCompliance = 0) {
       springRounds = rounds
       writeSprings(compliance, damping, bendCompliance)
+    },
+    /** Passes over the springs in a substep, from the next step on: their values stay. */
+    setSpringRounds(rounds: number) {
+      springRounds = rounds
     },
 
     /** The drag on every particle, in 1 / s: 0 is none (finish-limit.wgsl). */

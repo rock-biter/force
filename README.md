@@ -336,10 +336,14 @@ costs no time ([chapter 125](./docs/logbook/125-particles-that-come-and-go.md),
 [decision 087](./docs/decisions/087-present-particles-first.md)).
 
 The page about drawing particles and the fountain run on the package too
-([chapter 126](./docs/logbook/126-two-pages-move-over.md)); the demos of ropes, cloths and nets
-are next.
+([chapter 126](./docs/logbook/126-two-pages-move-over.md)).
 
-**Next:** a margin for what nobody announced; then ropes and cloths as things one adds, and their demos moved to it, every demo written as someone who installs the package would, and pages of documentation; and a large body under many others, which today lets some through. Then cloth on cloth, other shapes for rigid bodies, and letting
+Ropes and cloths are things one adds too: `new Rope` and `new Cloth`, placed as a three.js mesh
+is, held where one says. The demos of the ropes and of the cloth run on them
+([chapter 127](./docs/logbook/127-ropes-and-a-cloth-on-the-world.md),
+[try it](https://rock-biter.github.io/force/cloth/)).
+
+**Next:** the curtains, the nets, the hand that grabs a cloth and the T-shirt on `Cloth`, every demo written as someone who installs the package would, and pages of documentation; later a margin for what nobody announced; and a large body under many others, which today lets some through. Then cloth on cloth, other shapes for rigid bodies, and letting
 the engine's user choose how each body is solved
 ([decision 054](./docs/decisions/054-the-user-chooses-how-each-body-is-solved.md)). Only crates so
 far: other shapes and joints are still to study. The T-shirt's limits wait until rigid bodies are
@@ -365,7 +369,7 @@ The WebGPU types are built into TypeScript 6 and later. On TypeScript 5, also in
 ## Usage
 
 ```js
-import { Body, Ground, Particles, World } from 'force-gpu'
+import { Body, Cloth, Ground, Particles, Rope, World } from 'force-gpu'
 
 // a flat ground, and particles of 10 cm
 const world = new World({ device, ground: new Ground(), particles: { radius: 0.1 } })
@@ -375,6 +379,11 @@ const world = new World({ device, ground: new Ground(), particles: { radius: 0.1
 world.add(new Body({ shape: { box: [1, 1, 1] }, position: [0, 3, 0], density: 400 }))
 const hand = world.add(new Body({ type: 'kinematic', shape: { ball: 0.6 } }))
 world.add(new Particles({ positions: new Float32Array([0, 10, 0, 1, 0.3, 12, 0, 1]) }))
+
+// a rope from one point toward another, held by its first particle, and a cloth of 40 × 30
+// particles placed as a mesh is, held by its top row
+world.add(new Rope({ from: [2, 5, 0], to: [2, 2, 0] }).pinStart())
+const cloth = world.add(new Cloth({ columns: 40, rows: 30, position: [0, 4, -2] }).pinRow(0))
 
 // a ball that will be thrown later: announced now, so that the world keeps room for it
 const ball = new Body({ shape: { ball: 0.2 }, mass: 1 })
@@ -401,7 +410,9 @@ function catchBall() {
 ```
 
 A renderer on the same device draws from `world.bodyBuffer` and `world.particles.buffer`, with no
-copy, once the world has started. This is what is on the `dev` branch: the version on npm, 0.1, still has the first `World`,
+copy, once the world has started. The world keeps its particles in the order of where they are, so
+particle `i` of the cloth is in the row that `world.particles.registerBuffer` gives for the name
+`cloth.first + i`. This is what is on the `dev` branch: the version on npm, 0.1, still has the first `World`,
 of particles alone.
 
 **Give FORCE your renderer's GPU device.** A buffer created on one device cannot be used on

@@ -1,12 +1,14 @@
 import { BODY_FLOATS, Bodies, Body } from './bodies.js'
 import { type BodyPasses, makeBodyPasses, WALLS } from './body-passes.js'
+import { Cloth } from './cloth.js'
 import { FixedTimestep } from './fixed-timestep.js'
 import { requestGPUDevice } from './gpu/device.js'
 import { EARTH, type Gravity, gravityTable } from './gravity.js'
 import type { Ground } from './ground.js'
-import { makeParticlePasses, type ParticlePasses } from './particle-passes.js'
+import { type Link, makeParticlePasses, type ParticlePasses } from './particle-passes.js'
 import { makeParticlePipelines, type ParticlePipelines } from './particle-pipelines.js'
 import { Particles } from './particles.js'
+import { Rope } from './rope.js'
 import { Wall } from './wall.js'
 
 /** What the particles of a world are, said before any of them is given. */
@@ -97,6 +99,10 @@ export interface ParticleSettings {
    * with particles of 10 cm and 2 substeps (decision 027).
    */
   maxSpeed?: number
+  /** Passes over the springs of ropes and cloths in a substep. Default: 4 with a cloth, 3 without. */
+  springRounds?: number
+  /** How fast the air slows every particle, in 1 / s: 0 is none. Default: 0. */
+  drag?: number
 }
 
 /** The particles of a world: how they are solved, their walls, and their buffers. */
@@ -105,6 +111,12 @@ export interface WorldParticles {
   set(settings: ParticleSettings): void
   /** How many particles there are, once the world has started. */
   readonly count: number
+  /**
+   * With ropes or cloths: for each name, the row its particle is in now, a u32 each. A rope's or a
+   * cloth's particle k is name `first` + k: a renderer finds its place through here, since rows
+   * change at every step (decision 082).
+   */
+  readonly registerBuffer: GPUBuffer | undefined
   /**
    * The particles on the GPU, for a renderer on the same device to draw from with no copy
    * (decision 012): a vec4f each, xyz where it is, in meters. Their order changes at every step
@@ -119,7 +131,7 @@ export interface WorldParticles {
 }
 
 /** What a world holds: rigid bodies, sets of loose particles, and walls. */
-export type Thing = Body | Particles | Wall
+export type Thing = Body | Particles | Wall | Rope | Cloth
 
 /** The sources of a gravity as one text: two gravities with the same text are the same. */
 const gravityKey = (gravity: Gravity): string => {
@@ -156,7 +168,7 @@ export class World {
   private ownsDevice = false
   /** What was given before the start: added, and prepared to enter later. */
   private added: Thing[] = []
-  private readonly prepared = new Set<Body | Particles>()
+  private readonly prepared = new Set<Thing>()
   /**
    * The sets of particles, once the world has started: added first, then prepared, each with its
    * first name and whether it is in the world now (decision 087).
@@ -177,6 +189,8 @@ export class World {
   private table = new Bodies(1)
   private bodyPasses: BodyPasses | undefined
   private kit: ParticlePipelines | undefined
+  /** Which copies of the shaders `kit` has: with a radius for each particle, with springs. */
+  private kitKey = ''
   private particlePasses: ParticlePasses | undefined
   /** A buffer the passes of the particles ask for, for a hand on a cloth: not used yet. */
   private handPath: GPUBuffer | undefined
@@ -188,6 +202,8 @@ export class World {
   private gravityWritten = ''
   /** Equal parts a step is split into, in a world with particles. */
   private substeps = 0
+  /** Whether the substeps were said, when the world was made or by `set`: else a cloth asks 3. */
+  private substepsSaid = false
   /** How the particles are solved: what `particles.set` changes. */
   private readonly solver: Required<ParticleSettings>
   /** The walls given: written on the GPU when the world starts, and never again (decision 086). */
@@ -223,6 +239,7 @@ export class World {
     this.friction = options.friction
     this.rolling = options.rolling
     this.substeps = options.substeps ?? 2
+    this.substepsSaid = options.substeps !== undefined
     this.solver = {
       friction: grains?.friction ?? 0.5,
       rest: true,
@@ -230,6 +247,8 @@ export class World {
       levels: LEVELS,
       alpha: ALPHA,
       maxSpeed: Number.NaN,
+      springRounds: Number.NaN,
+      drag: 0,
     }
     if (!grains) return
     const world = this
@@ -246,6 +265,9 @@ export class World {
       },
       get count() {
         return world.particlePasses?.present ?? 0
+      },
+      get registerBuffer() {
+        return world.particlePasses?.registerBuffer
       },
       get buffer() {
         return world.particlePasses?.positionBuffer
@@ -293,6 +315,9 @@ export class World {
     if (this.started) throw new Error('things are prepared before init, not after')
     for (const thing of things) {
       if (thing instanceof Wall) throw new Error('a wall is added, not prepared: walls stay')
+      if (thing instanceof Rope || thing instanceof Cloth) {
+        throw new Error('ropes and cloths are added before init: they cannot wait to come in yet')
+      }
       this.check(thing)
       this.prepared.add(thing)
     }
@@ -319,6 +344,9 @@ export class World {
       if (thing instanceof Body) {
         this.table.remove(thing)
         continue
+      }
+      if (thing instanceof Rope || thing instanceof Cloth) {
+        throw new Error('ropes and cloths stay in a world that runs, for now')
       }
       const entry = this.sets.find((each) => each.set === thing)
       if (!entry?.inside) throw new Error('these particles are not in the world')
@@ -409,20 +437,52 @@ export class World {
     this.comings = []
     this.sorting = false
     this.present = 0
-    if (grains && sets.length > 0) {
-      this.kit ??= await makeParticlePipelines(device, { sizes: grains.sizes, meeting: true })
-      still()
-      this.handPath ??= device.createBuffer({ size: 16, usage: GPUBufferUsage.COPY_SRC })
+    // Ropes and cloths, laid out now that the radius is known: first in the buffers, always in.
+    const woven = this.added.filter(
+      (thing): thing is Rope | Cloth => thing instanceof Rope || thing instanceof Cloth,
+    )
+    if (grains && (sets.length > 0 || woven.length > 0)) {
       const { radius } = grains
-      // The sets one after the other; with sizes, those that gave none take the world's radius.
-      const count = sets.reduce((sum, set) => sum + set.count, 0)
+      // A world with ropes or cloths uses the shaders with a radius for each particle: only they
+      // know which rope or cloth a particle is part of, and let two of one rope pass each other
+      // (decision 088). It still compiles one copy, the one it needs.
+      const sized = grains.sizes === true || woven.length > 0
+      const springing = woven.length > 0
+      const key = `${sized}:${springing}`
+      if (!this.kit || this.kitKey !== key) {
+        this.kit = await makeParticlePipelines(device, {
+          sizes: sized,
+          springs: springing,
+          meeting: true,
+        })
+        this.kitKey = key
+        still()
+      }
+      this.handPath ??= device.createBuffer({ size: 16, usage: GPUBufferUsage.COPY_SRC })
+      const weaves = woven.map((thing) => thing.weave(radius))
+      // The particles one after the other: the ropes and the cloths, then the sets added, then
+      // those prepared, which wait after all the others (decision 087).
+      const wovenCount = weaves.reduce((sum, each) => sum + each.positions.length / 4, 0)
+      const count = wovenCount + sets.reduce((sum, set) => sum + set.count, 0)
       const positions = new Float32Array(count * 4)
-      const sizes = grains.sizes ? new Float32Array(count).fill(radius) : undefined
+      // with sizes, a radius for each: the world's, unless a set gave its own
+      const sizes = sized ? new Float32Array(count).fill(radius) : undefined
       // how fast they go at the start, if a set said it: four numbers each, as the GPU has them
       const velocities = sets.some((set) => set.velocities)
         ? new Float32Array(count * 4)
         : undefined
+      // which rope or cloth each particle is part of, from 1 on; 0 for one on its own
+      const bodyOf = springing ? new Uint32Array(count) : undefined
+      const links: Link[] = []
       let first = 0
+      weaves.forEach((each, k) => {
+        const thing = woven[k]
+        thing.first = first
+        positions.set(each.positions, first * 4)
+        bodyOf?.fill(k + 1, first, first + each.positions.length / 4)
+        for (const [a, b, ...rest] of each.links) links.push([a + first, b + first, ...rest])
+        first += each.positions.length / 4
+      })
       for (const set of sets) {
         this.sets.push({ set, first, inside: added.includes(set) })
         positions.set(set.positions, first * 4)
@@ -434,6 +494,8 @@ export class World {
         }
         first += set.count
       }
+      // A cloth asks 3 substeps at least (decision 043), unless the substeps were said.
+      if (!this.substepsSaid) this.substeps = woven.some((thing) => thing instanceof Cloth) ? 3 : 2
       // A cell wider than the largest particle by half the radius of the smallest (decision
       // 034): the 27 cells around a particle then hold every other that can touch it.
       const smallest = sizes ? sizes.reduce((least, r) => Math.min(least, r), radius) : radius
@@ -441,8 +503,8 @@ export class World {
       // Names, so that sets can be let in and out by them, when there are two sets or more; or with
       // sizes, where each particle carries its properties anyway. One set alone comes in by
       // writing every row again, and leaves with none in.
-      this.names = sets.length > 1 || sizes !== undefined
-      this.present = added.reduce((sum, set) => sum + set.count, 0)
+      this.names = sets.length + woven.length > 1 || sizes !== undefined
+      this.present = wovenCount + added.reduce((sum, set) => sum + set.count, 0)
       this.particlePasses = makeParticlePasses(device, this.kit, {
         handPath: this.handPath,
         start: positions,
@@ -450,6 +512,8 @@ export class World {
         velocities,
         names: this.names,
         present: this.present,
+        bodyOf,
+        links: springing ? links : undefined,
         walls: particleWalls(walls),
         cell: 2 * radius + margin,
         margin,
@@ -464,6 +528,8 @@ export class World {
         // not with sizes, where a small particle lies lower than that.
         meeting: { crates: bodyPasses, box: [1e6, options.ground && !sizes ? 1e6 : -1e6] },
       })
+      // each spring with the give and the damping of its rope or cloth
+      if (springing) this.particlePasses.setSprings(this.springRounds(), 0, 0, 0)
       this.applyParticles()
     }
     this.started = true
@@ -581,6 +647,7 @@ export class World {
         throw new Error('the substeps of a world with no particles are fixed when it is made')
       }
       this.substeps = settings.substeps
+      this.substepsSaid = true
       this.applyParticles()
     }
   }
@@ -686,10 +753,14 @@ export class World {
       }
       return
     }
-    if (!(thing instanceof Body) && !(thing instanceof Particles)) {
+    const woven = thing instanceof Rope || thing instanceof Cloth
+    if (!(thing instanceof Body) && !(thing instanceof Particles) && !woven) {
       throw new TypeError(
-        'a world holds bodies, particles and walls: make them with new Body, new Particles or new Wall',
+        'a world holds bodies, particles, ropes, cloths and walls: make them with new',
       )
+    }
+    if (woven && !this.options.particles) {
+      throw new Error('ropes and cloths are particles: make the world with particles: { radius }')
     }
     if (this.added.includes(thing) || this.prepared.has(thing)) {
       throw new Error('this thing was already given to this world')
@@ -725,6 +796,9 @@ export class World {
       this.table.add(thing)
       return
     }
+    if (thing instanceof Rope || thing instanceof Cloth) {
+      throw new Error('ropes and cloths are added before init, for now')
+    }
     const entry = this.sets.find((each) => each.set === thing)
     const passes = this.particlePasses
     if (!entry || !passes) throw new Error('this world has no room for these particles')
@@ -753,6 +827,12 @@ export class World {
     return [...ground, ...this.walls].map((wall) => wall.plane())
   }
 
+  /** Passes over the springs in a substep: as `particles.set` said, or 4 with a cloth, 3 without. */
+  private springRounds(): number {
+    if (!Number.isNaN(this.solver.springRounds)) return this.solver.springRounds
+    return this.added.some((thing) => thing instanceof Cloth) ? 4 : 3
+  }
+
   /** Writes on the GPU how the particles are solved, for the passes there are now. */
   private applyParticles(): void {
     const passes = this.particlePasses
@@ -766,6 +846,8 @@ export class World {
     passes.setSolver(solver.alpha, solver.levels, substeps, maxSpeed)
     passes.setRounds(solver.rounds)
     passes.setFriction(solver.friction)
+    passes.setDrag(solver.drag)
+    passes.setSpringRounds(this.springRounds())
     // Rest (decision 064): the sine of the steepest slope that friction holds, 0.3 at most.
     const still = Math.min(solver.friction / Math.hypot(1, solver.friction), REST_MOST)
     passes.setStill(solver.rest ? still : 0)

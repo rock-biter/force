@@ -480,7 +480,8 @@
         "docs/logbook/065-two-kinds-of-brake.md",
         "docs/decisions/040-damping-and-drag.md",
         "docs/logbook/066-against-the-fold.md",
-        "docs/decisions/041-bend-by-distance.md"
+        "docs/decisions/041-bend-by-distance.md",
+        "docs/logbook/127-ropes-and-a-cloth-on-the-world.md"
       ],
       "page": "docs/topics/spring.md",
       "code": ["src/shaders/particles/springs.wgsl"]
@@ -516,9 +517,11 @@
         "docs/decisions/047-pushed-by-the-surface.md",
         "docs/logbook/101-their-pile-on-our-page.md",
         "docs/logbook/119-ropes-and-cloths-in-other-engines.md",
-        "docs/logbook/120-a-cloth-like-a-mesh.md"
+        "docs/logbook/120-a-cloth-like-a-mesh.md",
+        "docs/logbook/127-ropes-and-a-cloth-on-the-world.md",
+        "docs/decisions/088-ropes-and-cloths-choose-the-shaders-for-sizes.md"
       ],
-      "code": ["examples/cloth/index.html"]
+      "code": ["examples/cloth/index.html", "src/cloth.ts"]
     },
     {
       "id": "fluid",
@@ -793,7 +796,8 @@
         "docs/logbook/021-a-short-trip.md",
         "docs/guides/readback.md",
         "docs/logbook/022-the-bell-that-rang-early.md",
-        "docs/logbook/043-other-peoples-devices.md"
+        "docs/logbook/043-other-peoples-devices.md",
+        "docs/logbook/127-ropes-and-a-cloth-on-the-world.md"
       ],
       "code": [
         "examples/hello-compute/main.ts",
@@ -1503,7 +1507,8 @@
         "docs/decisions/034-no-lists-of-neighbours.md",
         "docs/logbook/058-how-engines-set-a-spring.md",
         "docs/logbook/059-a-name-or-a-corrected-list.md",
-        "docs/decisions/036-names-and-a-register.md"
+        "docs/decisions/036-names-and-a-register.md",
+        "docs/logbook/127-ropes-and-a-cloth-on-the-world.md"
       ],
       "code": ["src/shaders/particles/book-move.wgsl", "src/shaders/particles/book-settle.wgsl"]
     },
@@ -1917,10 +1922,11 @@
         "docs/logbook/063-a-cloth.md",
         "docs/logbook/064-as-soft-as-asked.md",
         "docs/decisions/039-a-running-total-for-each-spring.md",
-        "docs/logbook/119-ropes-and-cloths-in-other-engines.md"
+        "docs/logbook/119-ropes-and-cloths-in-other-engines.md",
+        "docs/logbook/127-ropes-and-a-cloth-on-the-world.md"
       ],
       "page": "docs/topics/spring-simulation.md#way-2-move-the-ends",
-      "code": ["src/shaders/particles/springs.wgsl"]
+      "code": ["src/shaders/particles/springs.wgsl", "src/rope.ts"]
     },
     {
       "id": "graph-coloring",
@@ -1961,13 +1967,15 @@
         "docs/logbook/089-crates-that-hold.md",
         "docs/logbook/090-what-a-step-costs.md",
         "forged-lab-squishies",
-        "docs/logbook/119-ropes-and-cloths-in-other-engines.md"
+        "docs/logbook/119-ropes-and-cloths-in-other-engines.md",
+        "docs/logbook/127-ropes-and-a-cloth-on-the-world.md"
       ],
       "code": [
         "examples/turn-sorting/main.ts",
         "examples/spring-lookup/main.ts",
         "examples/heap-lab/main.ts",
-        "src/shaders/bodies.wgsl"
+        "src/shaders/bodies.wgsl",
+        "src/cloth.ts"
       ]
     },
     {
@@ -4553,7 +4561,8 @@
       "citedIn": [
         "docs/guides/buffers.md",
         "docs/guides/pipelines.md",
-        "docs/logbook/125-particles-that-come-and-go.md"
+        "docs/logbook/125-particles-that-come-and-go.md",
+        "docs/logbook/127-ropes-and-a-cloth-on-the-world.md"
       ]
     },
     {
@@ -8862,7 +8871,8 @@
         "docs/logbook/062-the-first-ropes.md",
         "docs/decisions/038-the-name-is-a-property.md",
         "docs/logbook/087-a-row-for-each-material.md",
-        "docs/decisions/055-a-row-for-each-material.md"
+        "docs/decisions/055-a-row-for-each-material.md",
+        "docs/decisions/088-ropes-and-cloths-choose-the-shaders-for-sizes.md"
       ]
     },
     {
@@ -9160,7 +9170,9 @@
         "examples/spring-lookup/main.ts",
         "src/shaders/particles/register.wgsl",
         "examples/heap-lab/main.ts",
-        "examples/debug/cloth.ts"
+        "examples/debug/cloth.ts",
+        "examples/ropes/main.ts",
+        "examples/cloth/main.ts"
       ],
       "citedIn": [
         "docs/logbook/059-a-name-or-a-corrected-list.md",
@@ -9170,7 +9182,9 @@
         "docs/decisions/037-springs-one-by-one-in-groups.md",
         "docs/logbook/062-the-first-ropes.md",
         "docs/decisions/038-the-name-is-a-property.md",
-        "docs/logbook/085-two-engines-on-webgpu.md"
+        "docs/logbook/085-two-engines-on-webgpu.md",
+        "docs/logbook/127-ropes-and-a-cloth-on-the-world.md",
+        "docs/decisions/082-a-cloth-and-a-rope-placed-like-a-mesh.md"
       ]
     },
     {
@@ -9184,11 +9198,17 @@
         "seen": "2026-11-25"
       },
       "related": ["stable-particle-ids", "cloth"],
-      "code": ["examples/debug/cloth.ts", "examples/debug/rope.ts"],
+      "code": [
+        "examples/debug/cloth.ts",
+        "examples/debug/rope.ts",
+        "examples/cloth/main.ts",
+        "examples/ropes/main.ts"
+      ],
       "citedIn": [
         "docs/logbook/063-a-cloth.md",
         "docs/logbook/070-a-shape-around-a-rope.md",
-        "docs/logbook/081-a-t-shirt-shows-the-limits.md"
+        "docs/logbook/081-a-t-shirt-shows-the-limits.md",
+        "docs/logbook/127-ropes-and-a-cloth-on-the-world.md"
       ]
     },
     {
@@ -9298,7 +9318,9 @@
       "citedIn": [
         "docs/logbook/075-which-side-you-came-from.md",
         "docs/decisions/046-the-side-kept.md",
-        "docs/logbook/076-cloths-and-loose-particles.md"
+        "docs/logbook/076-cloths-and-loose-particles.md",
+        "docs/logbook/127-ropes-and-a-cloth-on-the-world.md",
+        "docs/decisions/088-ropes-and-cloths-choose-the-shaders-for-sizes.md"
       ],
       "code": ["examples/heap-lab/main.ts", "src/shaders/particles/round-cells-sized.wgsl"]
     },
@@ -11797,8 +11819,10 @@
       "related": ["particle-attachment", "long-range-attachment"],
       "citedIn": [
         "docs/logbook/119-ropes-and-cloths-in-other-engines.md",
-        "docs/logbook/120-a-cloth-like-a-mesh.md"
-      ]
+        "docs/logbook/120-a-cloth-like-a-mesh.md",
+        "docs/logbook/127-ropes-and-a-cloth-on-the-world.md"
+      ],
+      "code": ["src/rope.ts", "src/cloth.ts"]
     },
     {
       "id": "particle-attachment",
@@ -11827,8 +11851,10 @@
       "related": ["mesh-to-cloth", "graph-coloring"],
       "citedIn": [
         "docs/logbook/119-ropes-and-cloths-in-other-engines.md",
-        "docs/logbook/120-a-cloth-like-a-mesh.md"
-      ]
+        "docs/logbook/120-a-cloth-like-a-mesh.md",
+        "docs/logbook/127-ropes-and-a-cloth-on-the-world.md"
+      ],
+      "code": ["src/rope.ts", "src/cloth.ts"]
     },
     {
       "id": "skinned-cloth",
