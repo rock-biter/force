@@ -48,7 +48,7 @@ Makes a world with nothing in it. It asks nothing of the GPU: `init` does.
 | `step` | `number` | s | 1/60 | Simulated time in one step. |
 | `maxStepsPerFrame` | `number` | steps | 4 | The most steps one `update` runs; the time beyond is dropped. |
 | `sleepAfter` | `number` | steps | 45 | Steps of calm after which a body sleeps: it is not solved until something near it moves ([decision 060](../decisions/060-what-is-at-rest-sleeps.md)); 0 for never. |
-| `rolling` | `number` | | 0.03 | How much a ball resists rolling: 0 not at all, 0.03 about a ball on a carpet. |
+| `rolling` | `number` | | 0.03 | How much a ball, or a capsule about its length, resists rolling: 0 not at all, 0.03 about a ball on a carpet. |
 | `substeps` | `number` | | 3, or 2 with particles, or 3 with a cloth | Equal parts each step is split into: more is steadier and slower. |
 | `iterations` | `number` | | 3 | Times every body is solved in a substep. |
 | `contactsPerBody` | `number` | | 16 | Places for contacts, for each body on average. A brick in a thick wall uses 18. |
@@ -231,7 +231,7 @@ Changes how the world behaves, from the next step on: only what is given. It can
 | Setting | Type | What it changes |
 | --- | --- | --- |
 | `friction` | `number` | µ between two bodies, and between a body and the ground or a wall |
-| `rolling` | `number` | how much a ball resists rolling |
+| `rolling` | `number` | how much a ball or a capsule resists rolling |
 | `gravity` | `Gravity` | the gravity, in place of the one the world had; bodies that sleep wake |
 | `substeps` | `number` | the substeps, in a world made with `particles` only; in one that started with no particle, rope, cloth or soft body it changes nothing |
 

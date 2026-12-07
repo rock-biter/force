@@ -5,7 +5,7 @@ order: 1
 ---
 
 FORCE is a physics engine for the web that runs on the GPU. You give it things: particles, rigid
-boxes and balls, ropes, cloths, walls. At every frame it moves them on in time, as gravity and
+boxes, balls and capsules, ropes, cloths, walls. At every frame it moves them on in time, as gravity and
 their contacts say, and leaves where they are in GPU memory, where your renderer draws them from.
 
 [Gravity toward a point: crates, balls and particles](../../examples/gravity-well/ "demo")
@@ -14,7 +14,8 @@ their contacts say, and leaves where they are in GPU memory, where your renderer
 
 - **Particles**: small spheres that push each other apart, pile up, flow and slide. A heap of a
   million of them runs on a laptop.
-- **Rigid bodies**: boxes and balls that never bend, that fall, stack, roll and push.
+- **Rigid bodies**: boxes, balls and capsules that never bend, that fall, stack, roll and push.
+  Capsules come in the version after 0.2.0.
 - **Ropes, cloths and soft bodies**: particles joined by springs. A rope is a chain, a cloth a grid,
   a soft body any shape you give.
 - **Walls and the ground**: flat planes that bound a scene.

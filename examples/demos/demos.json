@@ -35,6 +35,11 @@
     "text": "Crates and balls of different sizes fall one after the other onto the same place."
   },
   {
+    "id": "capsules",
+    "title": "Capsules",
+    "text": "Rigid capsules fall with crates and balls into a heap of particles: they lie down, roll about their length and stack. Change how many of each, and push them with a ball."
+  },
+  {
     "id": "wall",
     "title": "Walls of bricks",
     "text": "Walls of rigid bricks, one behind the other, and balls to shoot at them. Set how many bricks, rows and walls, and the speed, size and weight of the balls."

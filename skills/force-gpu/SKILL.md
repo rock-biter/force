@@ -1,6 +1,6 @@
 ---
 name: force-gpu
-description: Writes and fixes code that uses force-gpu (FORCE), a physics engine for the web that runs on the GPU with WebGPU - worlds of particles, rigid boxes and balls, ropes, cloths, soft bodies, walls and gravity, stepped on the GPU and drawn by three.js or another renderer straight from GPU buffers. Use whenever a project imports force-gpu, or the user wants GPU physics, particles, cloth or ropes in a web page with WebGPU.
+description: Writes and fixes code that uses force-gpu (FORCE), a physics engine for the web that runs on the GPU with WebGPU - worlds of particles, rigid boxes, balls and capsules, ropes, cloths, soft bodies, walls and gravity, stepped on the GPU and drawn by three.js or another renderer straight from GPU buffers. Use whenever a project imports force-gpu, or the user wants GPU physics, particles, cloth or ropes in a web page with WebGPU.
 ---
 
 # force-gpu
@@ -47,7 +47,9 @@ renderer.setAnimationLoop((now) => {
    the scene). A world made without `particles` takes no particles, ropes, cloths or soft bodies.
 5. **Units:** meters, kilograms, seconds; Y up; gravity 9.81 m/s² down unless `gravity` says
    otherwise. A box is given by its full sizes, `{ box: [width, height, depth] }`, a ball by its
-   radius, `{ ball: r }`. Turns are quaternions `[x, y, z, w]`. Bodies default to 1000 kg/m³.
+   radius, `{ ball: r }`, a capsule by its radius and the length of its straight part along its own
+   y axis, `{ capsule: [r, length] }`, as three.js's `CapsuleGeometry(radius, height)` (capsules:
+   versions after 0.2.0). Turns are quaternions `[x, y, z, w]`. Bodies default to 1000 kg/m³.
 6. **Particle data:** positions are 4 numbers a particle, x, y, z and 1 / mass (0 = held still);
    velocities, when given, 3 numbers a particle.
 7. **Walls never move**, and a world has 6 at most, the ground included. A `Wall` is written as a
@@ -69,7 +71,8 @@ renderer.setAnimationLoop((now) => {
   `thing.first + i` (set by init).
 - `world.bodyBuffer`: `BODY_FLOATS` (24) floats per body, `world.bodyCount` rows: position 0-2,
   mass 3, turn (quaternion) 4-7, velocity 8-10, spin 12-14, half sizes 16-18, asleep 19, shape 20
-  (0 box, 1 ball), kinematic 22. A row of a body that left the world is parked far away.
+  (0 box, 1 ball, 2 capsule), kinematic 22. A capsule's half sizes are `[r, length / 2 + r, r]`:
+  stretch the straight part of a `CapsuleGeometry` and scale its ends by the radius, never scale it whole. A row of a body that left the world is parked far away.
 
 three.js has no public way to read a buffer it did not create; this works in r187:
 
@@ -97,7 +100,7 @@ Never `dispose()` an attribute that wraps a world's buffer: three.js would destr
 | Ropes or nets sag and stretch too much | `world.particles.set({ springRounds })` up (default 3, 4 with a cloth), more substeps, `give: 0` |
 | A cloth passes through itself | 3 or more substeps (the default with a cloth) |
 | Particles stop at a speed | the safe speed limit, one radius per substep: `world.particles.set({ maxSpeed })` in m/s |
-| Bodies slide too much, or balls roll for ever | `world.set({ friction, rolling })` |
+| Bodies slide too much, or balls and capsules roll for ever | `world.set({ friction, rolling })` |
 | Particles go into a rigid body among many | more than 16 bodies share a 60 cm cell of the grid particles find bodies in: fewer, larger bodies |
 
 ## API at a glance

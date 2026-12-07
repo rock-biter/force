@@ -71,15 +71,42 @@ const COVER = 0.6; // meters: the side of a cell, as in bodies.wgsl
 const COVER_PLACES = 16u; // bodies a cell can hold: a particle does not see one past them
 const PUSH_UNITS = 100000.0; // as in bodies.wgsl
 
-const BALL = 1.0; // a body's shape, as in bodies.wgsl: a ball, not a box
+// A body's shape, as in bodies.wgsl: a box, a ball, or a capsule (decision 092).
+const BOX = 0.0;
+const BALL = 1.0;
+const CAPSULE = 2.0;
+
+/** How hard a capsule is to turn about its own axes: as capsuleMoments in bodies.wgsl. */
+fn capsuleMoments(mass: f32, radius: f32, length: f32) -> vec3f {
+  let r2 = radius * radius;
+  let cylinder = 3.14159265 * r2 * length;
+  let ends = 4.18879020 * r2 * radius; // 4/3 π r³: the two half balls together
+  let massOfCylinder = mass * cylinder / (cylinder + ends);
+  let massOfEnds = mass - massOfCylinder;
+  let along = massOfCylinder * r2 / 2 + massOfEnds * 0.4 * r2;
+  let across = massOfCylinder * (length * length / 12 + r2 / 4) + massOfEnds * (0.4 * r2 + length * length / 4 + 0.375 * length * radius);
+  return vec3f(across, along, across);
+}
 
 /** How hard a body is to turn about each of its own axes: as momentsOf in bodies.wgsl. */
 fn momentsOf(body: Body) -> vec3f {
   if (body.shape == BALL) {
     return vec3f(0.4 * body.mass * body.half.x * body.half.x);
   }
+  if (body.shape == CAPSULE) {
+    return capsuleMoments(body.mass, body.half.x, 2 * (body.half.y - body.half.x));
+  }
   let sizes = body.half * body.half;
   return body.mass / 3 * vec3f(sizes.y + sizes.z, sizes.x + sizes.z, sizes.x + sizes.y);
+}
+
+/**
+ * The point of a ball's or a capsule's core nearest a point it sees at `local`: a ball's center,
+ * or the point of a capsule's segment, along its y axis, that is nearest.
+ */
+fn coreNear(local: vec3f, body: Body) -> vec3f {
+  let core = select(0.0, body.half.y - body.half.x, body.shape == CAPSULE);
+  return vec3f(0, clamp(local.y, -core, core), 0);
 }
 
 fn conjugate(q: vec4f) -> vec4f {
@@ -117,10 +144,11 @@ fn count(@builtin(global_invocation_id) id: vec3u) {
     let j = cover[cell + 1 + k];
     let local = rotate(conjugate(bodies[j].turn), p.xyz - bodies[j].position);
     let half = bodies[j].half;
-    // how far from the body: from a ball's surface, or from the nearest point of a box
+    // how far from the body: from the nearest point of a box, or from a ball's or a capsule's
+    // surface, a radius from its core
     var far = distance(local, clamp(local, -half, half));
-    if (bodies[j].shape == BALL) {
-      far = length(local) - half.x;
+    if (bodies[j].shape != BOX) {
+      far = length(local - coreNear(local, bodies[j])) - half.x;
     }
     if (far < radius) {
       atomicAdd(&pushes[j * 8 + 7], 1);
@@ -161,30 +189,34 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
     let far = length(away);
     let ofCloth = dot(clothNormal, clothNormal) > 0;
     let reach = body.half + vec3f(radius);
-    let ball = body.shape == BALL;
-    let fromCenter = length(local);
+    // A ball or a capsule: as a ball around the point of its core nearest the particle.
+    let rounded = body.shape != BOX;
+    let core = select(vec3f(0), coreNear(local, body), rounded);
+    let fromCore = local - core;
+    let fromCenter = length(fromCore);
     let both = body.half.x + radius; // a ball: the two radii
-    if (ball && fromCenter >= both) {
+    if (rounded && fromCenter >= both) {
       continue; // clear of the ball
     }
-    if (!ball && ((!ofCloth && far >= radius) || (ofCloth && any(abs(local) >= reach)))) {
+    if (!rounded && ((!ofCloth && far >= radius) || (ofCloth && any(abs(local) >= reach)))) {
       continue; // clear of the body
     }
     // The way out, as the body sees it, and how far the particle is in.
     var out = away / max(far, 0.000001);
     var overlap = radius - far;
-    if (ball) {
+    if (rounded) {
       // A ball: straight away from its center. A particle of a cloth, along the cloth's normal
-      // on the side the ball's center is not on, as far as it takes to leave the ball.
-      out = select(vec3f(0, 1, 0), local / fromCenter, fromCenter > 0.000001);
+      // on the side the ball's center is not on, as far as it takes to leave the ball. A
+      // capsule: the same from the point of its core nearest the particle.
+      out = select(vec3f(0, 1, 0), fromCore / fromCenter, fromCenter > 0.000001);
       overlap = both - fromCenter;
       if (ofCloth) {
         let side = select(-1.0, 1.0, dot(p.xyz - body.position, clothNormal) >= 0);
         out = rotate(conjugate(body.turn), clothNormal * side);
-        let along = dot(local, out);
+        let along = dot(fromCore, out);
         overlap = -along + sqrt(max(along * along - fromCenter * fromCenter + both * both, 0));
       }
-      nearest = out * body.half.x;
+      nearest = core + out * body.half.x;
     } else if (ofCloth) {
       // Along the cloth's normal, away from the body's center: as far as it takes to leave the
       // body's box, grown by the particle's radius.

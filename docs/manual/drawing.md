@@ -112,9 +112,9 @@ yours to use yet.
 | | 11 | the engine's |
 | 3 | 12–14 | its spin: radians a second, around the direction of the vector |
 | | 15 | the engine's |
-| 4 | 16–18 | half its sizes, in meters; a ball has its radius three times |
+| 4 | 16–18 | half its sizes, in meters; a ball has its radius three times; a capsule those of the box around it, its radius, its radius plus half its length, its radius |
 | | 19 | 0 awake; 1 or 2 asleep |
-| 5 | 20 | its shape: 0 a box (`SHAPE_BOX`), 1 a ball (`SHAPE_BALL`) |
+| 5 | 20 | its shape: 0 a box (`SHAPE_BOX`), 1 a ball (`SHAPE_BALL`), 2 a capsule (`SHAPE_CAPSULE`, after 0.2.0) |
 | | 21 | not used yet |
 | | 22 | 1 for a kinematic body |
 | | 23 | its gravity scale |
@@ -125,7 +125,8 @@ The next body added takes it. So draw the first `world.bodyCount` rows, holes in
 half sizes of 0, and a shader that scales a mesh by them draws nothing there.
 
 To draw a body: scale a mesh of its shape by the half sizes, turn it by the quaternion, and move it
-to its center, in the vertex shader. With three.js: [rigid bodies](./render-threejs.md#rigid-bodies).
+to its center, in the vertex shader. A capsule is not scaled whole: its straight part takes the
+body's length, `2 × (half.y − half.x)`, and its two half balls its radius, `half.x`. With three.js: [rigid bodies](./render-threejs.md#rigid-bodies).
 
 ## Ropes and cloths
 

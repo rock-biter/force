@@ -18,9 +18,14 @@ export type BodyType = 'dynamic' | 'fixed' | 'kinematic'
 
 /**
  * The shape of a body, in meters. A box by its three sizes, whole and not half, as three.js's
- * `BoxGeometry`; a ball by its radius, as `SphereGeometry`.
+ * `BoxGeometry`; a ball by its radius, as `SphereGeometry`; a capsule by its radius and the
+ * length of its straight part, along its own y axis, as `CapsuleGeometry(radius, height)`
+ * (decision 092).
  */
-export type BodyShape = { readonly box: Vec3 } | { readonly ball: number }
+export type BodyShape =
+  | { readonly box: Vec3 }
+  | { readonly ball: number }
+  | { readonly capsule: readonly [radius: number, length: number] }
 
 export interface BodyOptions {
   /** Default: `dynamic`. */
@@ -50,6 +55,7 @@ export const BODY_FLOATS = 24
 /** The shapes, as the shaders name them. */
 export const SHAPE_BOX = 0
 export const SHAPE_BALL = 1
+export const SHAPE_CAPSULE = 2
 
 // Where each thing is in a row: see the struct of a body in the shader.
 const POSITION = 0
@@ -73,6 +79,19 @@ function measure(shape: BodyShape): { half: Vec3; code: number; volume: number }
       throw new RangeError(`the radius of a ball must be more than 0 meters, got ${r}`)
     }
     return { half: [r, r, r], code: SHAPE_BALL, volume: (4 / 3) * Math.PI * r ** 3 }
+  }
+  if ('capsule' in shape) {
+    // Its half sizes are those of the box around it (decision 092): the shaders find the half
+    // length of its straight part as the second less the first.
+    const [r, length] = shape.capsule
+    if (!(r > 0 && Number.isFinite(r))) {
+      throw new RangeError(`the radius of a capsule must be more than 0 meters, got ${r}`)
+    }
+    if (!(length >= 0 && Number.isFinite(length))) {
+      throw new RangeError(`the length of a capsule must be 0 meters or more, got ${length}`)
+    }
+    const volume = Math.PI * r ** 2 * length + (4 / 3) * Math.PI * r ** 3
+    return { half: [r, length / 2 + r, r], code: SHAPE_CAPSULE, volume }
   }
   const [x, y, z] = shape.box
   if (!(x > 0 && y > 0 && z > 0 && Number.isFinite(x + y + z))) {

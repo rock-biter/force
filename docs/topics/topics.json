@@ -6780,7 +6780,7 @@
       "id": "capsule",
       "kind": "concept",
       "title": "Capsule",
-      "summary": "A cylinder with round caps: a cheap collision shape for limbs and characters",
+      "summary": "A cylinder with round caps, every point within a radius of a segment: a cheap collision shape for limbs and characters, and FORCE's third rigid shape",
       "area": "physics",
       "status": "seen",
       "since": {
@@ -6790,7 +6790,8 @@
       "citedIn": [
         "advanced-character-physics",
         "docs/logbook/131-the-shapes-of-other-engines.md",
-        "docs/topics/collider-shape.md"
+        "docs/topics/collider-shape.md",
+        "docs/logbook/132-capsules.md"
       ]
     },
     {
@@ -7019,7 +7020,8 @@
         "docs/logbook/119-ropes-and-cloths-in-other-engines.md",
         "docs/logbook/120-a-cloth-like-a-mesh.md",
         "docs/logbook/131-the-shapes-of-other-engines.md",
-        "docs/topics/collider-shape.md"
+        "docs/topics/collider-shape.md",
+        "docs/logbook/132-capsules.md"
       ],
       "url": "https://github.com/sbobyn/three-avbd",
       "claudeRead": "parts"
@@ -11553,7 +11555,7 @@
       },
       "partOf": "friction",
       "related": ["coulomb-friction", "sleeping"],
-      "citedIn": ["docs/logbook/102-a-ball-that-rolls.md"],
+      "citedIn": ["docs/logbook/102-a-ball-that-rolls.md", "docs/logbook/132-capsules.md"],
       "code": ["src/shaders/bodies.wgsl"]
     },
     {
@@ -12608,6 +12610,48 @@
       },
       "related": ["compound-shape", "convex-hull"],
       "citedIn": ["docs/logbook/131-the-shapes-of-other-engines.md", "three-avbd-mesh-ingest"]
+    },
+    {
+      "id": "golden-section-search",
+      "kind": "concept",
+      "title": "Search by the golden ratio",
+      "summary": "The least of a function that falls then rises, found by narrowing a range: each time the part where it is larger goes, by the golden ratio, so that one of the two points tried is kept for the next",
+      "area": "math",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-07"
+      },
+      "related": ["capsule"],
+      "citedIn": ["docs/logbook/132-capsules.md"]
+    },
+    {
+      "id": "nearest-points-of-segments",
+      "kind": "concept",
+      "title": "Nearest points of two segments",
+      "summary": "Where two segments pass nearest each other: the line between the two points is at right angles to both, and a point past an end is brought back to it; the contact of two capsules",
+      "area": "math",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-07"
+      },
+      "related": ["capsule"],
+      "citedIn": ["docs/logbook/132-capsules.md"]
+    },
+    {
+      "id": "three-avbd-capsule-code",
+      "kind": "code",
+      "title": "three-avbd, wgsl-capsule.ts",
+      "summary": "Capsule contacts on the GPU: nearest points of segments, a search by the golden ratio for the point of a segment nearest a box, the part of a segment between a face's sides",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-07"
+      },
+      "partOf": "three-avbd",
+      "about": ["capsule", "golden-section-search"],
+      "citedIn": ["docs/logbook/132-capsules.md"],
+      "url": "https://github.com/sbobyn/three-avbd/blob/615bfc6/src/avbd3d/gpu/wgsl-capsule.ts",
+      "claudeRead": "parts"
     }
   ]
 }

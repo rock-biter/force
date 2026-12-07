@@ -194,7 +194,7 @@ start().catch((error) => {
 
 `world.bodyBuffer` holds a row of 24 numbers for each body: where it is, how it is turned, its half
 sizes and its shape ([what a renderer reads](./drawing.md#rigid-bodies)). The demos draw all the
-bodies with two `InstancedMesh`, one of boxes and one of balls, from this one buffer
+bodies with three `InstancedMesh`, one of boxes, one of balls and one of capsules, from this one buffer
 ([`examples/kit/bodies-view.ts`](../../examples/kit/bodies-view.ts)). A box of side 2 is scaled by
 the half sizes, turned by the quaternion and moved to the center; a body of the other shape is
 scaled to nothing. The boxes alone:
@@ -235,9 +235,21 @@ function boxesMesh(renderer: WebGPURenderer, world: World): InstancedMesh {
 ```
 
 `flatShading` lets three.js work out each face's normal from the moved corners, so the light
-follows the turn. The balls are the same with a `SphereGeometry(1)` and `box` replaced by the shape
-itself; `examples/kit/bodies-view.ts` turns the normals by the quaternion instead, which a ball
-needs to look round.
+follows the turn. The balls are the same with a `SphereGeometry(1)`, and a body of shape 1 in
+place of `box`; `examples/kit/bodies-view.ts` turns the normals by the quaternion instead, which a
+ball needs to look round.
+
+A capsule of radius 1 and straight part 2, `CapsuleGeometry(1, 2)`, cannot be scaled whole: its ends
+would stretch into points on a long capsule, and flatten on a short one. Its straight part, from y = −1 to 1, is stretched to the body's,
+and each end is scaled by the radius:
+
+```ts
+// with clamp and vec3 from 'three/tsl', in place of positionGeometry.mul(half)
+const radius = half.x
+const straight = clamp(positionGeometry.y, -1, 1) // the point's place on the straight part
+const along = straight.mul(half.y.sub(radius)).add(positionGeometry.y.sub(straight).mul(radius))
+const v = vec3(positionGeometry.x.mul(radius), along, positionGeometry.z.mul(radius))
+```
 
 ## Ropes and cloths
 

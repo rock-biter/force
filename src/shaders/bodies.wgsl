@@ -31,8 +31,9 @@
 //             many colors: a body that finds none free takes the last, and is then solved at
 //             the same moment as a neighbour, each from where the other was (as webphysics does)
 //   find      finds the points of contact with the walls and with each neighbour of a higher
-//             number, which is the one that keeps the contacts of the pair: by separating axes,
-//             face against face cut to shape, or edge against edge. Two bodies that have not
+//             number, which is the one that keeps the contacts of the pair: two boxes by
+//             separating axes, face against face cut to shape, or edge against edge; a ball or a
+//             capsule by the points of its core nearest the other. Two bodies that have not
 //             moved keep the contacts they had, as three-avbd does: in a pile at rest that is
 //             almost every pair
 //   gather    lists, for each body, the sets of contacts it is part of
@@ -91,9 +92,9 @@ struct Body {
   fall: f32, // its velocity upward, against the way things fall, one substep ago
   spin: vec3f, // how fast it turns, in radians a second, around the direction of the vector
   moved: f32, // 1 if it has moved since its contacts were last found: see mark
-  half: vec3f, // its half sizes, in meters; for a ball, its radius three times
+  half: vec3f, // its half sizes, in meters; for a ball, its radius three times; for a capsule, those of the box around it
   asleep: f32, // 0 awake; 1 asleep next to a body that is awake; 2 asleep among the asleep
-  shape: f32, // BOX or BALL
+  shape: f32, // BOX, BALL or CAPSULE
   row: f32, // its row in the table of materials (decision 055): not read yet
   // 1 for a body that is kinematic (decision 069): who uses the engine says where it goes, as a speed for
   // the step, and nothing in the simulation moves it or stops it. The others feel it as a body
@@ -102,10 +103,14 @@ struct Body {
   gravityScale: f32, // what gravity is multiplied by for this body: 1 as it is, 0 none
 }
 
-// The shapes a body can have: a box, or a ball, which touches everything at one point.
+// The shapes a body can have: a box; a ball, which touches everything at one point; a capsule, a
+// segment with a radius around it, which touches at one point or two (decision 092).
 const BOX = 0.0;
 const BALL = 1.0;
-const BALL_KEY = 0x10000000u; // the key of the one contact a ball has with another body
+const CAPSULE = 2.0;
+// The key of the first contact a ball or a capsule has with another body; a capsule's second is
+// one more.
+const BALL_KEY = 0x10000000u;
 
 // Where a body was when the substep began, and where it would go alone.
 struct Start {
@@ -329,12 +334,16 @@ fn wrongBy(contact: Contact, along: mat3x3f, armA: vec3f, armB: vec3f, movedA: v
 }
 
 /**
- * How hard a body is to turn about each of its own axes, in kg m²: a box of its half sizes, or a
- * solid ball, 2/5 of its mass times its radius squared.
+ * How hard a body is to turn about each of its own axes, in kg m²: a box of its half sizes; a
+ * solid ball, 2/5 of its mass times its radius squared; a capsule, as a cylinder and two half
+ * balls, each of its share of the mass.
  */
 fn momentsOf(body: Body) -> vec3f {
   if (body.shape == BALL) {
     return vec3f(0.4 * body.mass * body.half.x * body.half.x);
+  }
+  if (body.shape == CAPSULE) {
+    return capsuleMoments(body.mass, body.half.x, 2 * (body.half.y - body.half.x));
   }
   let sizes = body.half * body.half;
   return body.mass / 3 * vec3f(sizes.y + sizes.z, sizes.x + sizes.z, sizes.x + sizes.y);
@@ -342,17 +351,34 @@ fn momentsOf(body: Body) -> vec3f {
 
 /**
  * From the center of the body j to its point of a contact, as the substep began: for a box the
- * point it keeps, turned as the box was; for a ball the point of it that looks at the other
- * body, a radius along `toOther`, whatever way the ball has turned. So a ball that rolls is
- * always held at the point under it, and not at one that has turned away. NONE is a wall.
+ * point it keeps, turned as the box was; for a ball or a capsule the point of its core it keeps,
+ * turned, and then a radius along `toOther`, whatever way the body has turned about its core. So
+ * a ball or a capsule that rolls is always held at the point under it, and not at one that has
+ * turned away. NONE is a wall.
  */
 fn armOf(j: u32, turn: vec4f, local: vec3f, toOther: vec3f) -> vec3f {
   if (j != NONE) {
-    if (bodies[j].shape == BALL) {
-      return toOther * bodies[j].half.x;
+    if (bodies[j].shape != BOX) {
+      return rotate(turn, local) + toOther * bodies[j].half.x;
     }
   }
   return rotate(turn, local);
+}
+
+/**
+ * How hard a capsule of this mass, radius and straight length is to turn about its own axes: the
+ * cylinder as a cylinder, and each half ball about its flat side, 2/5 of its mass times the radius
+ * squared, moved out to where it sits. The same in meeting.wgsl.
+ */
+fn capsuleMoments(mass: f32, radius: f32, length: f32) -> vec3f {
+  let r2 = radius * radius;
+  let cylinder = 3.14159265 * r2 * length;
+  let ends = 4.18879020 * r2 * radius; // 4/3 π r³: the two half balls together
+  let massOfCylinder = mass * cylinder / (cylinder + ends);
+  let massOfEnds = mass - massOfCylinder;
+  let along = massOfCylinder * r2 / 2 + massOfEnds * 0.4 * r2;
+  let across = massOfCylinder * (length * length / 12 + r2 / 4) + massOfEnds * (0.4 * r2 + length * length / 4 + 0.375 * length * radius);
+  return vec3f(across, along, across);
 }
 
 /** The lighter of two masses, for a new contact: one that never moves, a mass of 0, does not count. */
@@ -909,6 +935,264 @@ fn copySet(block: u32) {
   sets[block] = Set(old.normal, count, first);
 }
 
+// Balls and capsules (decision 092). A capsule is a segment with a radius around it: every point
+// within the radius of its core, a segment along its own y axis. A ball is a capsule whose core is
+// a point. So both meet anything the same way: find the point of their core nearest the other,
+// then do as for a ball, a radius out from it. The point of a round body that a contact keeps is
+// the point of its core, as the body sees it: the radius is added toward the other when the
+// contact is used (armOf).
+
+const PARALLEL = 0.995; // two cores this near one direction, about 6 degrees, lie side by side
+const GOLDEN = 0.618033989; // the golden ratio less 1: see roundBox
+const STEPS = 24u; // narrowings of roundBox's search: the range left is 0.618^24, a 100 000th
+const FACING = 0.9; // a face this near straight at a capsule's core, about 25 degrees, may have it lie along it
+
+// The normal of the contacts two bodies have, from B to A, and how many there are.
+struct Found {
+  normal: vec3f,
+  total: u32,
+}
+
+/** Half the length of the core of the body j: a capsule's, 0 for a ball. */
+fn coreOf(j: u32) -> f32 {
+  return select(0.0, bodies[j].half.y - bodies[j].half.x, bodies[j].shape == CAPSULE);
+}
+
+/**
+ * Where two segments, p + s d and q + t e for s and t from 0 to 1, pass nearest each other: s and
+ * t. The line between the two points is at right angles to both, which gives s; a point past the
+ * end of its segment is brought back to the end, and the other found again, as for two edges of
+ * boxes. A segment of length 0 is a point; two parallel ones take s at 0.
+ */
+fn nearestOnSegments(p: vec3f, d: vec3f, q: vec3f, e: vec3f) -> vec2f {
+  let dd = dot(d, d);
+  let ee = dot(e, e);
+  let r = p - q;
+  if (dd < 1e-12 && ee < 1e-12) {
+    return vec2f(0);
+  }
+  if (dd < 1e-12) {
+    return vec2f(0, clamp(dot(r, e) / ee, 0.0, 1.0));
+  }
+  let rd = dot(r, d);
+  if (ee < 1e-12) {
+    return vec2f(clamp(-rd / dd, 0.0, 1.0), 0);
+  }
+  let de = dot(d, e);
+  let re = dot(r, e);
+  let across = dd * ee - de * de; // 0 for two parallel segments
+  var s = 0.0;
+  if (across > 0.000001 * dd * ee) {
+    s = clamp((de * re - rd * ee) / across, 0.0, 1.0);
+  }
+  var t = (de * s + re) / ee;
+  if (t < 0) {
+    t = 0;
+    s = clamp(-rd / dd, 0.0, 1.0);
+  } else if (t > 1) {
+    t = 1;
+    s = clamp((de - rd) / dd, 0.0, 1.0);
+  }
+  return vec2f(s, t);
+}
+
+/** How far a point is from a box of half sizes `half` around the origin: less than 0 inside. */
+fn boxDistance(p: vec3f, half: vec3f) -> f32 {
+  let past = abs(p) - half;
+  return length(max(past, vec3f(0))) + min(max(past.x, max(past.y, past.z)), 0.0);
+}
+
+/**
+ * The contacts of two round bodies, i as A and j as B: the nearest points of their cores, a
+ * radius out from each. Two capsules that lie side by side touch along a stretch: a contact at
+ * each end of it, or they would rock on one point.
+ */
+fn roundPair(
+  i: u32,
+  j: u32,
+  reach: f32,
+  keys: ptr<function, array<u32, POINTS>>,
+  pointsA: ptr<function, array<vec3f, POINTS>>,
+  pointsB: ptr<function, array<vec3f, POINTS>>,
+) -> Found {
+  let ca = bodies[i].position;
+  let cb = bodies[j].position;
+  let coreA = coreOf(i);
+  let coreB = coreOf(j);
+  let axisA = rotate(bodies[i].turn, UP);
+  let axisB = rotate(bodies[j].turn, UP);
+  let p = ca - axisA * coreA;
+  let d = axisA * (2 * coreA);
+  let q = cb - axisB * coreB;
+  let e = axisB * (2 * coreB);
+  let st = nearestOnSegments(p, d, q, e);
+  let between = (p + d * st.x) - (q + e * st.y);
+  let far = length(between);
+  var normal = UP;
+  if (far > 0.000001) {
+    normal = between / far;
+  } else {
+    // Cores that cross: at right angles to both, on the side of A's center.
+    let both = cross(axisA, axisB);
+    if (length(both) > 0.001) {
+      normal = normalize(both) * side(dot(ca - cb, both));
+    }
+  }
+  // Each point as how far along its core, from its center: u for A, v for B.
+  var u = vec2f(st.x * 2 * coreA - coreA);
+  var v = vec2f(st.y * 2 * coreB - coreB);
+  var count = 1u;
+  if (coreA > 0 && coreB > 0 && abs(dot(axisA, axisB)) > PARALLEL) {
+    // Side by side: the stretch of A's core between B's two ends, as seen along A's core.
+    let one = dot(q - ca, axisA);
+    let two = dot(q + e - ca, axisA);
+    let low = max(-coreA, min(one, two));
+    let high = min(coreA, max(one, two));
+    if (high - low > 0.001) {
+      u = vec2f(low, high);
+      count = 2u;
+      for (var k = 0u; k < 2; k++) {
+        let t = clamp(dot(ca + axisA * u[k] - q, e) / dot(e, e), 0.0, 1.0);
+        v[k] = t * 2 * coreB - coreB;
+      }
+    }
+  }
+  var total = 0u;
+  for (var k = 0u; k < count; k++) {
+    let apart = dot((ca + axisA * u[k]) - (cb + axisB * v[k]), normal) - bodies[i].half.x - bodies[j].half.x;
+    if (apart <= reach) {
+      (*keys)[total] = BALL_KEY + k;
+      (*pointsA)[total] = vec3f(0, u[k], 0);
+      (*pointsB)[total] = vec3f(0, v[k], 0);
+      total++;
+    }
+  }
+  return Found(normal, total);
+}
+
+/**
+ * The contacts of a round body and a box, as the box sees things. First the point of the core
+ * that goes deepest into the box, or comes nearest it. The distance from a box along a straight
+ * line falls and then rises, so its least is found by narrowing a range, keeping each time the
+ * part where it is smaller, a fixed number of times so that every thread does the same work: a
+ * search by the golden ratio. A ball's core is a point, with nothing to search. Then, for a
+ * capsule that lies along a face, the stretch of its core over it: a contact at each end.
+ * three-avbd's capsules do these two things too (wgsl-capsule.ts, read at 615bfc6); written here
+ * in our own way.
+ */
+fn roundBox(
+  rounded: u32,
+  box: u32,
+  roundIsA: bool,
+  reach: f32,
+  keys: ptr<function, array<u32, POINTS>>,
+  pointsA: ptr<function, array<vec3f, POINTS>>,
+  pointsB: ptr<function, array<vec3f, POINTS>>,
+) -> Found {
+  let core = coreOf(rounded);
+  let radius = bodies[rounded].half.x;
+  let half = bodies[box].half;
+  let turn = bodies[box].turn;
+  let back = conjugate(turn);
+  let center = rotate(back, bodies[rounded].position - bodies[box].position);
+  let axis = rotate(back, rotate(bodies[rounded].turn, UP));
+  let p = center - axis * core;
+  let d = axis * (2 * core);
+  var low = 0.0;
+  var high = 1.0;
+  for (var k = 0u; k < select(STEPS, 0u, core == 0); k++) {
+    let one = high - (high - low) * GOLDEN;
+    let two = low + (high - low) * GOLDEN;
+    if (boxDistance(p + d * one, half) < boxDistance(p + d * two, half)) {
+      high = two;
+    } else {
+      low = one;
+    }
+  }
+  let t = (low + high) / 2;
+  let point = p + d * t;
+  var nearest = clamp(point, -half, half);
+  var out = point - nearest;
+  var far = length(out);
+  if (far > 0.000001) {
+    out = out / far;
+  } else {
+    // Inside the box: out by the face it is least deep under.
+    let depth = half - abs(point);
+    var least = 2u;
+    if (depth.x <= depth.y && depth.x <= depth.z) {
+      least = 0u;
+    } else if (depth.y <= depth.z) {
+      least = 1u;
+    }
+    out = vec3f(f32(least == 0u), f32(least == 1u), f32(least == 2u)) * side(point[least]);
+    far = -depth[least];
+    nearest = point - out * far;
+  }
+  // The face that looks most toward the core. If it looks almost straight at it, a capsule may
+  // lie along it: then the stretch of the core over the face, between its four sides, gives a
+  // contact at each end, each straight over the face, as a box's corners over a face do. The
+  // nearest point alone is not enough: on a capsule that lies flat it is often at the edge of the
+  // face, and the rest of the capsule, with no contact, would sink in.
+  var face = 0u;
+  if (abs(out.y) > abs(out.x)) {
+    face = 1u;
+  }
+  if (abs(out.z) > abs(out[face])) {
+    face = 2u;
+  }
+  let facing = vec3f(f32(face == 0u), f32(face == 1u), f32(face == 2u)) * side(out[face]);
+  var ts = vec2f(t);
+  var count = 1u;
+  if (core > 0 && abs(out[face]) > FACING) {
+    var first = 0.0;
+    var last = 1.0;
+    for (var a = 0u; a < 3; a++) {
+      if (a == face) {
+        continue;
+      }
+      if (abs(d[a]) < 0.000000001) {
+        if (abs(p[a]) > half[a]) {
+          last = -1.0; // the core runs beside the face, never over it
+        }
+        continue;
+      }
+      let one = (-half[a] - p[a]) / d[a];
+      let two = (half[a] - p[a]) / d[a];
+      first = max(first, min(one, two));
+      last = min(last, max(one, two));
+    }
+    // Only if the nearest point is over the face too: a core that passes over an edge goes
+    // deepest past it, where the face has no point to give.
+    if (last - first > 0.001 && t > first - 0.01 && t < last + 0.01) {
+      ts = vec2f(first, last);
+      count = 2u;
+      out = facing;
+    }
+  }
+  var total = 0u;
+  for (var k = 0u; k < count; k++) {
+    let at = p + d * ts[k];
+    var onBox = nearest;
+    var apart = far - radius;
+    if (count == 2u) {
+      // Straight under the point of the core, on the face.
+      let height = dot(at, facing) - half[face];
+      onBox = at - facing * height;
+      apart = height - radius;
+    }
+    if (apart <= reach) {
+      let ofCore = vec3f(0, ts[k] * 2 * core - core, 0);
+      (*keys)[total] = BALL_KEY + k;
+      (*pointsA)[total] = select(onBox, ofCore, roundIsA);
+      (*pointsB)[total] = select(ofCore, onBox, roundIsA);
+      total++;
+    }
+  }
+  let normal = rotate(turn, out); // out of the box, toward the rounded body
+  return Found(select(-normal, normal, roundIsA), total);
+}
+
 // Once a step: the points of contact of a body with the walls and with each neighbour of a
 // higher number, from where the bodies are now. They are kept as each body sees them, so they
 // follow the bodies through the substeps of the step.
@@ -929,7 +1213,9 @@ fn find(@builtin(global_invocation_id) id: vec3u) {
   // The walls (decision 084), the ground among them: each corner near one, or that will be
   // within the step, against the point of the wall under it along its normal. A set is kept from
   // the step before if the body did not move: walls never do (decision 086).
-  let ballA = bodies[i].shape == BALL;
+  let roundA = bodies[i].shape != BOX;
+  let coreA = coreOf(i);
+  let axisA = rotate(qa, UP);
   for (var w = 0u; w < WALLS; w++) {
     let block = i * SLOTS + LINKS + w;
     let plane = params.planes[w];
@@ -939,7 +1225,7 @@ fn find(@builtin(global_invocation_id) id: vec3u) {
     let on = w < params.walls && bodies[i].kinematic == 0;
     let kept = on && unmoved(block, i, NONE);
     var total = 0u;
-    for (var k = 0u; k < 8 * u32(on && !kept && !ballA); k++) {
+    for (var k = 0u; k < 8 * u32(on && !kept && !roundA); k++) {
       let local = cornerOf(k, halfA);
       let corner = ca + rotate(qa, local);
       let gap = dot(normal, corner) + plane.w;
@@ -950,18 +1236,23 @@ fn find(@builtin(global_invocation_id) id: vec3u) {
         total++;
       }
     }
-    // A ball: its point nearest the wall, against the point of the wall under its center.
-    let gap = dot(normal, ca) + plane.w;
-    if (on && ballA && !kept && gap - halfA.x < reach) {
-      keys[0] = 0u;
-      pointsA[0] = rotate(back, vec3f() - normal * halfA.x);
-      pointsB[0] = ca - gap * normal;
-      total = 1u;
+    // A ball or a capsule: each end of its core, a radius from the wall, against the point of
+    // the wall under it. A ball's core is a point, and has one end.
+    for (var k = 0u; k < select(2u, 1u, coreA == 0) * u32(on && !kept && roundA); k++) {
+      let along = select(-coreA, coreA, k == 1);
+      let end = ca + axisA * along;
+      let gap = dot(normal, end) + plane.w;
+      if (gap - halfA.x < reach) {
+        keys[total] = k;
+        pointsA[total] = vec3f(0, along, 0);
+        pointsB[total] = end - gap * normal;
+        total++;
+      }
     }
     if (kept) {
       copySet(block);
     } else {
-      keepSet(block, normal, total, bodies[i].mass, ballA, &keys, &pointsA, &pointsB);
+      keepSet(block, normal, total, bodies[i].mass, roundA, &keys, &pointsA, &pointsB);
     }
   }
 
@@ -985,61 +1276,18 @@ fn find(@builtin(global_invocation_id) id: vec3u) {
     let backB = conjugate(qb);
     let axesB = axesOf(qb);
     let reach = reachOf(i, j);
-    let ballB = bodies[j].shape == BALL;
-    if (ballA || ballB) {
-      // With a ball there is one point of contact. `toA` is the normal of the set, from B to A.
-      var toA = UP;
-      var apart = 0.0;
-      total = 0u;
-      if (ballA && ballB) {
-        // Two balls: along the line between their centers.
-        let between = ca - cb;
-        let far = length(between);
-        toA = select(UP, between / far, far > 0);
-        apart = far - halfA.x - halfB.x;
-        pointsA[0] = rotate(back, -toA * halfA.x);
-        pointsB[0] = rotate(backB, toA * halfB.x);
+    let roundB = bodies[j].shape != BOX;
+    if (roundA || roundB) {
+      // A ball or a capsule, with anything: one or two points, a radius out from a core.
+      var found: Found;
+      if (roundA && roundB) {
+        found = roundPair(i, j, reach, &keys, &pointsA, &pointsB);
+      } else if (roundA) {
+        found = roundBox(i, j, true, reach, &keys, &pointsA, &pointsB);
       } else {
-        // A ball and a box: the point of the box nearest to the ball's center, as the box sees
-        // it. A center inside the box leaves by the face it is least deep under.
-        let ballIsA = ballA;
-        let center = select(rotate(back, cb - ca), rotate(backB, ca - cb), ballIsA);
-        let box = select(halfA, halfB, ballIsA);
-        let radius = select(halfB.x, halfA.x, ballIsA);
-        var nearest = clamp(center, -box, box);
-        var out = center - nearest;
-        var far = length(out);
-        if (far > 0.000001) {
-          out = out / far;
-        } else {
-          let depth = box - abs(center);
-          out = vec3f(0, 0, side(center.z));
-          far = -depth.z;
-          if (depth.x <= depth.y && depth.x <= depth.z) {
-            out = vec3f(side(center.x), 0, 0);
-            far = -depth.x;
-          } else if (depth.y <= depth.z) {
-            out = vec3f(0, side(center.y), 0);
-            far = -depth.y;
-          }
-          nearest = center - out * far; // on that face
-        }
-        apart = far - radius;
-        if (ballIsA) {
-          toA = rotate(qb, out); // out of the box B, toward the ball A
-          pointsA[0] = rotate(back, -toA * radius);
-          pointsB[0] = nearest;
-        } else {
-          toA = -rotate(qa, out); // out of the box A is toward the ball B
-          pointsA[0] = nearest;
-          pointsB[0] = rotate(backB, toA * radius);
-        }
+        found = roundBox(j, i, false, reach, &keys, &pointsA, &pointsB);
       }
-      if (apart <= reach) {
-        keys[0] = BALL_KEY;
-        total = 1u;
-      }
-      keepSet(block, toA, total, lighterOf(bodies[i].mass, bodies[j].mass), true, &keys, &pointsA, &pointsB);
+      keepSet(block, found.normal, found.total, lighterOf(bodies[i].mass, bodies[j].mass), true, &keys, &pointsA, &pointsB);
       continue;
     }
     let met = meet(ca, axesA, halfA, cb, axesB, halfB);
@@ -1520,6 +1768,8 @@ fn finish(@builtin(global_invocation_id) id: vec3u) {
   // little where they press. So what presses a ball brakes its turning: a torque of `rolling` ×
   // that force × its radius, against its spin, which can stop it and not turn it back. The
   // friction of the contact then slows the ball itself, by 5/7 of rolling × g on a level floor.
+  // A capsule rolls only about its core: only that part of its spin is braked, against how hard
+  // it is to turn about it.
   let body = bodies[i];
   if (body.shape == BALL && params.rolling > 0 && pressed > 0) {
     let fast = length(body.spin);
@@ -1527,6 +1777,14 @@ fn finish(@builtin(global_invocation_id) id: vec3u) {
       let radius = body.half.x;
       let slower = params.rolling * pressed * radius / (0.4 * body.mass * radius * radius) * params.h;
       bodies[i].spin = body.spin * max(1 - slower / fast, 0);
+    }
+  }
+  if (body.shape == CAPSULE && params.rolling > 0 && pressed > 0) {
+    let axis = rotate(body.turn, UP);
+    let along = dot(body.spin, axis);
+    if (along != 0) {
+      let slower = params.rolling * pressed * body.half.x / momentsOf(body).y * params.h;
+      bodies[i].spin = body.spin + axis * (side(along) * max(abs(along) - slower, 0) - along);
     }
   }
 }

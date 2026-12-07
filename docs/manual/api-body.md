@@ -4,7 +4,8 @@ group: API
 order: 2
 ---
 
-A `Body` is a rigid body: a box or a ball that keeps its shape, falls, slides, rolls and stacks. It
+A `Body` is a rigid body: a box, a ball or a capsule that keeps its shape, falls, slides, rolls and
+stacks. It
 is made with `new`, and given to a world with `world.add`, or with `world.prepare` to come in later
 ([decision 081](../decisions/081-a-world-is-filled-then-started.md)). How the engine solves bodies
 is in [Rigid bodies](./rigid-bodies.md).
@@ -17,6 +18,8 @@ const world = new World({ device, ground: new Ground() })
 // a crate of 1 m of light wood, a ball of 20 cm thrown sideways, a table top that never moves
 world.add(new Body({ shape: { box: [1, 1, 1] }, position: [0, 3, 0], density: 400 }))
 world.add(new Body({ shape: { ball: 0.2 }, position: [-3, 1, 0], velocity: [6, 2, 0], mass: 1 }))
+// a log: a capsule 15 cm thick and 1.2 m long, lying along x
+world.add(new Body({ shape: { capsule: [0.15, 1.2] }, position: [2, 1, 0], turn: [0, 0, -0.707, 0.707] }))
 world.add(new Body({ type: 'fixed', shape: { box: [4, 0.1, 2] }, position: [0, 1, -3] }))
 
 // a ball that you move, and the simulation does not
@@ -40,7 +43,7 @@ new Body(options: BodyOptions)
 
 | Option | Type | Unit | Default | What it is |
 | --- | --- | --- | --- | --- |
-| `shape` | `BodyShape` | m | required | `{ box: [x, y, z] }`, its whole sizes as a three.js `BoxGeometry`; or `{ ball: radius }`, as a `SphereGeometry`. |
+| `shape` | `BodyShape` | m | required | `{ box: [x, y, z] }`, its whole sizes as a three.js `BoxGeometry`; `{ ball: radius }`, as a `SphereGeometry`; or `{ capsule: [radius, length] }`, as a `CapsuleGeometry(radius, height)`: `length` is its straight part, along its own y axis ([decision 092](../decisions/092-a-capsule-as-three-js-draws-it.md)). Capsules come in the version after 0.2.0. |
 | `type` | `BodyType` | | `'dynamic'` | Who moves it: see below. |
 | `position` | `Vec3` | m | `[0, 0, 0]` | Where its center is. |
 | `turn` | `Quat` | | `[0, 0, 0, 1]`, not turned | How it is turned, as a quaternion x, y, z, w. Any length: it is made of length 1. |
@@ -50,7 +53,8 @@ new Body(options: BodyOptions)
 | `mass` | `number` | kg | from the density | In place of a density: when both are given, the mass wins. |
 | `gravityScale` | `number` | | 1 | What gravity is multiplied by for this body: 0 none, 2 twice, less than 0 falls the other way. |
 
-A crate of 1 × 1 × 1 m with the default density weighs 1000 kg; a ball of radius 0.2 m, 33.5 kg.
+A crate of 1 × 1 × 1 m with the default density weighs 1000 kg; a ball of radius 0.2 m, 33.5 kg; a
+capsule of radius 0.15 m and length 1.2 m, a cylinder and a ball, 99 kg.
 `mass` and `density` count only for a dynamic body: the others have none.
 
 `Vec3` is `readonly [number, number, number]` and `Quat` is `readonly [number, number, number,
@@ -158,7 +162,7 @@ them breaks the table of bodies. `body.prepare` has nothing to do with `world.pr
 
 ## Limits in 0.2.0
 
-- Two shapes, boxes and balls. No joints yet.
+- Two shapes, boxes and balls; capsules come in the next version. No joints yet.
 - A body finds 20 neighbours at most (`LINKS`), the bodies near it it can touch.
 - The friction is one for all bodies, the world's (`friction` in [World](./api-world.md)).
 - Bodies meet particles in a world made with `particles`: see [Particles meet bodies](./particles-meet-bodies.md).
@@ -168,6 +172,6 @@ them breaks the table of bodies. `body.prepare` has nothing to do with `world.pr
 | Type | What it is |
 | --- | --- |
 | `BodyOptions` | what `new Body` takes |
-| `BodyShape` | `{ box: Vec3 } \| { ball: number }` |
+| `BodyShape` | `{ box: Vec3 } \| { ball: number } \| { capsule: [radius, length] }` |
 | `BodyType` | `'dynamic' \| 'fixed' \| 'kinematic'` |
 | `Vec3`, `Quat` | three and four numbers |

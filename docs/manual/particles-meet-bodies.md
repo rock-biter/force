@@ -40,7 +40,7 @@ particles of the net ended inside a ball with 12 balls, 65 with 20; with 16 plac
 ## The push, shared by lightness
 
 The particle goes out by the shortest way: out of the nearest face of a box, or straight away from
-the center of a ball. The two share the overlap by their *lightness*, as two particles do:
+the center of a ball, or from the nearest point of the segment at the heart of a capsule. The two share the overlap by their *lightness*, as two particles do:
 
 - the particle's is 1 / its mass: its real mass, not seen through the α of contacts;
 - the body's, at the point it is touched and along the push, is 1 / its mass, plus how easily that

@@ -32,7 +32,7 @@ directly, with no world around them.
 | Export | Value | What it is |
 | --- | --- | --- |
 | `BODY_FLOATS` | 24 | Numbers in a row of the body buffer: six `vec4f`, 96 bytes. A renderer needs it: see [What a renderer reads](./drawing.md#rigid-bodies). |
-| `SHAPE_BOX`, `SHAPE_BALL` | 0, 1 | The shape of a body, as its row says it. |
+| `SHAPE_BOX`, `SHAPE_BALL`, `SHAPE_CAPSULE` | 0, 1, 2 | The shape of a body, as its row says it. The capsule from the version after 0.2.0. |
 | `WALLS` | 6 | Walls a world can have, the ground among them. |
 | `LINKS` | 20 | Neighbours a body can have. |
 | `SLOTS` | 26 | Sets of contacts of a body: one for each neighbour, and one for each wall. |

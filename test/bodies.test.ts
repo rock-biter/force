@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { BODY_FLOATS, Bodies, Body, SHAPE_BALL, SHAPE_BOX, writeBody } from '../src/index.js'
+import {
+  BODY_FLOATS,
+  Bodies,
+  Body,
+  SHAPE_BALL,
+  SHAPE_BOX,
+  SHAPE_CAPSULE,
+  writeBody,
+} from '../src/index.js'
 
 const rowOf = (options: Parameters<typeof writeBody>[1]) => {
   const row = new Float32Array(BODY_FLOATS)
@@ -22,6 +30,21 @@ describe('writeBody', () => {
     expect(row[3]).toBe(3)
     expect(row.slice(16, 19)).toEqual([0.5, 0.5, 0.5])
     expect(row[20]).toBe(SHAPE_BALL)
+  })
+
+  it('writes a capsule by the box around it, and its mass from a cylinder and a ball', () => {
+    const row = rowOf({ shape: { capsule: [0.5, 2] }, density: 1000 })
+    expect(row.slice(16, 19)).toEqual([0.5, 1.5, 0.5]) // radius, half its straight part + radius
+    expect(row[20]).toBe(SHAPE_CAPSULE)
+    const volume = Math.PI * 0.25 * 2 + (4 / 3) * Math.PI * 0.125
+    expect(row[3]).toBeCloseTo(1000 * volume, 2)
+  })
+
+  it('takes a capsule of no length, and refuses a radius of 0 or a length below 0', () => {
+    expect(rowOf({ shape: { capsule: [0.5, 0] } }).slice(16, 19)).toEqual([0.5, 0.5, 0.5])
+    expect(() => rowOf({ shape: { capsule: [0, 1] } })).toThrow(RangeError)
+    expect(() => rowOf({ shape: { capsule: [0.5, -1] } })).toThrow(RangeError)
+    expect(() => rowOf({ shape: { capsule: [0.5, Number.NaN] } })).toThrow(RangeError)
   })
 
   it('gives a mass of 0 to a body that is fixed or kinematic, and marks the kinematic one', () => {

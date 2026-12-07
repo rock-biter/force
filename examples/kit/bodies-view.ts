@@ -2,9 +2,12 @@
 
 import type { World } from 'force-gpu'
 import {
+  abs,
   cameraViewMatrix,
+  clamp,
   cross,
   instanceIndex,
+  min,
   mix,
   normalGeometry,
   positionGeometry,
@@ -16,6 +19,7 @@ import {
 } from 'three/tsl'
 import {
   BoxGeometry,
+  CapsuleGeometry,
   Group,
   InstancedMesh,
   MeshBasicNodeMaterial,
@@ -27,12 +31,14 @@ import {
 import { shade, useExternalBuffer } from '../debug/particles.js'
 
 /**
- * The bodies, drawn `count` times each way: as a box of side 2 and as a ball of radius 1, which
- * the vertex shader scales by the body's half sizes, turns by its quaternion and moves to its
- * center, all read from the buffer the simulation writes. A body is drawn in the one mesh of its
- * shape, and shrunk to nothing in the other. A ball has eight patches of two shades, so that one
- * can see it turn. With `hand: false` the kinematic bodies (decision 069) are not drawn: for a page
- * that draws its hand in its own way.
+ * The bodies, drawn `count` times each way: as a box of side 2, as a ball of radius 1 and as a
+ * capsule of radius 1 and straight part 2, which the vertex shader scales by the body's half
+ * sizes, turns by its quaternion and moves to its center, all read from the buffer the simulation
+ * writes. A body is drawn in the one mesh of its shape, and shrunk to nothing in the others. A
+ * capsule is not scaled whole: its straight part is stretched to the body's, and its two ends are
+ * scaled by its radius. A ball and a capsule have eight patches of two shades, so that one can see
+ * them turn. With `hand: false` the kinematic bodies (decision 069) are not drawn: for a page that
+ * draws its hand in its own way.
  */
 export function crateMesh(
   renderer: WebGPURenderer,
@@ -48,7 +54,7 @@ export function crateMesh(
   const center = data.element(row).xyz
   const turn = data.element(row.add(1))
   const half = data.element(row.add(4)).xyz
-  const shape = data.element(row.add(5)).x // 0 a box, 1 a ball
+  const shape = data.element(row.add(5)).x // 0 a box, 1 a ball, 2 a capsule
   const kinematic = data.element(row.add(5)).z // 1 for a body that who uses the engine moves
   /** v turned by the quaternion `turn`, as in crates.wgsl. */
   const rotate = (v: Node<'vec3'>) =>
@@ -56,12 +62,25 @@ export function crateMesh(
   // A color for each body, from its number: shades of wood.
   const tint = instanceIndex.toFloat().mul(0.618).fract().mul(0.35).add(0.65)
 
-  /** One of the two meshes: `ball` says which shape it draws. */
-  const meshOf = (ball: boolean) => {
+  /**
+   * Where a point of the capsule of radius 1 and straight part 2 goes on a body's capsule: across
+   * by its radius; along y, the straight part to the body's, and each end by its radius.
+   */
+  const onCapsule = () => {
+    const radius = half.x
+    const straight = clamp(positionGeometry.y, -1, 1)
+    const along = straight.mul(half.y.sub(radius)).add(positionGeometry.y.sub(straight).mul(radius))
+    return vec3(positionGeometry.x.mul(radius), along, positionGeometry.z.mul(radius))
+  }
+
+  /** One of the three meshes: `code` says which shape it draws, as the buffer says it. */
+  const meshOf = (code: 0 | 1 | 2) => {
+    const ball = code !== 0
     const material = new MeshBasicNodeMaterial()
-    const ofShape = ball ? shape : shape.oneMinus() // 1 for a body of this mesh's shape
+    const ofShape = min(abs(shape.sub(code)), 1).oneMinus() // 1 for a body of this mesh's shape
     const mine = hand ? ofShape : ofShape.mul(kinematic.oneMinus())
-    material.positionNode = rotate(positionGeometry.mul(half).mul(mine)).add(center)
+    const placed = code === 2 ? onCapsule() : positionGeometry.mul(half)
+    material.positionNode = rotate(placed.mul(mine)).add(center)
     const normal = varying(cameraViewMatrix.mul(vec4(rotate(normalGeometry), 0)).xyz)
     const light = shade(normal.normalize())
     // the eight parts of a ball its three planes cut it in, one shade and the other in turn
@@ -70,12 +89,17 @@ export function crateMesh(
       ? mix(vec3(0.55, 0.36, 0.2), vec3(0.86, 0.62, 0.36), patch)
       : vec3(0.8, 0.56, 0.3)
     material.colorNode = wood.mul(tint).mul(light.diffuse).add(light.specular.mul(0.3))
-    const geometry = ball ? new SphereGeometry(1, 32, 16) : new BoxGeometry(2, 2, 2)
+    const geometry =
+      code === 0
+        ? new BoxGeometry(2, 2, 2)
+        : code === 1
+          ? new SphereGeometry(1, 32, 16)
+          : new CapsuleGeometry(1, 2, 8, 32, 1)
     const mesh = new InstancedMesh(geometry, material, count)
     mesh.frustumCulled = false // three.js does not know where the shader puts the bodies
     return mesh
   }
-  return new Group().add(meshOf(false), meshOf(true))
+  return new Group().add(meshOf(0), meshOf(1), meshOf(2))
 }
 
 /** Draws only the first `count` bodies of the buffer: those a world holds now. */

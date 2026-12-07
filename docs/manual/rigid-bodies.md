@@ -9,17 +9,20 @@ A crate never bends: wherever you push it, the whole of it moves and turns toget
 hard it is to turn, and solves it with a solver of its own, not as particles
 ([decision 053](../decisions/053-rigid-bodies-as-blocks-after-the-particles.md)).
 
-## Boxes and balls
+## Boxes, balls and capsules
 
 ```js
 import { Body } from 'force-gpu'
 
 const crate = new Body({ shape: { box: [1, 0.4, 1] }, position: [0, 3, 0], density: 400 })
 const ball = new Body({ shape: { ball: 0.3 }, mass: 2 })
+const log = new Body({ shape: { capsule: [0.15, 1.2] }, position: [0, 1, 2] })
 ```
 
 A box is given by its three sizes, whole, as a `BoxGeometry`; a ball by its radius, as a
-`SphereGeometry`. The mass is the density times the volume, 1000 kg/m³ by default, as water, unless
+`SphereGeometry`; a capsule by its radius and the length of its straight part, along its own y
+axis, as a `CapsuleGeometry` ([decision 092](../decisions/092-a-capsule-as-three-js-draws-it.md)),
+from the version after 0.2.0. The mass is the density times the volume, 1000 kg/m³ by default, as water, unless
 a `mass` is given. On the GPU each body is a row of 96 bytes in `world.bodyBuffer`: where its
 center is, its turn as a quaternion, its speed, its spin, its half sizes. A renderer on the same
 GPU device draws an `InstancedMesh` from it with no copy.
@@ -92,7 +95,12 @@ Finding contacts is costly, so it happens once a step, at its start. A grid of c
 says which bodies are near each other: a body looks in its cell and the 26 around, and keeps up to
 20 neighbours. Two bodies are near when they are within 10 cm, plus how far they will close in by
 their speeds within the step: so a pair that will meet during the step is found now. Two boxes meet
-by the test of separating axes, a ball at its nearest point; a pair has up to 8 points of contact.
+by the test of separating axes; a pair has up to 8 points of contact. A ball and a capsule are
+both a *core* with a radius around it: a point for a ball, a segment for a capsule. They meet
+anything at the point of their core nearest it, a radius out. A capsule that lies along a face of
+a box, or beside another capsule, touches along a stretch: it gets a contact at each end of it,
+two, or it would rock on one point like a plank on a stone. The point of a box nearest a capsule's
+core is found by narrowing a range along the core, 24 times, every thread alike.
 Two bodies that have not moved by more than 2 mm since their contacts were found keep them as
 they were: in a pile at rest, that is almost every pair. The points are kept as each body sees
 them, so they follow the bodies through the substeps.
@@ -103,7 +111,8 @@ One µ serves every pair of bodies and the walls: 0.5 by default, `world.set({ f
 that rolls does not slide, so friction alone would let it roll forever. So what presses a ball on
 what it touches also brakes its spin, by `rolling` × that force × its radius: 0.03 by default,
 about a ball on a carpet ([decision 067](../decisions/067-a-ball-resists-rolling.md)). On a level
-floor this slows a ball by 5/7 × rolling × g.
+floor this slows a ball by 5/7 × rolling × g. A capsule rolls only about its length, and only that
+part of its spin is braked.
 
 ## Sleep
 
@@ -125,4 +134,4 @@ changes, or when its own `gravityScale` does. `sleepAfter: 0` turns sleep off.
 - The grid looks only at the 27 cells around a body's center. Two bodies whose centers are farther
   apart than a cell, 2.2 m, along one axis may then not find each other even when they touch: large
   bodies are at risk. This follows from the code; we have not measured it.
-- Only boxes and balls, one friction for all, no joints yet.
+- Only boxes and balls in 0.2.0, and capsules after it; one friction for all, no joints yet.

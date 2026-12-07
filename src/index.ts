@@ -8,6 +8,7 @@ export {
   type Quat,
   SHAPE_BALL,
   SHAPE_BOX,
+  SHAPE_CAPSULE,
   type Vec3,
   writeBody,
 } from './bodies.js'
