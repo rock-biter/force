@@ -45,11 +45,6 @@
     "text": "Up to a million particles pushed apart on the GPU, and pushed away by the pointer."
   },
   {
-    "id": "tilted-box",
-    "title": "A box that tilts",
-    "text": "The same particles with friction, in a box that tilts by up to 30 degrees."
-  },
-  {
     "id": "mixed-sizes",
     "title": "Different sizes",
     "text": "Particles of different sizes, the largest up to four times the smallest."

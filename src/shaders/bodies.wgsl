@@ -76,8 +76,6 @@ struct Params {
   // Gravity (decision 078): how many sources there are, and two sets of four numbers for each.
   // See gravity.wgsl, which is added after this text.
   sourceCount: u32,
-  // 1 in the steps after the walls changed: then no set of a wall is kept from the step before.
-  wallsMoved: u32,
   sources: array<vec4f, 16>,
   // The walls: a normal of length 1 that points to where the bodies are, and in w the constant of
   // the plane as three.js has it, so that a point p is on it where dot(normal, p) + w = 0.
@@ -930,7 +928,7 @@ fn find(@builtin(global_invocation_id) id: vec3u) {
 
   // The walls (decision 084), the ground among them: each corner near one, or that will be
   // within the step, against the point of the wall under it along its normal. A set is kept from
-  // the step before if the body did not move, unless the walls did.
+  // the step before if the body did not move: walls never do (decision 086).
   let ballA = bodies[i].shape == BALL;
   for (var w = 0u; w < WALLS; w++) {
     let block = i * SLOTS + LINKS + w;
@@ -939,7 +937,7 @@ fn find(@builtin(global_invocation_id) id: vec3u) {
     let reach = MARGIN + max(-dot(bodies[i].velocity, normal), 0) * params.step;
     // A world has only so many walls; and a kinematic body goes through them, as the hand does.
     let on = w < params.walls && bodies[i].kinematic == 0;
-    let kept = on && params.wallsMoved == 0 && unmoved(block, i, NONE);
+    let kept = on && unmoved(block, i, NONE);
     var total = 0u;
     for (var k = 0u; k < 8 * u32(on && !kept && !ballA); k++) {
       let local = cornerOf(k, halfA);
@@ -963,8 +961,7 @@ fn find(@builtin(global_invocation_id) id: vec3u) {
     if (kept) {
       copySet(block);
     } else {
-      // after a wall moved, a contact that held keeps its force but not its points
-      keepSet(block, normal, total, bodies[i].mass, ballA || params.wallsMoved != 0, &keys, &pointsA, &pointsB);
+      keepSet(block, normal, total, bodies[i].mass, ballA, &keys, &pointsA, &pointsB);
     }
   }
 

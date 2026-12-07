@@ -21,8 +21,8 @@ import { shade } from '../debug/particles.js'
 import type { Stage } from './stage.js'
 
 const STEP = 1 / 60 // seconds
-const FOLLOW = 0.2 // the part of the way to the pointer the ball covers in a step
-const SPEED = 8 // m/s, at most
+const FOLLOW = 0.2 // the part of the way to the pointer the ball covers in a step, by default
+const SPEED = 8 // m/s at most, by default
 const GROWTH = 4 // m/s: how fast the ball grows from nothing, and shrinks back
 /** Where the body waits until it is wanted, as small as nothing. */
 const AWAY = [0, 5000, 0] as const
@@ -42,12 +42,15 @@ export interface Hand {
 
 /**
  * `through`: a point, in meters, for a scene with no floor: the ball then follows the pointer on
- * the plane that faces the camera through that point, and is drawn whole.
+ * the plane that faces the camera through that point, and is drawn whole. `follow` and `speed`:
+ * the part of the way to the pointer the ball covers in a step, and how fast it goes at most, in
+ * m/s, for a scene where the pointer covers more ground.
  */
 export function makeHand(
   stage: Stage,
   radius = 1,
   through?: readonly [number, number, number],
+  { follow = FOLLOW, speed = SPEED }: { follow?: number; speed?: number } = {},
 ): Hand {
   const { renderer, camera, view } = stage
   const aim = new Vector2()
@@ -109,7 +112,7 @@ export function makeHand(
       for (let k = 0; k < Math.max(1, Math.round(seconds / STEP)); k++) {
         if (on) {
           const far = Math.hypot(hit.x - ball.x, hit.y - ball.y, hit.z - ball.z)
-          const part = far > 0 ? Math.min(FOLLOW, (SPEED * STEP) / far) : 0
+          const part = far > 0 ? Math.min(follow, (speed * STEP) / far) : 0
           ball.x += (hit.x - ball.x) * part
           ball.y += (hit.y - ball.y) * part
           ball.z += (hit.z - ball.z) * part

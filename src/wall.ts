@@ -1,6 +1,6 @@
 // A wall: a plane with no end that bodies and particles meet (decision 084), said as three.js
-// says a `Plane`. Given to a world with `world.add`, and moved by changing its fields: the world
-// reads them before every step, and wakes every body when they changed.
+// says a `Plane`. Given to a world with `world.add`, it stays where it was made (decision 086):
+// walls set the limits of a scene, and what moves is a body.
 
 import type { Vec3 } from './bodies.js'
 
@@ -17,10 +17,10 @@ export interface WallOptions {
 
 /** A plane with no end that bodies and particles meet. */
 export class Wall {
-  /** The way out of the wall, toward where things are. Change it to turn the wall. */
-  normal: Vec3
-  /** Where the plane is: normal · p + constant = 0 on it. Change it to move the wall. */
-  constant: number
+  /** The way out of the wall, toward where things are. */
+  readonly normal: Vec3
+  /** Where the plane is: normal · p + constant = 0 on it. */
+  readonly constant: number
 
   /** @throws {RangeError} If the normal has no length, or a number is not finite. */
   constructor(options: WallOptions) {

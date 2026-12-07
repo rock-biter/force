@@ -19,14 +19,14 @@ import { makeStage } from '../kit/stage.js'
 
 const RADIUS = 0.1 // meters, of a particle
 const HEAVIEST = 100 // kg: the lightest particle is 1 kg
-const MOST = 80 // rigid bodies, at most
+const MOST = 200 // crates, and as many balls, at most
 const DENSITY = 400 // kg/m³, about a light wood
 const CENTER = [0, 6, 0] as const // the point everything falls toward, in meters
 const settings = {
   gravity: 9.81, // how strong the pull is, in m/s², at every distance
   particles: 6000,
-  boxes: 40,
-  balls: 40,
+  boxes: 100,
+  balls: 100,
   friction: 0.3,
   substeps: 2, // equal parts a step is cut into
   rounds: 3, // rounds of pushes in each
@@ -111,7 +111,8 @@ async function start(): Promise<void> {
   stage.view.add(bodies.group)
   const redraw = drawParticles(stage, world, RADIUS, { massRange: [1, HEAVIEST] })
   // with no floor, the ball follows the pointer on the plane that faces the camera through the point
-  hand = makeHand(stage, 1.5, CENTER)
+  // the cloud is seen from 24 m: a ball that keeps up with the pointer goes faster than on a floor
+  hand = makeHand(stage, 1.5, CENTER, { follow: 0.5, speed: 30 })
   stage.look(CENTER, [0, CENTER[1] + 4, 24])
   const again = oneAtATime(async () => {
     await build()
@@ -133,10 +134,10 @@ async function start(): Promise<void> {
     .addBinding(settings, 'particles', { label: 'particles', min: 1000, max: 50000, step: 1000 })
     .on('change', onLast)
   pane
-    .addBinding(settings, 'boxes', { label: 'crates', min: 0, max: MOST / 2, step: 1 })
+    .addBinding(settings, 'boxes', { label: 'crates', min: 0, max: MOST, step: 1 })
     .on('change', onLast)
   pane
-    .addBinding(settings, 'balls', { label: 'balls', min: 0, max: MOST / 2, step: 1 })
+    .addBinding(settings, 'balls', { label: 'balls', min: 0, max: MOST, step: 1 })
     .on('change', onLast)
   pane
     .addBinding(settings, 'friction', { label: 'friction µ', min: 0, max: 1, step: 0.05 })

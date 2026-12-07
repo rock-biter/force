@@ -20,7 +20,7 @@ documentation of the library will live there too.
 **Latest steps:** chapters [038](./docs/logbook/038-one-hundred-twenty-five-cells.md),
 [039](./docs/logbook/039-far-apart-in-memory.md) and [040](./docs/logbook/040-the-table.md). To find
 which particles touch, each one looks into the small cells of space around it
-([try it](https://rock-biter.github.io/force/tilted-box/)). We timed every part of a step and found
+([try it](https://rock-biter.github.io/force/heap-simulation/)). We timed every part of a step and found
 that this search took most of it: each particle read 125 cells where we believed 27, and the way of
 storing the cells we liked best scattered them in memory. With both fixed, a pile of 50 000 particles
 in a corner takes 8 ms a step instead of 13, loses no particle, and the cells cost 1 MB whatever the
@@ -321,6 +321,10 @@ Walls are things one adds too, written as three.js writes a plane, and the groun
 them; rigid bodies now meet them, not only particles
 ([chapter 122](./docs/logbook/122-walls-that-bodies-meet.md),
 [decision 084](./docs/decisions/084-walls-as-things-met-by-bodies-and-particles.md)).
+
+Walls stay where they are made: they set the limits of a scene, and what moves is a body
+([chapter 123](./docs/logbook/123-walls-that-stay.md),
+[decision 086](./docs/decisions/086-walls-stay-where-they-are.md)).
 
 **Next:** particles that come and go while the world runs, and a margin for what nobody announced; then ropes and cloths as things one adds, and their demos moved to it, every demo written as someone who installs the package would, and pages of documentation; and a large body under many others, which today lets some through. Then cloth on cloth, other shapes for rigid bodies, and letting
 the engine's user choose how each body is solved

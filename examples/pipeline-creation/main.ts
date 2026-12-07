@@ -4,7 +4,7 @@
 // do with it, and time how long that job takes.
 
 import { requestGPUDevice } from 'force-gpu'
-import integrateCode from '../../src/shaders/integrate.wgsl?raw'
+import integrateCode from '../first-world/integrate.wgsl?raw'
 
 const RUNS = 5
 

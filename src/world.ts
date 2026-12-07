@@ -178,11 +178,8 @@ export class World {
   private substeps = 0
   /** How the particles are solved: what `particles.set` changes. */
   private readonly solver: Required<ParticleSettings>
-  /** The walls given, and where they were last written on the GPU. */
+  /** The walls given: written on the GPU when the world starts, and never again (decision 086). */
   private walls: Wall[] = []
-  private wallsWritten = ''
-  /** Whether the last steps found the contacts with the walls again, since they had moved. */
-  private wallsMoved = false
   /** How many bodies the passes were last told there are. */
   private told = -1
   private steps = 0
@@ -253,7 +250,7 @@ export class World {
   /**
    * Gives the world things that are there from the start: before `init`. After it, only a body
    * that was prepared can enter, and it enters where it was last told to be. A wall is given
-   * before `init`, and moved after by changing its fields. Gives back the first.
+   * before `init`, and stays where it was made. Gives back the first.
    *
    * @throws {Error} If a thing was already given, cannot be in this world, or enters after the
    * start without having been prepared.
@@ -327,8 +324,6 @@ export class World {
     const grains = options.particles
     const bodies = this.added.filter((thing): thing is Body => thing instanceof Body)
     const walls = this.planes()
-    this.wallsWritten = JSON.stringify(walls)
-    this.wallsMoved = false
     const sets = this.added.filter((thing): thing is Particles => thing instanceof Particles)
     // Room for every body given, those to come too: the passes are made again only when it grows.
     const room = Math.max(bodies.length + this.prepared.size, 1)
@@ -357,7 +352,7 @@ export class World {
       still()
     }
     const bodyPasses = this.bodyPasses
-    bodyPasses.setWalls(walls, false)
+    bodyPasses.setWalls(walls)
     this.table = new Bodies(bodyPasses.capacity)
     for (const body of bodies) this.table.add(body)
     bodyPasses.write(new Float32Array(bodyPasses.capacity * BODY_FLOATS))
@@ -551,20 +546,6 @@ export class World {
       this.particlePasses?.setGravity(this.gravity)
       bodyPasses.wake()
     }
-    // The walls, if one moved since the last steps: then every body wakes, and the next steps
-    // find the contacts with the walls again, keeping none of those found before.
-    const walls = this.planes()
-    const wallsKey = JSON.stringify(walls)
-    if (wallsKey !== this.wallsWritten) {
-      this.wallsWritten = wallsKey
-      bodyPasses.setWalls(walls, true)
-      this.particlePasses?.setWalls(particleWalls(walls))
-      bodyPasses.wake()
-      this.wallsMoved = true
-    } else if (this.wallsMoved) {
-      bodyPasses.setWalls(walls, false)
-      this.wallsMoved = false
-    }
     // What was added or commanded since the last steps, then the steps. A body of which only a
     // few numbers changed keeps the rest as the GPU has it, and wakes.
     for (const { index, row, part } of this.table.changes(steps * this.clock.step)) {
@@ -645,7 +626,7 @@ export class World {
   /** Puts in, after the start, a body that was prepared. */
   private enter(thing: Thing): void {
     if (thing instanceof Wall) {
-      throw new Error('walls are given before init: move one by changing its fields')
+      throw new Error('walls are given before init, and stay where they are')
     }
     if (!(thing instanceof Body)) {
       throw new Error('particles cannot enter after init yet: add them before it')

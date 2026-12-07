@@ -129,6 +129,7 @@ This is where we tell how FORCE gets built, one step at a time. If you are new h
 | 120 | [A Cloth Like a Mesh](./logbook/120-a-cloth-like-a-mesh.md) | How a rope and a cloth are said to the world: things added one by one and placed like a three.js mesh, the world started when it is full, every thing known to the engine before it starts, added or announced to enter later, and a margin with `tryAdd` for what the developer cannot foresee (decisions 081 and 082) |
 | 121 | [A World That Fills, Then Starts](./logbook/121-a-world-that-fills-then-starts.md) | The world of decision 081 built for rigid bodies and loose particles: `new Body`, `new Particles`, `world.add`, `world.prepare`, `await world.init()`; sixteen demo pages written again, five of them the same as before to the last digit |
 | 122 | [Walls That Bodies Meet](./logbook/122-walls-that-bodies-meet.md) | Walls as things written as three.js writes a plane, the ground one of them, met by rigid bodies too: 3 mm at most in a box of walls, the same numbers as before to the last digit; and a wall that moves, which sinks into what it presses since it has no speed |
+| 123 | [Walls That Stay](./logbook/123-walls-that-stay.md) | Walls never move: they bound a scene, and what moves is a body; the code for moving walls and the demo of the box that tilts go |
 
 ## For reference
 

@@ -1,5 +1,5 @@
 // A box with no lid: its floor and its four walls as walls of the engine (decision 084), and its
-// floor and its edges as lines for three.js to draw. The box can be turned: the walls follow it.
+// floor and its edges as lines for three.js to draw. Walls stay where they are (decision 086).
 
 import { Wall } from 'force-gpu'
 import {
@@ -9,7 +9,6 @@ import {
   Group,
   LineBasicMaterial,
   LineSegments,
-  Vector3,
 } from 'three/webgpu'
 
 export interface Box {
@@ -19,12 +18,10 @@ export interface Box {
    */
   lines: Group
   /**
-   * The floor and the four walls, as walls to give a world: the same five each time, turned as
-   * `lines` was when `follow` was last called. With `floor: false`, the four walls alone.
+   * The floor and the four walls, as walls to give a world: the same five each time. With
+   * `floor: false`, the four walls alone.
    */
   walls(floor?: boolean): Wall[]
-  /** Writes in the walls how `lines` is turned now: the world reads them before its next step. */
-  follow(): void
 }
 
 /**
@@ -40,27 +37,16 @@ export function makeBox(half: number, height: number, { walls = true } = {}): Bo
       new LineSegments(new EdgesGeometry(shape), new LineBasicMaterial({ color: 0x9a9a9a })),
     )
   }
-  // A normal that points inside, and the constant of the plane as three.js has it. A plane through
-  // the origin's side keeps its constant when the box turns around the origin.
-  const level: [number, number, number, number][] = [
-    [0, 1, 0, 0],
-    [1, 0, 0, half],
-    [-1, 0, 0, half],
-    [0, 0, 1, half],
-    [0, 0, -1, half],
+  // A normal that points inside, and the constant of the plane as three.js has it.
+  const made = [
+    new Wall({ normal: [0, 1, 0], constant: 0 }),
+    new Wall({ normal: [1, 0, 0], constant: half }),
+    new Wall({ normal: [-1, 0, 0], constant: half }),
+    new Wall({ normal: [0, 0, 1], constant: half }),
+    new Wall({ normal: [0, 0, -1], constant: half }),
   ]
-  const made = level.map(([x, y, z, constant]) => new Wall({ normal: [x, y, z], constant }))
-  const normal = new Vector3()
-  const follow = () => {
-    level.forEach(([x, y, z], k) => {
-      normal.set(x, y, z).applyQuaternion(lines.quaternion)
-      made[k].normal = [normal.x, normal.y, normal.z]
-    })
-  }
-  follow()
   return {
     lines,
     walls: (floor = true) => (floor ? made : made.slice(1)),
-    follow,
   }
 }

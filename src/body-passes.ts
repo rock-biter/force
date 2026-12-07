@@ -120,11 +120,8 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
     device.queue.writeBuffer(params, 48, new Uint32Array([count]))
     device.queue.writeBuffer(params, 64, sources)
   }
-  /**
-   * Writes the walls in the params: how many at byte 4, the planes from byte 320, and whether the
-   * sets of the walls must be found again at the next steps, at byte 52.
-   */
-  const setWalls = (walls: readonly (readonly number[])[], moved: boolean) => {
+  /** Writes the walls in the params: how many at byte 4, the planes from byte 320. */
+  const setWalls = (walls: readonly (readonly number[])[]) => {
     if (walls.length > WALLS) {
       throw new RangeError(`bodies have room for ${WALLS} walls, got ${walls.length}`)
     }
@@ -133,7 +130,6 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
       planes.set(plane, k * 4)
     })
     device.queue.writeBuffer(params, 4, new Uint32Array([walls.length]))
-    device.queue.writeBuffer(params, 52, new Uint32Array([moved ? 1 : 0]))
     device.queue.writeBuffer(params, 320, planes)
   }
   const values = new ArrayBuffer(64)
@@ -152,7 +148,7 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
   ])
   device.queue.writeBuffer(params, 0, values)
   setGravity(options.gravity ?? EARTH)
-  setWalls(options.walls ?? [[0, 1, 0, 0]], false)
+  setWalls(options.walls ?? [[0, 1, 0, 0]])
 
   /** Forgets who is near whom and every contact: for bodies written anew. */
   const clear = () => {
@@ -468,8 +464,8 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
     /** Gravity, from the next step on: a vector, or sources whose pulls add up. */
     setGravity,
     /**
-     * Gives the walls again, in place of those there were. With `moved`, the next steps find the
-     * contacts with them again, and keep none from before; call it again without, after them.
+     * Gives the walls again, in place of those there were: for bodies written anew, after
+     * `clear`. The contacts kept from before would not follow walls that moved (decision 086).
      */
     setWalls,
     /** Writes a few numbers of one body's row, from the number `offset` of the row on. */
