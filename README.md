@@ -312,7 +312,12 @@ announced, so the engine keeps room for it
 [081](./docs/decisions/081-a-world-is-filled-then-started.md) and
 [082](./docs/decisions/082-a-cloth-and-a-rope-placed-like-a-mesh.md)).
 
-**Next:** the world that is filled, then started; then ropes and cloths as things one adds, and their demos moved to it, every demo written as someone who installs the package would, and pages of documentation; and a large body under many others, which today lets some through. Then cloth on cloth, other shapes for rigid bodies, and letting
+The world now works that way for rigid bodies and loose particles: one makes them with `new`,
+adds them, and starts the world with `init`, which counts the room they need. Sixteen demo pages
+were written again on it, and five of them give the same numbers as before to the last digit
+([chapter 121](./docs/logbook/121-a-world-that-fills-then-starts.md)).
+
+**Next:** particles that come and go while the world runs, and a margin for what nobody announced; then ropes and cloths as things one adds, and their demos moved to it, every demo written as someone who installs the package would, and pages of documentation; and a large body under many others, which today lets some through. Then cloth on cloth, other shapes for rigid bodies, and letting
 the engine's user choose how each body is solved
 ([decision 054](./docs/decisions/054-the-user-chooses-how-each-body-is-solved.md)). Only crates so
 far: other shapes and joints are still to study. The T-shirt's limits wait until rigid bodies are
@@ -338,32 +343,38 @@ The WebGPU types are built into TypeScript 6 and later. On TypeScript 5, also in
 ## Usage
 
 ```js
-import { Ground, World } from 'force-gpu'
+import { Body, Ground, Particles, World } from 'force-gpu'
 
-// a flat ground, room for 100 rigid bodies, and particles of 10 cm
-const world = await World.create({
-  device,
-  ground: new Ground(),
-  bodies: 100,
-  particles: { radius: 0.1 },
-})
+// a flat ground, and particles of 10 cm
+const world = new World({ device, ground: new Ground(), particles: { radius: 0.1 } })
 
-// a crate of 1 m, and a ball that you move and nothing else does
-world.bodies.add({ shape: { box: [1, 1, 1] }, position: [0, 3, 0], density: 400 })
-const hand = world.bodies.add({ type: 'kinematic', shape: { ball: 0.6 } })
+// a crate of 1 m, a ball that you move and nothing else does, and two particles:
+// x, y, z in meters and 1 / mass for each
+world.add(new Body({ shape: { box: [1, 1, 1] }, position: [0, 3, 0], density: 400 }))
+const hand = world.add(new Body({ type: 'kinematic', shape: { ball: 0.6 } }))
+world.add(new Particles({ positions: new Float32Array([0, 10, 0, 1, 0.3, 12, 0, 1]) }))
 
-// the particles, all at once: x, y, z in meters and 1 / mass for each
-world.particles.reset({ positions: new Float32Array([0, 10, 0, 1, 0.3, 12, 0, 1]) })
+// a ball that will be thrown later: announced now, so that the world keeps room for it
+const ball = new Body({ shape: { ball: 0.2 }, mass: 1 })
+world.prepare(ball)
+
+// all is given: the world keeps the room, compiles its shaders and starts
+await world.init()
 
 function frame(frameTime) {
   hand.moveTo([x, y, z])
   // seconds since the last frame: the engine runs as many fixed steps as they hold
   world.update(frameTime)
 }
+
+function throwBall() {
+  ball.reset({ position: [0, 2, 5], velocity: [0, 3, -8] })
+  world.add(ball)
+}
 ```
 
 A renderer on the same device draws from `world.bodyBuffer` and `world.particles.buffer`, with no
-copy. This is what is on the `dev` branch: the version on npm, 0.1, still has the first `World`,
+copy, once the world has started. This is what is on the `dev` branch: the version on npm, 0.1, still has the first `World`,
 of particles alone.
 
 **Give FORCE your renderer's GPU device.** A buffer created on one device cannot be used on

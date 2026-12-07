@@ -4337,7 +4337,8 @@
       "citedIn": [
         "docs/logbook/009-the-first-picture.md",
         "docs/logbook/076-cloths-and-loose-particles.md",
-        "docs/logbook/120-a-cloth-like-a-mesh.md"
+        "docs/logbook/120-a-cloth-like-a-mesh.md",
+        "docs/logbook/121-a-world-that-fills-then-starts.md"
       ],
       "code": ["examples/debug/particles.ts"]
     },
@@ -12001,7 +12002,11 @@
         "seen": "2026-12-07"
       },
       "related": ["instancing", "contact-pool"],
-      "citedIn": ["docs/logbook/120-a-cloth-like-a-mesh.md"]
+      "citedIn": [
+        "docs/logbook/120-a-cloth-like-a-mesh.md",
+        "docs/logbook/121-a-world-that-fills-then-starts.md"
+      ],
+      "code": ["src/world.ts"]
     }
   ]
 }

@@ -1,4 +1,4 @@
-import { BODY_FLOATS, Bodies } from './bodies.js'
+import { BODY_FLOATS, Bodies, Body } from './bodies.js'
 import { type BodyPasses, makeBodyPasses } from './body-passes.js'
 import { FixedTimestep } from './fixed-timestep.js'
 import { requestGPUDevice } from './gpu/device.js'
@@ -6,30 +6,37 @@ import { EARTH, type Gravity, gravityTable } from './gravity.js'
 import type { Ground } from './ground.js'
 import { makeParticlePasses, type ParticlePasses } from './particle-passes.js'
 import { makeParticlePipelines, type ParticlePipelines } from './particle-pipelines.js'
+import { Particles } from './particles.js'
+
+/**
+ * A wall, as a plane: a normal that points to where the particles are, and how far the plane is
+ * from the origin along it. Only the particles meet walls: the rigid bodies do not, yet.
+ */
+export type Wall = readonly [number, number, number, number]
 
 /** What the particles of a world are, said before any of them is given. */
 export interface WorldParticlesOptions {
   /** The radius of a particle, in meters; with `sizes`, of the largest. */
   radius: number
   /**
-   * Particles of different sizes: a scene then gives a radius for each. Default: all of `radius`.
-   * Said here, since only the shaders for one case are compiled (decision 075).
+   * Particles of different sizes: a set of particles then gives a radius for each. Default: all
+   * of `radius`. Said here, since only the shaders for one case are compiled (decision 075).
    */
   sizes?: boolean
   /** µ between two particles, and between a particle and a body. Default: 0.5. */
   friction?: number
+  /** Walls for the particles, 6 at most with the ground, which is one. Default: none. */
+  walls?: readonly Wall[]
 }
 
 export interface WorldOptions {
   /**
    * The GPU device to simulate on. Give the device your renderer draws with: buffers cannot move
    * between devices, so sharing one keeps the simulation on the GPU (decision 010).
-   * Default: FORCE requests a device of its own.
+   * Default: FORCE requests a device of its own, when the world starts.
    */
   device?: GPUDevice
-  /** How many rigid bodies the world has room for, fixed from here on. Default: 1. */
-  bodies?: number
-  /** With it the world has particles too: see `world.particles`. Default: rigid bodies alone. */
+  /** With it the world can hold particles too: see `world.particles`. Default: rigid bodies alone. */
   particles?: WorldParticlesOptions
   /**
    * Gravity (decision 078): a vector in m/s², the same everywhere, or up to 8 sources whose pulls
@@ -77,20 +84,6 @@ export interface WorldSettings {
   substeps?: number
 }
 
-/** The particles of a scene, as numbers: all of them at once. */
-export interface ParticleScene {
-  /** Four numbers for each particle: where it starts, in meters, and 1 / its mass, 0 for one that never moves. */
-  positions: Float32Array
-  /** The radius of each particle, in meters: in a world made with `sizes`, and only there. */
-  sizes?: Float32Array
-  /**
-   * Walls, as planes: a normal that points to where the particles are, and how far the plane is
-   * from the origin along it. 6 at most, with the ground of the world, which is one. Default:
-   * none. Only the particles meet them: the rigid bodies do not, yet.
-   */
-  walls?: readonly (readonly [number, number, number, number])[]
-}
-
 /** How the particles are solved: what `world.particles.set` changes while the world runs. */
 export interface ParticleSettings {
   /** µ between two particles, and between a particle and a body. */
@@ -113,26 +106,22 @@ export interface ParticleSettings {
   maxSpeed?: number
 }
 
-/** The particles of a world: given all at once with `reset`, read from `buffer`. */
+/** The particles of a world: how they are solved, their walls, and their buffers. */
 export interface WorldParticles {
-  /**
-   * Gives the particles of the scene, in place of those there were. Before a step or between two:
-   * the buffers are made again, of the size of the scene.
-   */
-  reset(scene: ParticleScene): void
   /** Changes how the particles are solved, from the next step on: only what is given. */
   set(settings: ParticleSettings): void
   /**
-   * Gives the walls again, in place of those of the scene: for a box that turns. The ground of
-   * the world, if it has one, stays.
+   * Gives the walls again, in place of those there were: for a box that turns. The ground of the
+   * world, if it has one, stays.
    */
-  setWalls(walls: NonNullable<ParticleScene['walls']>): void
-  /** How many particles there are. */
+  setWalls(walls: readonly Wall[]): void
+  /** How many particles there are, once the world has started. */
   readonly count: number
   /**
    * The particles on the GPU, for a renderer on the same device to draw from with no copy
    * (decision 012): a vec4f each, xyz where it is, in meters. Their order changes at every step
-   * (decision 033). Undefined until a scene is given, and another buffer after each `reset`.
+   * (decision 033). Undefined until the world starts with particles, and another buffer after
+   * each `init`.
    */
   readonly buffer: GPUBuffer | undefined
   /** With sizes: a vec4f for each particle, in the same order, x its radius in meters. */
@@ -140,6 +129,9 @@ export interface WorldParticles {
   /** How fast each particle goes, in the same order: a vec4f each, xyz in m/s. */
   readonly velocityBuffer: GPUBuffer | undefined
 }
+
+/** What a world holds: rigid bodies, and sets of loose particles. */
+export type Thing = Body | Particles
 
 /** The sources of a gravity as one text: two gravities with the same text are the same. */
 const gravityKey = (gravity: Gravity): string => {
@@ -160,179 +152,89 @@ const COVER_CELLS_LEAST = 16384
 
 /**
  * A world of rigid bodies and particles that move on the GPU, one fixed step at a time (decision
- * 076), on a ground if it is given one. Bodies are added to `bodies`, and commanded through what `add`
- * gives back; particles are given as a scene to `particles`. Nothing acts on the simulation that
- * is not one of them (decision 074).
+ * 076), on a ground if it is given one. It is put together in two times (decision 081): first one
+ * gives it its things, with `add` for those there from the start and `prepare` for those that
+ * will enter later; then `init` keeps the room they need, compiles the shaders and starts it.
+ * Nothing acts on the simulation that is not one of its things (decision 074).
  */
 export class World {
-  readonly device: GPUDevice
-  /** The table of the rigid bodies: add them here. */
-  readonly bodies: Bodies
-  /** The particles, in a world made with them. */
+  /** The particles, in a world made with them: how they are solved, and their buffers. */
   readonly particles: WorldParticles | undefined
+  private readonly options: WorldOptions
   private readonly clock: FixedTimestep
-  private readonly bodyPasses: BodyPasses
+  /** The device, once there is one: given, or requested by `init`. */
+  private gpu: GPUDevice | undefined
+  /** Whether FORCE requested the device itself, and so must destroy it. */
+  private ownsDevice = false
+  /** What was given before the start: added, and prepared to enter later. */
+  private added: Thing[] = []
+  private readonly prepared = new Set<Body>()
+  private started = false
+  /** Whether `init` is on its way, and which filling of the world it started from. */
+  private starting = false
+  private fillings = 0
+  /** The table of the bodies: made again when the world starts, with the room they need. */
+  private table = new Bodies(1)
+  private bodyPasses: BodyPasses | undefined
+  private kit: ParticlePipelines | undefined
   private particlePasses: ParticlePasses | undefined
   /** A buffer the passes of the particles ask for, for a hand on a cloth: not used yet. */
-  private readonly handPath: GPUBuffer | undefined
-  /** Whether FORCE requested the device itself, and so must destroy it. */
-  private readonly ownsDevice: boolean
+  private handPath: GPUBuffer | undefined
+  /** How the bodies are solved, as `set` last said it: for passes made again later. */
+  private friction: number | undefined
+  private rolling: number | undefined
   /** The gravity of the world, and its sources as they were last written on the GPU. */
   private gravity: Gravity
   private gravityWritten = ''
   /** Equal parts a step is split into, in a world with particles. */
   private substeps = 0
-  /** Writes how the particles are solved on the GPU again: after the substeps changed. */
-  private applyParticles: (() => void) | undefined
+  /** How the particles are solved and where their walls are: what `particles` changes. */
+  private readonly solver: Required<ParticleSettings>
+  private walls: readonly Wall[]
   /** How many bodies the passes were last told there are. */
   private told = -1
   private steps = 0
 
   /**
-   * Creates a world on the given device, or on a new one when none is given. It waits for the
-   * shaders to compile.
+   * Makes a world with nothing in it yet. It asks nothing of the GPU: `init` does.
    *
-   * @throws {WebGPUUnavailableError} If no device is given and WebGPU is not available.
+   * @throws {RangeError} If a number of the options cannot be.
    */
-  static async create(options: WorldOptions = {}): Promise<World> {
-    // The table and the clock first: they refuse numbers that cannot be before the GPU is asked.
-    const bodies = new Bodies(options.bodies ?? 1)
-    const clock = new FixedTimestep(options.step, options.maxStepsPerFrame)
-    gravityTable(options.gravity ?? EARTH)
-    const grains = options.particles
-    if (grains) {
-      const { radius, friction = 0.5 } = grains
-      if (!(radius > 0))
-        throw new RangeError(`the radius of a particle must be more than 0, got ${radius}`)
-      if (!(friction >= 0)) throw new RangeError(`friction must be 0 or more, got ${friction}`)
-    }
+  constructor(options: WorldOptions = {}) {
+    // The clock and the gravity first: they refuse numbers that cannot be.
+    this.clock = new FixedTimestep(options.step, options.maxStepsPerFrame)
+    this.gravity = options.gravity ?? EARTH
+    gravityTable(this.gravity)
     const { substeps } = options
     if (substeps !== undefined && (!Number.isInteger(substeps) || substeps < 1)) {
       throw new RangeError(`substeps must be a whole number of at least 1, got ${substeps}`)
     }
-    const device = options.device ?? (await requestGPUDevice())
-    const bodyPasses = await makeBodyPasses(device, {
-      capacity: bodies.capacity,
-      step: clock.step,
-      gravity: options.gravity ?? EARTH,
-      floor: options.ground !== undefined,
-      friction: options.friction,
-      sleepAfter: options.sleepAfter,
-      rolling: options.rolling,
-      substeps: options.substeps,
-      iterations: options.iterations,
-      pool: options.contactsPerBody,
-      colors: options.colors,
-      // with particles, the bodies keep a second grid where a particle finds those near it
-      ...(grains && {
-        grain: 2 * grains.radius,
-        coverCells: Math.max(COVER_CELLS_LEAST, COVER_CELLS_EACH * bodies.capacity),
-      }),
-    })
-    const kit = grains
-      ? await makeParticlePipelines(device, { sizes: grains.sizes, meeting: true })
-      : undefined
-    return new World(device, !options.device, options, bodies, clock, bodyPasses, kit)
-  }
-
-  private constructor(
-    device: GPUDevice,
-    ownsDevice: boolean,
-    options: WorldOptions,
-    bodies: Bodies,
-    clock: FixedTimestep,
-    bodyPasses: BodyPasses,
-    kit: ParticlePipelines | undefined,
-  ) {
-    this.device = device
-    this.ownsDevice = ownsDevice
-    this.bodies = bodies
-    this.clock = clock
-    this.bodyPasses = bodyPasses
-    this.gravity = options.gravity ?? EARTH
-    this.gravityWritten = gravityKey(this.gravity)
     const grains = options.particles
-    if (!grains || !kit) return
-    const { radius } = grains
-    const handPath = device.createBuffer({ size: 16, usage: GPUBufferUsage.COPY_SRC })
-    this.handPath = handPath
+    if (grains) {
+      const { radius, friction = 0.5 } = grains
+      if (!(radius > 0)) {
+        throw new RangeError(`the radius of a particle must be more than 0, got ${radius}`)
+      }
+      if (!(friction >= 0)) throw new RangeError(`friction must be 0 or more, got ${friction}`)
+    }
+    this.options = options
+    this.gpu = options.device
+    this.friction = options.friction
+    this.rolling = options.rolling
     this.substeps = options.substeps ?? 2
-    // How the particles are solved: what `particles.set` changes, kept from a scene to the next.
-    const solver: Required<ParticleSettings> = {
-      friction: grains.friction ?? 0.5,
+    this.solver = {
+      friction: grains?.friction ?? 0.5,
       rest: true,
       rounds: 3,
       levels: LEVELS,
       alpha: ALPHA,
       maxSpeed: Number.NaN,
     }
+    this.walls = grains?.walls ?? []
+    this.planes() // refuses too many walls now, not at the start
+    if (!grains) return
     const world = this
-    /** Writes on the GPU how the particles are solved, for the passes there are now. */
-    const apply = () => {
-      const passes = world.particlePasses
-      if (!passes) return
-      const { substeps } = world
-      // No particle farther than a radius in a substep, three quarters of one from 3 substeps on
-      // (decisions 027 and 045), unless a speed is given.
-      const safe = ((substeps >= 3 ? 0.75 : 1) * radius * substeps) / clock.step
-      const maxSpeed = Number.isNaN(solver.maxSpeed) ? SPEED_SHARE * safe : solver.maxSpeed
-      passes.setSolver(solver.alpha, solver.levels, substeps, maxSpeed)
-      passes.setRounds(solver.rounds)
-      passes.setFriction(solver.friction)
-      // Rest (decision 064): the sine of the steepest slope that friction holds, 0.3 at most.
-      const still = Math.min(solver.friction / Math.hypot(1, solver.friction), REST_MOST)
-      passes.setStill(solver.rest ? still : 0)
-    }
-    this.applyParticles = apply
-    /** The walls a scene gave, with the ground of the world first: for the particles a plane too. */
-    const planesOf = (walls: ParticleScene['walls'] = []) => {
-      const planes = [...(options.ground ? [[0, 1, 0, 0]] : []), ...walls]
-      if (planes.length > 6) {
-        throw new RangeError(
-          `particles have room for 6 walls, with the ground, got ${planes.length}`,
-        )
-      }
-      return planes
-    }
     this.particles = {
-      reset(scene) {
-        const { positions, sizes } = scene
-        const walls = planesOf(scene.walls)
-        if (positions.length % 4 !== 0) {
-          throw new RangeError(
-            `positions must hold four numbers for each particle, got ${positions.length}`,
-          )
-        }
-        if (sizes && sizes.length !== positions.length / 4) {
-          throw new RangeError(
-            `sizes must hold a radius for each of the ${positions.length / 4} particles, got ${sizes.length}`,
-          )
-        }
-        // A cell wider than the largest particle by half the radius of the smallest (decision
-        // 034): the 27 cells around a particle then hold every other that can touch it.
-        const smallest = sizes ? sizes.reduce((least, r) => Math.min(least, r), radius) : radius
-        const margin = smallest / 2
-        world.particlePasses?.destroy()
-        world.particlePasses = makeParticlePasses(device, kit, {
-          handPath,
-          start: positions,
-          sizes,
-          walls,
-          cell: 2 * radius + margin,
-          margin,
-          radius,
-          step: clock.step,
-          gravity: world.gravity,
-          alpha: solver.alpha,
-          levelStrength: solver.levels,
-          // Where particles and bodies push each other, with no box around: the walls are planes.
-          // A height below 0 says there is no floor (meeting.wgsl). That floor keeps a particle
-          // under a body from going through the ground, at the height of the largest radius: so
-          // not with sizes, where a small particle lies lower than that.
-          meeting: { crates: bodyPasses, box: [1e6, options.ground && !sizes ? 1e6 : -1e6] },
-        })
-        apply()
-      },
       set(settings) {
         for (const [name, value] of Object.entries(settings)) {
           if (value === undefined) continue
@@ -340,11 +242,18 @@ export class World {
             throw new RangeError(`${name} must be 0 or more, got ${value}`)
           }
         }
-        Object.assign(solver, settings)
-        apply()
+        Object.assign(world.solver, settings)
+        world.applyParticles()
       },
       setWalls(walls) {
-        world.particlePasses?.setWalls(planesOf(walls))
+        const before = world.walls
+        world.walls = walls
+        try {
+          world.particlePasses?.setWalls(world.planes())
+        } catch (error) {
+          world.walls = before
+          throw error
+        }
       },
       get count() {
         return world.particlePasses?.particleCount ?? 0
@@ -362,12 +271,204 @@ export class World {
   }
 
   /**
+   * Gives the world things that are there from the start: before `init`. After it, only a body
+   * that was prepared can enter, and it enters where it was last told to be. Gives back the first.
+   *
+   * @throws {Error} If a thing was already given, cannot be in this world, or enters after the
+   * start without having been prepared.
+   */
+  add<T extends Thing>(thing: T, ...more: Thing[]): T {
+    this.notStarting()
+    for (const each of [thing, ...more]) {
+      if (this.started) this.enter(each)
+      else {
+        this.check(each)
+        this.added.push(each)
+      }
+    }
+    return thing
+  }
+
+  /**
+   * Announces bodies that will enter only later, with `add`: the world keeps room for them, and
+   * they wait out of it. Before `init`.
+   *
+   * @throws {Error} If the world has started, or a body was already given.
+   */
+  prepare(...bodies: Body[]): void {
+    this.notStarting()
+    if (this.started) throw new Error('things are prepared before init, not after')
+    for (const body of bodies) {
+      if (body instanceof Particles) {
+        throw new Error('particles cannot be prepared yet: add them before init')
+      }
+      this.check(body)
+      this.prepared.add(body)
+    }
+  }
+
+  /**
+   * Starts the world with what it was given: keeps the room its things need, puts in its buffers
+   * those that were added, and compiles the shaders they need. It waits for the device, if none
+   * was given, and for the shaders. Called again after `clear`.
+   *
+   * @throws {WebGPUUnavailableError} If no device was given and WebGPU is not available.
+   * @throws {Error} If the world has started already.
+   */
+  async init(): Promise<void> {
+    if (this.started) throw new Error('this world has started: clear it before init again')
+    this.notStarting()
+    this.starting = true
+    const filling = this.fillings
+    try {
+      await this.start(filling)
+    } finally {
+      this.starting = false
+    }
+  }
+
+  /** What `init` does, between the checks. */
+  private async start(filling: number): Promise<void> {
+    /** Stops if the world was cleared while it waited: what it was starting is gone. */
+    const still = () => {
+      if (this.fillings !== filling) throw new Error('the world was cleared while it started')
+    }
+    if (!this.gpu) {
+      this.gpu = await requestGPUDevice()
+      this.ownsDevice = true
+      still()
+    }
+    const device = this.gpu
+    const { options } = this
+    const grains = options.particles
+    const bodies = this.added.filter((thing): thing is Body => thing instanceof Body)
+    const sets = this.added.filter((thing): thing is Particles => thing instanceof Particles)
+    // Room for every body given, those to come too: the passes are made again only when it grows.
+    const room = Math.max(bodies.length + this.prepared.size, 1)
+    if (!this.bodyPasses || room > this.bodyPasses.capacity) {
+      this.bodyPasses?.destroy()
+      this.bodyPasses = undefined
+      this.bodyPasses = await makeBodyPasses(device, {
+        capacity: room,
+        step: this.clock.step,
+        gravity: this.gravity,
+        floor: options.ground !== undefined,
+        friction: this.friction,
+        sleepAfter: options.sleepAfter,
+        rolling: this.rolling,
+        substeps: options.substeps,
+        iterations: options.iterations,
+        pool: options.contactsPerBody,
+        colors: options.colors,
+        // with particles, the bodies keep a second grid where a particle finds those near it
+        ...(grains && {
+          grain: 2 * grains.radius,
+          coverCells: Math.max(COVER_CELLS_LEAST, COVER_CELLS_EACH * room),
+        }),
+      })
+      this.gravityWritten = gravityKey(this.gravity)
+      still()
+    }
+    const bodyPasses = this.bodyPasses
+    this.table = new Bodies(bodyPasses.capacity)
+    for (const body of bodies) this.table.add(body)
+    bodyPasses.write(new Float32Array(bodyPasses.capacity * BODY_FLOATS))
+    bodyPasses.clear()
+    this.told = -1
+    this.particlePasses?.destroy()
+    this.particlePasses = undefined
+    if (grains && sets.length > 0) {
+      this.kit ??= await makeParticlePipelines(device, { sizes: grains.sizes, meeting: true })
+      still()
+      this.handPath ??= device.createBuffer({ size: 16, usage: GPUBufferUsage.COPY_SRC })
+      const { radius } = grains
+      // The sets one after the other; with sizes, those that gave none take the world's radius.
+      const count = sets.reduce((sum, set) => sum + set.count, 0)
+      const positions = new Float32Array(count * 4)
+      const sizes = grains.sizes ? new Float32Array(count).fill(radius) : undefined
+      let first = 0
+      for (const set of sets) {
+        positions.set(set.positions, first * 4)
+        if (sizes && set.sizes) sizes.set(set.sizes, first)
+        first += set.count
+      }
+      // A cell wider than the largest particle by half the radius of the smallest (decision
+      // 034): the 27 cells around a particle then hold every other that can touch it.
+      const smallest = sizes ? sizes.reduce((least, r) => Math.min(least, r), radius) : radius
+      const margin = smallest / 2
+      this.particlePasses = makeParticlePasses(device, this.kit, {
+        handPath: this.handPath,
+        start: positions,
+        sizes,
+        walls: this.planes(),
+        cell: 2 * radius + margin,
+        margin,
+        radius,
+        step: this.clock.step,
+        gravity: this.gravity,
+        alpha: this.solver.alpha,
+        levelStrength: this.solver.levels,
+        // Where particles and bodies push each other, with no box around: the walls are planes.
+        // A height below 0 says there is no floor (meeting.wgsl). That floor keeps a particle
+        // under a body from going through the ground, at the height of the largest radius: so
+        // not with sizes, where a small particle lies lower than that.
+        meeting: { crates: bodyPasses, box: [1e6, options.ground && !sizes ? 1e6 : -1e6] },
+      })
+      this.applyParticles()
+    }
+    this.started = true
+  }
+
+  /**
+   * Takes every thing out of the world, bodies and particles, and what the contacts remembered:
+   * the world is as before `init`, ready to be given things again. The things keep how they were
+   * last told to be, and can be given again. The steps already run stay counted.
+   */
+  clear(): void {
+    this.fillings++
+    this.table.clear()
+    if (this.started && this.bodyPasses) {
+      this.bodyPasses.write(this.table.data)
+      this.bodyPasses.clear()
+    }
+    this.particlePasses?.destroy()
+    this.particlePasses = undefined
+    this.added = []
+    this.prepared.clear()
+    this.started = false
+    this.told = -1
+  }
+
+  /** The device the world simulates on. */
+  get device(): GPUDevice {
+    if (!this.gpu) throw new Error('the world has no device until init: give it one, or call init')
+    return this.gpu
+  }
+
+  /** Whether `init` has run, and the world can step. */
+  get isStarted(): boolean {
+    return this.started
+  }
+
+  /** How many bodies are in the world now. */
+  get bodyCount(): number {
+    return this.table.count
+  }
+
+  /** How many bodies there is room for: those added and those prepared, at least. */
+  get bodyRoom(): number {
+    return this.bodyPasses?.capacity ?? 0
+  }
+
+  /**
    * The bodies on the GPU, for a renderer on the same device to draw from with no copy
    * (decision 012): a row of 96 bytes each, six vec4f (decision 066). In the first, xyz is where
    * the center is, in meters; the second is the turn, a quaternion; in the fifth, xyz is half the
-   * sizes. Only the first `bodies.count` rows hold a body. Read it, never write it.
+   * sizes. Only the first `bodyCount` rows hold a body. Read it, never write it. Another buffer
+   * after an `init` that needs more room than the one before.
    */
   get bodyBuffer(): GPUBuffer {
+    if (!this.bodyPasses) throw new Error('the world has no bodies on the GPU until init')
     return this.bodyPasses.buffer
   }
 
@@ -388,9 +489,11 @@ export class World {
 
   /**
    * Advances the world by the real time of one frame, in seconds, and returns the steps it ran.
-   * The steps are sent to the GPU without waiting for them to finish.
+   * The steps are sent to the GPU without waiting for them to finish. A world that has not
+   * started does not move.
    */
   update(frameTime: number): number {
+    if (!this.started) return 0
     const steps = this.clock.advance(frameTime)
     if (steps > 0) {
       this.run(steps)
@@ -400,8 +503,14 @@ export class World {
 
   /** Changes how the world behaves, from the next step on: only what is given. */
   set(settings: WorldSettings): void {
-    if (settings.friction !== undefined) this.bodyPasses.setFriction(settings.friction)
-    if (settings.rolling !== undefined) this.bodyPasses.setRolling(settings.rolling)
+    if (settings.friction !== undefined) {
+      this.friction = settings.friction
+      this.bodyPasses?.setFriction(settings.friction)
+    }
+    if (settings.rolling !== undefined) {
+      this.rolling = settings.rolling
+      this.bodyPasses?.setRolling(settings.rolling)
+    }
     // written before the next steps, with the sources that changed by themselves: see `run`
     if (settings.gravity !== undefined) this.gravity = settings.gravity
     if (settings.substeps !== undefined) {
@@ -410,7 +519,7 @@ export class World {
           `substeps must be a whole number of at least 1, got ${settings.substeps}`,
         )
       }
-      if (!this.applyParticles) {
+      if (!this.particles) {
         throw new Error('the substeps of a world with no particles are fixed when it is made')
       }
       this.substeps = settings.substeps
@@ -419,31 +528,20 @@ export class World {
   }
 
   /**
-   * Takes every body away, and what the contacts remembered: for a scene that starts again. The
-   * particles stay as they are.
-   */
-  clear(): void {
-    this.bodies.clear()
-    this.bodyPasses.write(this.bodies.data)
-    this.bodyPasses.clear()
-    this.told = -1
-  }
-
-  /**
    * Before a scene starts, lets its contacts learn the forces they must hold: so many steps run,
    * and after each the bodies are put back where they were added, at rest, while the contacts
    * keep what they learned. Without it a tower built with its crates touching sinks for a moment,
-   * since no contact yet holds the weight above it. Call it once the scene is added. The steps
-   * are not counted.
+   * since no contact yet holds the weight above it. Call it after `init`. The steps are not
+   * counted.
    */
   rehearse(steps = 20): void {
     if (!Number.isInteger(steps) || steps < 0) {
       throw new RangeError(`steps must be a whole number of at least 0, got ${steps}`)
     }
-    const rows = this.bodies.data.subarray(0, this.bodies.count * BODY_FLOATS)
+    const rows = this.table.data.subarray(0, this.table.count * BODY_FLOATS)
     for (let k = 0; k < steps; k++) {
       this.run(1)
-      this.bodyPasses.write(rows)
+      this.bodyPasses?.write(rows)
     }
     this.steps -= steps
   }
@@ -453,32 +551,30 @@ export class World {
     if (!Number.isInteger(steps) || steps < 1) {
       throw new RangeError(`steps must be a whole number of at least 1, got ${steps}`)
     }
+    const bodyPasses = this.bodyPasses
+    if (!this.started || !bodyPasses) throw new Error('the world steps only after init')
     // Gravity, if it is another or one of its sources changed: then every body that sleeps
     // wakes, since what held it still may no longer do.
     const key = gravityKey(this.gravity)
     if (key !== this.gravityWritten) {
       this.gravityWritten = key
-      this.bodyPasses.setGravity(this.gravity)
+      bodyPasses.setGravity(this.gravity)
       this.particlePasses?.setGravity(this.gravity)
-      this.bodyPasses.wake()
+      bodyPasses.wake()
     }
     // What was added or commanded since the last steps, then the steps. A body of which only a
     // few numbers changed keeps the rest as the GPU has it, and wakes.
-    for (const { index, row, part } of this.bodies.changes(steps * this.clock.step)) {
+    for (const { index, row, part } of this.table.changes(steps * this.clock.step)) {
       if (part) {
-        this.bodyPasses.patch(
-          index,
-          part.offset,
-          row.subarray(part.offset, part.offset + part.length),
-        )
-        this.bodyPasses.wake(index)
+        bodyPasses.patch(index, part.offset, row.subarray(part.offset, part.offset + part.length))
+        bodyPasses.wake(index)
       } else {
-        this.bodyPasses.write(row, index)
+        bodyPasses.write(row, index)
       }
     }
-    if (this.told !== this.bodies.count) {
-      this.told = this.bodies.count
-      this.bodyPasses.setCount(this.told)
+    if (this.told !== this.table.count) {
+      this.told = this.table.count
+      bodyPasses.setCount(this.told)
     }
     const particles = this.particlePasses
     if (particles) {
@@ -487,7 +583,7 @@ export class World {
       for (let s = 0; s < steps; s++) particles.encode(encoder, 0)
       this.device.queue.submit([encoder.finish()])
     } else {
-      this.bodyPasses.run(steps)
+      bodyPasses.run(steps)
     }
     this.steps += steps
   }
@@ -499,9 +595,78 @@ export class World {
   destroy(): void {
     this.particlePasses?.destroy()
     this.handPath?.destroy()
-    this.bodyPasses.destroy()
+    this.bodyPasses?.destroy()
+    this.started = false
     if (this.ownsDevice) {
-      this.device.destroy()
+      this.gpu?.destroy()
     }
+  }
+
+  /** Refuses to change what the world holds while `init` is on its way. */
+  private notStarting(): void {
+    if (this.starting) throw new Error('the world is starting: wait for init before this')
+  }
+
+  /** Refuses a thing that cannot be given to this world before the start. */
+  private check(thing: Thing): void {
+    if (!(thing instanceof Body) && !(thing instanceof Particles)) {
+      throw new TypeError(
+        'a world holds bodies and particles: make them with new Body or new Particles',
+      )
+    }
+    if (this.added.includes(thing) || (thing instanceof Body && this.prepared.has(thing))) {
+      throw new Error('this thing was already given to this world')
+    }
+    if (thing instanceof Body && thing.index >= 0) throw new Error('this body is in another world')
+    if (thing instanceof Particles) {
+      const grains = this.options.particles
+      if (!grains) {
+        throw new Error('this world holds no particles: make it with particles: { radius }')
+      }
+      if (thing.sizes && !grains.sizes) {
+        throw new Error(
+          'these particles have sizes: make the world with particles: { sizes: true }',
+        )
+      }
+    }
+  }
+
+  /** Puts in, after the start, a body that was prepared. */
+  private enter(thing: Thing): void {
+    if (!(thing instanceof Body)) {
+      throw new Error('particles cannot enter after init yet: add them before it')
+    }
+    if (thing.index >= 0) throw new Error('this body is in a world already')
+    if (!this.prepared.has(thing)) {
+      throw new Error('a body that enters after init must be prepared before it, with prepare')
+    }
+    this.table.add(thing)
+  }
+
+  /** The walls of the particles, with the ground of the world first: for them a plane too. */
+  private planes(): readonly Wall[] {
+    const planes: Wall[] = [...(this.options.ground ? [[0, 1, 0, 0] as const] : []), ...this.walls]
+    if (planes.length > 6) {
+      throw new RangeError(`particles have room for 6 walls, with the ground, got ${planes.length}`)
+    }
+    return planes
+  }
+
+  /** Writes on the GPU how the particles are solved, for the passes there are now. */
+  private applyParticles(): void {
+    const passes = this.particlePasses
+    const grains = this.options.particles
+    if (!passes || !grains) return
+    const { substeps, solver } = this
+    // No particle farther than a radius in a substep, three quarters of one from 3 substeps on
+    // (decisions 027 and 045), unless a speed is given.
+    const safe = ((substeps >= 3 ? 0.75 : 1) * grains.radius * substeps) / this.clock.step
+    const maxSpeed = Number.isNaN(solver.maxSpeed) ? SPEED_SHARE * safe : solver.maxSpeed
+    passes.setSolver(solver.alpha, solver.levels, substeps, maxSpeed)
+    passes.setRounds(solver.rounds)
+    passes.setFriction(solver.friction)
+    // Rest (decision 064): the sine of the steepest slope that friction holds, 0.3 at most.
+    const still = Math.min(solver.friction / Math.hypot(1, solver.friction), REST_MOST)
+    passes.setStill(solver.rest ? still : 0)
   }
 }

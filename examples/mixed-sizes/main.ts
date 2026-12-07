@@ -2,20 +2,21 @@
 // smallest, each as heavy as its volume. The small ones run between the large.
 //
 // Made with the engine's `World` alone, as someone who installs force-gpu would write it: the
-// page makes a world, gives it the particles and calls `update` at every frame. What is not
+// page makes a world, gives it the particles, starts it and calls `update` at every frame. What is not
 // physics (the three.js scene, the ball under the pointer, the test with no screen) is in ../kit.
 //
 // A world has particles of one size unless it is made with `sizes: true`: then a scene gives a
 // radius for each (decision 075).
 
-import { Ground, requestGPUDevice, World } from 'force-gpu'
+import { Ground, Particles, requestGPUDevice, World } from 'force-gpu'
 import { Pane } from 'tweakpane'
 import { showError } from '../debug/viewer.js'
 import { makeBox } from '../kit/box.js'
 import { checked } from '../kit/check.js'
-import { makeHand } from '../kit/hand.js'
+import { type Hand, makeHand } from '../kit/hand.js'
 import { drawParticles } from '../kit/particles-view.js'
 import { seeded } from '../kit/random.js'
+import { oneAtATime } from '../kit/serial.js'
 import { makeStage } from '../kit/stage.js'
 
 const RADIUS = 0.1 // meters, of the largest particle
@@ -59,17 +60,24 @@ function block(count: number, low: number): Float32Array {
 
 async function start(): Promise<void> {
   const device = await requestGPUDevice()
-  const world = await World.create({
+  const box = makeBox(HALF, 9)
+  // the ground is the world's: the box gives its four walls
+  const world = new World({
     device,
     ground: new Ground(),
-    bodies: 1, // the hand
-    particles: { radius: RADIUS, sizes: true, friction: settings.friction },
+    particles: {
+      radius: RADIUS,
+      sizes: true,
+      friction: settings.friction,
+      walls: box.planes(false),
+    },
   })
   world.particles?.set({ levels: settings.levels })
-  const box = makeBox(HALF, 9)
+  let hand: Hand | undefined
 
   /** The scene: the block, with a radius by chance for each particle and a mass by its volume. */
-  const build = () => {
+  const build = async () => {
+    world.clear()
     const positions = block(settings.particles, RADIUS + 0.01)
     const random = seeded(2)
     const sizes = Float32Array.from(
@@ -78,9 +86,11 @@ async function start(): Promise<void> {
     )
     // the largest sphere weighs 1 kg; 1 / mass is the fourth number of a particle
     for (let i = 0; i < settings.particles; i++) positions[i * 4 + 3] = (RADIUS / sizes[i]) ** 3
-    world.particles?.reset({ positions, sizes, walls: box.planes(false) })
+    world.add(new Particles({ positions, sizes }))
+    hand?.join(world)
+    await world.init()
   }
-  build()
+  await build()
   if (await checked(world)) return
 
   const stage = await makeStage(device, { particles: true })
@@ -88,14 +98,15 @@ async function start(): Promise<void> {
   const colors = () => ({ massRange: [1 / settings.sizes ** 3, 1] as const })
   const redraw = drawParticles(stage, world, RADIUS, colors())
   stage.view.add(box.lines)
-  const hand = makeHand(stage, 1.5)
-  hand.join(world)
+  const ball = makeHand(stage, 1.5)
+  hand = ball
   stage.look([0, 0.5, 0], [12, 9.9, 16.3])
   /** A new scene: with another ratio of sizes the lightest particle is another, and so the colors. */
-  const again = () => {
-    build()
+  const again = oneAtATime(async () => {
+    await build()
     redraw(colors())
-  }
+  }, showError)
+  await again() // again, with the hand
 
   const pane = new Pane({ title: 'Particles of many sizes', expanded: window.innerWidth >= 600 })
   const onLast = (event: { last?: boolean }) => {
@@ -122,12 +133,12 @@ async function start(): Promise<void> {
   pane
     .addBinding(settings, 'rest', { label: 'rest' })
     .on('change', () => world.particles?.set({ rest: settings.rest }))
-  pane.addBinding(hand, 'radius', { label: 'ball (m)', min: 0.5, max: 4, step: 0.1 })
+  pane.addBinding(ball, 'radius', { label: 'ball (m)', min: 0.5, max: 4, step: 0.1 })
   pane.addButton({ title: 'restart' }).on('click', again)
 
   // The hand is told where to be, then the world spends the time of the frame in whole steps.
   stage.start((seconds) => {
-    hand.move(seconds)
+    ball.move(seconds)
     world.update(seconds)
   })
 }

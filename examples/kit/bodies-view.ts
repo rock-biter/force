@@ -1,5 +1,6 @@
 // The rigid bodies as three.js draws them, straight from the buffer the world writes.
 
+import type { World } from 'force-gpu'
 import {
   cameraViewMatrix,
   cross,
@@ -80,4 +81,41 @@ export function crateMesh(
 /** Draws only the first `count` bodies of the buffer: those a world holds now. */
 export function drawBodies(mesh: Group, count: number): void {
   for (const part of mesh.children as InstancedMesh[]) part.count = count
+}
+
+/**
+ * The bodies of a world, drawn from its buffer: `group` goes in the scene once, and `draw`, at
+ * every frame, draws those the world holds now. The meshes are made again when an `init` gave the
+ * world a larger buffer, since a scene that needs more room gets another one.
+ */
+export function bodiesView(
+  renderer: WebGPURenderer,
+  world: World,
+  options: { hand?: boolean } = {},
+): { group: Group; draw: () => void } {
+  const group = new Group()
+  let buffer: GPUBuffer | undefined
+  let mesh: Group | undefined
+  return {
+    group,
+    draw() {
+      if (!world.isStarted) {
+        if (mesh) drawBodies(mesh, 0)
+        return
+      }
+      if (world.bodyBuffer !== buffer) {
+        if (mesh) {
+          group.remove(mesh)
+          for (const part of mesh.children as InstancedMesh[]) {
+            part.geometry.dispose()
+            ;(part.material as MeshBasicNodeMaterial).dispose()
+          }
+        }
+        buffer = world.bodyBuffer
+        mesh = crateMesh(renderer, buffer, world.bodyRoom, options)
+        group.add(mesh)
+      }
+      if (mesh) drawBodies(mesh, world.bodyCount)
+    },
+  }
 }

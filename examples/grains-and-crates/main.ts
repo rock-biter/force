@@ -1,18 +1,19 @@
 // Particles and crates: rigid crates fall into a heap of particles: the two push each other.
 //
 // Made with the engine's `World` alone, as someone who installs force-gpu would write it: the
-// page makes a world, gives it the particles and calls `update` at every frame. What is not
+// page makes a world, gives it the particles, starts it and calls `update` at every frame. What is not
 // physics (the three.js scene, the ball under the pointer, the test with no screen) is in ../kit.
 
-import { Ground, requestGPUDevice, World } from 'force-gpu'
+import { Body, Ground, Particles, requestGPUDevice, World } from 'force-gpu'
 import { Pane } from 'tweakpane'
 import { showError } from '../debug/viewer.js'
-import { crateMesh, drawBodies } from '../kit/bodies-view.js'
+import { bodiesView } from '../kit/bodies-view.js'
 import { makeBox } from '../kit/box.js'
 import { checked } from '../kit/check.js'
 import { type Hand, makeHand } from '../kit/hand.js'
 import { drawParticles } from '../kit/particles-view.js'
 import { seeded } from '../kit/random.js'
+import { oneAtATime } from '../kit/serial.js'
 import { makeStage } from '../kit/stage.js'
 
 const RADIUS = 0.1 // meters, of a particle
@@ -60,11 +61,10 @@ function block(count: number, low: number): Float32Array {
 
 async function start(): Promise<void> {
   const device = await requestGPUDevice()
-  // A flat ground with no walls, particles all of one size, and room for the bodies and the hand.
-  const world = await World.create({
+  // A flat ground with no walls, and particles all of one size.
+  const world = new World({
     device,
     ground: new Ground(),
-    bodies: MOST + 1,
     friction: settings.bodyFriction,
     particles: { radius: RADIUS, friction: settings.friction },
   })
@@ -72,7 +72,7 @@ async function start(): Promise<void> {
   let hand: Hand | undefined
 
   /** The scene: a block of particles on the ground, and bodies in layers over it, that fall in. */
-  const build = () => {
+  const build = async () => {
     world.clear()
     const random = seeded(7) // the same scene at every start
     const wide = Math.ceil(Math.ceil(Math.sqrt(settings.bodies)) / 3)
@@ -82,36 +82,39 @@ async function start(): Promise<void> {
       const turn = [0, 1, 2, 3].map(() => random() * 2 - 1) as [number, number, number, number]
       const spin = [0, 1, 2].map(() => (random() * 2 - 1) * 2) as [number, number, number]
       const ball = random() < settings.balls
-      world.bodies.add({
-        shape: ball ? { ball: half[0] } : { box: [half[0] * 2, half[1] * 2, half[2] * 2] },
-        position: [
-          ((i % wide) - (wide - 1) / 2) * 1.2 + (random() - 0.5) * 0.3,
-          3 + Math.floor(i / (wide * wide)) * 1.4,
-          ((Math.floor(i / wide) % wide) - (wide - 1) / 2) * 1.2 + (random() - 0.5) * 0.3,
-        ],
-        turn,
-        spin,
-        density: DENSITY,
-      })
+      world.add(
+        new Body({
+          shape: ball ? { ball: half[0] } : { box: [half[0] * 2, half[1] * 2, half[2] * 2] },
+          position: [
+            ((i % wide) - (wide - 1) / 2) * 1.2 + (random() - 0.5) * 0.3,
+            3 + Math.floor(i / (wide * wide)) * 1.4,
+            ((Math.floor(i / wide) % wide) - (wide - 1) / 2) * 1.2 + (random() - 0.5) * 0.3,
+          ],
+          turn,
+          spin,
+          density: DENSITY,
+        }),
+      )
     }
     hand?.join(world) // after the bodies: see ../kit/hand.ts
-    world.particles?.reset({ positions: block(settings.particles, RADIUS + 0.01) })
+    world.add(new Particles({ positions: block(settings.particles, RADIUS + 0.01) }))
+    await world.init()
   }
-  build()
+  await build()
   if (await checked(world)) return
 
   const stage = await makeStage(device, { particles: true })
   stage.view.add(makeBox(12, 0, { walls: false }).lines) // the floor, 24 m wide, with no walls
-  const mesh = crateMesh(stage.renderer, world.bodyBuffer, world.bodies.capacity, { hand: false })
-  stage.view.add(mesh)
+  const bodies = bodiesView(stage.renderer, world, { hand: false })
+  stage.view.add(bodies.group)
   const redraw = drawParticles(stage, world, RADIUS, { massRange: [1, HEAVIEST] })
   hand = makeHand(stage)
-  hand.join(world)
   stage.look([0, 0.5, 0], [17, 14, 23])
-  const again = () => {
-    build()
+  const again = oneAtATime(async () => {
+    await build()
     redraw()
-  }
+  }, showError)
+  await again() // again, with the hand
 
   const pane = new Pane({ title: 'Particles and crates', expanded: window.innerWidth >= 600 })
   const onLast = (event: { last?: boolean }) => {
@@ -151,7 +154,7 @@ async function start(): Promise<void> {
   stage.start((seconds) => {
     hand?.move(seconds)
     world.update(seconds)
-    drawBodies(mesh, world.bodies.count)
+    bodies.draw()
   })
 }
 

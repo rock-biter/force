@@ -9,7 +9,7 @@
 // For a test with no screen: ?check=300 runs that many steps and prints the bodies as numbers
 // (&report=<address> also sends them there; &sweep moves the hand across the slab first).
 
-import { Ground, requestGPUDevice, World } from 'force-gpu'
+import { Body, Ground, Particles, requestGPUDevice, World } from 'force-gpu'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import {
   Color,
@@ -36,11 +36,10 @@ const AWAY = [0, -50, 0] as const // where the hand waits until the pointer is o
 
 async function start() {
   const device = await requestGPUDevice()
-  // Room for the slab, the crates and balls, and the hand; and particles, all of one size.
-  const world = await World.create({
+  // Particles all of one size, if there are any.
+  const world = new World({
     device,
     ground: new Ground(), // a flat floor at y = 0: a world has none unless it is given
-    bodies: COUNT + 2,
     particles: PARTICLES > 0 ? { radius: RADIUS } : undefined,
   })
   // The particles: a block 3 m above the slab, 30 by 30 in each layer, a little apart. Four
@@ -60,40 +59,48 @@ async function start() {
         i * 4,
       )
     }
-    world.particles.reset({ positions })
+    world.add(new Particles({ positions }))
   }
 
   // Crates and balls of a light wood, dropped over it in layers: one body in three is a ball.
   const side = 5
   for (let i = 0; i < COUNT; i++) {
     const size = 0.3 + ((i * 7) % 5) * 0.06
-    world.bodies.add({
-      shape: i % 3 === 0 ? { ball: size / 2 } : { box: [size, size * 0.8, size * 1.2] },
-      position: [
-        ((i % side) - (side - 1) / 2) * 0.8,
-        2.5 + Math.floor(i / (side * side)) * 0.8,
-        ((Math.floor(i / side) % side) - (side - 1) / 2) * 0.8,
-      ],
-      turn: [Math.sin(i), Math.cos(i * 2), Math.sin(i * 3), 1],
-      density: 400,
-    })
+    world.add(
+      new Body({
+        shape: i % 3 === 0 ? { ball: size / 2 } : { box: [size, size * 0.8, size * 1.2] },
+        position: [
+          ((i % side) - (side - 1) / 2) * 0.8,
+          2.5 + Math.floor(i / (side * side)) * 0.8,
+          ((Math.floor(i / side) % side) - (side - 1) / 2) * 0.8,
+        ],
+        turn: [Math.sin(i), Math.cos(i * 2), Math.sin(i * 3), 1],
+        density: 400,
+      }),
+    )
   }
   // A slab that never moves, 10° from level. Added after the crates, and not before, for a limit
   // of the engine today: a contact belongs to the body with the lower row of the two, which has
   // room for 20 neighbours. As row 0 the slab would hold 20 bodies, and the others fall through.
   const tilt = (10 * Math.PI) / 180 / 2
-  world.bodies.add({
-    type: 'fixed',
-    shape: { box: [5, 0.2, 5] },
-    position: [0, 1, 0],
-    turn: [0, 0, Math.sin(tilt), Math.cos(tilt)],
-  })
+  world.add(
+    new Body({
+      type: 'fixed',
+      shape: { box: [5, 0.2, 5] },
+      position: [0, 1, 0],
+      turn: [0, 0, Math.sin(tilt), Math.cos(tilt)],
+    }),
+  )
   // The hand: a ball that goes where the pointer says, and that nothing stops.
-  const hand = world.bodies.add({
-    type: 'kinematic',
-    shape: { ball: HAND_RADIUS },
-    position: AWAY,
-  })
+  const hand = world.add(
+    new Body({
+      type: 'kinematic',
+      shape: { ball: HAND_RADIUS },
+      position: AWAY,
+    }),
+  )
+  // All is given: the world keeps the room for it, compiles its shaders and starts.
+  await world.init()
 
   const check = Number(query.get('check') ?? 0)
   if (check > 0) {
@@ -118,7 +125,7 @@ async function start() {
   const view = new Scene()
   view.background = new Color(0xd8d8d8)
   view.add(new GridHelper(40, 40, 0x888888, 0xb0b0b0)) // cells of 1 m
-  view.add(crateMesh(renderer, world.bodyBuffer, world.bodies.capacity))
+  view.add(crateMesh(renderer, world.bodyBuffer, world.bodyRoom))
   const grains = world.particles
   if (grains?.buffer) {
     view.add(
@@ -198,7 +205,7 @@ async function start() {
 /** Runs `steps` steps and prints what the bodies are after them, for a test with no screen. */
 async function printBodies(world: World, steps: number): Promise<void> {
   for (let done = 0; done < steps; done += 60) world.run(Math.min(60, steps - done))
-  const size = world.bodies.count * 96
+  const size = world.bodyCount * 96
   const copy = world.device.createBuffer({
     size,
     usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
@@ -209,7 +216,7 @@ async function printBodies(world: World, steps: number): Promise<void> {
   await copy.mapAsync(GPUMapMode.READ)
   const data = new Float32Array(copy.getMappedRange())
   const rows = []
-  for (let i = 0; i < world.bodies.count; i++) {
+  for (let i = 0; i < world.bodyCount; i++) {
     const c = Array.from(data.subarray(i * 24, (i + 1) * 24))
     rows.push({
       position: c.slice(0, 3),

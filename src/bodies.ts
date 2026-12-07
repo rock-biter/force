@@ -123,13 +123,16 @@ export function writeBody(row: Float32Array, options: BodyOptions): void {
 }
 
 /**
- * A body of the table: what `Bodies.add` gives back, to command the body through. A command does
- * nothing at once: it is written on the GPU before the next steps.
+ * A rigid body, made with `new` and given to a world with `world.add` or `world.prepare` (decision
+ * 081). Once it is in, it is commanded through here; a command does nothing at once: it is written
+ * on the GPU before the next steps. Before it is in, a command changes how it will enter.
  */
 export class Body {
-  /** Its row in the table. */
-  readonly index: number
   readonly type: BodyType
+  /** Its row in the table, once in a world; -1 before. */
+  private slot = -1
+  /** Its part of the table's numbers, once in a world; a row of its own before, for the checks. */
+  private row: Float32Array = new Float32Array(BODY_FLOATS)
   /** Where a kinematic body is after the steps sent so far. */
   private at: Vec3
   /** Where it must be after the next steps, if it was told. */
@@ -140,17 +143,50 @@ export class Body {
   private changed = true
   /** Whether its gravity scale changed, and nothing else: only that number is written. */
   private scaled = false
+  private readonly options: BodyOptions
 
-  /** Made by `Bodies.add`: `row` is its part of the table. */
-  constructor(
-    index: number,
-    private readonly row: Float32Array,
-    private readonly options: BodyOptions,
-  ) {
-    this.index = index
+  /**
+   * @throws {RangeError} If a size, the mass, the density, the turn or the gravity scale cannot be.
+   */
+  constructor(options: BodyOptions) {
+    this.options = { ...options }
     this.type = options.type ?? 'dynamic'
     this.at = options.position ?? [0, 0, 0]
-    writeBody(row, options)
+    writeBody(this.row, this.options) // refuses at once what cannot be
+  }
+
+  /** Its row in the table of the world it is in, -1 while it is in none. */
+  get index(): number {
+    return this.slot
+  }
+
+  /**
+   * Gives the body its row in a table, and writes it there whole before the next steps. For
+   * `Bodies.add`.
+   *
+   * @internal
+   */
+  enter(index: number, row: Float32Array): void {
+    this.slot = index
+    this.row = row
+    this.target = undefined
+    this.moving = false
+    this.scaled = false
+    this.changed = true
+    writeBody(row, { ...this.options, position: this.at })
+  }
+
+  /**
+   * Takes the body out of its table: it keeps how it was last told to be, and can enter again.
+   * For `Bodies.clear`.
+   *
+   * @internal
+   */
+  leave(): void {
+    this.slot = -1
+    this.row = new Float32Array(BODY_FLOATS)
+    this.target = undefined
+    this.moving = false
   }
 
   /**
@@ -278,23 +314,25 @@ export class Bodies {
   }
 
   /**
-   * Adds a body, in the first row that is free.
+   * Puts a body in the first row that is free, and gives it back.
    *
-   * @throws {RangeError} If the table is full, or a number of the body cannot be.
+   * @throws {RangeError} If the table is full.
+   * @throws {Error} If the body is already in a table.
    */
-  add(options: BodyOptions): Body {
+  add(body: Body): Body {
+    if (body.index >= 0) throw new Error('this body is already in a world')
     const index = this.bodies.length
     if (index >= this.capacity) {
       throw new RangeError(`the table has room for ${this.capacity} bodies, and is full`)
     }
-    const row = this.data.subarray(index * BODY_FLOATS, (index + 1) * BODY_FLOATS)
-    const body = new Body(index, row, { ...options })
+    body.enter(index, this.data.subarray(index * BODY_FLOATS, (index + 1) * BODY_FLOATS))
     this.bodies.push(body)
     return body
   }
 
-  /** Takes every body away: the table is empty, and what `add` gave back is of no use. */
+  /** Takes every body away: the table is empty, and each body can enter a table again. */
   clear(): void {
+    for (const body of this.bodies) body.leave()
     this.bodies.length = 0
     this.data.fill(0)
   }

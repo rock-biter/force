@@ -6,7 +6,7 @@
 // does not jump to the pointer: at each step it covers a part of the way, and it grows from
 // nothing, so that it pushes things and does not throw them.
 
-import type { Body, World } from 'force-gpu'
+import { Body, type World } from 'force-gpu'
 import { normalView, vec3 } from 'three/tsl'
 import {
   Mesh,
@@ -31,9 +31,9 @@ export interface Hand {
   /** How large the ball is when it is there, in meters: a panel may change it. */
   radius: number
   /**
-   * Adds the hand to a world, as a kinematic body: once, after the bodies of the scene, and again
-   * after every `world.clear()`. A contact is kept by the body added first of the two, which has
-   * room for 20 neighbours: the hand comes last so that it is never the one.
+   * Adds the hand to a world, as a kinematic body, before `init`: after the bodies of the scene,
+   * and again after every `world.clear()`. A contact is kept by the body added first of the two,
+   * which has room for 20 neighbours: the hand comes last so that it is never the one.
    */
   join(world: World): void
   /** Moves the hand toward the pointer for a frame of so many seconds: call it before `update`. */
@@ -91,7 +91,7 @@ export function makeHand(
   return {
     radius,
     join(world) {
-      body = world.bodies.add({ type: 'kinematic', shape: { ball: 0.001 }, position: AWAY })
+      body = world.add(new Body({ type: 'kinematic', shape: { ball: 0.001 }, position: AWAY }))
       shown = false
       ball.radius = 0
     },

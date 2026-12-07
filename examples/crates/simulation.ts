@@ -5,6 +5,7 @@
 import {
   BODY_FLOATS,
   Bodies,
+  Body,
   type BodyOptions,
   type Gravity,
   makeBodyPasses,
@@ -126,7 +127,7 @@ function brickRow(groups: number, shift: number): [number, number, boolean][] {
   return row
 }
 
-/** The bodies of a scene at the start, as one says them to the engine: `world.bodies.add` takes each. */
+/** The bodies of a scene at the start, as one says them to the engine: `new Body` takes each. */
 export function sceneBodies(
   count: number,
   {
@@ -298,7 +299,7 @@ export async function makeCrates(device: GPUDevice, options: CratesOptions) {
   // as small as nothing.
   const AWAY = [0, 5000, 0] as const
   const table = new Bodies(1)
-  const hand = table.add({ type: 'kinematic', shape: { ball: 0.001 }, position: AWAY })
+  const hand = table.add(new Body({ type: 'kinematic', shape: { ball: 0.001 }, position: AWAY }))
   let shown = false
   /**
    * Says where the kinematic body must be after the steps run next: a radius of 0 is no body.

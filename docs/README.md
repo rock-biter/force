@@ -127,6 +127,7 @@ This is where we tell how FORCE gets built, one step at a time. If you are new h
 | 118 | [Loose Particles, a File Each](./logbook/118-loose-particles-a-file-each.md) | Six demos of loose particles in a file each, on the world: settings of the solver, walls that turn, the speeds; small particles that hung in the air; and particles thrown away by crates, which were particles of 1 kg under bodies of 30 |
 | 119 | [Ropes and Cloths in Other Engines](./logbook/119-ropes-and-cloths-in-other-engines.md) | How Jolt, PhysX, Bullet, Godot, Unity, MuJoCo and three-avbd let one say a rope or a cloth: a general list of points, springs and triangles with builders on top in five of them, groups of springs made by the engine, points held still or tied to a moving body, and a surface always made of triangles |
 | 120 | [A Cloth Like a Mesh](./logbook/120-a-cloth-like-a-mesh.md) | How a rope and a cloth are said to the world: things added one by one and placed like a three.js mesh, the world started when it is full, every thing known to the engine before it starts, added or announced to enter later, and a margin with `tryAdd` for what the developer cannot foresee (decisions 081 and 082) |
+| 121 | [A World That Fills, Then Starts](./logbook/121-a-world-that-fills-then-starts.md) | The world of decision 081 built for rigid bodies and loose particles: `new Body`, `new Particles`, `world.add`, `world.prepare`, `await world.init()`; sixteen demo pages written again, five of them the same as before to the last digit |
 
 ## For reference
 

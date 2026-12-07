@@ -29,14 +29,7 @@
 // the friction (data-friction) and, for a tower, how far apart its crates start (data-gap). The
 // address wins over them. A small panel changes the same few things.
 
-import {
-  BODY_FLOATS,
-  type Body,
-  type BodyOptions,
-  Ground,
-  requestGPUDevice,
-  World,
-} from 'force-gpu'
+import { BODY_FLOATS, Body, type BodyOptions, Ground, requestGPUDevice, World } from 'force-gpu'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { normalView, vec3 } from 'three/tsl'
 import {
@@ -133,8 +126,11 @@ interface Sim {
   /** The ball under the pointer: a kinematic body (decision 069), and whether it is in sight. */
   hand: Body
   shown: boolean
-  /** The balls shot at a wall so far, and which is shot again next. */
+  /** One by one: the bodies of the scene, prepared, that enter when their turn comes. */
+  waiting: Body[]
+  /** The balls for a wall, prepared; how many are out, and which is shot again next. */
   shots: Body[]
+  fired: number
   shot: number
   /** One by one: how many crates were let go, and the seconds since the last. */
   released: number
@@ -142,25 +138,41 @@ interface Sim {
 }
 
 /**
- * Empties the world and adds the scene again, then lets the contacts rehearse. The hand is added
- * after the bodies of the scene: a contact is kept by the body with the lower row of the two,
- * which has room for 20 neighbours. One by one, the bodies come later, and the hand is first.
+ * Empties the world and gives it the scene again, starts it, then lets the contacts rehearse. The
+ * hand is added after the bodies of the scene: a contact is kept by the body with the lower row
+ * of the two, which has room for 20 neighbours. One by one, the bodies are prepared and come
+ * later, already falling at 1 m/s so that they do not count as at rest, and the hand is first.
  */
-function fill(world: World): Sim {
+async function fill(world: World): Promise<Sim> {
   world.clear()
   const drops = whole()
-  const handOptions: BodyOptions = { type: 'kinematic', shape: { ball: 0.001 }, position: AWAY }
-  let hand: Body | undefined
-  if (ONE_BY_ONE) hand = world.bodies.add(handOptions)
-  else for (const body of drops) world.bodies.add(body)
-  hand ??= world.bodies.add(handOptions)
+  const hand = new Body({ type: 'kinematic', shape: { ball: 0.001 }, position: AWAY })
+  let waiting: Body[] = []
+  if (ONE_BY_ONE) {
+    world.add(hand)
+    waiting = drops.map((body) => new Body({ ...body, velocity: [0, -1, 0], spin: undefined }))
+    world.prepare(...waiting)
+  } else {
+    for (const body of drops) world.add(new Body(body))
+    world.add(hand)
+  }
+  const shots = WALL
+    ? Array.from({ length: SHOTS }, () => new Body({ shape: { ball: settings.size }, mass: 1 }))
+    : []
+  world.prepare(...shots)
+  // ?room=4000: room for more bodies than the scene has, to measure what empty room costs
+  const extra = Number(query.get('room') ?? 0) - (drops.length + 1 + shots.length)
+  for (let k = 0; k < extra; k++) world.prepare(new Body({ shape: { ball: 1 } }))
+  await world.init()
   world.rehearse(rehearsals)
   return {
     world,
     drops,
     hand,
     shown: false,
-    shots: [],
+    waiting,
+    shots,
+    fired: 0,
     shot: 0,
     released: 0,
     sinceLast: Number.POSITIVE_INFINITY,
@@ -185,14 +197,12 @@ function moveHand(sim: Sim, x: number, y: number, z: number, radius: number): vo
 
 async function start(): Promise<void> {
   const device = await requestGPUDevice()
-  /** A world with room for the scene, the hand and the balls shot at a wall, and the scene in it. */
+  /** A world with the scene, the hand and the balls shot at a wall in it. */
   const make = async () =>
     fill(
-      await World.create({
+      new World({
         device,
         ground: new Ground(),
-        // ?room=4000: room for more bodies than the scene has, to measure what empty room costs
-        bodies: Math.max(bodies() + 1 + (WALL ? SHOTS : 0), Number(query.get('room') ?? 0)),
         friction: settings.friction,
         rolling: settings.rolling,
         sleepAfter,
@@ -241,9 +251,11 @@ async function start(): Promise<void> {
       position: [from.x, from.y, from.z],
       velocity: [velocity.x, velocity.y, velocity.z],
     }
-    // A new body until all the balls are out; then the one shot longest ago, made again.
-    if (sim.shots.length < SHOTS) {
-      sim.shots.push(sim.world.bodies.add(ball))
+    // A ball that enters until all are out; then the one shot longest ago, made again.
+    if (sim.fired < sim.shots.length) {
+      sim.shots[sim.fired].reset(ball)
+      sim.world.add(sim.shots[sim.fired])
+      sim.fired++
     } else {
       sim.shots[sim.shot].reset(ball)
       sim.shot = (sim.shot + 1) % SHOTS
@@ -332,7 +344,7 @@ async function start(): Promise<void> {
   view.background = new Color(0xd8d8d8)
   view.add(new GridHelper(40, 40, 0x888888, 0xb0b0b0)) // cells of 1 m
   // The hand is drawn by the page, as the upper half of a yellow ball: not with the bodies.
-  let mesh = crateMesh(renderer, sim.world.bodyBuffer, sim.world.bodies.capacity, { hand: false })
+  let mesh = crateMesh(renderer, sim.world.bodyBuffer, sim.world.bodyRoom, { hand: false })
   view.add(mesh)
   view.add(ballMesh)
 
@@ -414,7 +426,7 @@ async function start(): Promise<void> {
       view.remove(mesh)
       for (const part of mesh.children as InstancedMesh[]) part.geometry.dispose()
       sim = next
-      mesh = crateMesh(renderer, sim.world.bodyBuffer, sim.world.bodies.capacity, { hand: false })
+      mesh = crateMesh(renderer, sim.world.bodyBuffer, sim.world.bodyRoom, { hand: false })
       view.add(mesh)
       frame()
       await device.queue.onSubmittedWorkDone()
@@ -464,7 +476,16 @@ async function start(): Promise<void> {
     pane
       .addBinding(settings, 'gap', { label: 'gap (m)', min: 0, max: 0.05, step: 0.005 })
       .on('change', (event) => {
-        if (event.last) sim = fill(sim.world)
+        if (!event.last || making) return
+        making = true
+        fill(sim.world)
+          .then((next) => {
+            sim = next
+          })
+          .catch(showError)
+          .finally(() => {
+            making = false
+          })
       })
   if (ONE_BY_ONE)
     pane.addBinding(settings, 'every', { label: 'one every (s)', min: 0.1, max: 2, step: 0.1 })
@@ -477,17 +498,23 @@ async function start(): Promise<void> {
   } else {
     pane.addBinding(settings, 'ball', { label: 'ball (m)', min: 0.3, max: 2, step: 0.1 })
   }
-  pane.addButton({ title: 'restart' }).on('click', () => {
-    sim = fill(sim.world)
-    sim.sinceLast = 0
+  pane.addButton({ title: 'restart' }).on('click', async () => {
+    if (making) return
+    making = true
+    try {
+      sim = await fill(sim.world)
+      sim.sinceLast = 0
+    } finally {
+      making = false
+    }
   })
   // One by one: when its turn comes a crate is added where it is dropped from, already falling
   // at 1 m/s, so that it does not count as a crate at rest.
   const letGo = (seconds: number) => {
     if (!ONE_BY_ONE) return
     sim.sinceLast += seconds
-    if (sim.released >= sim.drops.length || sim.sinceLast < settings.every) return
-    sim.world.bodies.add({ ...sim.drops[sim.released], velocity: [0, -1, 0], spin: undefined })
+    if (sim.released >= sim.waiting.length || sim.sinceLast < settings.every) return
+    sim.world.add(sim.waiting[sim.released])
     sim.released++
     sim.sinceLast = 0
   }
@@ -536,7 +563,10 @@ async function printCrates(world: World): Promise<void> {
     const speed2 = now[at + 8] ** 2 + now[at + 9] ** 2 + now[at + 10] ** 2
     return now[at + 1] + speed2 / (2 * GRAVITY)
   }
-  let before: Float32Array = world.bodies.data.slice()
+  // where the crates start, as the GPU holds them after the rehearsal
+  await read()
+  let before: Float32Array = new Float32Array(copy.getMappedRange()).slice()
+  copy.unmap()
   for (let done = 0; done < check; ) {
     const steps = Math.min(every || 60, check - done)
     run(steps)

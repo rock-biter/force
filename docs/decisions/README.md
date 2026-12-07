@@ -95,6 +95,7 @@ The choices that shape FORCE, one per page: what we decided, why, what we left o
 | 080 | [Ropes and cloths as one description, with builders on top](./080-ropes-and-cloths-as-one-description-with-builders.md) | Withdrawn | December 7, 2026 |
 | 081 | [A world is filled, then started](./081-a-world-is-filled-then-started.md) | Accepted | December 7, 2026 |
 | 082 | [A cloth and a rope, placed like a mesh](./082-a-cloth-and-a-rope-placed-like-a-mesh.md) | Accepted | December 7, 2026 |
+| 083 | [Starting again, and room that only grows](./083-starting-again-and-the-room-that-grows.md) | Accepted | December 7, 2026 |
 
 ## Rules
 

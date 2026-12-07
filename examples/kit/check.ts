@@ -21,7 +21,7 @@ export async function checked(world: World, before?: (seconds: number) => void):
     before?.(world.step)
     world.run(1)
   }
-  const size = world.bodies.count * BODY_FLOATS * 4
+  const size = world.bodyCount * BODY_FLOATS * 4
   const copy = device.createBuffer({
     size,
     usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
@@ -32,7 +32,7 @@ export async function checked(world: World, before?: (seconds: number) => void):
   await copy.mapAsync(GPUMapMode.READ)
   const data = new Float32Array(copy.getMappedRange())
   const rows = []
-  for (let i = 0; i < world.bodies.count; i++) {
+  for (let i = 0; i < world.bodyCount; i++) {
     const c = Array.from(data.subarray(i * BODY_FLOATS, (i + 1) * BODY_FLOATS))
     rows.push({
       position: c.slice(0, 3),

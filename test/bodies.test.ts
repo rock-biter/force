@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BODY_FLOATS, Bodies, SHAPE_BALL, SHAPE_BOX, writeBody } from '../src/index.js'
+import { BODY_FLOATS, Bodies, Body, SHAPE_BALL, SHAPE_BOX, writeBody } from '../src/index.js'
 
 const rowOf = (options: Parameters<typeof writeBody>[1]) => {
   const row = new Float32Array(BODY_FLOATS)
@@ -47,23 +47,25 @@ describe('writeBody', () => {
 describe('Bodies', () => {
   it('fills its rows in order, and says when it is full', () => {
     const bodies = new Bodies(2)
-    expect(bodies.add({ shape: { ball: 1 } }).index).toBe(0)
-    expect(bodies.add({ shape: { ball: 2 } }).index).toBe(1)
+    expect(bodies.add(new Body({ shape: { ball: 1 } })).index).toBe(0)
+    expect(bodies.add(new Body({ shape: { ball: 2 } })).index).toBe(1)
     expect(bodies.count).toBe(2)
     expect(bodies.data[BODY_FLOATS + 16]).toBe(2)
-    expect(() => bodies.add({ shape: { ball: 1 } })).toThrow(RangeError)
+    expect(() => bodies.add(new Body({ shape: { ball: 1 } }))).toThrow(RangeError)
   })
 
   it('writes a new body once, and then leaves it to the simulation', () => {
     const bodies = new Bodies(1)
-    bodies.add({ shape: { ball: 1 } })
+    bodies.add(new Body({ shape: { ball: 1 } }))
     expect(bodies.changes(1 / 60).map((change) => change.index)).toEqual([0])
     expect(bodies.changes(1 / 60)).toEqual([])
   })
 
   it('takes a kinematic body where it must be, at the speed that gets it there', () => {
     const bodies = new Bodies(1)
-    const hand = bodies.add({ type: 'kinematic', shape: { ball: 1 }, position: [1, 0, 0] })
+    const hand = bodies.add(
+      new Body({ type: 'kinematic', shape: { ball: 1 }, position: [1, 0, 0] }),
+    )
     bodies.changes(0.5)
     hand.moveTo([2, 0, 4])
     const [moving] = bodies.changes(0.5)
@@ -78,7 +80,7 @@ describe('Bodies', () => {
 
   it('places a body at once, with no speed', () => {
     const bodies = new Bodies(1)
-    const hand = bodies.add({ type: 'kinematic', shape: { ball: 1 } })
+    const hand = bodies.add(new Body({ type: 'kinematic', shape: { ball: 1 } }))
     bodies.changes(1)
     hand.place([0, 5, 0])
     const [placed] = bodies.changes(1)
@@ -88,7 +90,7 @@ describe('Bodies', () => {
 
   it('changes the shape of a body where it is', () => {
     const bodies = new Bodies(1)
-    const hand = bodies.add({ type: 'kinematic', shape: { ball: 1 } })
+    const hand = bodies.add(new Body({ type: 'kinematic', shape: { ball: 1 } }))
     hand.moveTo([3, 0, 0])
     bodies.changes(1)
     hand.reshape({ ball: 2 })
@@ -99,7 +101,7 @@ describe('Bodies', () => {
 
   it('makes a body again, with a speed, and as one that already moved so', () => {
     const bodies = new Bodies(1)
-    const ball = bodies.add({ shape: { ball: 1 }, mass: 5, spin: [1, 0, 0] })
+    const ball = bodies.add(new Body({ shape: { ball: 1 }, mass: 5, spin: [1, 0, 0] }))
     bodies.changes(1)
     ball.reset({ position: [1, 2, 3], velocity: [0, -4, 0], mass: 50 })
     const [again] = bodies.changes(1)
@@ -111,7 +113,7 @@ describe('Bodies', () => {
 
   it('scales gravity for a body, and writes only that number when it changes', () => {
     const bodies = new Bodies(2)
-    const balloon = bodies.add({ shape: { ball: 1 }, gravityScale: -0.2 })
+    const balloon = bodies.add(new Body({ shape: { ball: 1 }, gravityScale: -0.2 }))
     const [added] = bodies.changes(1)
     expect(added.row[23]).toBeCloseTo(-0.2)
     expect(added.part).toBeUndefined()
@@ -120,21 +122,41 @@ describe('Bodies', () => {
     expect(scaled.part).toEqual({ offset: 23, length: 1 })
     expect(scaled.row[23]).toBe(2)
     expect(bodies.changes(1)).toEqual([])
-    expect(bodies.add.bind(bodies, { shape: { ball: 1 }, gravityScale: Number.NaN })).toThrow()
+    expect(() => new Body({ shape: { ball: 1 }, gravityScale: Number.NaN })).toThrow(RangeError)
   })
 
   it('is empty after clear, with room for as many again', () => {
     const bodies = new Bodies(2)
-    bodies.add({ shape: { ball: 1 } })
-    bodies.add({ shape: { ball: 1 } })
+    bodies.add(new Body({ shape: { ball: 1 } }))
+    bodies.add(new Body({ shape: { ball: 1 } }))
     bodies.clear()
     expect(bodies.count).toBe(0)
     expect(bodies.data.every((v) => v === 0)).toBe(true)
-    expect(bodies.add({ shape: { ball: 2 } }).index).toBe(0)
+    expect(bodies.add(new Body({ shape: { ball: 2 } })).index).toBe(0)
+  })
+
+  it('takes a body that is in a table no more than once, and lets it enter again after clear', () => {
+    const bodies = new Bodies(2)
+    const ball = new Body({ shape: { ball: 1 } })
+    expect(ball.index).toBe(-1)
+    bodies.add(ball)
+    expect(() => bodies.add(ball)).toThrow(Error)
+    bodies.clear()
+    expect(ball.index).toBe(-1)
+    expect(bodies.add(ball).index).toBe(0)
+  })
+
+  it('keeps a command given before the body enters, and writes it when it does', () => {
+    const ball = new Body({ shape: { ball: 1 } })
+    ball.place([0, 7, 0])
+    const bodies = new Bodies(1)
+    bodies.add(ball)
+    const [added] = bodies.changes(1)
+    expect(Array.from(added.row.slice(0, 3))).toEqual([0, 7, 0])
   })
 
   it('lets only a kinematic body be moved', () => {
-    const body = new Bodies(1).add({ shape: { ball: 1 } })
+    const body = new Bodies(1).add(new Body({ shape: { ball: 1 } }))
     expect(() => body.moveTo([0, 0, 0])).toThrow(TypeError)
   })
 })

@@ -1,7 +1,7 @@
 export {
   BODY_FLOATS,
   Bodies,
-  type Body,
+  Body,
   type BodyOptions,
   type BodyShape,
   type BodyType,
@@ -46,9 +46,11 @@ export {
   type ParticlePipelines,
   type ParticlePipelinesOptions,
 } from './particle-pipelines.js'
+export { Particles, type ParticlesOptions } from './particles.js'
 export {
-  type ParticleScene,
   type ParticleSettings,
+  type Thing,
+  type Wall,
   World,
   type WorldOptions,
   type WorldParticles,

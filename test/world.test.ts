@@ -1,29 +1,101 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { WebGPUUnavailableError, World } from '../src/index.js'
+import { Body, Particles, WebGPUUnavailableError, World } from '../src/index.js'
 
-// Only what runs before the GPU is touched: the GPU part is checked by examples/world.
-describe('World.create', () => {
+// Only what runs before the GPU is touched: the GPU part is checked by the demos, with no screen.
+const ball = () => new Body({ shape: { ball: 1 } })
+const two = () => new Particles({ positions: new Float32Array([0, 1, 0, 1, 0, 2, 0, 1]) })
+
+describe('World', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
   })
 
-  it('rejects a room for bodies that is not a whole number of at least 1', async () => {
-    for (const bodies of [0, 1.5, Number.NaN]) {
-      await expect(World.create({ bodies })).rejects.toBeInstanceOf(RangeError)
-    }
+  it('refuses particles with no radius or a friction below 0, substeps that are not whole, and too many walls', () => {
+    expect(() => new World({ particles: { radius: 0 } })).toThrow(RangeError)
+    expect(() => new World({ substeps: 1.5 })).toThrow(RangeError)
+    expect(() => new World({ particles: { radius: 0.1, friction: -1 } })).toThrow(RangeError)
+    const wall = [1, 0, 0, 0] as const
+    expect(
+      () =>
+        new World({
+          particles: { radius: 0.1, walls: [wall, wall, wall, wall, wall, wall, wall] },
+        }),
+    ).toThrow(RangeError)
   })
 
-  it('rejects particles with no radius or a friction below 0, and substeps that are not whole', async () => {
-    await expect(World.create({ particles: { radius: 0 } })).rejects.toBeInstanceOf(RangeError)
-    await expect(World.create({ substeps: 1.5 })).rejects.toBeInstanceOf(RangeError)
-    await expect(World.create({ particles: { radius: 0.1, friction: -1 } })).rejects.toBeInstanceOf(
-      RangeError,
-    )
-  })
-
-  it('requests a device of its own when none is given', async () => {
+  it('requests a device of its own when it starts, if none was given', async () => {
     vi.stubGlobal('navigator', {})
+    const world = new World()
+    expect(() => world.device).toThrow(Error)
+    await expect(world.init()).rejects.toBeInstanceOf(WebGPUUnavailableError)
+  })
 
-    await expect(World.create()).rejects.toBeInstanceOf(WebGPUUnavailableError)
+  it('takes nothing while it starts, and can be given things again if the start fails', async () => {
+    // an adapter that answers late, and with none
+    const late = () => new Promise((answer) => setTimeout(() => answer(null), 5))
+    vi.stubGlobal('navigator', { gpu: { requestAdapter: late } })
+    const world = new World()
+    world.add(ball())
+    const starting = world.init()
+    expect(() => world.add(ball())).toThrow(Error)
+    expect(() => world.prepare(ball())).toThrow(Error)
+    await expect(starting).rejects.toBeInstanceOf(WebGPUUnavailableError)
+    expect(() => world.add(ball())).not.toThrow()
+  })
+
+  it('does not step before it starts', () => {
+    const world = new World()
+    world.add(ball())
+    expect(world.update(1)).toBe(0)
+    expect(() => world.run(1)).toThrow(Error)
+    expect(world.isStarted).toBe(false)
+  })
+
+  it('takes a thing once, and gives back the first it is given', () => {
+    const world = new World()
+    const a = ball()
+    expect(world.add(a, ball())).toBe(a)
+    expect(() => world.add(a)).toThrow(Error)
+    const b = ball()
+    world.prepare(b)
+    expect(() => world.add(b)).toThrow(Error)
+    expect(() => world.prepare(a)).toThrow(Error)
+  })
+
+  it('takes particles only if it was made for them, with sizes only if it was made with sizes', () => {
+    expect(() => new World().add(two())).toThrow(Error)
+    const sized = new Particles({
+      positions: new Float32Array([0, 1, 0, 1]),
+      sizes: new Float32Array([0.05]),
+    })
+    expect(() => new World({ particles: { radius: 0.1 } }).add(sized)).toThrow(Error)
+    expect(() => new World({ particles: { radius: 0.1, sizes: true } }).add(sized)).not.toThrow()
+  })
+
+  it('cannot prepare particles yet', () => {
+    const world = new World({ particles: { radius: 0.1 } })
+    expect(() => world.prepare(two() as unknown as Body)).toThrow(Error)
+  })
+
+  it('forgets what it was given when it is cleared', () => {
+    const world = new World()
+    const a = ball()
+    world.add(a)
+    world.clear()
+    expect(() => world.add(a)).not.toThrow()
+  })
+})
+
+describe('Particles', () => {
+  it('refuses positions that are not four numbers each, and sizes that do not match', () => {
+    expect(() => new Particles({ positions: new Float32Array(6) })).toThrow(RangeError)
+    expect(() => new Particles({ positions: new Float32Array(0) })).toThrow(RangeError)
+    expect(
+      () => new Particles({ positions: new Float32Array(8), sizes: new Float32Array(1) }),
+    ).toThrow(RangeError)
+    expect(
+      () => new Particles({ positions: new Float32Array(4), sizes: new Float32Array([0]) }),
+    ).toThrow(RangeError)
+    expect(two().count).toBe(2)
   })
 })

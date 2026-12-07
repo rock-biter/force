@@ -2,18 +2,20 @@
 // from the camera to the point under the pointer.
 //
 // Made with the engine's `World` alone, as someone who installs force-gpu would write it: the
-// page makes a world, adds bodies to it and calls `update` at every frame. A ball is a body added
-// when it is shot. What is not physics (the three.js scene, the test with no screen) is in ../kit.
+// page makes a world, adds the bricks to it, prepares the balls, starts it and calls `update` at
+// every frame. A ball is a prepared body that enters when it is shot. What is not physics (the
+// three.js scene, the test with no screen) is in ../kit.
 //
 // For the test with no screen: with ?check, &shoot=60 shoots a ball at the middle of the first
 // wall after that many steps.
 
-import { type Body, type BodyOptions, Ground, requestGPUDevice, World } from 'force-gpu'
+import { Body, type BodyOptions, Ground, requestGPUDevice, World } from 'force-gpu'
 import { Plane, Raycaster, Vector2, Vector3 } from 'three/webgpu'
 import { Pane } from 'tweakpane'
 import { showError } from '../debug/viewer.js'
-import { crateMesh, drawBodies } from '../kit/bodies-view.js'
+import { bodiesView } from '../kit/bodies-view.js'
 import { checked } from '../kit/check.js'
+import { oneAtATime } from '../kit/serial.js'
 import { makeStage } from '../kit/stage.js'
 
 const MOST = 1200 // bricks in a wall, at most
@@ -61,36 +63,42 @@ function brickRow(groups: number, shift: number): [number, number, boolean][] {
 
 async function start(): Promise<void> {
   const device = await requestGPUDevice()
-  // Room for the bricks of every wall and for the balls. A brick in a wall two bricks thick
-  // touches many others: twice the usual places for its contacts.
-  const world = await World.create({
+  const world = new World({
     device,
     ground: new Ground(), // a flat floor at y = 0: a world has none unless it is given
-    bodies: MOST * MOST_WALLS + SHOTS,
     friction: settings.friction,
     contactsPerBody: 32,
   })
-  let shots: Body[] = [] // the balls shot so far
+  let shots: Body[] = [] // the balls, prepared at the start, that enter when they are shot
+  let fired = 0 // how many are out
   let next = 0 // which is shot again, once all are out
 
   /** The scene: the walls, laid as a mason does, each row half a brick aside from the one below. */
-  const build = () => {
+  const build = async () => {
     world.clear()
-    shots = []
+    fired = 0
     next = 0
     const perRow = Math.ceil(settings.count / settings.rows / 3) * 3 // whole groups of three
     for (let i = 0; i < settings.count * settings.walls; i++) {
       const k = i % settings.count
       const row = Math.floor(k / perRow)
       const [x, z, across] = brickRow(perRow / 3, row % 3)[k % perRow]
-      world.bodies.add({
-        shape: { box: BRICK },
-        position: [x, BRICK[1] / 2 + row * BRICK[1], z - Math.floor(i / settings.count) * GAP],
-        // a brick across the wall: a quarter of a turn around the vertical
-        turn: across ? [0, Math.SQRT1_2, 0, Math.SQRT1_2] : [0, 0, 0, 1],
-        density: DENSITY,
-      })
+      world.add(
+        new Body({
+          shape: { box: BRICK },
+          position: [x, BRICK[1] / 2 + row * BRICK[1], z - Math.floor(i / settings.count) * GAP],
+          // a brick across the wall: a quarter of a turn around the vertical
+          turn: across ? [0, Math.SQRT1_2, 0, Math.SQRT1_2] : [0, 0, 0, 1],
+          density: DENSITY,
+        }),
+      )
     }
+    shots = Array.from(
+      { length: SHOTS },
+      () => new Body({ shape: { ball: settings.size }, mass: settings.weight }),
+    )
+    world.prepare(...shots)
+    await world.init()
     world.rehearse()
   }
   /**
@@ -109,9 +117,11 @@ async function start(): Promise<void> {
       position: [from.x, from.y, from.z],
       velocity: [velocity.x, velocity.y, velocity.z],
     }
-    // A new body until all the balls are out; then the one shot longest ago, made again.
-    if (shots.length < SHOTS) {
-      shots.push(world.bodies.add(ball))
+    // A ball that enters until all are out; then the one shot longest ago, made again.
+    if (fired < shots.length) {
+      shots[fired].reset(ball)
+      world.add(shots[fired])
+      fired++
     } else {
       shots[next].reset(ball)
       next = (next + 1) % SHOTS
@@ -120,7 +130,7 @@ async function start(): Promise<void> {
   /** The middle of the first wall. */
   const middle = () => new Vector3(0, (settings.rows * BRICK[1]) / 2, 0)
 
-  build()
+  await build()
   const shootAfter = Number(new URLSearchParams(location.search).get('shoot') ?? -1)
   let stepped = 0
   const checking = await checked(world, () => {
@@ -129,8 +139,8 @@ async function start(): Promise<void> {
   if (checking) return
 
   const stage = await makeStage(device)
-  const mesh = crateMesh(stage.renderer, world.bodyBuffer, world.bodies.capacity)
-  stage.view.add(mesh)
+  const bodies = bodiesView(stage.renderer, world)
+  stage.view.add(bodies.group)
   /** The camera where the walls are in view. */
   const frame = () => {
     const tall = settings.rows * BRICK[1]
@@ -171,10 +181,11 @@ async function start(): Promise<void> {
     shoot(muzzle(), target)
   })
 
+  const restart = oneAtATime(build, showError)
   const pane = new Pane({ title: 'Walls of bricks', expanded: window.innerWidth >= 600 })
   const again = (event: { last?: boolean }) => {
     if (!event.last) return
-    build()
+    restart()
     frame()
   }
   pane
@@ -192,11 +203,11 @@ async function start(): Promise<void> {
   pane.addBinding(settings, 'size', { label: 'radius (m)', min: 0.15, max: 2, step: 0.05 })
   pane.addBinding(settings, 'weight', { label: 'weight (kg)', min: 1, max: 1000, step: 1 })
   pane.addButton({ title: 'shoot' }).on('click', () => shoot(muzzle(), middle()))
-  pane.addButton({ title: 'restart' }).on('click', build)
+  pane.addButton({ title: 'restart' }).on('click', restart)
 
   stage.start((seconds) => {
     world.update(seconds)
-    drawBodies(mesh, world.bodies.count)
+    bodies.draw()
   })
 }
 

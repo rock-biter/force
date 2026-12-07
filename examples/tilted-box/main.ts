@@ -2,12 +2,12 @@
 // heap slides to the low side, and friction says how steep it can stand.
 //
 // Made with the engine's `World` alone, as someone who installs force-gpu would write it: the
-// page makes a world, gives it the particles and calls `update` at every frame. What is not
+// page makes a world, gives it the particles, starts it and calls `update` at every frame. What is not
 // physics (the three.js scene, the ball under the pointer, the test with no screen) is in ../kit.
 //
 // The world has no ground here: the floor is one of the planes of the box, and turns with them.
 
-import { requestGPUDevice, World } from 'force-gpu'
+import { Particles, requestGPUDevice, World } from 'force-gpu'
 import { MathUtils } from 'three/webgpu'
 import { Pane } from 'tweakpane'
 import { showError } from '../debug/viewer.js'
@@ -15,6 +15,7 @@ import { makeBox } from '../kit/box.js'
 import { checked } from '../kit/check.js'
 import { drawParticles } from '../kit/particles-view.js'
 import { seeded } from '../kit/random.js'
+import { oneAtATime } from '../kit/serial.js'
 import { makeStage } from '../kit/stage.js'
 
 const RADIUS = 0.1 // meters, of a particle
@@ -63,7 +64,7 @@ function block(count: number, low: number): Float32Array {
 async function start(): Promise<void> {
   const device = await requestGPUDevice()
   // No ground: what nothing holds falls for ever, and the box is what holds.
-  const world = await World.create({
+  const world = new World({
     device,
     particles: { radius: RADIUS, friction: settings.friction },
   })
@@ -83,26 +84,26 @@ async function start(): Promise<void> {
     world.particles?.setWalls(box.planes())
   }
   /** The scene: the block of particles on the floor of the box, level at the start. */
-  const build = () => {
+  const build = async () => {
+    world.clear()
     tilt.x = tilt.z = 0
     box.lines.rotation.set(0, 0, 0)
     box.lines.updateMatrixWorld()
-    world.particles?.reset({
-      positions: block(settings.particles, RADIUS + 0.01),
-      walls: box.planes(),
-    })
+    world.particles?.setWalls(box.planes())
+    world.add(new Particles({ positions: block(settings.particles, RADIUS + 0.01) }))
+    await world.init()
   }
-  build()
+  await build()
   if (await checked(world, turn)) return
 
   const stage = await makeStage(device, { particles: true })
   const redraw = drawParticles(stage, world, RADIUS, { massRange: [1, HEAVIEST] })
   stage.view.add(box.lines)
   stage.look([0, 0.5, 0], [17, 14, 23])
-  const again = () => {
-    build()
+  const again = oneAtATime(async () => {
+    await build()
     redraw()
-  }
+  }, showError)
 
   const pane = new Pane({ title: 'A box that tilts', expanded: window.innerWidth >= 600 })
   pane.addBinding(settings, 'tiltX', { label: 'tilt x (°)', min: -30, max: 30, step: 1 })

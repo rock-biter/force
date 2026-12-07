@@ -6,14 +6,15 @@
 // page makes a world with its gravity, adds bodies and particles and calls `update` at every
 // frame. What is not physics (the three.js scene, the test with no screen) is in ../kit.
 
-import { type Body, type Falloff, PointGravity, requestGPUDevice, World } from 'force-gpu'
+import { Body, type Falloff, Particles, PointGravity, requestGPUDevice, World } from 'force-gpu'
 import { Mesh, MeshBasicMaterial, SphereGeometry } from 'three/webgpu'
 import { Pane } from 'tweakpane'
 import { ParticleView } from '../debug/particles.js'
 import { showError } from '../debug/viewer.js'
-import { crateMesh, drawBodies } from '../kit/bodies-view.js'
+import { bodiesView } from '../kit/bodies-view.js'
 import { checked } from '../kit/check.js'
 import { seeded } from '../kit/random.js'
+import { oneAtATime } from '../kit/serial.js'
 import { makeStage } from '../kit/stage.js'
 
 const BODIES = 120
@@ -38,10 +39,9 @@ async function start(): Promise<void> {
   const still = new PointGravity({ position: [0, 0, 0], strength: settings.strength })
   const around = new PointGravity({ position: [ORBIT, 0, 0], strength: settings.strength })
   // No ground: a world has none unless it is given one.
-  const world = await World.create({
+  const world = new World({
     device,
     gravity: [still, around],
-    bodies: BODIES,
     particles: { radius: RADIUS, friction: 0.3 },
   })
   let balls: Body[] = []
@@ -58,7 +58,7 @@ async function start(): Promise<void> {
     }
   }
   /** The scene: a cloud of particles between the points, and crates and balls around it. */
-  const build = () => {
+  const build = async () => {
     world.clear()
     balls = []
     const random = seeded(7) // the same scene at every start
@@ -71,21 +71,24 @@ async function start(): Promise<void> {
     for (let i = 0; i < BODIES; i++) {
       const size = 0.15 + random() * 0.2
       const ball = i % 2 === 0
-      const body = world.bodies.add({
-        shape: ball ? { ball: size } : { box: [size * 2, size * 2, size * 2] },
-        position: somewhere(4, 8),
-        density: DENSITY,
-        gravityScale: ball ? settings.ballScale : 1,
-      })
+      const body = world.add(
+        new Body({
+          shape: ball ? { ball: size } : { box: [size * 2, size * 2, size * 2] },
+          position: somewhere(4, 8),
+          density: DENSITY,
+          gravityScale: ball ? settings.ballScale : 1,
+        }),
+      )
       if (ball) balls.push(body)
     }
     // Four numbers for each particle: where it starts, and 1 / its mass.
     const positions = new Float32Array(PARTICLES * 4)
     for (let i = 0; i < PARTICLES; i++) positions.set([...somewhere(0, 3), 1], i * 4)
-    world.particles?.reset({ positions })
+    world.add(new Particles({ positions }))
+    await world.init()
   }
   pull()
-  build()
+  await build()
 
   let time = 0 // seconds since the second point began to go around
   /** As time goes by, the second point goes around the first: a turn every 12 seconds. */
@@ -97,11 +100,11 @@ async function start(): Promise<void> {
   if (await checked(world, orbit)) return
 
   const stage = await makeStage(device)
-  const mesh = crateMesh(stage.renderer, world.bodyBuffer, world.bodies.capacity)
-  stage.view.add(mesh)
+  const bodies = bodiesView(stage.renderer, world)
+  stage.view.add(bodies.group)
   const grains = world.particles
   let view: ParticleView | undefined
-  /** The particles are drawn from the world's buffer, which is another after every `set`. */
+  /** The particles are drawn from the world's buffer, which is another after every `init`. */
   const drawParticles = () => {
     if (view) stage.view.remove(view.mesh)
     if (!grains?.buffer) return
@@ -145,17 +148,18 @@ async function start(): Promise<void> {
     .on('change', () => {
       for (const ball of balls) ball.gravityScale = settings.ballScale
     })
-  pane.addButton({ title: 'restart' }).on('click', () => {
-    build()
+  const restart = oneAtATime(async () => {
+    await build()
     drawParticles()
-  })
+  }, showError)
+  pane.addButton({ title: 'restart' }).on('click', restart)
 
   // The second point is moved, then the world spends the time of the frame in whole steps: it
   // reads the sources again before them.
   stage.start((seconds) => {
     orbit(seconds)
     world.update(seconds)
-    drawBodies(mesh, world.bodies.count)
+    bodies.draw()
     marks[0].position.set(...still.position)
     marks[1].position.set(...around.position)
   })

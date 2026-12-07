@@ -1,5 +1,5 @@
 // The particles of a world as three.js draws them: small spheres, straight from the buffer the
-// world writes. That buffer is another after every `world.particles.reset`, so the view is made
+// world writes. That buffer is another after every `world.init`, so the view is made
 // again then.
 
 import type { World } from 'force-gpu'
@@ -8,7 +8,7 @@ import type { Stage } from './stage.js'
 
 /**
  * Draws the particles of the world on the stage, and gives back what makes the drawing again:
- * call it after every `world.particles.reset`, with other options if the colors change. `radius`
+ * call it after every `world.init`, with other options if the colors change. `radius`
  * is the one the world was made with.
  */
 export function drawParticles(
