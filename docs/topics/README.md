@@ -5,7 +5,7 @@
 Everything we have met while building FORCE, concepts and sources, and how far we went with each
 one. Use it to look up a term, to find what to read, or to pick what to explore next.
 
-- **405 concepts:** ● 33 studied · ◐ 216 seen · ○ 156 mentioned
+- **406 concepts:** ● 33 studied · ◐ 216 seen · ○ 157 mentioned
 - **242 sources:** ● 15 studied · ◐ 17 seen · ○ 210 mentioned · read by Claude: 124 parts, 51 in full
 
 | | Status | What it means |
@@ -53,6 +53,7 @@ How things move, collide and stay together.
 | ○ | Capsule | A cylinder with round caps: a cheap collision shape for limbs and characters |  | [Advanced Character Physics](https://edelkas.github.io/n/files/bib/jakobsen.pdf) |
 | ○ | Cells along the path | A fast object also searches the cells of the grid its path crosses in the step, a narrow tube of them, and not only the cells around where it is | Uniform grid | [098](../logbook/098-a-contact-made-in-advance.md) |
 | ○ | Center of mass | The balance point of an object: a rigid body's position, and the point it spins around when free | Rigid body | [004](../logbook/004-the-detour.md) |
+| ○ | Circular orbit | Going around a point that pulls with the inverse square at just the speed whose pull bends the path into a circle, slower farther out: faster and it flies off, slower and it falls in | Gravity toward a point | [124](../logbook/124-a-solar-system.md) |
 | ◐ | Cloth | A sheet that bends and folds, like a flag or a curtain |  | [docs index](../README.md) |
 | ◐ | Cloth from a mesh | Turning a 3D model of a cloth into particles and links: weld its seams, keep one layer, even out its edges, and let the model drawn follow the particles | Cloth | [080](../logbook/080-from-a-model-to-a-cloth.md) |
 | ○ | Cloth on an animated mesh | A cloth whose points may go only so far from where the animation of a character puts them: 0 glues them | Cloth | [119](../logbook/119-ropes-and-cloths-in-other-engines.md) |

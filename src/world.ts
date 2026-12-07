@@ -369,10 +369,19 @@ export class World {
       const count = sets.reduce((sum, set) => sum + set.count, 0)
       const positions = new Float32Array(count * 4)
       const sizes = grains.sizes ? new Float32Array(count).fill(radius) : undefined
+      // how fast they go at the start, if a set said it: four numbers each, as the GPU has them
+      const velocities = sets.some((set) => set.velocities)
+        ? new Float32Array(count * 4)
+        : undefined
       let first = 0
       for (const set of sets) {
         positions.set(set.positions, first * 4)
         if (sizes && set.sizes) sizes.set(set.sizes, first)
+        if (velocities && set.velocities) {
+          for (let k = 0; k < set.count; k++) {
+            velocities.set(set.velocities.subarray(k * 3, k * 3 + 3), (first + k) * 4)
+          }
+        }
         first += set.count
       }
       // A cell wider than the largest particle by half the radius of the smallest (decision
@@ -383,6 +392,7 @@ export class World {
         handPath: this.handPath,
         start: positions,
         sizes,
+        velocities,
         walls: particleWalls(walls),
         cell: 2 * radius + margin,
         margin,

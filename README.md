@@ -326,6 +326,11 @@ Walls stay where they are made: they set the limits of a scene, and what moves i
 ([chapter 123](./docs/logbook/123-walls-that-stay.md),
 [decision 086](./docs/decisions/086-walls-stay-where-they-are.md)).
 
+The demo of two points that pull is now a solar system: a sun and seven planets that pull, and a
+disk of particles, crates and balls that starts turning
+([chapter 124](./docs/logbook/124-a-solar-system.md),
+[try it](https://rock-biter.github.io/force/gravity-points/)).
+
 **Next:** particles that come and go while the world runs, and a margin for what nobody announced; then ropes and cloths as things one adds, and their demos moved to it, every demo written as someone who installs the package would, and pages of documentation; and a large body under many others, which today lets some through. Then cloth on cloth, other shapes for rigid bodies, and letting
 the engine's user choose how each body is solved
 ([decision 054](./docs/decisions/054-the-user-chooses-how-each-body-is-solved.md)). Only crates so

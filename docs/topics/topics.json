@@ -191,7 +191,8 @@
         "docs/logbook/103-gravity-toward-a-point.md",
         "docs/logbook/116-gravity-and-ground-in-other-engines.md",
         "docs/logbook/117-more-than-one-gravity.md",
-        "docs/decisions/078-gravity-as-sources-that-add-up.md"
+        "docs/decisions/078-gravity-as-sources-that-add-up.md",
+        "docs/logbook/124-a-solar-system.md"
       ],
       "code": [
         "examples/hello-compute/free-fall.wgsl",
@@ -11472,7 +11473,10 @@
         "seen": "2026-12-05"
       },
       "related": ["sleeping"],
-      "citedIn": ["docs/logbook/103-gravity-toward-a-point.md"],
+      "citedIn": [
+        "docs/logbook/103-gravity-toward-a-point.md",
+        "docs/logbook/124-a-solar-system.md"
+      ],
       "code": ["src/shaders/bodies.wgsl", "examples/heap-lab/main.ts"]
     },
     {
@@ -11509,7 +11513,8 @@
         "docs/logbook/106-a-table-of-bodies.md",
         "docs/decisions/070-a-body-as-who-uses-the-engine-says-it.md",
         "docs/logbook/107-a-world-of-bodies.md",
-        "docs/logbook/122-walls-that-bodies-meet.md"
+        "docs/logbook/122-walls-that-bodies-meet.md",
+        "docs/logbook/124-a-solar-system.md"
       ],
       "code": ["src/bodies.ts", "src/shaders/bodies.wgsl", "src/world.ts", "examples/world/main.ts"]
     },
@@ -12019,6 +12024,20 @@
         "docs/logbook/121-a-world-that-fills-then-starts.md"
       ],
       "code": ["src/world.ts"]
+    },
+    {
+      "id": "circular-orbit",
+      "kind": "concept",
+      "title": "Circular orbit",
+      "summary": "Going around a point that pulls with the inverse square at just the speed whose pull bends the path into a circle, slower farther out: faster and it flies off, slower and it falls in",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-07"
+      },
+      "partOf": "radial-gravity",
+      "citedIn": ["docs/logbook/124-a-solar-system.md"],
+      "code": ["examples/gravity-points/main.ts"]
     }
   ]
 }

@@ -116,4 +116,13 @@ describe('Particles', () => {
     ).toThrow(RangeError)
     expect(two().count).toBe(2)
   })
+
+  it('refuses starting velocities that are not three numbers for each particle', () => {
+    const positions = new Float32Array(8)
+    expect(() => new Particles({ positions, velocities: new Float32Array(4) })).toThrow(RangeError)
+    expect(
+      () => new Particles({ positions, velocities: new Float32Array([0, 0, Number.NaN, 0, 0, 0]) }),
+    ).toThrow(RangeError)
+    expect(new Particles({ positions, velocities: new Float32Array(6) }).velocities).toHaveLength(6)
+  })
 })

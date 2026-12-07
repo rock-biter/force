@@ -36,6 +36,8 @@ export interface ParticlePassesOptions {
   start: Float32Array
   /** The radius of each particle, in meters. With none, all have `radius`. */
   sizes?: Float32Array
+  /** How fast each particle goes at the start, in m/s: 4 numbers each, the last unused. Default: at rest. */
+  velocities?: Float32Array
   /** The rope or cloth each particle is part of, from 1 on, 0 for one on its own. */
   bodyOf?: ArrayLike<number>
   /** The springs between particles. */
@@ -100,6 +102,7 @@ export function makeParticlePasses(
     handPath,
     start,
     sizes,
+    velocities: startVelocities,
     bodyOf,
     links,
     nets = [],
@@ -186,6 +189,7 @@ export function makeParticlePasses(
     device.queue.writeBuffer(properties, 0, data)
   }
   device.queue.writeBuffer(positions, 0, start)
+  if (startVelocities) device.queue.writeBuffer(velocities, 0, startVelocities)
   for (const b of levels) device.queue.writeBuffer(b, 0, new Uint32Array(count).fill(NO_LEVEL))
   device.queue.writeBuffer(planes, 0, new Float32Array(walls.flat()))
   // The Params struct of common.wgsl: its first 80 bytes, in its order; gravity comes after.

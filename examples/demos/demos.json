@@ -6,8 +6,8 @@
   },
   {
     "id": "gravity-points",
-    "title": "Two points that pull",
-    "text": "No ground and no gravity downward: two points pull particles, crates and balls at once, and one goes around the other. Change how the pull falls with the distance and how far it reaches."
+    "title": "A solar system",
+    "text": "A sun and seven planets that pull, each a rigid body as large as its pull, and a disk of particles, crates and balls that starts turning. Change each pull, and how fast the disk turns."
   },
   {
     "id": "crates-pile",

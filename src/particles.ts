@@ -13,6 +13,8 @@ export interface ParticlesOptions {
    * all of the world's radius.
    */
   sizes?: Float32Array
+  /** Three numbers for each particle: how fast it goes when the world starts, in m/s. Default: at rest. */
+  velocities?: Float32Array
 }
 
 /** A set of loose particles. */
@@ -21,13 +23,15 @@ export class Particles {
   readonly positions: Float32Array
   /** The radius of each, when it was given. */
   readonly sizes: Float32Array | undefined
+  /** How fast each goes at the start, three numbers each, when it was given. */
+  readonly velocities: Float32Array | undefined
 
   /**
-   * @throws {RangeError} If the positions are not four numbers each, or the sizes are not one for
-   * each particle and more than 0.
+   * @throws {RangeError} If the positions are not four numbers each, the sizes not one for each
+   * particle and more than 0, or the velocities not three numbers each.
    */
   constructor(options: ParticlesOptions) {
-    const { positions, sizes } = options
+    const { positions, sizes, velocities } = options
     if (positions.length === 0 || positions.length % 4 !== 0) {
       throw new RangeError(
         `positions must hold four numbers for each particle, got ${positions.length}`,
@@ -41,8 +45,18 @@ export class Particles {
       }
       if (!sizes.every((r) => r > 0)) throw new RangeError('every radius must be more than 0')
     }
+    if (velocities) {
+      if (velocities.length !== (positions.length / 4) * 3) {
+        throw new RangeError(
+          `velocities must hold three numbers for each of the ${positions.length / 4} particles, got ${velocities.length}`,
+        )
+      }
+      if (!velocities.every(Number.isFinite))
+        throw new RangeError('every velocity must be a number')
+    }
     this.positions = positions
     this.sizes = sizes
+    this.velocities = velocities
   }
 
   /** How many particles the set has. */

@@ -130,6 +130,7 @@ This is where we tell how FORCE gets built, one step at a time. If you are new h
 | 121 | [A World That Fills, Then Starts](./logbook/121-a-world-that-fills-then-starts.md) | The world of decision 081 built for rigid bodies and loose particles: `new Body`, `new Particles`, `world.add`, `world.prepare`, `await world.init()`; sixteen demo pages written again, five of them the same as before to the last digit |
 | 122 | [Walls That Bodies Meet](./logbook/122-walls-that-bodies-meet.md) | Walls as things written as three.js writes a plane, the ground one of them, met by rigid bodies too: 3 mm at most in a box of walls, the same numbers as before to the last digit; and a wall that moves, which sinks into what it presses since it has no speed |
 | 123 | [Walls That Stay](./logbook/123-walls-that-stay.md) | Walls never move: they bound a scene, and what moves is a body; the code for moving walls and the demo of the box that tilts go |
+| 124 | [A Solar System](./logbook/124-a-solar-system.md) | The demo of two points that pull made into a solar system: a sun and seven planets as red points on a black sky, each pull falling with the square of the distance, and a disk of particles and small bodies that starts turning; particles given a speed at the start |
 
 ## For reference
 
