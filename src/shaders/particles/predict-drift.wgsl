@@ -30,7 +30,7 @@ fn push(p: vec3f) -> vec3f {
 @compute @workgroup_size(64)
 fn main(@builtin(global_invocation_id) id: vec3u) {
   let i = id.x;
-  if (i >= arrayLength(&positions)) {
+  if (i >= params.rows) {
     return;
   }
   let x = positions[i];

@@ -7,13 +7,21 @@
 @group(0) @binding(0) var<uniform> params: Params;
 @group(0) @binding(1) var<storage, read> positions: array<vec4f>;
 @group(0) @binding(2) var<storage, read_write> counts: array<atomic<u32>>;
+// Read only in the steps after particles came or left: w is 1 for one that is not in the world.
+@group(0) @binding(3) var<storage, read> properties: array<vec4f>;
 
 @compute @workgroup_size(64)
 fn main(@builtin(global_invocation_id) id: vec3u) {
   let i = id.x;
-  if (i >= arrayLength(&positions)) {
+  if (i >= params.rows) {
     return;
   }
-  // which slot a cell has is said by cells-grid.wgsl or cells-table.wgsl
-  atomicAdd(&counts[slot(cellOf(positions[i].xyz), arrayLength(&counts))], 1u);
+  // which slot a cell has is said by cells-grid.wgsl or cells-table.wgsl; one that is not in the
+  // world goes to the last, after every cell, so that it ends after every particle that is
+  let cells = arrayLength(&counts) - 1u;
+  var cell = cells;
+  if (params.rows == params.present || properties[i].w == 0.0) {
+    cell = slot(cellOf(positions[i].xyz), cells);
+  }
+  atomicAdd(&counts[cell], 1u);
 }

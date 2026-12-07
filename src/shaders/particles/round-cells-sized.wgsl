@@ -42,7 +42,7 @@ fn rub(slide: vec3f, n: vec3f, overlap: f32) -> vec3f {
 @compute @workgroup_size(64)
 fn main(@builtin(global_invocation_id) id: vec3u) {
   let i = id.x;
-  if (i >= arrayLength(&before)) {
+  if (i >= params.present) {
     return;
   }
   let me = before[i];
@@ -66,7 +66,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
   }
   var back = vec3f(0.0);
 
-  let slots = arrayLength(&counts);
+  let slots = arrayLength(&counts) - 1u; // the last slot is for the particles that are not in
   let home = cellOf(p);
   let clash = clashing(home, slots); // in a table: do two of the 27 cells share a slot?
   for (var dz = -1; dz <= 1; dz++) {

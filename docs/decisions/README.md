@@ -99,6 +99,7 @@ The choices that shape FORCE, one per page: what we decided, why, what we left o
 | 084 | [Walls as things, met by bodies and particles](./084-walls-as-things-met-by-bodies-and-particles.md) | Accepted | December 7, 2026 |
 | 085 | [A wall travels where it is told](./085-a-wall-travels-where-it-is-told.md) | Withdrawn | December 7, 2026 |
 | 086 | [Walls stay where they are](./086-walls-stay-where-they-are.md) | Accepted | December 7, 2026 |
+| 087 | [Present particles first, and holes for bodies](./087-present-particles-first.md) | Accepted | December 7, 2026 |
 
 ## Rules
 

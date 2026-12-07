@@ -38,6 +38,14 @@ export interface ParticlePassesOptions {
   sizes?: Float32Array
   /** How fast each particle goes at the start, in m/s: 4 numbers each, the last unused. Default: at rest. */
   velocities?: Float32Array
+  /**
+   * Particles that can come and leave while the world runs (decision 087): each keeps its name,
+   * its row at the start, in its properties, and the passes can let sets in and out by their
+   * names. Default: off, and the particles are all in, always.
+   */
+  names?: boolean
+  /** How many are in the world at the start: the first rows; the others wait after. Default: all. */
+  present?: number
   /** The rope or cloth each particle is part of, from 1 on, 0 for one on its own. */
   bodyOf?: ArrayLike<number>
   /** The springs between particles. */
@@ -103,6 +111,8 @@ export function makeParticlePasses(
     start,
     sizes,
     velocities: startVelocities,
+    names = false,
+    present: startPresent,
     bodyOf,
     links,
     nets = [],
@@ -139,15 +149,17 @@ export function makeParticlePasses(
   const positions = storage(bytes, GPUBufferUsage.COPY_SRC) // read back by ?profile
   const velocities = storage(bytes, GPUBufferUsage.COPY_SRC) // read back by a test
   const predicted = [storage(bytes), storage(bytes)]
-  const counts = storage(cellCount * 4)
+  // One slot more than the table has cells: the last is for the particles that are not in the
+  // world, which the book then puts after all the others (decision 087).
+  const counts = storage((cellCount + 1) * 4)
   // The address book: a row per particle, where each cell's rows begin, and the sums of the
   // blocks the prefix sum is made in
-  const blockCount = Math.ceil(cellCount / BLOCK)
+  const blockCount = Math.ceil((cellCount + 1) / BLOCK)
   // The particles kept in the order of the book (book-move.wgsl). With sizes their properties
   // move with them, in two passes of their own.
   const spare = storage(bytes)
   const book = storage(count * 4)
-  const starts = storage(cellCount * 4)
+  const starts = storage((cellCount + 1) * 4)
   const blocks = storage(blockCount * 4)
   const levels = [storage(count * 4), storage(count * 4)]
   // Room for 6 planes, and a uniform too: round-cells-surface.wgsl reads them as a fixed array, to
@@ -177,15 +189,17 @@ export function makeParticlePasses(
   // that a shader spends one of its 8 storage buffers on all of them (decision 032). The radius
   // first, then the particle's name, then its body: the cloth or the rope it is part of, from 1
   // on, or 0 for a particle on its own. The last is free, for what comes next.
-  const properties = storage(sizes ? count * 16 : 16, GPUBufferUsage.COPY_SRC) // read back by ?profile
-  if (sizes) {
+  // With names (decision 087) the last is 1 for a particle that is not in the world.
+  const properties = storage(sizes || names ? count * 16 : 16, GPUBufferUsage.COPY_SRC) // read back by ?profile
+  if (sizes || names) {
     const data = new Float32Array(count * 4)
     // the radius, then the name: the number a particle keeps while its row changes (decision 036)
-    sizes.forEach((radius, i) => {
-      data[i * 4] = radius
+    for (let i = 0; i < count; i++) {
+      data[i * 4] = sizes ? sizes[i] : RADIUS
       data[i * 4 + 1] = i
       if (bodyOf) data[i * 4 + 2] = bodyOf[i]
-    })
+      data[i * 4 + 3] = i < (startPresent ?? count) ? 0 : 1
+    }
     device.queue.writeBuffer(properties, 0, data)
   }
   device.queue.writeBuffer(positions, 0, start)
@@ -196,7 +210,11 @@ export function makeParticlePasses(
   const data = new ArrayBuffer(80)
   const floats = new Float32Array(data)
   const words = new Uint32Array(data)
-  floats.set([0, 0, 0, STEP, ...origin, cell]) // 0 to 2 and 8 to 11 are not used
+  floats.set([0, 0, 0, STEP, ...origin, cell]) // 2 and 8 to 11 are not used
+  let present = startPresent ?? count
+  let rows = present
+  words[0] = present
+  words[1] = rows
   floats.set([RADIUS, alpha, levelStrength], 12)
   words[15] = walls.length
   floats[19] = margin // 16 to 18 belong to the spring, not used here
@@ -223,11 +241,11 @@ export function makeParticlePasses(
     ...(kit.drift ? [drift] : []),
   ])
   const bookGroups = {
-    count: group(kit.bookCount, [params, predicted[0], counts]),
+    count: group(kit.bookCount, [params, predicted[0], counts, properties]),
     blocks: group(kit.bookBlocks, [counts, blocks]),
     scan: group(kit.bookScan, [blocks]),
     ends: group(kit.bookEnds, [counts, blocks, starts]),
-    fill: group(kit.bookFill, [params, predicted[0], starts, book]),
+    fill: group(kit.bookFill, [params, predicted[0], starts, book, properties]),
     // Moving the particles into the order of the book, in a substep whose levels are read from
     // levels[k]. The spare buffers: the second buffer of the rounds, free until the first round,
     // one more for the predicted positions, and the levels the substep is about to write.
@@ -240,6 +258,7 @@ export function makeParticlePasses(
         predicted[1],
         spare,
         levels[1 - k],
+        params,
       ]),
     ),
     settle: [0, 1].map((k) =>
@@ -250,6 +269,7 @@ export function makeParticlePasses(
         positions,
         predicted[0],
         levels[k],
+        params,
       ]),
     ),
   }
@@ -259,12 +279,12 @@ export function makeParticlePasses(
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   })
   buffers.push(rub)
-  const spareProperties = storage(sizes ? count * 16 : 16)
+  const spareProperties = storage(sizes || names ? count * 16 : 16)
   const propertyGroups =
-    sizes && kit.moveProperties
+    (sizes || names) && kit.moveProperties
       ? [
-          group(kit.moveProperties[0], [book, properties, spareProperties]),
-          group(kit.moveProperties[1], [spareProperties, properties]),
+          group(kit.moveProperties[0], [book, properties, spareProperties, params]),
+          group(kit.moveProperties[1], [spareProperties, properties, params]),
         ]
       : undefined
   // The springs (decision 037): one list, each spring once, sorted into groups that share no
@@ -437,6 +457,8 @@ export function makeParticlePasses(
     // and with a gravity toward a point, no floor: a height below 0 says so
     new Float32Array(values, 4, 3).set([RADIUS, ...meeting.box])
     device.queue.writeBuffer(grains, 0, values)
+    // how many particles are in the world, after the 10 numbers above
+    device.queue.writeBuffer(grains, 40, new Uint32Array([present]))
     meetingGroups = ends((left) =>
       group(meetingKit.pipeline, [
         grains,
@@ -460,8 +482,20 @@ export function makeParticlePasses(
       ]),
     )
   }
-  const workgroups = Math.ceil(count / 64)
-  const _cellWorkgroups = Math.ceil(cellCount / 64)
+  // The passes run over the particles in the world (decision 087); predict and the book over
+  // `rows`, all of them in the steps after some came or left.
+  let workgroups = Math.ceil(present / 64)
+  let rowGroups = Math.ceil(rows / 64)
+  // Sets that come in or leave (comings.wgsl): what each does, and where each name starts.
+  const ops = device.createBuffer({
+    size: 16 + 16 * 16,
+    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+  })
+  buffers.push(ops)
+  const origins = storage(names ? count * 32 : 32)
+  const comingsGroup = names
+    ? group(kit.comings, [ops, properties, positions, velocities, origins, levels[0], levels[1]])
+    : undefined
   const blockWorkgroups = Math.ceil(blockCount / 64)
   let parity = 0
   let substeps = 1
@@ -539,19 +573,19 @@ export function makeParticlePasses(
           pass.dispatchWorkgroups(n)
           if (!whole) pass.end()
         }
-        dispatch('predict', kit.predict, predictGroup)
+        dispatch('predict', kit.predict, predictGroup, rowGroups)
         // The address book, made again at every substep: the cells are read at every round.
-        dispatch('count', kit.bookCount, bookGroups.count)
+        dispatch('count', kit.bookCount, bookGroups.count, rowGroups)
         dispatch('sum', kit.bookBlocks, bookGroups.blocks, blockWorkgroups)
         dispatch('sum', kit.bookScan, bookGroups.scan, 1)
         dispatch('sum', kit.bookEnds, bookGroups.ends, blockWorkgroups)
-        dispatch('fill', kit.bookFill, bookGroups.fill)
+        dispatch('fill', kit.bookFill, bookGroups.fill, rowGroups)
         // The particles are kept in the order of the book (decision 033), and what each is with them.
-        dispatch('move', kit.bookMove, bookGroups.move[parity])
-        dispatch('move', kit.bookSettle, bookGroups.settle[parity])
+        dispatch('move', kit.bookMove, bookGroups.move[parity], rowGroups)
+        dispatch('move', kit.bookSettle, bookGroups.settle[parity], rowGroups)
         if (propertyGroups && kit.moveProperties) {
-          dispatch('move', kit.moveProperties[0], propertyGroups[0])
-          dispatch('move', kit.moveProperties[1], propertyGroups[1])
+          dispatch('move', kit.moveProperties[0], propertyGroups[0], rowGroups)
+          dispatch('move', kit.moveProperties[1], propertyGroups[1], rowGroups)
         }
         // The hand moves its particles before the springs, which then pull the rest along.
         if (grabbing && grabGroup && kit.grab) dispatch('grab', kit.grab, grabGroup)
@@ -730,6 +764,75 @@ export function makeParticlePasses(
       // between a particle and a crate too, unless ?grainFriction= asks for another
       if (grainsBuffer)
         device.queue.writeBuffer(grainsBuffer, 28, new Float32Array([meeting?.friction ?? mu]))
+    },
+
+    /** How many particles are in the world now, the first rows (decision 087). */
+    get present() {
+      return present
+    },
+
+    /**
+     * Says how many particles are in the world from the next step on, the first rows; with
+     * `sorting`, predict and the book run over all the rows in those steps, so that the book puts
+     * those that came first and those that left last. After them, call it again without.
+     */
+    setPresent(n: number, sorting = false) {
+      present = n
+      rows = sorting ? count : n
+      workgroups = Math.ceil(present / 64)
+      rowGroups = Math.ceil(rows / 64)
+      device.queue.writeBuffer(params, 0, new Uint32Array([present, rows]))
+      if (grainsBuffer) device.queue.writeBuffer(grainsBuffer, 40, new Uint32Array([present]))
+    },
+
+    /**
+     * Where the particles of names `first` on start when their set comes in, and how fast: four
+     * numbers each for the place and 1 / mass, three for the speed. With names alone.
+     */
+    setOrigins(first: number, places: Float32Array, speeds?: Float32Array) {
+      const n = places.length / 4
+      const data = new Float32Array(n * 8)
+      for (let k = 0; k < n; k++) {
+        data.set(places.subarray(k * 4, k * 4 + 4), k * 8)
+        if (speeds) data.set(speeds.subarray(k * 3, k * 3 + 3), k * 8 + 4)
+      }
+      device.queue.writeBuffer(origins, first * 32, data)
+    },
+
+    /**
+     * Lets sets of particles in, from where `setOrigins` said, and out, by their names, before
+     * the steps encoded next (comings.wgsl). With names alone; 16 sets at once at most.
+     */
+    comings(
+      encoder: GPUCommandEncoder,
+      sets: readonly { first: number; count: number; enters: boolean }[],
+    ) {
+      if (!comingsGroup || sets.length === 0) return
+      if (sets.length > 16)
+        throw new RangeError(`16 sets can come or go at once, got ${sets.length}`)
+      const data = new Uint32Array(4 + 16 * 4)
+      data[0] = sets.length
+      sets.forEach((set, k) => {
+        data.set([set.first, set.count, set.enters ? 1 : 0, 0], 4 + k * 4)
+      })
+      device.queue.writeBuffer(ops, 0, data)
+      const pass = encoder.beginComputePass()
+      pass.setPipeline(kit.comings)
+      pass.setBindGroup(0, comingsGroup)
+      pass.dispatchWorkgroups(Math.ceil(count / 64))
+      pass.end()
+    },
+
+    /**
+     * Puts every particle back where `places` and `speeds` say, as when the world was made, with
+     * no levels: for a world with one set of particles, which comes in again.
+     */
+    restart(places: Float32Array, speeds?: Float32Array) {
+      device.queue.writeBuffer(positions, 0, places)
+      const fast = new Float32Array(count * 4)
+      if (speeds) for (let k = 0; k < count; k++) fast.set(speeds.subarray(k * 3, k * 3 + 3), k * 4)
+      device.queue.writeBuffer(velocities, 0, fast)
+      for (const b of levels) device.queue.writeBuffer(b, 0, new Uint32Array(count).fill(NO_LEVEL))
     },
 
     destroy() {

@@ -1,7 +1,13 @@
 // Shared by every shader of the contact step: the parameters, and how to find a particle's cell.
 
 struct Params {
-  spare: vec3f,       // not read: gravity was here, and is now the sources below
+  // How many particles are in the world: they are the first rows, those that are not come after
+  // (decision 087). The passes that read neighbours, and finish, run over these alone.
+  present: u32,
+  // The rows that predict and the address book run over: `present`, or all of them in the steps
+  // after particles came or left, so that the book puts the absent ones last.
+  rows: u32,
+  spare: f32,         // not read: gravity was here, and is now the sources below
   step: f32,          // seconds
   origin: vec3f,      // the corner of cell 0, in meters
   cell: f32,          // the width of a cell: one diameter

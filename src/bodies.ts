@@ -122,6 +122,21 @@ export function writeBody(row: Float32Array, options: BodyOptions): void {
   row[GRAVITY_SCALE] = scale
 }
 
+/** Where the holes bodies leave wait: far above the scene, 10 m apart along x. */
+const HOLES = 5000
+
+/**
+ * Writes a hole in `row`, for the row of a body that left (decision 087): a body with no size and
+ * no mass, so nothing meets it and it is drawn as nothing, far above the scene and from the other
+ * holes, so that the grid of the bodies finds nothing near it.
+ */
+function writeHole(row: Float32Array, index: number): void {
+  row.fill(0, 0, BODY_FLOATS)
+  row.set([index * 10, HOLES, 0], POSITION)
+  row[TURN + 3] = 1
+  row[SHAPE] = SHAPE_BOX
+}
+
 /**
  * A rigid body, made with `new` and given to a world with `world.add` or `world.prepare` (decision
  * 081). Once it is in, it is commanded through here; a command does nothing at once: it is written
@@ -298,7 +313,10 @@ export class Bodies {
   readonly data: Float32Array<ArrayBuffer>
   /** How many bodies the table has room for. */
   readonly capacity: number
-  private readonly bodies: Body[] = []
+  /** The body of each row in use, or nothing for a hole a body left (decision 087). */
+  private readonly bodies: (Body | undefined)[] = []
+  /** Holes not yet written on the GPU. */
+  private holesToWrite: number[] = []
 
   constructor(capacity: number) {
     if (!Number.isInteger(capacity) || capacity < 1) {
@@ -308,9 +326,17 @@ export class Bodies {
     this.data = new Float32Array(capacity * BODY_FLOATS)
   }
 
-  /** How many bodies there are: they fill the first rows. */
+  /**
+   * How many rows are in use: those of the bodies, and the holes among them that bodies left,
+   * which a row with no size fills until another body takes it (decision 087).
+   */
   get count(): number {
     return this.bodies.length
+  }
+
+  /** How many bodies there are, holes left out. */
+  get bodyCount(): number {
+    return this.bodies.filter((body) => body !== undefined).length
   }
 
   /**
@@ -321,18 +347,38 @@ export class Bodies {
    */
   add(body: Body): Body {
     if (body.index >= 0) throw new Error('this body is already in a world')
-    const index = this.bodies.length
+    // the first hole a body left, or the first row never used
+    const hole = this.bodies.indexOf(undefined)
+    const index = hole >= 0 ? hole : this.bodies.length
     if (index >= this.capacity) {
       throw new RangeError(`the table has room for ${this.capacity} bodies, and is full`)
     }
     body.enter(index, this.data.subarray(index * BODY_FLOATS, (index + 1) * BODY_FLOATS))
-    this.bodies.push(body)
+    this.bodies[index] = body
+    this.holesToWrite = this.holesToWrite.filter((k) => k !== index)
     return body
+  }
+
+  /**
+   * Takes a body out, and leaves a hole in its row: a body with no size and no mass, far from the
+   * scene and from the other holes, that nothing meets and a renderer draws as nothing. The next
+   * body added takes it. The body can be added again.
+   *
+   * @throws {Error} If the body is not in this table.
+   */
+  remove(body: Body): void {
+    const index = body.index
+    if (index < 0 || this.bodies[index] !== body) throw new Error('this body is not in this world')
+    body.leave()
+    this.bodies[index] = undefined
+    writeHole(this.data.subarray(index * BODY_FLOATS, (index + 1) * BODY_FLOATS), index)
+    this.holesToWrite.push(index)
   }
 
   /** Takes every body away: the table is empty, and each body can enter a table again. */
   clear(): void {
-    for (const body of this.bodies) body.leave()
+    for (const body of this.bodies) body?.leave()
+    this.holesToWrite = []
     this.bodies.length = 0
     this.data.fill(0)
   }
@@ -349,8 +395,14 @@ export class Bodies {
     if (!(seconds > 0)) {
       throw new RangeError(`seconds must be more than 0, got ${seconds}`)
     }
-    const rows = []
+    const rows: { index: number; row: Float32Array; part?: { offset: number; length: number } }[] =
+      this.holesToWrite.map((index) => ({
+        index,
+        row: this.data.subarray(index * BODY_FLOATS, (index + 1) * BODY_FLOATS),
+      }))
+    this.holesToWrite = []
     for (const body of this.bodies) {
+      if (!body) continue
       const at = body.index * BODY_FLOATS
       const row = this.data.subarray(at, at + BODY_FLOATS)
       const whole = body.prepare(seconds)

@@ -5,7 +5,7 @@
 Everything we have met while building FORCE, concepts and sources, and how far we went with each
 one. Use it to look up a term, to find what to read, or to pick what to explore next.
 
-- **406 concepts:** ● 33 studied · ◐ 216 seen · ○ 157 mentioned
+- **408 concepts:** ● 33 studied · ◐ 217 seen · ○ 158 mentioned
 - **242 sources:** ● 15 studied · ◐ 17 seen · ○ 210 mentioned · read by Claude: 124 parts, 51 in full
 
 | | Status | What it means |
@@ -530,6 +530,7 @@ WebGPU, WGSL and how to make thousands of threads work.
 | ◐ | Shadow map | A picture of how far the first thing is as seen from the light: a pixel farther than that is in shadow |  | [046](../logbook/046-a-promise-not-yet-kept.md) |
 | ◐ | Short-circuit operators, && and \|\| | Logical operators that do not work out their right side when the left one already decides; a chain of them made Safari's type checker double its work at each one | What a browser's shader compiler does not take | [069](../logbook/069-three-walls.md) |
 | ○ | Storage buffer | A buffer seen from the shader as var<storage>: it can be big, hold an array with no fixed length, and be written by the threads | Buffer | [WGSL specification, §7.3 var Declarations](https://www.w3.org/TR/WGSL/#var-decls) |
+| ○ | Stream compaction | Keeping the elements that are wanted together at the front of an array, from counts and their sums: here the particles in the world before those out |  | [125](../logbook/125-particles-that-come-and-go.md) |
 | ◐ | Structure of arrays (SoA) | One array per property, all positions together and all velocities together, instead of one object per particle |  | [004](../logbook/004-the-detour.md) |
 | ○ | Textures and samplers in WGSL | Module-scope variables holding an opaque handle to a texture or a sampler; a storage texture can also be written, with textureStore | WGSL | [WGSL specification, §7.3 var Declarations](https://www.w3.org/TR/WGSL/#var-decls) |
 | ◐ | The cost of a dispatch | What one more dispatch adds to a step: a small fixed price for the launch, then the work of its threads. Sending each dispatch in its own submit costs far more than the dispatch | Workgroups and dispatch | [020](../logbook/020-a-cheap-launch.md) |
@@ -539,6 +540,7 @@ WebGPU, WGSL and how to make thousands of threads work.
 | ● | **[Timestamp queries](../guides/timestamp-queries.md)** | The GPU's own clock: it writes the time at the start and at the end of a pass, in nanoseconds, into slots that are then copied to a buffer. An optional feature, and rounded on purpose | WebGPU | [020](../logbook/020-a-cheap-launch.md) |
 | ○ | TSL (Three Shading Language) | How three.js writes shaders in JavaScript, compiled to WGSL for its WebGPU renderer |  | [009](../logbook/009-the-first-picture.md) |
 | ● | **[Uniform buffer](../guides/uniform-buffers.md)** | A small read-only buffer of values shared by every thread, like a GLSL uniform | Buffer | [008](../logbook/008-the-first-loop.md) |
+| ◐ | Uniform buffer standard layout | A WGSL language extension that lays out a uniform buffer as any other: its arrays start where their elements align, not on 16 bytes | Uniform buffer | [125](../logbook/125-particles-that-come-and-go.md) |
 | ○ | Uniform control flow | Code that all the threads of a workgroup run together, not inside a branch that only some of them take: the only place where a barrier may be called | WGSL | [WGSL specification, §17.11 Synchronization Built-in Functions](https://www.w3.org/TR/WGSL/#sync-builtin-functions) |
 | ○ | Usage scope | A stretch of GPU work whose parts may run at the same time: in a compute pass, each dispatch is one | WebGPU | [WebGPU specification](https://www.w3.org/TR/webgpu/) |
 | ○ | Value declaration | A name for a value that can never change and has no memory behind it: const, override, let and function parameters | WGSL | [WGSL specification, §7.2 Value Declarations](https://www.w3.org/TR/WGSL/#value-decls) |

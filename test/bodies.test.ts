@@ -155,6 +155,30 @@ describe('Bodies', () => {
     expect(Array.from(added.row.slice(0, 3))).toEqual([0, 7, 0])
   })
 
+  it('leaves a hole where a body left, and fills it with the next body', () => {
+    const bodies = new Bodies(3)
+    const [a, b, c] = [1, 2, 3].map((r) => bodies.add(new Body({ shape: { ball: r } })))
+    bodies.changes(1)
+    bodies.remove(b)
+    expect(b.index).toBe(-1)
+    expect(bodies.count).toBe(3)
+    expect(bodies.bodyCount).toBe(2)
+    // the hole: no size, no mass, far above, written once
+    const [hole] = bodies.changes(1)
+    expect(hole.index).toBe(1)
+    expect(Array.from(hole.row.slice(16, 19))).toEqual([0, 0, 0])
+    expect(hole.row[1]).toBeGreaterThan(1000)
+    expect(bodies.changes(1)).toEqual([])
+    expect(() => bodies.remove(b)).toThrow(Error)
+    // the next body takes the hole, and the one that left can come back
+    const d = bodies.add(new Body({ shape: { ball: 4 } }))
+    expect(d.index).toBe(1)
+    expect(() => bodies.add(b)).toThrow(RangeError)
+    bodies.remove(a)
+    expect(bodies.add(b).index).toBe(0)
+    expect([c.index, bodies.bodyCount]).toEqual([2, 3])
+  })
+
   it('lets only a kinematic body be moved', () => {
     const body = new Bodies(1).add(new Body({ shape: { ball: 1 } }))
     expect(() => body.moveTo([0, 0, 0])).toThrow(TypeError)

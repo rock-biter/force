@@ -15,7 +15,7 @@ const BELOW = 0.5;   // the other one is below: within 60 degrees of straight do
 @compute @workgroup_size(64)
 fn main(@builtin(global_invocation_id) id: vec3u) {
   let i = id.x;
-  if (i >= arrayLength(&positions)) {
+  if (i >= params.present) {
     return;
   }
   let p = positions[i].xyz;
@@ -26,7 +26,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
       level = 0u;
     }
   }
-  let slots = arrayLength(&counts);
+  let slots = arrayLength(&counts) - 1u; // the last slot is for the particles that are not in
   let home = cellOf(p);
   let clash = clashing(home, slots); // in a table: do two of the 27 cells share a slot?
   for (var dz = -1; dz <= 1; dz++) {

@@ -12,6 +12,7 @@ import bookMoveCode from './shaders/particles/book-move.wgsl?raw'
 import bookScanCode from './shaders/particles/book-scan.wgsl?raw'
 import bookSettleCode from './shaders/particles/book-settle.wgsl?raw'
 import cellsTableCode from './shaders/particles/cells-table.wgsl?raw'
+import comingsCode from './shaders/particles/comings.wgsl?raw'
 import commonCode from './shaders/particles/common.wgsl?raw'
 import finishLimitCode from './shaders/particles/finish-limit.wgsl?raw'
 import grabCode from './shaders/particles/grab.wgsl?raw'
@@ -187,9 +188,11 @@ fn repeated(home: vec3i, offset: vec3i, slots: u32) -> bool {
   const normals = SURFACE ? await alone(normalsCode) : undefined
   // A trial: tethers from the corners of a net to each of its particles.
   const tethers = SURFACE ? await alone(tethersCode) : undefined
-  const moveProperties = MIXED
-    ? await Promise.all([propertiesMoveCode, propertiesSettleCode].map(alone))
-    : undefined
+  // The properties move with the particles with sizes, and with names (decision 087): compiled
+  // always, since a world knows only when it starts whether its particles have names.
+  const moveProperties = await Promise.all([propertiesMoveCode, propertiesSettleCode].map(alone))
+  // Sets of particles that come in or leave while the world runs (decision 087).
+  const comings = await alone(comingsCode)
   // The levels and the rounds, which read the cells: with a radius for each particle or with one
   // for all, and the rounds with the surface of the cloths where a scene has it.
   const [levels, round] = await Promise.all(
@@ -211,6 +214,7 @@ fn repeated(home: vec3i, offset: vec3i, slots: u32) -> bool {
     levels,
     round,
     moveProperties,
+    comings,
     /** Whether the levels and the rounds read a radius for each particle. */
     sized: MIXED,
     springKit,

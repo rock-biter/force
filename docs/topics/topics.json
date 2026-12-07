@@ -3027,7 +3027,8 @@
         "docs/guides/compute-shader.md",
         "docs/logbook/046-a-promise-not-yet-kept.md",
         "docs/logbook/069-three-walls.md",
-        "docs/logbook/087-a-row-for-each-material.md"
+        "docs/logbook/087-a-row-for-each-material.md",
+        "docs/logbook/125-particles-that-come-and-go.md"
       ],
       "url": "https://www.w3.org/TR/WGSL/",
       "claudeRead": "parts"
@@ -4082,7 +4083,8 @@
         "docs/logbook/008-the-first-loop.md",
         "docs/guides/buffers.md",
         "wgsl-spec-var-declarations",
-        "docs/logbook/087-a-row-for-each-material.md"
+        "docs/logbook/087-a-row-for-each-material.md",
+        "docs/logbook/125-particles-that-come-and-go.md"
       ],
       "code": ["examples/first-world/integrate.wgsl", "examples/first-world/world.ts"]
     },
@@ -4106,7 +4108,8 @@
         "docs/logbook/031-the-yellow-ball.md",
         "docs/logbook/077-the-surface-of-a-cloth.md",
         "docs/guides/uniform-buffers.md",
-        "docs/logbook/087-a-row-for-each-material.md"
+        "docs/logbook/087-a-row-for-each-material.md",
+        "docs/logbook/125-particles-that-come-and-go.md"
       ],
       "code": [
         "examples/first-world/world.ts",
@@ -4448,7 +4451,11 @@
         "seen": "2026-11-11"
       },
       "partOf": "webgpu",
-      "citedIn": ["docs/guides/buffers.md", "docs/guides/compute-shader.md"]
+      "citedIn": [
+        "docs/guides/buffers.md",
+        "docs/guides/compute-shader.md",
+        "docs/logbook/125-particles-that-come-and-go.md"
+      ]
     },
     {
       "id": "mdn-create-buffer",
@@ -4543,7 +4550,11 @@
         "mentioned": "2026-11-11"
       },
       "partOf": "webgpu-errors",
-      "citedIn": ["docs/guides/buffers.md", "docs/guides/pipelines.md"]
+      "citedIn": [
+        "docs/guides/buffers.md",
+        "docs/guides/pipelines.md",
+        "docs/logbook/125-particles-that-come-and-go.md"
+      ]
     },
     {
       "id": "shader-module",
@@ -8233,7 +8244,10 @@
         "seen": "2026-11-20"
       },
       "related": ["prefix-sum", "grid-by-sorting"],
-      "citedIn": ["docs/logbook/036-the-address-book.md"],
+      "citedIn": [
+        "docs/logbook/036-the-address-book.md",
+        "docs/logbook/125-particles-that-come-and-go.md"
+      ],
       "code": ["src/shaders/particles/book-fill.wgsl"]
     },
     {
@@ -10915,7 +10929,11 @@
       },
       "partOf": "wgsl-spec",
       "about": ["uniform-buffer", "memory-alignment", "host-shareable-type"],
-      "citedIn": ["docs/logbook/087-a-row-for-each-material.md"],
+      "citedIn": [
+        "docs/logbook/087-a-row-for-each-material.md",
+        "docs/logbook/125-particles-that-come-and-go.md",
+        "docs/guides/uniform-buffers.md"
+      ],
       "url": "https://www.w3.org/TR/WGSL/#address-space-layout-constraints",
       "claudeRead": "parts"
     },
@@ -12021,7 +12039,8 @@
       "related": ["instancing", "contact-pool"],
       "citedIn": [
         "docs/logbook/120-a-cloth-like-a-mesh.md",
-        "docs/logbook/121-a-world-that-fills-then-starts.md"
+        "docs/logbook/121-a-world-that-fills-then-starts.md",
+        "docs/logbook/125-particles-that-come-and-go.md"
       ],
       "code": ["src/world.ts"]
     },
@@ -12038,6 +12057,38 @@
       "partOf": "radial-gravity",
       "citedIn": ["docs/logbook/124-a-solar-system.md"],
       "code": ["examples/gravity-points/main.ts"]
+    },
+    {
+      "id": "uniform-buffer-standard-layout",
+      "kind": "concept",
+      "title": "Uniform buffer standard layout",
+      "summary": "A WGSL language extension that lays out a uniform buffer as any other: its arrays start where their elements align, not on 16 bytes",
+      "area": "gpu",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-07"
+      },
+      "partOf": "uniform-buffer",
+      "related": ["memory-alignment"],
+      "citedIn": [
+        "docs/logbook/125-particles-that-come-and-go.md",
+        "docs/guides/uniform-buffers.md"
+      ],
+      "code": ["src/shaders/particles/comings.wgsl"]
+    },
+    {
+      "id": "stream-compaction",
+      "kind": "concept",
+      "title": "Stream compaction",
+      "summary": "Keeping the elements that are wanted together at the front of an array, from counts and their sums: here the particles in the world before those out",
+      "area": "gpu",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-07"
+      },
+      "related": ["counting-sort", "prefix-sum"],
+      "citedIn": ["docs/logbook/125-particles-that-come-and-go.md"],
+      "code": ["src/shaders/particles/book-count.wgsl", "src/shaders/particles/comings.wgsl"]
     }
   ]
 }

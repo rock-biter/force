@@ -65,9 +65,17 @@ describe('World', () => {
     expect(() => new World({ particles: { radius: 0.1, sizes: true } }).add(sized)).not.toThrow()
   })
 
-  it('cannot prepare particles yet', () => {
+  it('prepares particles, and takes back before the start what it was given', () => {
     const world = new World({ particles: { radius: 0.1 } })
-    expect(() => world.prepare(two() as unknown as Body)).toThrow(Error)
+    const a = two()
+    const b = two()
+    world.add(a)
+    world.prepare(b)
+    expect(() => world.prepare(b)).toThrow(Error)
+    world.remove(a, b)
+    expect(() => world.add(a, b)).not.toThrow()
+    expect(() => world.remove(new Wall({ normal: [0, 1, 0] }))).toThrow(Error)
+    expect(() => world.remove(ball())).toThrow(Error)
   })
 
   it('forgets what it was given when it is cleared', () => {

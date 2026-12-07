@@ -1,6 +1,6 @@
 # How do you give every thread the same values?
 
-*WebGPU mini guide · 4 min read · Code: [examples/net-surface](../../src/shaders/particles/round-cells-surface.wgsl) · Read first: [buffers](./buffers.md), [bind groups](./bind-groups.md)*
+*WebGPU mini guide · 5 min read · Code: [examples/net-surface](../../src/shaders/particles/round-cells-surface.wgsl) · Read first: [buffers](./buffers.md), [bind groups](./bind-groups.md)*
 
 **In short:** a compute shader runs many times at once, each run a *thread*: in a physics engine, one per particle. A *uniform buffer* is a small buffer that a shader can only read, declared `var<uniform>`: the place for the few values every thread shares, such as a friction or the planes of a floor. A *storage buffer*, `var<storage>`, is for the big arrays. A shader stage (compute, vertex or fragment: a compute shader is one stage) may read only 8 storage buffers unless the device is asked for more, and 12 uniform buffers on top of them: moving a small fixed array to a uniform frees a place.
 
@@ -66,6 +66,7 @@ Nothing else changes in JavaScript: the bind group still gives this buffer to bi
 - **A buffer too small for the type.** A binding declared `array<vec4f, 6>` needs 96 bytes. With a buffer of 80, for 5 planes, creating the bind group is rejected with a validation error.
 - **The usage forgotten.** A buffer made with `STORAGE` only cannot be bound to a `var<uniform>`: it needs `GPUBufferUsage.UNIFORM` when it is created, and usages cannot be added later.
 - **A ninth storage buffer.** A shader that reads 9 is rejected unless the device was created with `requiredLimits: { maxStorageBuffersPerShaderStage: 9 }`, and a device can refuse. We did that for a day, then moved the planes to a uniform.
+- **An array of small structs after a number.** In a uniform, `struct Ops { count: u32, ops: array<Op, 16> }` with `Op` made of four `u32` did not start where we wrote it. We wrote the array from byte 16, and the shader read it from byte 4, with no error: every set came out empty ([chapter 125](../logbook/125-particles-that-come-and-go.md)). The specification has two rules. With the language extension `uniform_buffer_standard_layout`, which Chrome 158 on a Mac reports in `navigator.gpu.wgslLanguageFeatures`, an array in a uniform is aligned as anywhere else: to 4 bytes here. Without it, an array in a uniform must start on 16 bytes, and that same struct is rejected. An `array<vec4u, 17>` starts on 16 bytes under both rules, and is what [comings.wgsl](../../src/shaders/particles/comings.wgsl) uses now.
 
 ## Where FORCE uses it
 
@@ -78,7 +79,7 @@ In `round-cells-surface.wgsl`, change `var<uniform> planes: array<vec4f, 6>` bac
 ## Sources
 
 - [MDN, GPUSupportedLimits](https://developer.mozilla.org/en-US/docs/Web/API/GPUSupportedLimits): the default limits in the table.
-- [WGSL specification](https://www.w3.org/TR/WGSL/): the store type of a uniform or storage buffer must be host-shareable, a type with a set layout in memory, and "the number of elements in a runtime-sized array is determined by the size of buffer binding associated with the corresponding storage buffer variable".
+- [WGSL specification](https://www.w3.org/TR/WGSL/): the store type of a uniform or storage buffer must be host-shareable, a type with a set layout in memory, and "the number of elements in a runtime-sized array is determined by the size of buffer binding associated with the corresponding storage buffer variable". Its table of `RequiredAlignOf`: for `array<T, N>` in the uniform address space, `AlignOf` when `uniform_buffer_standard_layout` is supported, `roundUp(16, AlignOf)` when it is not; the extension "allow[s] buffers in the uniform address space to use the same memory layout constraints as other address spaces".
 - That one buffer can carry both usages, and the two errors above: tried in Chrome on a Mac, not read in the specification.
 
 ## For an article or video

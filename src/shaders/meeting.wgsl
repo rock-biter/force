@@ -34,6 +34,7 @@ struct Grains {
   // Then it meets the body as far from its center as half the thickness of the cloth's surface,
   // in meters, and not a radius: the body lies on the cloth, not above it. 0: a radius.
   clothHalf: f32,
+  present: u32, // how many particles are in the world: the first rows (decision 087)
 }
 
 // As in bodies.wgsl: 96 bytes.
@@ -101,7 +102,7 @@ fn cellOf(point: vec3f) -> u32 {
 @compute @workgroup_size(64)
 fn count(@builtin(global_invocation_id) id: vec3u) {
   let i = id.x;
-  if (i >= arrayLength(&positions)) {
+  if (i >= grains.present) {
     return;
   }
   let p = positions[i]; // one that never moves presses on a body too
@@ -136,7 +137,7 @@ fn count(@builtin(global_invocation_id) id: vec3u) {
 @compute @workgroup_size(64)
 fn main(@builtin(global_invocation_id) id: vec3u) {
   let i = id.x;
-  if (i >= arrayLength(&positions)) {
+  if (i >= grains.present) {
     return;
   }
   var p = positions[i];

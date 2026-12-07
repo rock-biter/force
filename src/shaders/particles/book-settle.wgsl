@@ -8,11 +8,18 @@
 @group(0) @binding(3) var<storage, read_write> positions: array<vec4f>;
 @group(0) @binding(4) var<storage, read_write> predicted: array<vec4f>;
 @group(0) @binding(5) var<storage, read_write> levels: array<u32>;
+// How many particles are in the world, the first rows (decision 087), and how many rows this
+// shader runs over: the first two numbers of the params of common.wgsl.
+struct Rows {
+  present: u32,
+  rows: u32,
+}
+@group(0) @binding(6) var<uniform> rows: Rows;
 
 @compute @workgroup_size(64)
 fn main(@builtin(global_invocation_id) id: vec3u) {
   let row = id.x;
-  if (row >= arrayLength(&positions)) {
+  if (row >= rows.rows) {
     return;
   }
   positions[row] = movedPositions[row];

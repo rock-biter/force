@@ -331,7 +331,11 @@ disk of particles, crates and balls that starts turning
 ([chapter 124](./docs/logbook/124-a-solar-system.md),
 [try it](https://rock-biter.github.io/force/gravity-points/)).
 
-**Next:** particles that come and go while the world runs, and a margin for what nobody announced; then ropes and cloths as things one adds, and their demos moved to it, every demo written as someone who installs the package would, and pages of documentation; and a large body under many others, which today lets some through. Then cloth on cloth, other shapes for rigid bodies, and letting
+Particles and bodies can now enter and leave a world while it runs; room kept for those not in
+costs no time ([chapter 125](./docs/logbook/125-particles-that-come-and-go.md),
+[decision 087](./docs/decisions/087-present-particles-first.md)).
+
+**Next:** a margin for what nobody announced; then ropes and cloths as things one adds, and their demos moved to it, every demo written as someone who installs the package would, and pages of documentation; and a large body under many others, which today lets some through. Then cloth on cloth, other shapes for rigid bodies, and letting
 the engine's user choose how each body is solved
 ([decision 054](./docs/decisions/054-the-user-chooses-how-each-body-is-solved.md)). Only crates so
 far: other shapes and joints are still to study. The T-shirt's limits wait until rigid bodies are
@@ -384,6 +388,11 @@ function frame(frameTime) {
 function throwBall() {
   ball.reset({ position: [0, 2, 5], velocity: [0, 3, -8] })
   world.add(ball)
+}
+
+// and takes it out again: it leaves a hole, which the next body to enter fills
+function catchBall() {
+  world.remove(ball)
 }
 ```
 

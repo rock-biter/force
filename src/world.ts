@@ -156,7 +156,19 @@ export class World {
   private ownsDevice = false
   /** What was given before the start: added, and prepared to enter later. */
   private added: Thing[] = []
-  private readonly prepared = new Set<Body>()
+  private readonly prepared = new Set<Body | Particles>()
+  /**
+   * The sets of particles, once the world has started: added first, then prepared, each with its
+   * first name and whether it is in the world now (decision 087).
+   */
+  private sets: { set: Particles; first: number; inside: boolean }[] = []
+  /** Whether the particles carry their names, so that sets can be let in and out by them. */
+  private names = false
+  /** How many particles are in the world, and the sets to let in or out before the next steps. */
+  private present = 0
+  private comings: { first: number; count: number; enters: boolean }[] = []
+  /** Whether the last steps sorted every row, after particles came or left. */
+  private sorting = false
   private started = false
   /** Whether `init` is on its way, and which filling of the world it started from. */
   private starting = false
@@ -233,7 +245,7 @@ export class World {
         world.applyParticles()
       },
       get count() {
-        return world.particlePasses?.particleCount ?? 0
+        return world.particlePasses?.present ?? 0
       },
       get buffer() {
         return world.particlePasses?.positionBuffer
@@ -271,20 +283,48 @@ export class World {
   }
 
   /**
-   * Announces bodies that will enter only later, with `add`: the world keeps room for them, and
-   * they wait out of it. Before `init`.
+   * Announces bodies and sets of particles that will enter only later, with `add`: the world keeps
+   * room for them, and they wait out of it. Before `init`.
    *
-   * @throws {Error} If the world has started, or a body was already given.
+   * @throws {Error} If the world has started, or a thing was already given, or is a wall.
    */
-  prepare(...bodies: Body[]): void {
+  prepare(...things: (Body | Particles)[]): void {
     this.notStarting()
     if (this.started) throw new Error('things are prepared before init, not after')
-    for (const body of bodies) {
-      if (body instanceof Particles) {
-        throw new Error('particles cannot be prepared yet: add them before init')
+    for (const thing of things) {
+      if (thing instanceof Wall) throw new Error('a wall is added, not prepared: walls stay')
+      this.check(thing)
+      this.prepared.add(thing)
+    }
+  }
+
+  /**
+   * Takes things out of a world that runs: a body leaves a hole that the next body to enter
+   * fills, and a set of particles leaves from the next step on (decision 087). Either can be added
+   * again. Before `init`, it takes back what was given. Walls stay where they are.
+   *
+   * @throws {Error} If a thing is not in the world, or is a wall.
+   */
+  remove(...things: Thing[]): void {
+    this.notStarting()
+    for (const thing of things) {
+      if (thing instanceof Wall) throw new Error('walls stay where they are (decision 086)')
+      if (!this.started) {
+        const at = this.added.indexOf(thing)
+        if (at >= 0) this.added.splice(at, 1)
+        else if (!this.prepared.delete(thing))
+          throw new Error('this thing was not given to this world')
+        continue
       }
-      this.check(body)
-      this.prepared.add(body)
+      if (thing instanceof Body) {
+        this.table.remove(thing)
+        continue
+      }
+      const entry = this.sets.find((each) => each.set === thing)
+      if (!entry?.inside) throw new Error('these particles are not in the world')
+      entry.inside = false
+      this.present -= thing.count
+      if (this.names) this.queue({ first: entry.first, count: thing.count, enters: false })
     }
   }
 
@@ -324,9 +364,14 @@ export class World {
     const grains = options.particles
     const bodies = this.added.filter((thing): thing is Body => thing instanceof Body)
     const walls = this.planes()
-    const sets = this.added.filter((thing): thing is Particles => thing instanceof Particles)
+    // The sets of particles: those added first, in, then those prepared, out, after them.
+    const added = this.added.filter((thing): thing is Particles => thing instanceof Particles)
+    const waiting = [...this.prepared].filter(
+      (thing): thing is Particles => thing instanceof Particles,
+    )
+    const sets = [...added, ...waiting]
     // Room for every body given, those to come too: the passes are made again only when it grows.
-    const room = Math.max(bodies.length + this.prepared.size, 1)
+    const room = Math.max(bodies.length + this.prepared.size - waiting.length, 1)
     if (!this.bodyPasses || room > this.bodyPasses.capacity) {
       this.bodyPasses?.destroy()
       this.bodyPasses = undefined
@@ -360,6 +405,10 @@ export class World {
     this.told = -1
     this.particlePasses?.destroy()
     this.particlePasses = undefined
+    this.sets = []
+    this.comings = []
+    this.sorting = false
+    this.present = 0
     if (grains && sets.length > 0) {
       this.kit ??= await makeParticlePipelines(device, { sizes: grains.sizes, meeting: true })
       still()
@@ -375,6 +424,7 @@ export class World {
         : undefined
       let first = 0
       for (const set of sets) {
+        this.sets.push({ set, first, inside: added.includes(set) })
         positions.set(set.positions, first * 4)
         if (sizes && set.sizes) sizes.set(set.sizes, first)
         if (velocities && set.velocities) {
@@ -388,11 +438,18 @@ export class World {
       // 034): the 27 cells around a particle then hold every other that can touch it.
       const smallest = sizes ? sizes.reduce((least, r) => Math.min(least, r), radius) : radius
       const margin = smallest / 2
+      // Names, so that sets can be let in and out by them, when there are two sets or more; or with
+      // sizes, where each particle carries its properties anyway. One set alone comes in by
+      // writing every row again, and leaves with none in.
+      this.names = sets.length > 1 || sizes !== undefined
+      this.present = added.reduce((sum, set) => sum + set.count, 0)
       this.particlePasses = makeParticlePasses(device, this.kit, {
         handPath: this.handPath,
         start: positions,
         sizes,
         velocities,
+        names: this.names,
+        present: this.present,
         walls: particleWalls(walls),
         cell: 2 * radius + margin,
         margin,
@@ -429,6 +486,10 @@ export class World {
     this.added = []
     this.walls = []
     this.prepared.clear()
+    this.sets = []
+    this.comings = []
+    this.present = 0
+    this.sorting = false
     this.started = false
     this.told = -1
   }
@@ -444,7 +505,10 @@ export class World {
     return this.started
   }
 
-  /** How many bodies are in the world now. */
+  /**
+   * How many rows of the body buffer are in use: the bodies in the world, and the holes that
+   * bodies which left keep among them, which a renderer draws as nothing (decision 087).
+   */
   get bodyCount(): number {
     return this.table.count
   }
@@ -574,6 +638,17 @@ export class World {
     if (particles) {
       // The passes of the particles, with those of the bodies taking their turns among them.
       const encoder = this.device.createCommandEncoder()
+      // Sets that came or left since the last steps: marked by their names, then sorted, those in
+      // first, in every row for these steps (decision 087).
+      if (this.comings.length > 0) {
+        particles.comings(encoder, this.comings)
+        this.comings = []
+        particles.setPresent(this.present, true)
+        this.sorting = true
+      } else if (this.sorting || particles.present !== this.present) {
+        particles.setPresent(this.present, false)
+        this.sorting = false
+      }
       for (let s = 0; s < steps; s++) particles.encode(encoder, 0)
       this.device.queue.submit([encoder.finish()])
     } else {
@@ -616,7 +691,7 @@ export class World {
         'a world holds bodies, particles and walls: make them with new Body, new Particles or new Wall',
       )
     }
-    if (this.added.includes(thing) || (thing instanceof Body && this.prepared.has(thing))) {
+    if (this.added.includes(thing) || this.prepared.has(thing)) {
       throw new Error('this thing was already given to this world')
     }
     if (thing instanceof Body && thing.index >= 0) throw new Error('this body is in another world')
@@ -633,19 +708,43 @@ export class World {
     }
   }
 
-  /** Puts in, after the start, a body that was prepared. */
+  /**
+   * Puts in, after the start, a thing the world knows: prepared, or added before and gone since.
+   * A set of particles comes from where its positions and velocities say now.
+   */
   private enter(thing: Thing): void {
     if (thing instanceof Wall) {
       throw new Error('walls are given before init, and stay where they are')
     }
-    if (!(thing instanceof Body)) {
-      throw new Error('particles cannot enter after init yet: add them before it')
+    const known = this.prepared.has(thing) || this.added.includes(thing)
+    if (!known) {
+      throw new Error('a thing that enters after init must be prepared before it, with prepare')
     }
-    if (thing.index >= 0) throw new Error('this body is in a world already')
-    if (!this.prepared.has(thing)) {
-      throw new Error('a body that enters after init must be prepared before it, with prepare')
+    if (thing instanceof Body) {
+      if (thing.index >= 0) throw new Error('this body is in a world already')
+      this.table.add(thing)
+      return
     }
-    this.table.add(thing)
+    const entry = this.sets.find((each) => each.set === thing)
+    const passes = this.particlePasses
+    if (!entry || !passes) throw new Error('this world has no room for these particles')
+    if (entry.inside) throw new Error('these particles are in the world already')
+    entry.inside = true
+    this.present += thing.count
+    if (this.names) {
+      passes.setOrigins(entry.first, thing.positions, thing.velocities)
+      this.queue({ first: entry.first, count: thing.count, enters: true })
+    } else {
+      passes.restart(thing.positions, thing.velocities)
+    }
+  }
+
+  /** A set to let in or out before the next steps: 16 between two steps at most. */
+  private queue(coming: { first: number; count: number; enters: boolean }): void {
+    if (this.comings.length >= 16) {
+      throw new RangeError('16 sets of particles can come or go between two steps, and no more')
+    }
+    this.comings.push(coming)
   }
 
   /** The walls as the shaders read them, the ground first: four numbers each, as three.js says a plane. */
