@@ -34,7 +34,7 @@ const settings = {
   springRounds: 3, // passes over the springs in a substep
   drag: 0.5, // how fast the air slows a particle, in 1 / s
   friction: 0.15,
-  look: 'particles' as 'particles' | RopeLook, // how they are drawn
+  look: 'cylinder' as 'particles' | RopeLook, // how they are drawn: cylinders, as ropes look
   wires: false, // the triangles of a rope drawn as lines
   thickness: 2 * RADIUS, // meters: of a rope drawn as a solid
 }
