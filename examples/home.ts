@@ -38,12 +38,16 @@ if (article) {
     return chapter && `./logbook/#${chapter}`
   })
 
-  // The README opens with what FORCE is, then where we are. The demos go between the two, first
-  // thing after the introduction. The map goes after where we are, before the sections for who
-  // wants to use the library.
-  const [whereWeAre, next] = article.querySelectorAll('h2')
+  // The README opens with what FORCE is, then how to use it. The demos go between the two, first
+  // thing after the introduction. The map goes after where we are, found by its title.
+  const headings = [...article.querySelectorAll('h2')]
+  const where = headings.findIndex((heading) => heading.textContent?.trim() === 'Where we are')
   const demos = document.querySelector('#examples')
   const map = document.querySelector('#topic-map')
-  if (demos) whereWeAre?.before(demos)
-  if (map) next?.before(map)
+  if (demos) headings[0]?.before(demos)
+  if (map) {
+    const after = where >= 0 ? headings[where + 1] : undefined
+    if (after) after.before(map)
+    else article.append(map)
+  }
 }
