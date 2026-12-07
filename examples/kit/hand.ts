@@ -23,8 +23,11 @@ import { shade } from '../debug/particles.js'
 import type { Stage } from './stage.js'
 
 const STEP = 1 / 60 // seconds
-const FOLLOW = 0.2 // the part of the way to the pointer the ball covers in a step, by default
-const SPEED = 8 // m/s at most, by default
+// As on the page of a gravity toward a point, which the user found right, and as fast as on the old
+// pages of particles: 0.2 of the way and 8 m/s, from the old page of crates, left the ball behind
+// the pointer.
+const FOLLOW = 0.5 // the part of the way to the pointer the ball covers in a step, by default
+const SPEED = 30 // m/s at most, by default
 const GROWTH = 4 // m/s: how fast the ball grows from nothing, and shrinks back
 /** Where the body waits until it is wanted, as small as nothing. */
 const AWAY = [0, 5000, 0] as const

@@ -111,8 +111,7 @@ async function start(): Promise<void> {
   stage.view.add(bodies.group)
   const redraw = drawParticles(stage, world, RADIUS, { massRange: [1, HEAVIEST] })
   // with no floor, the ball follows the pointer on the plane that faces the camera through the point
-  // the cloud is seen from 24 m: a ball that keeps up with the pointer goes faster than on a floor
-  hand = makeHand(stage, 1.5, CENTER, { follow: 0.5, speed: 30 })
+  hand = makeHand(stage, 1.5, CENTER)
   stage.look(CENTER, [0, CENTER[1] + 4, 24])
   const again = oneAtATime(async () => {
     await build()
