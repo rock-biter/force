@@ -68,7 +68,7 @@ struct Body {
 @group(0) @binding(6) var<storage, read> normals: array<vec4f>;
 
 const COVER = 0.6; // meters: the side of a cell, as in bodies.wgsl
-const COVER_PLACES = 8u; // bodies a cell can hold
+const COVER_PLACES = 16u; // bodies a cell can hold: a particle does not see one past them
 const PUSH_UNITS = 100000.0; // as in bodies.wgsl
 
 const BALL = 1.0; // a body's shape, as in bodies.wgsl: a ball, not a box

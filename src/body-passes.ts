@@ -21,7 +21,10 @@ export const NONE = 0xffffffff
 // Rounds of coloring in a substep: an even number, so the colors end in the buffer they began in.
 const COLOR_ROUNDS = 2
 const PLACES = 63 // bodies a cell of the grid can hold: as in bodies.wgsl
-const COVER_PLACES = 8 // bodies a cell of the second grid can hold
+// Bodies a cell of the second grid can hold: a particle does not see a body past them. 8 were too
+// few for a sack of twelve balls 1 m wide, where particles of its net went into the ninth
+// (decision 090).
+const COVER_PLACES = 16
 const SPREADS = 7 // times a step the count of calm steps passes from neighbour to neighbour: odd
 
 export interface BodyPassesOptions {

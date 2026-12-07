@@ -346,7 +346,12 @@ is, held where one says. The demos of the ropes and of the cloth run on them
 Every demo with a code file of its own has a button, at the bottom right, that shows that code
 ([chapter 128](./docs/logbook/128-the-code-behind-each-demo.md)).
 
-**Next:** the curtains, the nets and the hand that grabs a cloth on the package, every demo written as someone who installs the package would, then a new version on npm; after it, bodies of one's own and ties between them ([decision 089](./docs/decisions/089-a-soft-body-of-ones-own-and-ties.md)), and the T-shirt; and pages of documentation; later a margin for what nobody announced; and a large body under many others, which today lets some through. Then cloth on cloth, other shapes for rigid bodies, and letting
+A body of particles and springs can now be given as one wants it, a `SoftBody`, and two of them
+tied with a spring: the new demo hangs a net of ropes as a sack, with wooden balls inside
+([chapter 129](./docs/logbook/129-a-sack-of-ropes.md),
+[try it](https://rock-biter.github.io/force/rope-net/)).
+
+**Next:** the hand that grabs a cloth, then the curtains and the nets on the package, every demo written as someone who installs the package would, then a new version on npm; after it, the T-shirt, and a grid where particles find bodies with no fixed room ([decision 090](./docs/decisions/090-the-grid-where-particles-find-bodies.md)); and pages of documentation; later a margin for what nobody announced; and a large body under many others, which today lets some through. Then cloth on cloth, other shapes for rigid bodies, and letting
 the engine's user choose how each body is solved
 ([decision 054](./docs/decisions/054-the-user-chooses-how-each-body-is-solved.md)). Only crates so
 far: other shapes and joints are still to study. The T-shirt's limits wait until rigid bodies are
@@ -372,7 +377,7 @@ The WebGPU types are built into TypeScript 6 and later. On TypeScript 5, also in
 ## Usage
 
 ```js
-import { Body, Cloth, Ground, Particles, Rope, World } from 'force-gpu'
+import { Body, Cloth, Ground, Particles, Rope, SoftBody, World } from 'force-gpu'
 
 // a flat ground, and particles of 10 cm
 const world = new World({ device, ground: new Ground(), particles: { radius: 0.1 } })
@@ -385,8 +390,15 @@ world.add(new Particles({ positions: new Float32Array([0, 10, 0, 1, 0.3, 12, 0, 
 
 // a rope from one point toward another, held by its first particle, and a cloth of 40 × 30
 // particles placed as a mesh is, held by its top row
-world.add(new Rope({ from: [2, 5, 0], to: [2, 2, 0] }).pinStart())
+const rope = world.add(new Rope({ from: [2, 5, 0], to: [2, 2, 0] }).pinStart())
 const cloth = world.add(new Cloth({ columns: 40, rows: 30, position: [0, 4, -2] }).pinRow(0))
+
+// a body of one's own: three particles, and springs as pairs of them, which rest at the
+// distance the two have at the start
+world.add(new SoftBody({ positions: new Float32Array([0, 6, 2, 1, 0.3, 6, 2, 1, 0, 6.3, 2, 1]), springs: [0, 1, 1, 2, 2, 0] }))
+
+// the end of the rope tied to a corner of the cloth by a spring: the rope is 3 m, 16 particles
+world.tie(rope, 15, cloth, 39)
 
 // a ball that will be thrown later: announced now, so that the world keeps room for it
 const ball = new Body({ shape: { ball: 0.2 }, mass: 1 })

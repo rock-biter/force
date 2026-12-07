@@ -70,6 +70,11 @@
     "text": "A cloth of particles joined by springs, hanging by its top edge."
   },
   {
+    "id": "rope-net",
+    "title": "A net of ropes",
+    "text": "Ropes that share a knot where they cross, hung by the four corners as a sack: wooden balls fall in. Push the net and the balls with a ball of your own."
+  },
+  {
     "id": "curtains",
     "title": "Curtains",
     "text": "Tall, narrow cloths hanging side by side. Grab one and pull it."

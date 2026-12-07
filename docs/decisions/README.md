@@ -102,6 +102,7 @@ The choices that shape FORCE, one per page: what we decided, why, what we left o
 | 087 | [Present particles first, and holes for bodies](./087-present-particles-first.md) | Accepted | December 7, 2026 |
 | 088 | [Ropes and cloths choose the shaders for sizes](./088-ropes-and-cloths-choose-the-shaders-for-sizes.md) | Accepted | December 7, 2026 |
 | 089 | [A soft body of one's own, and ties between two](./089-a-soft-body-of-ones-own-and-ties.md) | Accepted | December 7, 2026 |
+| 090 | [The grid where particles find bodies](./090-the-grid-where-particles-find-bodies.md) | Accepted | December 7, 2026 |
 
 ## Rules
 

@@ -9,6 +9,8 @@ import { type Link, makeParticlePasses, type ParticlePasses } from './particle-p
 import { makeParticlePipelines, type ParticlePipelines } from './particle-pipelines.js'
 import { Particles } from './particles.js'
 import { Rope } from './rope.js'
+import { SoftBody } from './soft-body.js'
+import { type Tie, type TieOptions, tieLinks, type WovenThing } from './tie.js'
 import { Wall } from './wall.js'
 
 /** What the particles of a world are, said before any of them is given. */
@@ -99,7 +101,10 @@ export interface ParticleSettings {
    * with particles of 10 cm and 2 substeps (decision 027).
    */
   maxSpeed?: number
-  /** Passes over the springs of ropes and cloths in a substep. Default: 4 with a cloth, 3 without. */
+  /**
+   * Passes over the springs of ropes, cloths and soft bodies in a substep. Default: 4 with a
+   * cloth, 3 without.
+   */
   springRounds?: number
   /** How fast the air slows every particle, in 1 / s: 0 is none. Default: 0. */
   drag?: number
@@ -131,7 +136,11 @@ export interface WorldParticles {
 }
 
 /** What a world holds: rigid bodies, sets of loose particles, and walls. */
-export type Thing = Body | Particles | Wall | Rope | Cloth
+export type Thing = Body | Particles | Wall | Rope | Cloth | SoftBody
+
+/** Whether a thing is particles joined by springs: a rope, a cloth or a soft body. */
+const isWoven = (thing: Thing): thing is WovenThing =>
+  thing instanceof Rope || thing instanceof Cloth || thing instanceof SoftBody
 
 /** The sources of a gravity as one text: two gravities with the same text are the same. */
 const gravityKey = (gravity: Gravity): string => {
@@ -169,6 +178,8 @@ export class World {
   /** What was given before the start: added, and prepared to enter later. */
   private added: Thing[] = []
   private readonly prepared = new Set<Thing>()
+  /** The springs asked for between two things of springs, made when the world starts (089). */
+  private ties: Tie[] = []
   /**
    * The sets of particles, once the world has started: added first, then prepared, each with its
    * first name and whether it is in the world now (decision 087).
@@ -315,12 +326,47 @@ export class World {
     if (this.started) throw new Error('things are prepared before init, not after')
     for (const thing of things) {
       if (thing instanceof Wall) throw new Error('a wall is added, not prepared: walls stay')
-      if (thing instanceof Rope || thing instanceof Cloth) {
-        throw new Error('ropes and cloths are added before init: they cannot wait to come in yet')
+      if (isWoven(thing)) {
+        throw new Error(
+          'ropes, cloths and soft bodies are added before init: they cannot wait to come in yet',
+        )
       }
       this.check(thing)
       this.prepared.add(thing)
     }
+  }
+
+  /**
+   * Joins particle `i` of a rope, a cloth or a soft body to particle `j` of another, or of the
+   * same one, with a spring (decision 089), before `init`: both must have been added. The spring
+   * rests at the distance between the two when the world starts, unless `rest` says otherwise. A
+   * particle of a cloth is column + row × columns, as a vertex of a PlaneGeometry; one of a rope
+   * counts from its start; one of a soft body is as it was given. A knot takes as many ties as it
+   * needs.
+   *
+   * @throws {Error} If the world has started, or a thing was not added to it.
+   * @throws {RangeError} If a number cannot be.
+   */
+  tie(one: WovenThing, i: number, other: WovenThing, j: number, options: TieOptions = {}): void {
+    this.notStarting()
+    if (this.started) throw new Error('ties are made before init, for now')
+    for (const thing of [one, other]) {
+      if (!isWoven(thing)) {
+        throw new TypeError('a tie joins particles of ropes, cloths and soft bodies')
+      }
+      if (!this.added.includes(thing)) throw new Error('add a rope or a cloth before tying it')
+    }
+    for (const k of [i, j]) {
+      if (!(Number.isInteger(k) && k >= 0)) throw new RangeError(`no particle ${k}`)
+    }
+    if (one === other && i === j) throw new RangeError('a tie joins two particles, not one')
+    const { rest, give = 0, damping = 0 } = options
+    if ((rest !== undefined && !(rest > 0)) || !(give >= 0) || !(damping >= 0)) {
+      throw new RangeError(
+        'the rest length of a tie is more than 0, its give and damping 0 or more',
+      )
+    }
+    this.ties.push({ one, i, other, j, rest, give, damping })
   }
 
   /**
@@ -339,14 +385,16 @@ export class World {
         if (at >= 0) this.added.splice(at, 1)
         else if (!this.prepared.delete(thing))
           throw new Error('this thing was not given to this world')
+        // and the ties it was in
+        this.ties = this.ties.filter((tie) => tie.one !== thing && tie.other !== thing)
         continue
       }
       if (thing instanceof Body) {
         this.table.remove(thing)
         continue
       }
-      if (thing instanceof Rope || thing instanceof Cloth) {
-        throw new Error('ropes and cloths stay in a world that runs, for now')
+      if (isWoven(thing)) {
+        throw new Error('ropes, cloths and soft bodies stay in a world that runs, for now')
       }
       const entry = this.sets.find((each) => each.set === thing)
       if (!entry?.inside) throw new Error('these particles are not in the world')
@@ -437,10 +485,9 @@ export class World {
     this.comings = []
     this.sorting = false
     this.present = 0
-    // Ropes and cloths, laid out now that the radius is known: first in the buffers, always in.
-    const woven = this.added.filter(
-      (thing): thing is Rope | Cloth => thing instanceof Rope || thing instanceof Cloth,
-    )
+    // Ropes, cloths and soft bodies, laid out now that the radius is known: first in the buffers,
+    // always in.
+    const woven = this.added.filter(isWoven)
     if (grains && (sets.length > 0 || woven.length > 0)) {
       const { radius } = grains
       // A world with ropes or cloths uses the shaders with a radius for each particle: only they
@@ -483,6 +530,9 @@ export class World {
         for (const [a, b, ...rest] of each.links) links.push([a + first, b + first, ...rest])
         first += each.positions.length / 4
       })
+      // the ties, in groups after those of the ropes and the cloths
+      const groups = links.reduce((most, link) => Math.max(most, link[2] + 1), 0)
+      links.push(...tieLinks(this.ties, positions, groups))
       for (const set of sets) {
         this.sets.push({ set, first, inside: added.includes(set) })
         positions.set(set.positions, first * 4)
@@ -514,6 +564,11 @@ export class World {
         present: this.present,
         bodyOf,
         links: springing ? links : undefined,
+        // as many groups as the springs need: each is one more pass
+        maxSpringGroups: Math.max(
+          12,
+          links.reduce((most, link) => Math.max(most, link[2] + 1), 0),
+        ),
         walls: particleWalls(walls),
         cell: 2 * radius + margin,
         margin,
@@ -550,6 +605,7 @@ export class World {
     this.particlePasses?.destroy()
     this.particlePasses = undefined
     this.added = []
+    this.ties = []
     this.walls = []
     this.prepared.clear()
     this.sets = []
@@ -753,14 +809,16 @@ export class World {
       }
       return
     }
-    const woven = thing instanceof Rope || thing instanceof Cloth
+    const woven = isWoven(thing)
     if (!(thing instanceof Body) && !(thing instanceof Particles) && !woven) {
       throw new TypeError(
-        'a world holds bodies, particles, ropes, cloths and walls: make them with new',
+        'a world holds bodies, particles, ropes, cloths, soft bodies and walls: make them with new',
       )
     }
     if (woven && !this.options.particles) {
-      throw new Error('ropes and cloths are particles: make the world with particles: { radius }')
+      throw new Error(
+        'ropes, cloths and soft bodies are particles: make the world with particles: { radius }',
+      )
     }
     if (this.added.includes(thing) || this.prepared.has(thing)) {
       throw new Error('this thing was already given to this world')
@@ -796,8 +854,8 @@ export class World {
       this.table.add(thing)
       return
     }
-    if (thing instanceof Rope || thing instanceof Cloth) {
-      throw new Error('ropes and cloths are added before init, for now')
+    if (isWoven(thing)) {
+      throw new Error('ropes, cloths and soft bodies are added before init, for now')
     }
     const entry = this.sets.find((each) => each.set === thing)
     const passes = this.particlePasses

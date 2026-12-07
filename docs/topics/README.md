@@ -5,7 +5,7 @@
 Everything we have met while building FORCE, concepts and sources, and how far we went with each
 one. Use it to look up a term, to find what to read, or to pick what to explore next.
 
-- **408 concepts:** ● 33 studied · ◐ 217 seen · ○ 158 mentioned
+- **408 concepts:** ● 33 studied · ◐ 218 seen · ○ 157 mentioned
 - **242 sources:** ● 15 studied · ◐ 17 seen · ○ 210 mentioned · read by Claude: 124 parts, 51 in full
 
 | | Status | What it means |
@@ -227,7 +227,7 @@ How things move, collide and stay together.
 | ◐ | Simulation step | What an engine repeats over and over: apply forces, find contacts, fix them, move everything | Physics engine | [001](../logbook/001-the-flip-book.md) |
 | ◐ | Sleeping | Pausing bodies that have come to rest, until something wakes them up; for particles, leaving in place one that hardly moved in a step |  | [004](../logbook/004-the-detour.md) |
 | ○ | Sliver element | A tetrahedron almost flat at rest: the least push moves it a lot, and it shakes | Tetrahedral mesh | [[LAB] Squishies](https://casestudies.forged.build/lab-squishies/) |
-| ○ | Soft body | An object that squashes and bounces back, like jelly |  | [Ten Minute Physics](https://matthias-research.github.io/pages/tenMinutePhysics/index.html) |
+| ◐ | Soft body | An object that squashes and bounces back, like jelly |  | [Ten Minute Physics](https://matthias-research.github.io/pages/tenMinutePhysics/index.html) |
 | ◐ | Soft constraint | A constraint allowed to give a little, like a spring with a damper, instead of being perfectly rigid | Constraint | [Solver2D](https://box2d.org/posts/2024/02/solver2d/) |
 | ○ | Soft spheres | Spheres allowed to overlap a little, pushed apart by a force that grows with the overlap, as an elastic ball would |  | [Data structures and algorithms for contact detection in numerical simulation of discrete particle systems](https://www2.msm.ctw.utwente.nl/sluding/PAPERS/OgarkoWCPT2010.pdf) |
 | ● | **[Soft Step](soft-step.md)** | The solver of Box2D since version 3: every rule is a stiff spring, solved once in each of a few substeps, with a relax pass | Solver | [004](../logbook/004-the-detour.md) |

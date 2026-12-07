@@ -135,6 +135,7 @@ This is where we tell how FORCE gets built, one step at a time. If you are new h
 | 126 | [Two Pages Move Over](./logbook/126-two-pages-move-over.md) | The page about drawing particles and the fountain on the package: the first as it looked, the fountain made again as a jet of grains in sets that come and go, since particles now meet and do not bounce; a speed limit raised for a thin jet |
 | 127 | [Ropes and a Cloth on the World](./logbook/127-ropes-and-a-cloth-on-the-world.md) | `new Rope` and `new Cloth` added to a world, which lays them out and joins them when it starts; the demos of ropes and of the cloth on them, as they looked; worlds with ropes or cloths on the shaders for sizes (decision 088); a register that could not be read back, and a sentence of decision 082 corrected |
 | 128 | [The Code Behind Each Demo](./logbook/128-the-code-behind-each-demo.md) | A button on every demo with a code file of its own that shows that code, colored on black, loaded only when pressed; a panel that scrolls and leaves the button free; a faster ball under the pointer; bodies of one's own and ties between them decided for after the release (decision 089) |
+| 129 | [A Sack of Ropes](./logbook/129-a-sack-of-ropes.md) | A net of ropes hung as a sack, wooden balls inside: `SoftBody` and `world.tie` of decision 089 built for it; long ropes left stretchy by a few passes; a grid of 8 bodies a cell that let balls through, now 16 (decision 090) |
 
 ## For reference
 

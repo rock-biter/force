@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { Cloth, Rope, World } from '../src/index.js'
+import { Cloth, Rope, SoftBody, World } from '../src/index.js'
+import { tieLinks } from '../src/tie.js'
 
 /** Whether no two springs of a group share a particle: what lets the GPU solve a group at once. */
 const groupsApart = (links: readonly (readonly [number, number, number, ...unknown[]])[]) => {
@@ -94,5 +95,128 @@ describe('A world with ropes and cloths', () => {
       world.prepare(new Cloth({ columns: 2, rows: 2 }) as unknown as Rope as never),
     ).toThrow(Error)
     expect(() => world.add(new Cloth({ columns: 2, rows: 2 }))).not.toThrow()
+  })
+})
+
+describe('Ties', () => {
+  /** Two ropes of 3 particles, 1 m apart along x, laid out as a world would: names 0 to 5. */
+  const two = () => {
+    const one = new Rope({ particles: 3, position: [0, 0, 0] })
+    const other = new Rope({ particles: 3, position: [1, 0, 0] })
+    const positions = new Float32Array(6 * 4)
+    positions.set(one.weave(0.1).positions, 0)
+    positions.set(other.weave(0.1).positions, 12)
+    one.first = 0
+    other.first = 3
+    return { one, other, positions }
+  }
+
+  it('rest at the distance between their particles at the start, unless told', () => {
+    const { one, other, positions } = two()
+    const [first, second] = tieLinks(
+      [
+        { one, i: 0, other, j: 0 },
+        { one, i: 2, other, j: 2, rest: 0.5, give: 2 },
+      ],
+      positions,
+      4,
+    )
+    expect(first.slice(0, 2)).toEqual([0, 3])
+    expect(+first[3].toFixed(5)).toBe(1)
+    expect(second.slice(0, 2)).toEqual([2, 5])
+    expect(second[3]).toBe(0.5)
+    expect(second[5]).toBe(0.002)
+  })
+
+  it('sit in groups of their own, after the others, that share no particle', () => {
+    const { one, other, positions } = two()
+    const links = tieLinks(
+      [
+        { one, i: 1, other, j: 0 },
+        { one, i: 1, other, j: 1 },
+        { one, i: 1, other, j: 2 },
+        { one, i: 0, other, j: 0 },
+        { one, i: 2, other, j: 1 },
+      ],
+      positions,
+      2,
+    )
+    expect(links.map((link) => link[2])).toEqual([2, 3, 4, 3, 2])
+    const seen = new Set<string>()
+    for (const [a, b, group] of links)
+      for (const end of [a, b]) {
+        expect(seen.has(`${group}:${end}`)).toBe(false)
+        seen.add(`${group}:${end}`)
+      }
+  })
+
+  it('refuse a particle a thing does not have, or two in one place with no length', () => {
+    const { one, other, positions } = two()
+    expect(() => tieLinks([{ one, i: 3, other, j: 0 }], positions, 0)).toThrow(RangeError)
+    positions.set(positions.subarray(0, 3), 12) // particle 3 where particle 0 is
+    expect(() => tieLinks([{ one, i: 0, other, j: 0 }], positions, 0)).toThrow(RangeError)
+    expect(() => tieLinks([{ one, i: 0, other, j: 0, rest: 0.2 }], positions, 0)).not.toThrow()
+  })
+
+  it('are made in a world, between things it was given, before it starts', () => {
+    const world = new World({ particles: { radius: 0.1 } })
+    const one = new Rope({ particles: 3 })
+    const other = new Rope({ particles: 3 })
+    expect(() => world.tie(one, 0, other, 0)).toThrow(Error)
+    world.add(one, other)
+    expect(() => world.tie(one, 0, other, 0)).not.toThrow()
+    expect(() => world.tie(one, 0.5, other, 0)).toThrow(RangeError)
+    expect(() => world.tie(one, 1, one, 1)).toThrow(RangeError)
+    expect(() => world.tie(one, 0, other, 0, { rest: 0 })).toThrow(RangeError)
+    expect(() => world.tie(one, 0, one, 2)).not.toThrow() // a rope tied into a ring
+  })
+})
+
+describe('SoftBody', () => {
+  /** A square of four particles, 1 m a side, joined around and across. */
+  const square = () => new Float32Array([0, 0, 0, 1, 1, 0, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1])
+
+  it('rests each spring at the distance of its particles at the start', () => {
+    const body = new SoftBody({ positions: square(), springs: [0, 1, 1, 2, 0, 2], give: 2 })
+    const { links } = body.weave(0.1)
+    expect(links.map(([a, b, , rest]) => [a, b, +rest.toFixed(5)])).toEqual([
+      [0, 1, 1],
+      [1, 2, 1],
+      [0, 2, +Math.SQRT2.toFixed(5)],
+    ])
+    expect(links[0][5]).toBe(0.002)
+  })
+
+  it('finds groups that share no particle', () => {
+    const body = new SoftBody({
+      positions: square(),
+      springs: [0, 1, 1, 2, 2, 3, 3, 0, 0, 2, 1, 3],
+    })
+    const { links } = body.weave(0.1)
+    expect(groupsApart(links)).toBe(true)
+  })
+
+  it('takes a spring of its own, and holds what it is told', () => {
+    const body = new SoftBody({ positions: square() }).spring(0, 3, { rest: 0.5 }).pin(1, 2)
+    const { positions, links } = body.weave(0.1)
+    expect(links[0][3]).toBe(0.5)
+    expect([3, 7, 11, 15].map((k) => positions[k])).toEqual([1, 0, 0, 1])
+  })
+
+  it('refuses what cannot be', () => {
+    expect(() => new SoftBody({ positions: new Float32Array(6) })).toThrow(RangeError)
+    expect(() => new SoftBody({ positions: square(), springs: [0] })).toThrow(RangeError)
+    expect(() => new SoftBody({ positions: square(), springs: [0, 4] })).toThrow(RangeError)
+    expect(() => new SoftBody({ positions: square(), springs: [1, 1] })).toThrow(RangeError)
+    const twice = new Float32Array([0, 0, 0, 1, 0, 0, 0, 1])
+    expect(() => new SoftBody({ positions: twice, springs: [0, 1] }).weave(0.1)).toThrow(RangeError)
+  })
+
+  it('goes in a world with particles, and can be tied', () => {
+    expect(() => new World().add(new SoftBody({ positions: square() }))).toThrow(Error)
+    const world = new World({ particles: { radius: 0.1 } })
+    const body = world.add(new SoftBody({ positions: square() }))
+    const rope = world.add(new Rope({ particles: 3 }))
+    expect(() => world.tie(body, 3, rope, 0)).not.toThrow()
   })
 })

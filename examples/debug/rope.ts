@@ -71,6 +71,11 @@ export interface RopeSource {
    * shorter, if the particles run out.
    */
   readonly length: number
+  /**
+   * Or the names along the ropes, `length` to a rope, one rope after the other: a rope then goes
+   * through particles that are not named in a row, as the knots of a net, each shared by two.
+   */
+  readonly names?: ArrayLike<number>
 }
 
 /** How a rope is drawn: a box, a cylinder, or a flat ribbon, the particles in its middle. */
@@ -183,23 +188,25 @@ export class RopeView {
     wires = false,
   ) {
     const { particleCount, length: ropeLength } = world
+    // A ring for each place along a rope: one for each particle, or one for each name given.
+    const slots = world.names?.length ?? particleCount
     const ring = ringOf(look)
     const sides = ring.vertices.length
     const each = sides + ring.cap.length // vertices per particle
 
     // Every particle has the same vertices: its ring, then its cap. Only the caps of the two ends
     // of a rope are in a triangle: a vertex in no triangle is never drawn, and costs only memory.
-    const corner = new Float32Array(particleCount * each * 4)
-    for (let i = 0; i < particleCount; i++) {
+    const corner = new Float32Array(slots * each * 4)
+    for (let i = 0; i < slots; i++) {
       for (const [k, vertex] of ring.vertices.entries()) corner.set(vertex, (i * each + k) * 4)
       // A cap vertex has no normal in the ring: by that the shader knows it.
       for (const [k, vertex] of ring.cap.entries())
         corner.set([...vertex, 0, 0], (i * each + sides + k) * 4)
     }
     const index: number[] = []
-    for (let i = 0; i < particleCount; i++) {
+    for (let i = 0; i < slots; i++) {
       const along = i % ropeLength
-      const last = along === ropeLength - 1 || i === particleCount - 1
+      const last = along === ropeLength - 1 || i === slots - 1
       // the sides, from this ring to the next
       if (!last)
         for (const [p, q] of ring.faces) {
@@ -219,7 +226,7 @@ export class RopeView {
     // three.js wants a position, and counts the vertices by it: it is never read.
     this.geometry.setAttribute(
       'position',
-      new Float32BufferAttribute(new Float32Array(particleCount * each * 3), 3),
+      new Float32BufferAttribute(new Float32Array(slots * each * 3), 3),
     )
 
     // The simulation's own buffers, read by the vertex shader: no copy.
@@ -229,18 +236,28 @@ export class RopeView {
     const registerData = new StorageBufferAttribute(new Uint32Array(particleCount), 1)
     useExternalBuffer(renderer, registerData, world.registerBuffer)
     const register = storage(registerData, 'uint', particleCount).toReadOnly()
-    /** Where the particle with this name is, in the world. */
-    const at = (name: Node<'int'>) =>
-      positions.element(register.element(name)).xyz as unknown as Node<'vec3'>
+    // the name at each place, when they were given
+    const names = world.names
+      ? storage(
+          new StorageBufferAttribute(Uint32Array.from(world.names), 1),
+          'uint',
+          slots,
+        ).toReadOnly()
+      : undefined
+    /** Where the particle at this place of the ropes is, in the world. */
+    const at = (slot: Node<'int'>) => {
+      const name = (names ? names.element(slot) : slot) as unknown as Node<'int'>
+      return positions.element(register.element(name)).xyz as unknown as Node<'vec3'>
+    }
 
-    // The particle of this vertex, and where it is in its rope.
-    const name = int(vertexIndex).div(each) as unknown as Node<'int'>
-    const along = name.mod(ropeLength) as unknown as Node<'int'>
-    const first = name.sub(along) as unknown as Node<'int'>
-    // the last particle of this rope, counted from its first: the last rope may be a short one
+    // The place of this vertex, and how far along its rope it is.
+    const slot = int(vertexIndex).div(each) as unknown as Node<'int'>
+    const along = slot.mod(ropeLength) as unknown as Node<'int'>
+    const first = slot.sub(along) as unknown as Node<'int'>
+    // the last place of this rope, counted from its first: the last rope may be a short one
     const end = least(
       int(ropeLength - 1) as unknown as Node<'int'>,
-      int(particleCount - 1).sub(first) as unknown as Node<'int'>,
+      int(slots - 1).sub(first) as unknown as Node<'int'>,
     )
     /** The particle that far along this rope, or the end of the rope if there is none. */
     const particle = (k: Node<'int'>) => at(first.add(least(k, end)) as unknown as Node<'int'>)
