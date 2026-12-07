@@ -518,10 +518,22 @@ fn near(i: u32, j: u32) -> bool {
   return between.apart < reach;
 }
 
+/**
+ * A cell's three whole coordinates mixed into one number, for its place in a table: each times a
+ * large odd number, and the three added. They were joined with XOR once, as the usual spatial hash
+ * has it: then a cell and the cell mirrored through the origin on two axes, (1, 1, 1) and
+ * (-1, -1, 1), got the same number, since negating two odd products leaves their XOR as it was.
+ * Four cells around the middle of a scene shared one place, and a body past its places was lost
+ * to them (chapter 133). Added, no two cells of a block 17 cells a side share a place in a table of
+ * 16 384, nor of a block 11 a side in one of 2048. The same in meeting.wgsl.
+ */
+fn mixed(coords: vec3i) -> u32 {
+  return u32(coords.x) * 73856093u + u32(coords.y) * 19349663u + u32(coords.z) * 83492791u;
+}
+
 /** The cell a point is in, as its place in the table. */
 fn cellOf(coords: vec3i) -> u32 {
-  let mixed = (u32(coords.x) * 73856093u) ^ (u32(coords.y) * 19349663u) ^ (u32(coords.z) * 83492791u);
-  return (mixed & (params.cells - 1)) * (PLACES + 1);
+  return (mixed(coords) & (params.cells - 1)) * (PLACES + 1);
 }
 
 /** Forgets every contact of a set. */
@@ -593,8 +605,7 @@ fn mark(@builtin(global_invocation_id) id: vec3u) {
 
 /** A cell of the second grid, as its place in the table. */
 fn coverOf(coords: vec3i) -> u32 {
-  let mixed = (u32(coords.x) * 73856093u) ^ (u32(coords.y) * 19349663u) ^ (u32(coords.z) * 83492791u);
-  return (mixed & (params.coverCells - 1)) * (COVER_PLACES + 1);
+  return (mixed(coords) & (params.coverCells - 1)) * (COVER_PLACES + 1);
 }
 
 // This one is a launch over the cells of the second grid.

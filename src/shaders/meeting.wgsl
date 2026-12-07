@@ -120,8 +120,9 @@ fn rotate(q: vec4f, v: vec3f) -> vec3f {
 
 /** The cell of the second grid a point is in, as its place in the table. */
 fn cellOf(point: vec3f) -> u32 {
+  // as coverOf in bodies.wgsl: each coordinate times a large odd number, the three added
   let coords = vec3i(floor(point / COVER));
-  let mixed = (u32(coords.x) * 73856093u) ^ (u32(coords.y) * 19349663u) ^ (u32(coords.z) * 83492791u);
+  let mixed = u32(coords.x) * 73856093u + u32(coords.y) * 19349663u + u32(coords.z) * 83492791u;
   return (mixed & (grains.cells - 1)) * (COVER_PLACES + 1);
 }
 

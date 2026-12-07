@@ -105,6 +105,8 @@ The choices that shape FORCE, one per page: what we decided, why, what we left o
 | 090 | [The grid where particles find bodies](./090-the-grid-where-particles-find-bodies.md) | Accepted | December 7, 2026 |
 | 091 | [The order of new shapes](./091-the-order-of-new-shapes.md) | Accepted | December 7, 2026 |
 | 092 | [A capsule as three.js draws it](./092-a-capsule-as-three-js-draws-it.md) | Accepted | December 7, 2026 |
+| 093 | [A hand that grabs a cloth](./093-a-hand-that-grabs-a-cloth.md) | Accepted | December 7, 2026 |
+| 094 | [A cloth with a thickness](./094-a-cloth-with-a-thickness.md) | Accepted | December 7, 2026 |
 
 ## Rules
 

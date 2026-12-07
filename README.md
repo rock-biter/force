@@ -92,7 +92,8 @@ served from HTTPS or localhost. On TypeScript 5, also install
 *December 7, 2026.* Version 0.2.0: rigid boxes and balls, particles, walls, ropes, cloths and soft
 bodies of your own. The [documentation](https://rock-biter.github.io/force/docs/) explains how to use
 it and how a step works inside, with live examples. Rigid [capsules](./docs/logbook/132-capsules.md)
-are in, for the next version; next, convex hulls, studied before they are built. The whole story is in the [logbook](./docs/README.md).
+are in, for the next version, with a [cloth that covers a pile](./docs/logbook/133-a-cloth-over-a-pile.md)
+of them and that the pointer drags; next, convex hulls, studied before they are built. The whole story is in the [logbook](./docs/README.md).
 
 ## Development
 

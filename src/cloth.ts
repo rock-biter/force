@@ -32,6 +32,12 @@ export interface ClothOptions {
   damping?: number
   /** The mass of a particle, in kg, or the mass of the particle in column a of row b. Default: 1. */
   mass?: number | ((column: number, row: number) => number)
+  /**
+   * In meters: rigid bodies and loose particles meet the cloth as a surface this thick, pushed
+   * along its normal blended over its neighbours, not as its spheres (decision 094). Every cloth
+   * of a world that has one has the same. Default: none, its spheres.
+   */
+  thickness?: number
 }
 
 /** A cloth of particles joined by springs. */
@@ -42,6 +48,8 @@ export class Cloth {
   private readonly held = new Set<number>()
   /** The name of its first particle in the world it is in, once the world has started; -1 before. */
   first = -1
+  /** The thickness it was given, in meters, if any (decision 094). */
+  readonly thickness: number | undefined
 
   /** @throws {RangeError} If a size or a number cannot be. */
   constructor(options: ClothOptions) {
@@ -58,6 +66,11 @@ export class Cloth {
     ) {
       throw new RangeError('the give and the damping of a cloth must be 0 or more')
     }
+    const { thickness } = options
+    if (thickness !== undefined && !(thickness > 0 && Number.isFinite(thickness))) {
+      throw new RangeError(`the thickness of a cloth must be more than 0 meters, got ${thickness}`)
+    }
+    this.thickness = thickness
     this.columns = columns
     this.rows = rows
     this.options = { ...options }

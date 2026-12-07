@@ -1464,7 +1464,8 @@
         "docs/logbook/082-forty-three-devices.md",
         "docs/logbook/088-crates-on-the-gpu.md",
         "docs/logbook/129-a-sack-of-ropes.md",
-        "docs/decisions/090-the-grid-where-particles-find-bodies.md"
+        "docs/decisions/090-the-grid-where-particles-find-bodies.md",
+        "docs/logbook/133-a-cloth-over-a-pile.md"
       ],
       "code": [
         "src/shaders/particles/cells-table.wgsl",
@@ -1692,7 +1693,7 @@
         "mentioned": "2026-11-08"
       },
       "related": ["collision-detection"],
-      "citedIn": ["docs/logbook/004-the-detour.md"]
+      "citedIn": ["docs/logbook/004-the-detour.md", "docs/logbook/133-a-cloth-over-a-pile.md"]
     },
     {
       "id": "contact-events",
@@ -6791,7 +6792,8 @@
         "advanced-character-physics",
         "docs/logbook/131-the-shapes-of-other-engines.md",
         "docs/topics/collider-shape.md",
-        "docs/logbook/132-capsules.md"
+        "docs/logbook/132-capsules.md",
+        "docs/logbook/133-a-cloth-over-a-pile.md"
       ]
     },
     {
@@ -8330,7 +8332,10 @@
         "mentioned": "2026-11-20"
       },
       "about": ["spatial-hashing", "uniform-grid"],
-      "citedIn": ["docs/logbook/036-the-address-book.md"],
+      "citedIn": [
+        "docs/logbook/036-the-address-book.md",
+        "docs/logbook/133-a-cloth-over-a-pile.md"
+      ],
       "url": "https://matthias-research.github.io/pages/publications/tetraederCollision.pdf",
       "file": "library/optimized-spatial-hashing.pdf",
       "authors": "Matthias Teschner, Bruno Heidelberger, Matthias Müller, Danat Pomeranets, Markus Gross",
@@ -8659,13 +8664,17 @@
       "id": "hash-collision",
       "kind": "concept",
       "title": "Hash collision",
-      "summary": "Two different cells that get the same slot of a hash table, so their particles must be told apart",
+      "summary": "Two different cells that get the same slot of a hash table, so their particles must be checked apart; with odd numbers joined by XOR, a cell and its mirror through the origin on two axes always share one (chapter 133)",
       "area": "gpu",
       "status": "seen",
       "since": {
         "seen": "2026-11-25"
       },
-      "citedIn": ["ogarko-luding-contact-detection", "docs/logbook/051-read-once.md"],
+      "citedIn": [
+        "ogarko-luding-contact-detection",
+        "docs/logbook/051-read-once.md",
+        "docs/logbook/133-a-cloth-over-a-pile.md"
+      ],
       "related": ["spatial-hashing"],
       "code": ["examples/heap-lab/main.ts"]
     },
@@ -9399,7 +9408,8 @@
         "docs/logbook/067-a-hand-on-the-cloth.md",
         "docs/logbook/074-a-particle-in-every-square.md",
         "docs/logbook/081-a-t-shirt-shows-the-limits.md",
-        "forged-lab-squishies"
+        "forged-lab-squishies",
+        "docs/logbook/133-a-cloth-over-a-pile.md"
       ]
     },
     {
@@ -9412,7 +9422,10 @@
       "since": {
         "seen": "2026-11-26"
       },
-      "citedIn": ["docs/logbook/067-a-hand-on-the-cloth.md"]
+      "citedIn": [
+        "docs/logbook/067-a-hand-on-the-cloth.md",
+        "docs/logbook/133-a-cloth-over-a-pile.md"
+      ]
     },
     {
       "id": "force-field",
@@ -10353,7 +10366,8 @@
         "docs/logbook/086-who-moves-whom.md",
         "docs/logbook/097-a-cloth-that-holds-a-crate.md",
         "docs/logbook/100-a-net-in-no-wind.md",
-        "docs/logbook/119-ropes-and-cloths-in-other-engines.md"
+        "docs/logbook/119-ropes-and-cloths-in-other-engines.md",
+        "docs/logbook/133-a-cloth-over-a-pile.md"
       ],
       "code": [
         "src/shaders/particles/round-cells-surface.wgsl",
@@ -10390,7 +10404,8 @@
       "related": ["cloth-surface-contact"],
       "citedIn": [
         "docs/logbook/077-the-surface-of-a-cloth.md",
-        "docs/decisions/047-pushed-by-the-surface.md"
+        "docs/decisions/047-pushed-by-the-surface.md",
+        "docs/logbook/133-a-cloth-over-a-pile.md"
       ],
       "code": ["src/shaders/particles/round-cells-surface.wgsl"]
     },

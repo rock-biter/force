@@ -37,6 +37,16 @@ A seventeenth body is not written there, and the particles of that cell go throu
 warning. With 8 places, the balls packed in the net of ropes lost contacts: over 300 steps, 7
 particles of the net ended inside a ball with 12 balls, 65 with 20; with 16 places, none.
 
+A cell's place in the table comes from its three coordinates, each times a large odd number, the
+three added. In 0.2.0 they were joined with XOR: then a cell and the one mirrored through the
+origin on two axes, (1, 1, 1) and (−1, −1, 1), shared a place, and four cells around the middle of
+a scene shared one. Under a cloth that covered a pile there, a ball came seventeenth in such a place
+and the cloth sank into it ([chapter 133](../logbook/133-a-cloth-over-a-pile.md)).
+
+A cloth with a `thickness` ([decision 094](../decisions/094-a-cloth-with-a-thickness.md)) meets a
+body as a surface: its particle leaves the body along the cloth's normal, away from the body, until
+it is half the thickness from it, and not along the line from the body's nearest point.
+
 ## The push, shared by lightness
 
 The particle goes out by the shortest way: out of the nearest face of a box, or straight away from

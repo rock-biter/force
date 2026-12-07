@@ -55,6 +55,8 @@ export { SoftBody, type SoftBodyOptions, type SpringOptions } from './soft-body.
 export type { TieOptions } from './tie.js'
 export { Wall, type WallOptions } from './wall.js'
 export {
+  type GrabOptions,
+  type Grip,
   type ParticleSettings,
   type Thing,
   World,

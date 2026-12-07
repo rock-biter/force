@@ -109,9 +109,10 @@ Never `dispose()` an attribute that wraps a world's buffer: three.js would destr
 |---|---|
 | `World` | `add`, `prepare`, `remove`, `tie`, `init`, `update`, `run`, `set`, `particles.set`, `clear`, `destroy`, `bodyBuffer`, `bodyCount`, `particles.{buffer,count,registerBuffer,sizesBuffer,velocityBuffer}` |
 | `Body` | `{ shape, type, position, turn, velocity, spin, mass or density }`; `moveTo`, `place`, `reshape`, `reset` |
+| `world.grab` | `await world.grab(rayOrigin, rayDirection, { reach, pull })` → `Grip` or undefined; `grip.moveTo(point)`, `grip.release()`: drag a cloth, rope or soft body (after 0.2.0) |
 | `Particles` | `{ positions, sizes?, velocities? }`: a set of loose particles |
 | `Rope` | `{ particles or length, position, turn }` or `{ from, to }`; `pin`, `pinStart`, `pinEnd`; `first`, `count` |
-| `Cloth` | `{ columns, rows, position, turn, links: 4/8/12, give, bendGive, damping, mass }`; `pin`, `pinRow`, `pinColumn`, `pinCorners`; laid out as a three.js `PlaneGeometry` |
+| `Cloth` | `{ columns, rows, position, turn, links: 4/8/12, give, bendGive, damping, mass, thickness }` (thickness after 0.2.0: bodies meet it as a surface; as thick as its particles so no corner slips between them); `pin`, `pinRow`, `pinColumn`, `pinCorners`; laid out as a three.js `PlaneGeometry` |
 | `SoftBody` | `{ positions, springs: [a, b, ...], give, damping }`; `spring(a, b, options)`, `pin` |
 | `Wall`, `Ground` | `new Wall({ normal, constant })`; `new Ground()` is the floor at y = 0 |
 | `PointGravity` | `{ position, strength, falloff: 'none' / 'linear' / 'inverse-square', radius, range }`, in `gravity: [...]`; its fields can change while the world runs |

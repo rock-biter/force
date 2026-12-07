@@ -1,4 +1,4 @@
-import { BODY_FLOATS, Bodies, Body } from './bodies.js'
+import { BODY_FLOATS, Bodies, Body, type Vec3 } from './bodies.js'
 import { type BodyPasses, makeBodyPasses, WALLS } from './body-passes.js'
 import { Cloth } from './cloth.js'
 import { FixedTimestep } from './fixed-timestep.js'
@@ -138,6 +138,35 @@ export interface WorldParticles {
 /** What a world holds: rigid bodies, sets of loose particles, and walls. */
 export type Thing = Body | Particles | Wall | Rope | Cloth | SoftBody
 
+/** A rope, a cloth or a soft body of a world, with the names of its particles. */
+interface WovenNames {
+  thing: WovenThing
+  first: number
+  count: number
+}
+
+/** How a hand takes hold of a cloth, a rope or a soft body (decision 093). */
+export interface GrabOptions {
+  /**
+   * In meters: the hand holds the particles of the same thing this far from the one picked,
+   * along a cloth or a rope, straight through a soft body; firmly in the middle and less and less
+   * toward the rim. Default: 10 radii of the world's particles.
+   */
+  reach?: number
+  /** The share of the way to its point the hand pulls them in a step, more than 0 and 1 at most. Default: 0.9. */
+  pull?: number
+}
+
+/** A hand that holds a cloth, a rope or a soft body: made by `world.grab`. */
+export interface Grip {
+  /** Where it took hold, in meters: on the ray, as deep as the particle it picked. */
+  readonly point: Vec3
+  /** Where the hand goes: it follows, a share of the way at each step, never faster than a particle may go. */
+  moveTo(point: Vec3): void
+  /** Lets go: what it held keeps the speed the hand gave it. */
+  release(): void
+}
+
 /** Whether a thing is particles joined by springs: a rope, a cloth or a soft body. */
 const isWoven = (thing: Thing): thing is WovenThing =>
   thing instanceof Rope || thing instanceof Cloth || thing instanceof SoftBody
@@ -156,6 +185,12 @@ const SPEED_SHARE = 1
 /** The most of g × h² under which a particle at rest stays where it is (decision 064). */
 const REST_MOST = 0.3
 /** Cells of the grid where particles find the bodies, for each body: a large one covers many. */
+/** Places in the path of a hand on a cloth: a handle for each substep of the steps of one run. */
+const HAND_ROOM = 1024
+/** How near the pointer's ray a particle must be to be picked, in its radii (decision 093). */
+const PICK_RADII = 1.5
+/** The share of the way to its point a hand covers in a step, as on the old pages of curtains. */
+const HAND_FOLLOW = 0.35
 const COVER_CELLS_EACH = 64
 const COVER_CELLS_LEAST = 16384
 
@@ -203,8 +238,12 @@ export class World {
   /** Which copies of the shaders `kit` has: with a radius for each particle, with springs. */
   private kitKey = ''
   private particlePasses: ParticlePasses | undefined
-  /** A buffer the passes of the particles ask for, for a hand on a cloth: not used yet. */
+  /** Where the hand on a cloth is at each substep of a run, for grab.wgsl (decision 093). */
   private handPath: GPUBuffer | undefined
+  /** The hand that holds a cloth, a rope or a soft body now, if any. */
+  private hand: Hand | undefined
+  /** The ropes, cloths and soft bodies of the world, with the names of their particles. */
+  private wovenNames: WovenNames[] = []
   /** How the bodies are solved, as `set` last said it: for passes made again later. */
   private friction: number | undefined
   private rolling: number | undefined
@@ -481,6 +520,8 @@ export class World {
     this.told = -1
     this.particlePasses?.destroy()
     this.particlePasses = undefined
+    this.hand = undefined
+    this.wovenNames = []
     this.sets = []
     this.comings = []
     this.sorting = false
@@ -495,17 +536,31 @@ export class World {
       // (decision 088). It still compiles one copy, the one it needs.
       const sized = grains.sizes === true || woven.length > 0
       const springing = woven.length > 0
-      const key = `${sized}:${springing}`
+      // Cloths with a thickness meet things with their surface (decision 094): one for the world.
+      const thick = woven.flatMap((thing) =>
+        thing instanceof Cloth && thing.thickness !== undefined ? [thing.thickness] : [],
+      )
+      if (thick.some((each) => each !== thick[0])) {
+        throw new RangeError(`the cloths of a world have one thickness, got ${thick.join(', ')}`)
+      }
+      const surfaced = thick.length > 0
+      const key = `${sized}:${springing}:${surfaced}`
       if (!this.kit || this.kitKey !== key) {
         this.kit = await makeParticlePipelines(device, {
           sizes: sized,
           springs: springing,
+          // the hand that drags a rope, a cloth or a soft body (decision 093)
+          cloth: springing,
+          surface: surfaced,
           meeting: true,
         })
         this.kitKey = key
         still()
       }
-      this.handPath ??= device.createBuffer({ size: 16, usage: GPUBufferUsage.COPY_SRC })
+      this.handPath ??= device.createBuffer({
+        size: HAND_ROOM * 16,
+        usage: GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST,
+      })
       const weaves = woven.map((thing) => thing.weave(radius))
       // The particles one after the other: the ropes and the cloths, then the sets added, then
       // those prepared, which wait after all the others (decision 087).
@@ -522,9 +577,11 @@ export class World {
       const bodyOf = springing ? new Uint32Array(count) : undefined
       const links: Link[] = []
       let first = 0
+      this.wovenNames = []
       weaves.forEach((each, k) => {
         const thing = woven[k]
         thing.first = first
+        this.wovenNames.push({ thing, first, count: each.positions.length / 4 })
         positions.set(each.positions, first * 4)
         bodyOf?.fill(k + 1, first, first + each.positions.length / 4)
         for (const [a, b, ...rest] of each.links) links.push([a + first, b + first, ...rest])
@@ -563,6 +620,18 @@ export class World {
         names: this.names,
         present: this.present,
         bodyOf,
+        // The shape of each rope, cloth and soft body, in the order of their numbers: only a cloth
+        // with a thickness has a surface (normals.wgsl, decision 094).
+        nets: this.wovenNames.map(({ thing, first }) =>
+          thing instanceof Cloth
+            ? {
+                first,
+                columns: thing.columns,
+                rows: thing.rows,
+                always: thing.thickness !== undefined,
+              }
+            : { first, columns: 1, rows: 1, always: false },
+        ),
         links: springing ? links : undefined,
         // as many groups as the springs need: each is one more pass
         maxSpringGroups: Math.max(
@@ -585,6 +654,14 @@ export class World {
       })
       // each spring with the give and the damping of its rope or cloth
       if (springing) this.particlePasses.setSprings(this.springRounds(), 0, 0, 0)
+      if (surfaced) {
+        // Half the thickness: how far from the cloth's middle a grain or a body rests. A rounded
+        // edge, and no tethers (decisions 047, 094).
+        const half = thick[0] / 2
+        this.particlePasses.setSurfaced('net')
+        this.particlePasses.setSurface(half, true)
+        this.particlePasses.setCloth(0, 0, true, half)
+      }
       this.applyParticles()
     }
     this.started = true
@@ -597,6 +674,8 @@ export class World {
    */
   clear(): void {
     this.fillings++
+    this.hand = undefined
+    this.wovenNames = []
     this.table.clear()
     if (this.started && this.bodyPasses) {
       this.bodyPasses.write(this.table.data)
@@ -772,7 +851,12 @@ export class World {
         particles.setPresent(this.present, false)
         this.sorting = false
       }
-      for (let s = 0; s < steps; s++) particles.encode(encoder, 0)
+      // The hand on a cloth: where it is at each substep of these steps, and each step reads its own.
+      const substeps = this.substeps
+      if (this.hand) this.hand.path(steps, substeps)
+      for (let s = 0; s < steps; s++) {
+        particles.encode(encoder, Math.min(s * substeps, HAND_ROOM - substeps))
+      }
       this.device.queue.submit([encoder.finish()])
     } else {
       bodyPasses.run(steps)
@@ -781,10 +865,127 @@ export class World {
   }
 
   /**
+   * Takes hold of the rope, cloth or soft body a ray meets, as three.js's `Raycaster` gives it:
+   * from `origin`, along `direction`, any length (decision 093). It picks the particle of theirs
+   * nearest the origin among those within 1.5 radii of the ray, and holds it with its neighbours.
+   * Async, since it reads the particles back from the GPU: a few milliseconds. Gives nothing if
+   * the ray meets none, or if the world was cleared or started again meanwhile. A world has one
+   * hand: a new grab lets the last one go.
+   *
+   * @throws {Error} If the world has not started, or has no particles.
+   * @throws {RangeError} If the direction has no length, or the reach or the pull cannot be.
+   */
+  async grab(origin: Vec3, direction: Vec3, options: GrabOptions = {}): Promise<Grip | undefined> {
+    const passes = this.particlePasses
+    const grains = this.options.particles
+    if (!this.started || !passes || !grains)
+      throw new Error('a world grabs after init, with particles')
+    const { radius } = grains
+    const { reach = 10 * radius, pull = 0.9 } = options
+    if (!(reach > 0 && Number.isFinite(reach))) {
+      throw new RangeError(`the reach of a hand must be more than 0 meters, got ${reach}`)
+    }
+    if (!(pull > 0 && pull <= 1)) {
+      throw new RangeError(`the pull of a hand must be more than 0 and 1 at most, got ${pull}`)
+    }
+    const length = Math.hypot(...direction)
+    if (!(length > 0)) throw new RangeError('a direction of length 0 says no way')
+    const way = direction.map((v) => v / length)
+    this.hand?.release()
+    const register = passes.registerBuffer
+    const names = this.wovenNames.reduce((sum, each) => sum + each.count, 0)
+    if (!register || names === 0) return undefined
+    // A copy of where the particles are, and of the row of each name.
+    const filling = this.fillings
+    const positionBuffer = passes.positionBuffer
+    const copy = this.device.createBuffer({
+      size: positionBuffer.size + names * 4,
+      usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+    })
+    const encoder = this.device.createCommandEncoder()
+    encoder.copyBufferToBuffer(positionBuffer, 0, copy, 0, positionBuffer.size)
+    encoder.copyBufferToBuffer(register, 0, copy, positionBuffer.size, names * 4)
+    this.device.queue.submit([encoder.finish()])
+    await copy.mapAsync(GPUMapMode.READ)
+    const data = copy.getMappedRange().slice(0)
+    copy.unmap()
+    copy.destroy()
+    if (this.fillings !== filling || this.particlePasses !== passes) return undefined
+    const positions = new Float32Array(data, 0, positionBuffer.size / 4)
+    const rowOf = new Uint32Array(data, positionBuffer.size, names)
+    const at = (name: number): Vec3 => {
+      const row = rowOf[name] * 4
+      return [positions[row], positions[row + 1], positions[row + 2]]
+    }
+    // The particle picked: within PICK_RADII radii of the ray, the nearest along it.
+    const near = (PICK_RADII * radius) ** 2
+    let depth = Number.POSITIVE_INFINITY
+    let picked: { owner: WovenNames; k: number } | undefined
+    for (const owner of this.wovenNames) {
+      for (let k = 0; k < owner.count; k++) {
+        const p = at(owner.first + k)
+        const to = [p[0] - origin[0], p[1] - origin[1], p[2] - origin[2]]
+        const along = to[0] * way[0] + to[1] * way[1] + to[2] * way[2]
+        if (along <= 0 || along >= depth) continue
+        if (to[0] ** 2 + to[1] ** 2 + to[2] ** 2 - along ** 2 < near) {
+          depth = along
+          picked = { owner, k }
+        }
+      }
+    }
+    if (!picked) return undefined
+    const point: Vec3 = [
+      origin[0] + way[0] * depth,
+      origin[1] + way[1] * depth,
+      origin[2] + way[2] * depth,
+    ]
+    // Whom it holds, and how firmly: 1 at the particle picked, falling to 0 at the reach.
+    const { owner, k: chosen } = picked
+    const thing = owner.thing
+    const gap = 2 * radius // one diameter apart, along a rope or a cloth
+    const from = at(owner.first + chosen)
+    const farOf = (k: number): number => {
+      if (thing instanceof Cloth) {
+        const a = (k % thing.columns) - (chosen % thing.columns)
+        const b = Math.floor(k / thing.columns) - Math.floor(chosen / thing.columns)
+        return Math.hypot(a, b) * gap
+      }
+      if (thing instanceof Rope) return Math.abs(k - chosen) * gap
+      const p = at(owner.first + k)
+      return Math.hypot(p[0] - from[0], p[1] - from[1], p[2] - from[2])
+    }
+    const held = new Float32Array(names * 4)
+    for (let k = 0; k < owner.count; k++) {
+      const far = farOf(k) / reach
+      if (far >= 1) continue
+      const p = at(owner.first + k)
+      held.set(
+        [p[0] - point[0], p[1] - point[1], p[2] - point[2], (1 - far * far) ** 2],
+        (owner.first + k) * 4,
+      )
+    }
+    passes.grab(held)
+    const handPath = this.handPath
+    if (!handPath) return undefined
+    // never farther in a substep than a particle may go: a radius, three quarters of one from 3
+    // substeps on (decisions 027 and 045)
+    const most = () => radius * (this.substeps >= 3 ? 0.75 : 1)
+    const hand = new Hand(this.device, handPath, passes, point, pull, most, (h) => {
+      // a hand of a world cleared or started again since is gone already: its passes too
+      if (this.hand !== h) return false
+      this.hand = undefined
+      return true
+    })
+    this.hand = hand
+    return hand
+  }
+
+  /**
    * Frees the GPU memory, and the device too if FORCE created it: a device that was given stays
    * with its owner. The world cannot be used after this.
    */
   destroy(): void {
+    this.hand = undefined
     this.particlePasses?.destroy()
     this.handPath?.destroy()
     this.bodyPasses?.destroy()
@@ -918,4 +1119,63 @@ export class World {
  */
 function particleWalls(walls: readonly (readonly number[])[]): [number, number, number, number][] {
   return walls.map(([x, y, z, constant]) => [x, y, z, -constant])
+}
+
+/**
+ * The hand of `world.grab` (decision 093): it holds what grab.wgsl drags, and writes where it is at
+ * every substep of each run, moving toward its point a share of the way at each step, never faster
+ * than a particle may go. The pull is for a step: shared out over the substeps, so that more of
+ * them do not pull harder.
+ */
+class Hand implements Grip {
+  readonly point: Vec3
+  private at: [number, number, number]
+  private target: Vec3
+
+  constructor(
+    private readonly device: GPUDevice,
+    private readonly handPath: GPUBuffer,
+    private readonly passes: ParticlePasses,
+    point: Vec3,
+    private readonly pull: number,
+    /** How far the hand may go in a substep, in meters. */
+    private readonly most: () => number,
+    /** Whether the hand was the world's until now: then its passes are still there. */
+    private readonly gone: (hand: Hand) => boolean,
+  ) {
+    this.point = point
+    this.at = [...point]
+    this.target = point
+  }
+
+  moveTo(point: Vec3): void {
+    this.target = point
+  }
+
+  release(): void {
+    if (this.gone(this)) this.passes.grab()
+  }
+
+  /** Writes where the hand is at each substep of so many steps, for the passes to read. */
+  path(steps: number, substeps: number): void {
+    const count = Math.min(steps * substeps, HAND_ROOM)
+    const data = new Float32Array(count * 4)
+    const follow = 1 - (1 - HAND_FOLLOW) ** (1 / substeps)
+    const pull = 1 - (1 - this.pull) ** (1 / substeps)
+    const most = this.most()
+    for (let k = 0; k < count; k++) {
+      const to = [0, 1, 2].map((i) => this.target[i] - this.at[i])
+      const far = Math.hypot(...to)
+      if (far > 0) {
+        const share = Math.min(follow, most / far)
+        this.at = [
+          this.at[0] + to[0] * share,
+          this.at[1] + to[1] * share,
+          this.at[2] + to[2] * share,
+        ]
+      }
+      data.set([...this.at, pull], k * 4)
+    }
+    this.device.queue.writeBuffer(this.handPath, 0, data)
+  }
 }

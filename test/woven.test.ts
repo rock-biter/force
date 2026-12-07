@@ -51,6 +51,20 @@ describe('Rope', () => {
 })
 
 describe('Cloth', () => {
+  it('keeps the thickness it is given, and refuses one that cannot be (decision 094)', () => {
+    expect(new Cloth({ columns: 2, rows: 2 }).thickness).toBeUndefined()
+    expect(new Cloth({ columns: 2, rows: 2, thickness: 0.05 }).thickness).toBe(0.05)
+    for (const thickness of [0, -0.01, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(() => new Cloth({ columns: 2, rows: 2, thickness })).toThrow(RangeError)
+    }
+  })
+
+  it('cannot be grabbed before the world starts (decision 093)', async () => {
+    const world = new World({ particles: { radius: 0.05 } })
+    world.add(new Cloth({ columns: 2, rows: 2 }))
+    await expect(world.grab([0, 0, 0], [0, -1, 0])).rejects.toThrow(Error)
+  })
+
   it('is laid out as a PlaneGeometry: the first row on top, each from left to right', () => {
     const { positions } = new Cloth({ columns: 3, rows: 2, position: [0, 1, 0] }).weave(0.1)
     const at = (i: number) =>

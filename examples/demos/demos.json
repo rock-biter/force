@@ -40,6 +40,11 @@
     "text": "Rigid capsules fall with crates and balls into a heap of particles: they lie down, roll about their length and stack. Change how many of each, and push them with a ball."
   },
   {
+    "id": "cloth-cover",
+    "title": "A cloth over a pile",
+    "text": "Rigid crates, capsules and balls fall in a pile, then a cloth falls on it and covers it. Push them with a ball, and change the cloth's size, weight and stiffness."
+  },
+  {
     "id": "wall",
     "title": "Walls of bricks",
     "text": "Walls of rigid bricks, one behind the other, and balls to shoot at them. Set how many bricks, rows and walls, and the speed, size and weight of the balls."

@@ -219,6 +219,45 @@ move during these steps.
 Throws `RangeError` if `steps` is not a whole number of at least 0, and `Error` before `init`
 unless `steps` is 0, which does nothing.
 
+### grab
+
+```ts
+grab(origin: Vec3, direction: Vec3, options?: GrabOptions): Promise<Grip | undefined>
+```
+
+Takes hold of the rope, cloth or soft body that a ray meets, as three.js's `Raycaster` gives it
+([decision 093](../decisions/093-a-hand-that-grabs-a-cloth.md)), from the version after 0.2.0:
+
+```ts
+raycaster.setFromCamera(pointer, camera)
+const grip = await world.grab(raycaster.ray.origin.toArray(), raycaster.ray.direction.toArray())
+// while the pointer drags: where the hand goes, here on a plane facing the camera
+grip?.moveTo([x, y, z])
+// when it is let go
+grip?.release()
+```
+
+It picks, of their particles within 1.5 radii of the ray, the one nearest the origin, and holds it
+with those of the same thing within `reach`, measured along a cloth or a rope and straight through a
+soft body: firmly in the middle, less and less toward the rim, so a fold under the hand is not
+taken along. It reads the particles back from the GPU, so it is async, a few milliseconds. It gives
+nothing if the ray meets none, or if the world was cleared or started again meanwhile.
+
+| Option | Type | Unit | Default | What it is |
+| --- | --- | --- | --- | --- |
+| `reach` | `number` | m | 10 radii | How far around the particle picked the hand holds. |
+| `pull` | `number` | | 0.9 | The share of the way to its point the hand pulls what it holds in a step, more than 0 and 1 at most. |
+
+The `Grip` it gives has `point`, where it took hold, `moveTo(point)` and `release()`. The hand
+follows its point a part of the way at each step, never faster than a particle may go, and what it
+holds can resist it. A world has one hand: a new `grab` lets the last go, and `clear` or `init`
+let it go too. Which plane the hand moves on is the page's choice:
+[`examples/kit/grab.ts`](../../examples/kit/grab.ts) moves it on the plane facing the camera through
+the point it took.
+
+Throws `Error` before `init` or in a world with no particles, and `RangeError` for a direction of
+length 0, a `reach` of 0 or less, or a `pull` outside (0, 1].
+
 ### set
 
 ```ts
@@ -300,6 +339,7 @@ world.particles?.set({ friction: 0.3, drag: 0.5 })
 | --- | --- |
 | `Thing` | `Body \| Particles \| Wall \| Rope \| Cloth \| SoftBody`: what `add` takes. |
 | `WorldOptions`, `WorldParticlesOptions`, `WorldSettings`, `ParticleSettings`, `WorldParticles` | the objects of this page. |
+| `GrabOptions`, `Grip` | what `grab` takes and gives. |
 
 [A fountain](../../examples/fountain/ "demo")
 
