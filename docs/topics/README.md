@@ -5,7 +5,7 @@
 Everything we have met while building FORCE, concepts and sources, and how far we went with each
 one. Use it to look up a term, to find what to read, or to pick what to explore next.
 
-- **405 concepts:** ● 33 studied · ◐ 215 seen · ○ 157 mentioned
+- **405 concepts:** ● 33 studied · ◐ 216 seen · ○ 156 mentioned
 - **242 sources:** ● 15 studied · ◐ 17 seen · ○ 210 mentioned · read by Claude: 124 parts, 51 in full
 
 | | Status | What it means |
@@ -116,7 +116,7 @@ How things move, collide and stay together.
 | ○ | Gravity scale | A number on one body that multiplies the world's gravity for it: 0 is none, 2 is twice, and in some engines a negative one turns it upside down | Gravity | [116](../logbook/116-gravity-and-ground-in-other-engines.md) |
 | ◐ | Gravity toward a point | A pull toward a point and not along one direction, as around a planet: each body has its own way down, and there is no floor |  | [103](../logbook/103-gravity-toward-a-point.md) |
 | ○ | Grid fluid (Eulerian) | A fluid simulated on a fixed grid, tracking what flows through each cell | Fluid | [Ten Minute Physics](https://matthias-research.github.io/pages/tenMinutePhysics/index.html) |
-| ○ | Ground plane | An endless flat plane with everything on one side of it solid: the simplest ground, a shape that a fixed body has |  | [116](../logbook/116-gravity-and-ground-in-other-engines.md) |
+| ◐ | Ground plane | An endless flat plane with everything on one side of it solid: the simplest ground, a shape that a fixed body has |  | [116](../logbook/116-gravity-and-ground-in-other-engines.md) |
 | ○ | Gyroscopic torque | The term that makes a spinning body wobble when its mass is uneven: often dropped in games, because it can blow up |  | [Iterative Dynamics with Temporal Coherence](https://box2d.org/files/ErinCatto_IterativeDynamics_GDC2005.pdf) |
 | ● | **[Harmonic oscillator](spring.md#how-it-works)** | A weight on a spring: it swings back and forth at a pace set by stiffness and mass, √(k / m) / 2π times a second, forever unless something brakes it |  | [Solver2D](https://box2d.org/posts/2024/02/solver2d/) |
 | ○ | Height field | A ground with hills, said as a grid of heights: one number for each point of the grid, and two triangles for each square |  | [116](../logbook/116-gravity-and-ground-in-other-engines.md) |

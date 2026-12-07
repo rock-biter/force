@@ -1,6 +1,7 @@
-// A box with no lid, for particles: its floor and its four walls as the planes a world takes, and
-// its floor and its edges as lines for three.js to draw. The box can be turned: the planes turn with it.
+// A box with no lid: its floor and its four walls as walls of the engine (decision 084), and its
+// floor and its edges as lines for three.js to draw. The box can be turned: the walls follow it.
 
+import { Wall } from 'force-gpu'
 import {
   BoxGeometry,
   EdgesGeometry,
@@ -18,10 +19,12 @@ export interface Box {
    */
   lines: Group
   /**
-   * The floor and the four walls as planes, turned as `lines` is: a normal that points inside,
-   * and how far the plane is from the origin along it. With `floor: false`, the walls alone.
+   * The floor and the four walls, as walls to give a world: the same five each time, turned as
+   * `lines` was when `follow` was last called. With `floor: false`, the four walls alone.
    */
-  planes(floor?: boolean): [number, number, number, number][]
+  walls(floor?: boolean): Wall[]
+  /** Writes in the walls how `lines` is turned now: the world reads them before its next step. */
+  follow(): void
 }
 
 /**
@@ -37,22 +40,27 @@ export function makeBox(half: number, height: number, { walls = true } = {}): Bo
       new LineSegments(new EdgesGeometry(shape), new LineBasicMaterial({ color: 0x9a9a9a })),
     )
   }
+  // A normal that points inside, and the constant of the plane as three.js has it. A plane through
+  // the origin's side keeps its constant when the box turns around the origin.
+  const level: [number, number, number, number][] = [
+    [0, 1, 0, 0],
+    [1, 0, 0, half],
+    [-1, 0, 0, half],
+    [0, 0, 1, half],
+    [0, 0, -1, half],
+  ]
+  const made = level.map(([x, y, z, constant]) => new Wall({ normal: [x, y, z], constant }))
   const normal = new Vector3()
+  const follow = () => {
+    level.forEach(([x, y, z], k) => {
+      normal.set(x, y, z).applyQuaternion(lines.quaternion)
+      made[k].normal = [normal.x, normal.y, normal.z]
+    })
+  }
+  follow()
   return {
     lines,
-    planes(floor = true) {
-      const level: [number, number, number, number][] = [
-        ...(floor ? [[0, 1, 0, 0] as [number, number, number, number]] : []),
-        [1, 0, 0, -half],
-        [-1, 0, 0, -half],
-        [0, 0, 1, -half],
-        [0, 0, -1, -half],
-      ]
-      // a plane through the origin's side keeps its offset when the box turns around the origin
-      return level.map(([x, y, z, offset]) => {
-        normal.set(x, y, z).applyQuaternion(lines.quaternion)
-        return [normal.x, normal.y, normal.z, offset]
-      })
-    },
+    walls: (floor = true) => (floor ? made : made.slice(1)),
+    follow,
   }
 }

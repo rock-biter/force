@@ -1,5 +1,5 @@
 import { BODY_FLOATS, Bodies, Body } from './bodies.js'
-import { type BodyPasses, makeBodyPasses } from './body-passes.js'
+import { type BodyPasses, makeBodyPasses, WALLS } from './body-passes.js'
 import { FixedTimestep } from './fixed-timestep.js'
 import { requestGPUDevice } from './gpu/device.js'
 import { EARTH, type Gravity, gravityTable } from './gravity.js'
@@ -7,12 +7,7 @@ import type { Ground } from './ground.js'
 import { makeParticlePasses, type ParticlePasses } from './particle-passes.js'
 import { makeParticlePipelines, type ParticlePipelines } from './particle-pipelines.js'
 import { Particles } from './particles.js'
-
-/**
- * A wall, as a plane: a normal that points to where the particles are, and how far the plane is
- * from the origin along it. Only the particles meet walls: the rigid bodies do not, yet.
- */
-export type Wall = readonly [number, number, number, number]
+import { Wall } from './wall.js'
 
 /** What the particles of a world are, said before any of them is given. */
 export interface WorldParticlesOptions {
@@ -25,8 +20,6 @@ export interface WorldParticlesOptions {
   sizes?: boolean
   /** µ between two particles, and between a particle and a body. Default: 0.5. */
   friction?: number
-  /** Walls for the particles, 6 at most with the ground, which is one. Default: none. */
-  walls?: readonly Wall[]
 }
 
 export interface WorldOptions {
@@ -45,8 +38,8 @@ export interface WorldOptions {
    */
   gravity?: Gravity
   /**
-   * The ground (decision 079): bodies and particles rest on it. Default: none, and what nothing
-   * holds falls for ever.
+   * The ground (decision 079): bodies and particles rest on it. A level ground is a wall, one of
+   * the 6 a world can have (decision 084). Default: none, and what nothing holds falls for ever.
    */
   ground?: Ground
   /** µ between two bodies, and between a body and the ground. Default: 0.5. */
@@ -110,11 +103,6 @@ export interface ParticleSettings {
 export interface WorldParticles {
   /** Changes how the particles are solved, from the next step on: only what is given. */
   set(settings: ParticleSettings): void
-  /**
-   * Gives the walls again, in place of those there were: for a box that turns. The ground of the
-   * world, if it has one, stays.
-   */
-  setWalls(walls: readonly Wall[]): void
   /** How many particles there are, once the world has started. */
   readonly count: number
   /**
@@ -130,8 +118,8 @@ export interface WorldParticles {
   readonly velocityBuffer: GPUBuffer | undefined
 }
 
-/** What a world holds: rigid bodies, and sets of loose particles. */
-export type Thing = Body | Particles
+/** What a world holds: rigid bodies, sets of loose particles, and walls. */
+export type Thing = Body | Particles | Wall
 
 /** The sources of a gravity as one text: two gravities with the same text are the same. */
 const gravityKey = (gravity: Gravity): string => {
@@ -188,9 +176,13 @@ export class World {
   private gravityWritten = ''
   /** Equal parts a step is split into, in a world with particles. */
   private substeps = 0
-  /** How the particles are solved and where their walls are: what `particles` changes. */
+  /** How the particles are solved: what `particles.set` changes. */
   private readonly solver: Required<ParticleSettings>
-  private walls: readonly Wall[]
+  /** The walls given, and where they were last written on the GPU. */
+  private walls: Wall[] = []
+  private wallsWritten = ''
+  /** Whether the last steps found the contacts with the walls again, since they had moved. */
+  private wallsMoved = false
   /** How many bodies the passes were last told there are. */
   private told = -1
   private steps = 0
@@ -230,8 +222,6 @@ export class World {
       alpha: ALPHA,
       maxSpeed: Number.NaN,
     }
-    this.walls = grains?.walls ?? []
-    this.planes() // refuses too many walls now, not at the start
     if (!grains) return
     const world = this
     this.particles = {
@@ -244,16 +234,6 @@ export class World {
         }
         Object.assign(world.solver, settings)
         world.applyParticles()
-      },
-      setWalls(walls) {
-        const before = world.walls
-        world.walls = walls
-        try {
-          world.particlePasses?.setWalls(world.planes())
-        } catch (error) {
-          world.walls = before
-          throw error
-        }
       },
       get count() {
         return world.particlePasses?.particleCount ?? 0
@@ -272,21 +252,25 @@ export class World {
 
   /**
    * Gives the world things that are there from the start: before `init`. After it, only a body
-   * that was prepared can enter, and it enters where it was last told to be. Gives back the first.
+   * that was prepared can enter, and it enters where it was last told to be. A wall is given
+   * before `init`, and moved after by changing its fields. Gives back the first.
    *
    * @throws {Error} If a thing was already given, cannot be in this world, or enters after the
    * start without having been prepared.
    */
-  add<T extends Thing>(thing: T, ...more: Thing[]): T {
+  add<T extends Thing>(thing: T, ...more: Thing[]): T
+  add(...things: Thing[]): Thing | undefined
+  add(...things: Thing[]): Thing | undefined {
     this.notStarting()
-    for (const each of [thing, ...more]) {
+    for (const each of things) {
       if (this.started) this.enter(each)
       else {
         this.check(each)
-        this.added.push(each)
+        if (each instanceof Wall) this.walls.push(each)
+        else this.added.push(each)
       }
     }
-    return thing
+    return things[0]
   }
 
   /**
@@ -342,6 +326,9 @@ export class World {
     const { options } = this
     const grains = options.particles
     const bodies = this.added.filter((thing): thing is Body => thing instanceof Body)
+    const walls = this.planes()
+    this.wallsWritten = JSON.stringify(walls)
+    this.wallsMoved = false
     const sets = this.added.filter((thing): thing is Particles => thing instanceof Particles)
     // Room for every body given, those to come too: the passes are made again only when it grows.
     const room = Math.max(bodies.length + this.prepared.size, 1)
@@ -352,7 +339,7 @@ export class World {
         capacity: room,
         step: this.clock.step,
         gravity: this.gravity,
-        floor: options.ground !== undefined,
+        walls,
         friction: this.friction,
         sleepAfter: options.sleepAfter,
         rolling: this.rolling,
@@ -370,6 +357,7 @@ export class World {
       still()
     }
     const bodyPasses = this.bodyPasses
+    bodyPasses.setWalls(walls, false)
     this.table = new Bodies(bodyPasses.capacity)
     for (const body of bodies) this.table.add(body)
     bodyPasses.write(new Float32Array(bodyPasses.capacity * BODY_FLOATS))
@@ -400,7 +388,7 @@ export class World {
         handPath: this.handPath,
         start: positions,
         sizes,
-        walls: this.planes(),
+        walls: particleWalls(walls),
         cell: 2 * radius + margin,
         margin,
         radius,
@@ -434,6 +422,7 @@ export class World {
     this.particlePasses?.destroy()
     this.particlePasses = undefined
     this.added = []
+    this.walls = []
     this.prepared.clear()
     this.started = false
     this.told = -1
@@ -562,6 +551,20 @@ export class World {
       this.particlePasses?.setGravity(this.gravity)
       bodyPasses.wake()
     }
+    // The walls, if one moved since the last steps: then every body wakes, and the next steps
+    // find the contacts with the walls again, keeping none of those found before.
+    const walls = this.planes()
+    const wallsKey = JSON.stringify(walls)
+    if (wallsKey !== this.wallsWritten) {
+      this.wallsWritten = wallsKey
+      bodyPasses.setWalls(walls, true)
+      this.particlePasses?.setWalls(particleWalls(walls))
+      bodyPasses.wake()
+      this.wallsMoved = true
+    } else if (this.wallsMoved) {
+      bodyPasses.setWalls(walls, false)
+      this.wallsMoved = false
+    }
     // What was added or commanded since the last steps, then the steps. A body of which only a
     // few numbers changed keeps the rest as the GPU has it, and wakes.
     for (const { index, row, part } of this.table.changes(steps * this.clock.step)) {
@@ -609,9 +612,17 @@ export class World {
 
   /** Refuses a thing that cannot be given to this world before the start. */
   private check(thing: Thing): void {
+    if (thing instanceof Wall) {
+      if (this.walls.includes(thing)) throw new Error('this wall was already given to this world')
+      const room = WALLS - (this.options.ground ? 1 : 0) - this.walls.length
+      if (room < 1) {
+        throw new RangeError(`a world has room for ${WALLS} walls, the ground among them`)
+      }
+      return
+    }
     if (!(thing instanceof Body) && !(thing instanceof Particles)) {
       throw new TypeError(
-        'a world holds bodies and particles: make them with new Body or new Particles',
+        'a world holds bodies, particles and walls: make them with new Body, new Particles or new Wall',
       )
     }
     if (this.added.includes(thing) || (thing instanceof Body && this.prepared.has(thing))) {
@@ -633,6 +644,9 @@ export class World {
 
   /** Puts in, after the start, a body that was prepared. */
   private enter(thing: Thing): void {
+    if (thing instanceof Wall) {
+      throw new Error('walls are given before init: move one by changing its fields')
+    }
     if (!(thing instanceof Body)) {
       throw new Error('particles cannot enter after init yet: add them before it')
     }
@@ -643,13 +657,10 @@ export class World {
     this.table.add(thing)
   }
 
-  /** The walls of the particles, with the ground of the world first: for them a plane too. */
-  private planes(): readonly Wall[] {
-    const planes: Wall[] = [...(this.options.ground ? [[0, 1, 0, 0] as const] : []), ...this.walls]
-    if (planes.length > 6) {
-      throw new RangeError(`particles have room for 6 walls, with the ground, got ${planes.length}`)
-    }
-    return planes
+  /** The walls as the shaders read them, the ground first: four numbers each, as three.js says a plane. */
+  private planes(): [number, number, number, number][] {
+    const ground = this.options.ground ? [this.options.ground.wall] : []
+    return [...ground, ...this.walls].map((wall) => wall.plane())
   }
 
   /** Writes on the GPU how the particles are solved, for the passes there are now. */
@@ -669,4 +680,12 @@ export class World {
     const still = Math.min(solver.friction / Math.hypot(1, solver.friction), REST_MOST)
     passes.setStill(solver.rest ? still : 0)
   }
+}
+
+/**
+ * The walls as the shaders of the particles read them: a normal and how far the plane is from the
+ * center of the world along it, the constant of three.js turned around.
+ */
+function particleWalls(walls: readonly (readonly number[])[]): [number, number, number, number][] {
+  return walls.map(([x, y, z, constant]) => [x, y, z, -constant])
 }

@@ -13,7 +13,9 @@ const code = bodiesCode + gravityCode
 const START_FLOATS = 16 // the struct Start
 export const CONTACT_FLOATS = 16 // the struct Contact
 export const LINKS = 20 // neighbours a body can have
-export const SLOTS = LINKS + 1 // sets of contacts of a body: one for each neighbour, and the floor
+/** Walls a world can have, the ground among them (decision 084): as in bodies.wgsl. */
+export const WALLS = 6
+export const SLOTS = LINKS + WALLS // sets of contacts of a body: one for each neighbour, and the walls
 export const SET_WORDS = 8 // the struct Set: a normal, how many contacts, where the first is
 export const NONE = 0xffffffff
 // Rounds of coloring in a substep: an even number, so the colors end in the buffer they began in.
@@ -53,8 +55,12 @@ export interface BodyPassesOptions {
    * back. For bodies that land on a cloth or a net. Default: off.
    */
   softLanding?: boolean
-  /** Whether there is a floor at y = 0. Default: there is. */
-  floor?: boolean
+  /**
+   * The walls, 6 at most (decision 084): four numbers each, a normal of length 1 that points to
+   * where the bodies are, and the constant of the plane as three.js has it, so that a point p is
+   * on it where normal · p + constant = 0. Default: a floor at y = 0.
+   */
+  walls?: readonly (readonly number[])[]
   /** How much a ball resists rolling: see `finish` in bodies.wgsl. Default: 0.03. */
   rolling?: number
   /** Gravity: a vector, or sources whose pulls add up. Default: 9.81 m/s² down the Y axis. */
@@ -104,7 +110,7 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
   const tableCells = 2 ** Math.ceil(Math.log2(Math.max(128, bodies * 2)))
   const cells = storage(tableCells * (PLACES + 1))
   const params = device.createBuffer({
-    size: 320,
+    size: 416,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   })
   owned.push(params)
@@ -114,8 +120,24 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
     device.queue.writeBuffer(params, 48, new Uint32Array([count]))
     device.queue.writeBuffer(params, 64, sources)
   }
+  /**
+   * Writes the walls in the params: how many at byte 4, the planes from byte 320, and whether the
+   * sets of the walls must be found again at the next steps, at byte 52.
+   */
+  const setWalls = (walls: readonly (readonly number[])[], moved: boolean) => {
+    if (walls.length > WALLS) {
+      throw new RangeError(`bodies have room for ${WALLS} walls, got ${walls.length}`)
+    }
+    const planes = new Float32Array(WALLS * 4)
+    walls.forEach((plane, k) => {
+      planes.set(plane, k * 4)
+    })
+    device.queue.writeBuffer(params, 4, new Uint32Array([walls.length]))
+    device.queue.writeBuffer(params, 52, new Uint32Array([moved ? 1 : 0]))
+    device.queue.writeBuffer(params, 320, planes)
+  }
   const values = new ArrayBuffer(64)
-  new Float32Array(values, 0, 2).set([STEP / SUBSTEPS, options.floor === false ? 0 : 1])
+  new Float32Array(values, 0, 1).set([STEP / SUBSTEPS])
   new Uint32Array(values, 8, 2).set([bodies, tableCells])
   new Float32Array(values, 16, 2).set([friction, STEP])
   new Uint32Array(values, 24, 2).set([COLORS, sleepAfter])
@@ -130,6 +152,7 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
   ])
   device.queue.writeBuffer(params, 0, values)
   setGravity(options.gravity ?? EARTH)
+  setWalls(options.walls ?? [[0, 1, 0, 0]], false)
 
   /** Forgets who is near whom and every contact: for bodies written anew. */
   const clear = () => {
@@ -444,6 +467,11 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
     },
     /** Gravity, from the next step on: a vector, or sources whose pulls add up. */
     setGravity,
+    /**
+     * Gives the walls again, in place of those there were. With `moved`, the next steps find the
+     * contacts with them again, and keep none from before; call it again without, after them.
+     */
+    setWalls,
     /** Writes a few numbers of one body's row, from the number `offset` of the row on. */
     patch(index: number, offset: number, numbers: Float32Array) {
       device.queue.writeBuffer(crates, (index * BODY_FLOATS + offset) * 4, numbers)

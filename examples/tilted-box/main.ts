@@ -80,8 +80,8 @@ async function start(): Promise<void> {
     tilt.z += MathUtils.clamp(settings.tiltZ - tilt.z, -most, most)
     box.lines.rotation.set(MathUtils.degToRad(tilt.x), 0, MathUtils.degToRad(tilt.z))
     box.lines.updateMatrixWorld()
-    // the floor and the walls, as they are turned now
-    world.particles?.setWalls(box.planes())
+    // the floor and the walls, as they are turned now: the world reads them before its next step
+    box.follow()
   }
   /** The scene: the block of particles on the floor of the box, level at the start. */
   const build = async () => {
@@ -89,7 +89,8 @@ async function start(): Promise<void> {
     tilt.x = tilt.z = 0
     box.lines.rotation.set(0, 0, 0)
     box.lines.updateMatrixWorld()
-    world.particles?.setWalls(box.planes())
+    box.follow()
+    world.add(...box.walls())
     world.add(new Particles({ positions: block(settings.particles, RADIUS + 0.01) }))
     await world.init()
   }

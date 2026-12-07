@@ -96,6 +96,7 @@ The choices that shape FORCE, one per page: what we decided, why, what we left o
 | 081 | [A world is filled, then started](./081-a-world-is-filled-then-started.md) | Accepted | December 7, 2026 |
 | 082 | [A cloth and a rope, placed like a mesh](./082-a-cloth-and-a-rope-placed-like-a-mesh.md) | Accepted | December 7, 2026 |
 | 083 | [Starting again, and room that only grows](./083-starting-again-and-the-room-that-grows.md) | Accepted | December 7, 2026 |
+| 084 | [Walls as things, met by bodies and particles](./084-walls-as-things-met-by-bodies-and-particles.md) | Accepted | December 7, 2026 |
 
 ## Rules
 

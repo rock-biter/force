@@ -317,6 +317,11 @@ adds them, and starts the world with `init`, which counts the room they need. Si
 were written again on it, and five of them give the same numbers as before to the last digit
 ([chapter 121](./docs/logbook/121-a-world-that-fills-then-starts.md)).
 
+Walls are things one adds too, written as three.js writes a plane, and the ground is one of
+them; rigid bodies now meet them, not only particles
+([chapter 122](./docs/logbook/122-walls-that-bodies-meet.md),
+[decision 084](./docs/decisions/084-walls-as-things-met-by-bodies-and-particles.md)).
+
 **Next:** particles that come and go while the world runs, and a margin for what nobody announced; then ropes and cloths as things one adds, and their demos moved to it, every demo written as someone who installs the package would, and pages of documentation; and a large body under many others, which today lets some through. Then cloth on cloth, other shapes for rigid bodies, and letting
 the engine's user choose how each body is solved
 ([decision 054](./docs/decisions/054-the-user-chooses-how-each-body-is-solved.md)). Only crates so

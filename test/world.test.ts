@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { Body, Particles, WebGPUUnavailableError, World } from '../src/index.js'
+import { Body, Ground, Particles, Wall, WebGPUUnavailableError, World } from '../src/index.js'
 
 // Only what runs before the GPU is touched: the GPU part is checked by the demos, with no screen.
 const ball = () => new Body({ shape: { ball: 1 } })
@@ -10,17 +10,10 @@ describe('World', () => {
     vi.unstubAllGlobals()
   })
 
-  it('refuses particles with no radius or a friction below 0, substeps that are not whole, and too many walls', () => {
+  it('refuses particles with no radius or a friction below 0, and substeps that are not whole', () => {
     expect(() => new World({ particles: { radius: 0 } })).toThrow(RangeError)
     expect(() => new World({ substeps: 1.5 })).toThrow(RangeError)
     expect(() => new World({ particles: { radius: 0.1, friction: -1 } })).toThrow(RangeError)
-    const wall = [1, 0, 0, 0] as const
-    expect(
-      () =>
-        new World({
-          particles: { radius: 0.1, walls: [wall, wall, wall, wall, wall, wall, wall] },
-        }),
-    ).toThrow(RangeError)
   })
 
   it('requests a device of its own when it starts, if none was given', async () => {
@@ -83,6 +76,31 @@ describe('World', () => {
     world.add(a)
     world.clear()
     expect(() => world.add(a)).not.toThrow()
+  })
+})
+
+describe('Wall', () => {
+  it('is a plane as three.js says it, with its normal made of length 1', () => {
+    expect(new Wall({ normal: [1, 0, 0], constant: 12 }).plane()).toEqual([1, 0, 0, 12])
+    expect(new Wall({ normal: [0, 2, 0], constant: 4 }).plane()).toEqual([0, 1, 0, 2])
+    expect(new Ground().wall.plane()).toEqual([0, 1, 0, 0])
+  })
+
+  it('refuses a normal with no length, and a constant that is not a number', () => {
+    expect(() => new Wall({ normal: [0, 0, 0] })).toThrow(RangeError)
+    expect(() => new Wall({ normal: [0, 1, 0], constant: Number.NaN })).toThrow(RangeError)
+  })
+
+  it('is given before the start, 6 at most with the ground', () => {
+    const wall = () => new Wall({ normal: [0, 1, 0] })
+    const world = new World({ ground: new Ground() })
+    const first = wall()
+    world.add(first, wall(), wall(), wall(), wall())
+    expect(() => world.add(first)).toThrow(Error)
+    expect(() => world.add(wall())).toThrow(RangeError)
+    const bare = new World()
+    bare.add(wall(), wall(), wall(), wall(), wall(), wall())
+    expect(() => bare.add(wall())).toThrow(RangeError)
   })
 })
 

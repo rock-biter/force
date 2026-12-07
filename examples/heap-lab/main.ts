@@ -1072,7 +1072,7 @@ async function start() {
       }),
     grain: 2 * RADIUS,
     softLanding: SOFT_LANDING,
-    floor: !WELL,
+    walls: WELL ? [] : undefined, // the floor at y = 0, or none
     gravity: WELL ? gravityNow() : undefined,
     // the hand, a ball of some meters, covers many cells of the grid where particles find it
     coverCells: 16384,

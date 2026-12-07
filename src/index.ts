@@ -20,6 +20,7 @@ export {
   NONE,
   SET_WORDS,
   SLOTS,
+  WALLS,
 } from './body-passes.js'
 export { isWebGPUSupported, requestGPUDevice, WebGPUUnavailableError } from './gpu/device.js'
 export {
@@ -47,10 +48,10 @@ export {
   type ParticlePipelinesOptions,
 } from './particle-pipelines.js'
 export { Particles, type ParticlesOptions } from './particles.js'
+export { Wall, type WallOptions } from './wall.js'
 export {
   type ParticleSettings,
   type Thing,
-  type Wall,
   World,
   type WorldOptions,
   type WorldParticles,

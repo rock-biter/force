@@ -79,7 +79,7 @@ async function start(): Promise<void> {
     )
     box = makeBox(Math.max(HALF, Math.ceil(side * (2 * RADIUS + 0.01) * 0.625)), 9)
     // the ground is the world's: the box gives its four walls
-    world.particles?.setWalls(box.planes(false))
+    world.add(...box.walls(false))
     world.add(new Particles({ positions }))
     hand?.join(world)
     await world.init()

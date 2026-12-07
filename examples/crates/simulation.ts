@@ -79,8 +79,11 @@ export interface CratesOptions {
   grain?: number
   /** A trial: the push of the particles stops a crate, and does not send it back. */
   softLanding?: boolean
-  /** Whether there is a floor at y = 0: there is, when a page does not say. */
-  floor?: boolean
+  /**
+   * The walls, as the engine's body passes take them (decision 084): a floor at y = 0 when a page
+   * does not say, none with an empty list.
+   */
+  walls?: readonly (readonly number[])[]
   /** How much a ball resists rolling: see `finish` in the engine's bodies.wgsl. */
   rolling?: number
   /** Gravity, as the engine takes it: 9.81 m/s² down when a page does not say. */

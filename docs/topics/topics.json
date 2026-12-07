@@ -11508,7 +11508,8 @@
         "box2d-simulation",
         "docs/logbook/106-a-table-of-bodies.md",
         "docs/decisions/070-a-body-as-who-uses-the-engine-says-it.md",
-        "docs/logbook/107-a-world-of-bodies.md"
+        "docs/logbook/107-a-world-of-bodies.md",
+        "docs/logbook/122-walls-that-bodies-meet.md"
       ],
       "code": ["src/bodies.ts", "src/shaders/bodies.wgsl", "src/world.ts", "examples/world/main.ts"]
     },
@@ -11571,18 +11572,20 @@
       "title": "Ground plane",
       "summary": "An endless flat plane with everything on one side of it solid: the simplest ground, a shape that a fixed body has",
       "area": "physics",
-      "status": "mentioned",
+      "status": "seen",
       "since": {
-        "mentioned": "2026-12-06"
+        "mentioned": "2026-12-06",
+        "seen": "2026-12-07"
       },
       "related": ["heightfield"],
       "citedIn": [
         "docs/logbook/116-gravity-and-ground-in-other-engines.md",
         "jolt-plane-shape",
         "docs/logbook/117-more-than-one-gravity.md",
-        "docs/decisions/079-a-ground-one-adds.md"
+        "docs/decisions/079-a-ground-one-adds.md",
+        "docs/logbook/122-walls-that-bodies-meet.md"
       ],
-      "code": ["src/ground.ts"]
+      "code": ["src/ground.ts", "src/wall.ts", "src/shaders/bodies.wgsl"]
     },
     {
       "id": "heightfield",
@@ -11695,7 +11698,10 @@
       },
       "partOf": "godot",
       "about": ["ground-plane"],
-      "citedIn": ["docs/logbook/116-gravity-and-ground-in-other-engines.md"],
+      "citedIn": [
+        "docs/logbook/116-gravity-and-ground-in-other-engines.md",
+        "docs/logbook/122-walls-that-bodies-meet.md"
+      ],
       "url": "https://docs.godotengine.org/en/stable/classes/class_worldboundaryshape3d.html",
       "claudeRead": "parts"
     },
@@ -11711,7 +11717,10 @@
       },
       "partOf": "jolt",
       "about": ["ground-plane"],
-      "citedIn": ["docs/logbook/116-gravity-and-ground-in-other-engines.md"],
+      "citedIn": [
+        "docs/logbook/116-gravity-and-ground-in-other-engines.md",
+        "docs/logbook/122-walls-that-bodies-meet.md"
+      ],
       "url": "https://jrouwe.github.io/JoltPhysics/class_plane_shape.html",
       "claudeRead": "parts"
     },
@@ -11743,7 +11752,10 @@
       },
       "partOf": "physx",
       "about": ["ground-plane", "heightfield", "triangle-mesh-collider"],
-      "citedIn": ["docs/logbook/116-gravity-and-ground-in-other-engines.md"],
+      "citedIn": [
+        "docs/logbook/116-gravity-and-ground-in-other-engines.md",
+        "docs/logbook/122-walls-that-bodies-meet.md"
+      ],
       "url": "https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/Geometry.html",
       "claudeRead": "parts"
     },

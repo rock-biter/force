@@ -4,6 +4,8 @@
 
 **Decision:** we will make the things of a world with `new Body(…)` and `new Particles(…)`. A scene starts again with `world.clear()`, which takes every thing out and brings the world back to before `init`, then the things given again and `init` once more. The room for bodies only grows: an `init` that needs no more keeps the buffers it has, and one that needs more makes them again, larger, and the body buffer with them. While `init` is on its way the world takes nothing, and a `clear` in that time stops the start. Before the start, a world does not step: `update` runs no step. The walls of the particles are said with the particles, `particles: { radius, walls }`, and changed with `world.particles.setWalls`. What the world says of its bodies is `bodyCount`, how many are in, and `bodyRoom`, how many there is room for.
 
+*The walls of the particles, said with them, are superseded by [decision 084](./084-walls-as-things-met-by-bodies-and-particles.md): walls are things now, met by bodies too.*
+
 ## Why
 
 The demos have sliders that change how many things a scene has, and a restart button: with things known before the start ([decision 081](./081-a-world-is-filled-then-started.md)), starting again is filling again. Making the buffers again at every restart would compile the shaders of the bodies each time, and give a renderer a new buffer each time; room that only grows does it only when a slider goes past the most so far. A world that took a thing while it starts would leave it out without a word, since `init` counts its things before it waits for the GPU.

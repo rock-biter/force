@@ -1,4 +1,4 @@
-// Rigid bodies that fall on a floor and on each other, solved by AVBD (Augmented Vertex Block
+// Rigid bodies that fall on walls and on each other, solved by AVBD (Augmented Vertex Block
 // Descent) on the GPU, as docs/topics/coupling-trial.mjs does on the CPU (chapter 086). A trial.
 //
 // A body is a block of 6 numbers to find, 3 to move and 3 to turn. At each substep it starts from
@@ -30,7 +30,7 @@
 //   color     twice: the smallest color no neighbour of a lower number has. There are only so
 //             many colors: a body that finds none free takes the last, and is then solved at
 //             the same moment as a neighbour, each from where the other was (as webphysics does)
-//   find      finds the points of contact with the floor and with each neighbour of a higher
+//   find      finds the points of contact with the walls and with each neighbour of a higher
 //             number, which is the one that keeps the contacts of the pair: by separating axes,
 //             face against face cut to shape, or edge against edge. Two bodies that have not
 //             moved keep the contacts they had, as three-avbd does: in a pile at rest that is
@@ -57,7 +57,7 @@
 
 struct Params {
   h: f32, // the time of a substep, in seconds
-  floor: f32, // more than 0: there is a floor at y = 0
+  walls: u32, // how many walls there are, the ground among them (decision 084): see `planes`
   count: u32,
   cells: u32, // how many cells the table has: a power of 2
   friction: f32, // one for all, until materials have a table (decision 055)
@@ -76,7 +76,12 @@ struct Params {
   // Gravity (decision 078): how many sources there are, and two sets of four numbers for each.
   // See gravity.wgsl, which is added after this text.
   sourceCount: u32,
+  // 1 in the steps after the walls changed: then no set of a wall is kept from the step before.
+  wallsMoved: u32,
   sources: array<vec4f, 16>,
+  // The walls: a normal of length 1 that points to where the bodies are, and in w the constant of
+  // the plane as three.js has it, so that a point p is on it where dot(normal, p) + w = 0.
+  planes: array<vec4f, WALLS>,
 }
 
 // 96 bytes: six sets of four numbers. The page draws from the first two and the last two.
@@ -119,14 +124,14 @@ struct Start {
   turnAlone: vec4f,
 }
 
-// One point of contact between a body A and a body B, or the floor as B. Its three numbers are
+// One point of contact between a body A and a body B, or a wall as B. Its three numbers are
 // along the normal from B to A, then along the two directions across it. 64 bytes, so that a
 // pass reads one stretch of memory for each: most of what a step costs is reading contacts. The
 // two points are kept as each body sees them, and turned into the world when needed.
 struct Contact {
   localA: vec3f, // A's point as A sees it
   key: u32, // which point of the pair it is; its highest bit, HELD: it did not slide one substep ago
-  localB: vec3f, // B's point as B sees it; for the floor, the point itself
+  localB: vec3f, // B's point as B sees it; for a wall, the point itself
   goalNormal: f32, // how wrong its rule along the normal was when the substep began, less what is left for later
   stiffness: vec3f,
   goalAcross: f32, // the same for the first rule across
@@ -134,7 +139,7 @@ struct Contact {
   goalAcross2: f32, // and for the second
 }
 
-// The contacts of a body with one neighbour, or with the floor: their normal, and where they
+// The contacts of a body with one neighbour, or with a wall: their normal, and where they
 // are in the list of all contacts.
 struct Set {
   normal: vec3f,
@@ -161,7 +166,7 @@ struct Pick {
 // once a step, so that the passes of each substep go through a short list and not all the places.
 @group(0) @binding(3) var<storage, read_write> links: array<u32>;
 // Each body has SLOTS sets of contacts: one for each link, used when the neighbour has a higher
-// number, and a last one for the floor. The contacts themselves are in one list for all bodies,
+// number, and then one for each wall. The contacts themselves are in one list for all bodies,
 // each set a run of it: a body takes as many places as it has contacts, and no more.
 @group(0) @binding(4) var<storage, read_write> sets: array<Set>;
 @group(0) @binding(5) var<storage, read_write> contacts: array<Contact>;
@@ -202,8 +207,8 @@ struct Pick {
 @group(1) @binding(3) var<storage, read> oldContacts: array<Contact>;
 
 const LINKS = 20u;
-const SLOTS = 21u; // LINKS and the floor
-const FLOOR = 20u; // the slot of the floor
+const WALLS = 6u; // walls a world can have, the ground among them
+const SLOTS = 26u; // LINKS and the walls: the set of wall w is LINKS + w
 const POINTS = 8u; // contacts a set can have
 const NONE = 0xffffffffu;
 const HELD = 0x80000000u; // in a contact's key: the contact is stuck
@@ -341,7 +346,7 @@ fn momentsOf(body: Body) -> vec3f {
  * From the center of the body j to its point of a contact, as the substep began: for a box the
  * point it keeps, turned as the box was; for a ball the point of it that looks at the other
  * body, a radius along `toOther`, whatever way the ball has turned. So a ball that rolls is
- * always held at the point under it, and not at one that has turned away. NONE is the floor.
+ * always held at the point under it, and not at one that has turned away. NONE is a wall.
  */
 fn armOf(j: u32, turn: vec4f, local: vec3f, toOther: vec3f) -> vec3f {
   if (j != NONE) {
@@ -906,7 +911,7 @@ fn copySet(block: u32) {
   sets[block] = Set(old.normal, count, first);
 }
 
-// Once a step: the points of contact of a body with the floor and with each neighbour of a
+// Once a step: the points of contact of a body with the walls and with each neighbour of a
 // higher number, from where the bodies are now. They are kept as each body sees them, so they
 // follow the bodies through the substeps of the step.
 @compute @workgroup_size(64)
@@ -923,39 +928,49 @@ fn find(@builtin(global_invocation_id) id: vec3u) {
   var pointsA: array<vec3f, POINTS>;
   var pointsB: array<vec3f, POINTS>;
 
-  // The floor: each corner near it, or that will be within the step, against the point of the
-  // floor under it.
-  let floorReach = MARGIN + max(-bodies[i].velocity.y, 0) * params.step;
-  // A world may have no floor; and a kinematic body goes through it, as the hand does.
-  let floorOn = params.floor > 0 && bodies[i].kinematic == 0;
-  let floorKept = floorOn && unmoved(i * SLOTS + FLOOR, i, NONE);
-  var total = 0u;
+  // The walls (decision 084), the ground among them: each corner near one, or that will be
+  // within the step, against the point of the wall under it along its normal. A set is kept from
+  // the step before if the body did not move, unless the walls did.
   let ballA = bodies[i].shape == BALL;
-  for (var k = 0u; k < 8 * u32(floorOn && !floorKept && !ballA); k++) {
-    let local = cornerOf(k, halfA);
-    let corner = ca + rotate(qa, local);
-    if (corner.y < floorReach) {
-      keys[total] = k;
-      pointsA[total] = local;
-      pointsB[total] = vec3f(corner.x, 0, corner.z);
-      total++;
+  for (var w = 0u; w < WALLS; w++) {
+    let block = i * SLOTS + LINKS + w;
+    let plane = params.planes[w];
+    let normal = plane.xyz;
+    let reach = MARGIN + max(-dot(bodies[i].velocity, normal), 0) * params.step;
+    // A world has only so many walls; and a kinematic body goes through them, as the hand does.
+    let on = w < params.walls && bodies[i].kinematic == 0;
+    let kept = on && params.wallsMoved == 0 && unmoved(block, i, NONE);
+    var total = 0u;
+    for (var k = 0u; k < 8 * u32(on && !kept && !ballA); k++) {
+      let local = cornerOf(k, halfA);
+      let corner = ca + rotate(qa, local);
+      let gap = dot(normal, corner) + plane.w;
+      if (gap < reach) {
+        keys[total] = k;
+        pointsA[total] = local;
+        pointsB[total] = corner - gap * normal;
+        total++;
+      }
     }
-  }
-  // A ball: its lowest point, against the point of the floor under its center.
-  if (floorOn && ballA && !floorKept && ca.y - halfA.x < floorReach) {
-    keys[0] = 0u;
-    pointsA[0] = rotate(back, vec3f(0, -halfA.x, 0));
-    pointsB[0] = vec3f(ca.x, 0, ca.z);
-    total = 1u;
-  }
-  if (floorKept) {
-    copySet(i * SLOTS + FLOOR);
-  } else {
-    keepSet(i * SLOTS + FLOOR, UP, total, bodies[i].mass, ballA, &keys, &pointsA, &pointsB);
+    // A ball: its point nearest the wall, against the point of the wall under its center.
+    let gap = dot(normal, ca) + plane.w;
+    if (on && ballA && !kept && gap - halfA.x < reach) {
+      keys[0] = 0u;
+      pointsA[0] = rotate(back, vec3f() - normal * halfA.x);
+      pointsB[0] = ca - gap * normal;
+      total = 1u;
+    }
+    if (kept) {
+      copySet(block);
+    } else {
+      // after a wall moved, a contact that held keeps its force but not its points
+      keepSet(block, normal, total, bodies[i].mass, ballA || params.wallsMoved != 0, &keys, &pointsA, &pointsB);
+    }
   }
 
   // Each neighbour of a higher number: how the two boxes meet, then the points where they do.
   let axesA = axesOf(qa);
+  var total = 0u;
   for (var s = 0u; s < LINKS; s++) {
     let j = links[i * LINKS + s];
     let block = i * SLOTS + s;
@@ -1162,14 +1177,14 @@ fn gather(@builtin(global_invocation_id) id: vec3u) {
 }
 
 /**
- * The n-th set of contacts a body is part of: 0 is its set with the floor, then those of the
- * list `gather` made. Gives the set, NONE after the last, and the other body, NONE for the floor.
+ * The n-th set of contacts a body is part of: first its sets with the walls, then those of the
+ * list `gather` made. Gives the set, NONE after the last, and the other body, NONE for a wall.
  */
 fn setOf(i: u32, n: u32) -> vec2u {
-  if (n == 0) {
-    return vec2u(i * SLOTS + FLOOR, NONE);
+  if (n < params.walls) {
+    return vec2u(i * SLOTS + LINKS + n, NONE);
   }
-  let block = links[(params.count + i) * LINKS + n - 1];
+  let block = links[(params.count + i) * LINKS + n - params.walls];
   if (block == NONE) {
     return vec2u(NONE, NONE);
   }
@@ -1181,7 +1196,7 @@ fn setOf(i: u32, n: u32) -> vec2u {
   return vec2u(block, owner);
 }
 
-/** Whether a set needs no work: the body that keeps it sleeps, and so does the other, or it is the floor. */
+/** Whether a set needs no work: the body that keeps it sleeps, and so does the other, or it is a wall. */
 fn resting(asleep: f32, other: u32) -> bool {
   if (asleep == 0) {
     return false;
@@ -1260,7 +1275,7 @@ fn prepare(@builtin(global_invocation_id) id: vec3u) {
   }
   let ca = starts[i].position;
   let qa = starts[i].turn;
-  for (var n = 0u; n <= LINKS; n++) {
+  for (var n = 0u; n < params.walls + LINKS; n++) {
     let which = setOf(i, n);
     if (which.x == NONE) {
       break;
@@ -1328,11 +1343,11 @@ fn solve(@builtin(global_invocation_id) id: vec3u) {
   var pull = (body.position - start.alone) * (-body.mass / h2);
   var twist = inertia * turned(body.turn, start.turnAlone) * (-1 / h2);
 
-  // Then every contact: with the floor, and with each neighbour. The contacts of a pair are kept
+  // Then every contact: with the walls, and with each neighbour. The contacts of a pair are kept
   // by the body of the lower number, as A: with a neighbour of a lower number this body is B.
   let moved = body.position - start.position;
   let turnedBy = turned(body.turn, q0);
-  for (var n = 0u; n <= LINKS; n++) {
+  for (var n = 0u; n < params.walls + LINKS; n++) {
     let which = setOf(i, n);
     if (which.x == NONE) {
       break;
@@ -1399,7 +1414,7 @@ fn learn(@builtin(global_invocation_id) id: vec3u) {
   }
   let moved = movedOf(i);
   let turnedBy = turnedOf(i);
-  for (var n = 0u; n <= LINKS; n++) {
+  for (var n = 0u; n < params.walls + LINKS; n++) {
     let which = setOf(i, n);
     if (which.x == NONE) {
       break;
@@ -1462,10 +1477,10 @@ fn finish(@builtin(global_invocation_id) id: vec3u) {
   bodies[i].velocity = moved / params.h;
   bodies[i].spin = turnedBy / params.h;
 
-  // The contacts this body keeps: with the floor, and with its neighbours of a higher number.
+  // The contacts this body keeps: with the walls, and with its neighbours of a higher number.
   let q0 = starts[i].turn;
   var pressed = 0.0;
-  for (var n = 0u; n <= LINKS; n++) {
+  for (var n = 0u; n < params.walls + LINKS; n++) {
     let which = setOf(i, n);
     if (which.x == NONE) {
       break;

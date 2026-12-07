@@ -61,7 +61,6 @@ function block(count: number, low: number): Float32Array {
 async function start(): Promise<void> {
   const device = await requestGPUDevice()
   const box = makeBox(HALF, 9)
-  // the ground is the world's: the box gives its four walls
   const world = new World({
     device,
     ground: new Ground(),
@@ -69,7 +68,6 @@ async function start(): Promise<void> {
       radius: RADIUS,
       sizes: true,
       friction: settings.friction,
-      walls: box.planes(false),
     },
   })
   world.particles?.set({ levels: settings.levels })
@@ -86,6 +84,8 @@ async function start(): Promise<void> {
     )
     // the largest sphere weighs 1 kg; 1 / mass is the fourth number of a particle
     for (let i = 0; i < settings.particles; i++) positions[i * 4 + 3] = (RADIUS / sizes[i]) ** 3
+    // the ground is the world's: the box gives its four walls
+    world.add(...box.walls(false))
     world.add(new Particles({ positions, sizes }))
     hand?.join(world)
     await world.init()
