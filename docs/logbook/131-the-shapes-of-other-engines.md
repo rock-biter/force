@@ -55,4 +55,4 @@ The eight engines above, listed with what each gave on the theory page [collider
 
 ## Next step
 
-Decide which shapes come first, and with which way of finding contacts.
+Decided after this chapter ([decision 091](../decisions/091-the-order-of-new-shapes.md)): capsules, convex hulls, compounds, then meshes that do not move. Next, studying convex hulls together.

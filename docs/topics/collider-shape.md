@@ -42,7 +42,7 @@ Special pairs are short and branch little: every thread does about the same work
 
 ## In FORCE
 
-Today, boxes and balls ([decision 066](../decisions/066-a-body-says-its-shape.md)): two boxes by separating axes and clipping, a ball and a box by the nearest point, two balls by their centers ([bodies.wgsl](../../src/shaders/bodies.wgsl), `find`); a particle by its distance to a box or a ball ([meeting.wgsl](../../src/shaders/meeting.wgsl)). Every new shape needs its contacts with each shape there is: with 3 shapes, 6 pairs, a shape with itself included; with 5, 15. It also needs its distance to a particle, its mass and inertia, its reach in the grids, and a way to be drawn. Which shapes, in what order, and with which method: not decided yet ([chapter 131](../logbook/131-the-shapes-of-other-engines.md)).
+Today, boxes and balls ([decision 066](../decisions/066-a-body-says-its-shape.md)): two boxes by separating axes and clipping, a ball and a box by the nearest point, two balls by their centers ([bodies.wgsl](../../src/shaders/bodies.wgsl), `find`); a particle by its distance to a box or a ball ([meeting.wgsl](../../src/shaders/meeting.wgsl)). Every new shape needs its contacts with each shape there is: with 3 shapes, 6 pairs, a shape with itself included; with 5, 15. It also needs its distance to a particle, its mass and inertia, its reach in the grids, and a way to be drawn. The order is [decision 091](../decisions/091-the-order-of-new-shapes.md): capsules, convex hulls (cylinders and cones as hulls), compounds, then meshes and heightfields that do not move, each with all its pairs, by hand or by separating axes.
 
 ## Check yourself
 

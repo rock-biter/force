@@ -91,9 +91,10 @@ served from HTTPS or localhost. On TypeScript 5, also install
 
 *December 7, 2026.* Version 0.2.0: rigid boxes and balls, particles, walls, ropes, cloths and soft
 bodies of your own. The [documentation](https://rock-biter.github.io/force/docs/) explains how to use
-it and how a step works inside, with live examples. We [read which shapes other engines
-give](./docs/logbook/131-the-shapes-of-other-engines.md) their rigid bodies; next, choosing which
-ones FORCE adds first. The whole story is in the [logbook](./docs/README.md).
+it and how a step works inside, with live examples. After [reading which shapes other engines
+give](./docs/logbook/131-the-shapes-of-other-engines.md) their rigid bodies, FORCE will add capsules,
+convex hulls, groups of shapes and meshes that do not move, in that order; next, studying convex
+hulls. The whole story is in the [logbook](./docs/README.md).
 
 ## Development
 
