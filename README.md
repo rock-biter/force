@@ -300,7 +300,12 @@ decisions [078](./docs/decisions/078-gravity-as-sources-that-add-up.md) and
 The demos of loose particles are written with the world too, a file each
 ([chapter 118](./docs/logbook/118-loose-particles-a-file-each.md)).
 
-**Next:** the demos of ropes, cloths and nets moved to that world, every demo written as someone who installs the package would, and pages of documentation; and a large body under many others, which today lets some through. Then cloth on cloth, other shapes for rigid bodies, and letting
+Before saying ropes, cloths and nets to the world, we read how six engines and one web project
+say them: most have a general list of points and springs, with builders on top for a rope, a grid or
+a 3D model, and none asks its user to sort the springs
+([chapter 119](./docs/logbook/119-ropes-and-cloths-in-other-engines.md)).
+
+**Next:** a decision on how a rope, a cloth and a net are said to the world; then their demos moved to it, every demo written as someone who installs the package would, and pages of documentation; and a large body under many others, which today lets some through. Then cloth on cloth, other shapes for rigid bodies, and letting
 the engine's user choose how each body is solved
 ([decision 054](./docs/decisions/054-the-user-chooses-how-each-body-is-solved.md)). Only crates so
 far: other shapes and joints are still to study. The T-shirt's limits wait until rigid bodies are

@@ -125,6 +125,7 @@ This is where we tell how FORCE gets built, one step at a time. If you are new h
 | 116 | [Gravity and Ground in Other Engines](./logbook/116-gravity-and-ground-in-other-engines.md) | How six engines let one say gravity and the ground: one vector almost everywhere, gravity toward a point only in Godot's regions, a change of gravity that does not wake what sleeps, and no ground unless one adds it: a plane, a grid of heights, a mesh |
 | 117 | [More Than One Gravity](./logbook/117-more-than-one-gravity.md) | Gravity as up to 8 sources that add up: a vector, and pulls toward points that move, with a range and three ways to fall with the distance; a gravity scale for each rigid body; bodies woken when a source changes; a ground only if one adds it; 8 sources cost about 1% of a step |
 | 118 | [Loose Particles, a File Each](./logbook/118-loose-particles-a-file-each.md) | Six demos of loose particles in a file each, on the world: settings of the solver, walls that turn, the speeds; small particles that hung in the air; and particles thrown away by crates, which were particles of 1 kg under bodies of 30 |
+| 119 | [Ropes and Cloths in Other Engines](./logbook/119-ropes-and-cloths-in-other-engines.md) | How Jolt, PhysX, Bullet, Godot, Unity, MuJoCo and three-avbd let one say a rope or a cloth: a general list of points, springs and triangles with builders on top in five of them, groups of springs made by the engine, points held still or tied to a moving body, and a surface always made of triangles |
 
 ## For reference
 

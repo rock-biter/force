@@ -513,7 +513,8 @@
         "docs/logbook/076-cloths-and-loose-particles.md",
         "docs/logbook/077-the-surface-of-a-cloth.md",
         "docs/decisions/047-pushed-by-the-surface.md",
-        "docs/logbook/101-their-pile-on-our-page.md"
+        "docs/logbook/101-their-pile-on-our-page.md",
+        "docs/logbook/119-ropes-and-cloths-in-other-engines.md"
       ],
       "code": ["examples/cloth/index.html"]
     },
@@ -841,7 +842,8 @@
         "ten-minute-physics",
         "docs/logbook/004-the-detour.md",
         "docs/logbook/058-how-engines-set-a-spring.md",
-        "forged-lab-squishies"
+        "forged-lab-squishies",
+        "docs/logbook/119-ropes-and-cloths-in-other-engines.md"
       ]
     },
     {
@@ -1912,7 +1914,8 @@
         "docs/logbook/062-the-first-ropes.md",
         "docs/logbook/063-a-cloth.md",
         "docs/logbook/064-as-soft-as-asked.md",
-        "docs/decisions/039-a-running-total-for-each-spring.md"
+        "docs/decisions/039-a-running-total-for-each-spring.md",
+        "docs/logbook/119-ropes-and-cloths-in-other-engines.md"
       ],
       "page": "docs/topics/spring-simulation.md#way-2-move-the-ends",
       "code": ["src/shaders/particles/springs.wgsl"]
@@ -1955,7 +1958,8 @@
         "docs/logbook/088-crates-on-the-gpu.md",
         "docs/logbook/089-crates-that-hold.md",
         "docs/logbook/090-what-a-step-costs.md",
-        "forged-lab-squishies"
+        "forged-lab-squishies",
+        "docs/logbook/119-ropes-and-cloths-in-other-engines.md"
       ],
       "code": [
         "examples/turn-sorting/main.ts",
@@ -2096,7 +2100,8 @@
         "docs/logbook/058-how-engines-set-a-spring.md",
         "docs/logbook/059-a-name-or-a-corrected-list.md",
         "docs/logbook/062-the-first-ropes.md",
-        "docs/logbook/063-a-cloth.md"
+        "docs/logbook/063-a-cloth.md",
+        "docs/logbook/119-ropes-and-cloths-in-other-engines.md"
       ]
     },
     {
@@ -2110,7 +2115,10 @@
         "mentioned": "2026-11-05"
       },
       "related": ["soft-body"],
-      "citedIn": ["docs/logbook/004-the-detour.md"]
+      "citedIn": [
+        "docs/logbook/004-the-detour.md",
+        "docs/logbook/119-ropes-and-cloths-in-other-engines.md"
+      ]
     },
     {
       "id": "self-collision",
@@ -3716,7 +3724,10 @@
       },
       "about": ["physics-engine", "ecs"],
       "related": ["physx", "box2d", "havok"],
-      "citedIn": ["docs/logbook/004-the-detour.md"],
+      "citedIn": [
+        "docs/logbook/004-the-detour.md",
+        "docs/logbook/119-ropes-and-cloths-in-other-engines.md"
+      ],
       "url": "https://docs.unity.com/en-us/engine/6000.0/manual/physics-section"
     },
     {
@@ -3755,7 +3766,11 @@
         "mentioned": "2026-11-05"
       },
       "about": ["physics-engine"],
-      "citedIn": ["docs/logbook/004-the-detour.md", "docs/logbook/072-read-to-the-end.md"],
+      "citedIn": [
+        "docs/logbook/004-the-detour.md",
+        "docs/logbook/072-read-to-the-end.md",
+        "docs/logbook/119-ropes-and-cloths-in-other-engines.md"
+      ],
       "url": "https://godotengine.org/"
     },
     {
@@ -3823,7 +3838,8 @@
       "citedIn": [
         "docs/logbook/004-the-detour.md",
         "docs/logbook/016-the-same-road.md",
-        "docs/logbook/017-taking-turns.md"
+        "docs/logbook/017-taking-turns.md",
+        "docs/logbook/119-ropes-and-cloths-in-other-engines.md"
       ],
       "url": "https://developer.nvidia.com/physx-sdk"
     },
@@ -3838,7 +3854,11 @@
         "mentioned": "2026-11-05"
       },
       "about": ["rigid-body", "collision-detection", "soft-body"],
-      "citedIn": ["docs/logbook/004-the-detour.md", "docs/logbook/072-read-to-the-end.md"],
+      "citedIn": [
+        "docs/logbook/004-the-detour.md",
+        "docs/logbook/072-read-to-the-end.md",
+        "docs/logbook/119-ropes-and-cloths-in-other-engines.md"
+      ],
       "url": "https://github.com/bulletphysics/bullet3"
     },
     {
@@ -3861,7 +3881,8 @@
       "citedIn": [
         "docs/logbook/004-the-detour.md",
         "docs/logbook/016-the-same-road.md",
-        "docs/logbook/072-read-to-the-end.md"
+        "docs/logbook/072-read-to-the-end.md",
+        "docs/logbook/119-ropes-and-cloths-in-other-engines.md"
       ],
       "url": "https://github.com/jrouwe/JoltPhysics"
     },
@@ -3891,7 +3912,10 @@
         "mentioned": "2026-11-05"
       },
       "about": ["articulated-body", "contact"],
-      "citedIn": ["docs/logbook/004-the-detour.md"],
+      "citedIn": [
+        "docs/logbook/004-the-detour.md",
+        "docs/logbook/119-ropes-and-cloths-in-other-engines.md"
+      ],
       "url": "https://github.com/google-deepmind/mujoco"
     },
     {
@@ -3976,7 +4000,10 @@
       },
       "about": ["physics-engine"],
       "related": ["bullet"],
-      "citedIn": ["docs/logbook/004-the-detour.md"],
+      "citedIn": [
+        "docs/logbook/004-the-detour.md",
+        "docs/logbook/119-ropes-and-cloths-in-other-engines.md"
+      ],
       "url": "https://github.com/kripken/ammo.js"
     },
     {
@@ -4342,7 +4369,8 @@
       "about": ["adapter-and-device", "buffer", "instancing", "tsl"],
       "citedIn": [
         "docs/decisions/010-device-from-outside.md",
-        "docs/logbook/009-the-first-picture.md"
+        "docs/logbook/009-the-first-picture.md",
+        "docs/logbook/119-ropes-and-cloths-in-other-engines.md"
       ],
       "url": "https://github.com/mrdoob/three.js",
       "claudeRead": "parts"
@@ -6909,7 +6937,8 @@
         "docs/logbook/098-a-contact-made-in-advance.md",
         "docs/topics/three-avbd-contacts-in-advance.md",
         "docs/logbook/099-their-fold-on-our-page.md",
-        "docs/logbook/101-their-pile-on-our-page.md"
+        "docs/logbook/101-their-pile-on-our-page.md",
+        "docs/logbook/119-ropes-and-cloths-in-other-engines.md"
       ],
       "url": "https://github.com/sbobyn/three-avbd",
       "claudeRead": "parts"
@@ -8935,14 +8964,25 @@
         "mentioned": "2026-11-25"
       },
       "partOf": "jolt",
-      "about": ["soft-body", "compliance", "distance-constraint", "cloth"],
+      "about": [
+        "soft-body",
+        "compliance",
+        "distance-constraint",
+        "cloth",
+        "constraint-generation",
+        "pinned-particle",
+        "long-range-attachment",
+        "graph-coloring",
+        "cosserat-rod"
+      ],
       "citedIn": [
         "docs/logbook/058-how-engines-set-a-spring.md",
         "docs/logbook/060-one-by-one-or-all-at-once.md",
         "docs/logbook/061-a-dispatch-per-group.md",
         "docs/decisions/037-springs-one-by-one-in-groups.md",
         "docs/logbook/066-against-the-fold.md",
-        "docs/decisions/041-bend-by-distance.md"
+        "docs/decisions/041-bend-by-distance.md",
+        "docs/logbook/119-ropes-and-cloths-in-other-engines.md"
       ],
       "url": "https://github.com/jrouwe/JoltPhysics/blob/master/Jolt/Physics/SoftBody/SoftBodySharedSettings.h",
       "claudeRead": "parts"
@@ -9201,7 +9241,11 @@
         "mentioned": "2026-11-25"
       },
       "partOf": "bend-constraint",
-      "citedIn": ["docs/logbook/066-against-the-fold.md", "jolt-soft-body-settings"]
+      "citedIn": [
+        "docs/logbook/066-against-the-fold.md",
+        "jolt-soft-body-settings",
+        "docs/logbook/119-ropes-and-cloths-in-other-engines.md"
+      ]
     },
     {
       "id": "cloth-middles",
@@ -9429,7 +9473,8 @@
         "docs/logbook/072-read-to-the-end.md",
         "docs/logbook/073-eight-ways-to-close-a-net.md",
         "docs/logbook/097-a-cloth-that-holds-a-crate.md",
-        "docs/logbook/100-a-net-in-no-wind.md"
+        "docs/logbook/100-a-net-in-no-wind.md",
+        "docs/logbook/119-ropes-and-cloths-in-other-engines.md"
       ],
       "partOf": "tether-constraint",
       "code": ["src/shaders/particles/tethers.wgsl"]
@@ -9775,7 +9820,8 @@
       "citedIn": [
         "docs/logbook/071-the-gate.md",
         "docs/topics/self-collision.md",
-        "docs/logbook/072-read-to-the-end.md"
+        "docs/logbook/072-read-to-the-end.md",
+        "docs/logbook/119-ropes-and-cloths-in-other-engines.md"
       ],
       "claudeRead": "full",
       "partOf": "physx",
@@ -10140,7 +10186,11 @@
       },
       "partOf": "cloth",
       "related": ["self-collision", "locking"],
-      "citedIn": ["docs/logbook/073-eight-ways-to-close-a-net.md", "docs/topics/self-collision.md"],
+      "citedIn": [
+        "docs/logbook/073-eight-ways-to-close-a-net.md",
+        "docs/topics/self-collision.md",
+        "docs/logbook/119-ropes-and-cloths-in-other-engines.md"
+      ],
       "code": ["docs/topics/self-collision.mjs"]
     },
     {
@@ -10198,7 +10248,8 @@
         "docs/decisions/048-spheres-between-cloths.md",
         "docs/logbook/086-who-moves-whom.md",
         "docs/logbook/097-a-cloth-that-holds-a-crate.md",
-        "docs/logbook/100-a-net-in-no-wind.md"
+        "docs/logbook/100-a-net-in-no-wind.md",
+        "docs/logbook/119-ropes-and-cloths-in-other-engines.md"
       ],
       "code": [
         "src/shaders/particles/round-cells-surface.wgsl",
@@ -10308,8 +10359,11 @@
         "mentioned": "2026-11-28"
       },
       "partOf": "physx",
-      "about": ["cloth", "unified-particle-physics"],
-      "citedIn": ["docs/logbook/077-the-surface-of-a-cloth.md"],
+      "about": ["cloth", "unified-particle-physics", "constraint-generation"],
+      "citedIn": [
+        "docs/logbook/077-the-surface-of-a-cloth.md",
+        "docs/logbook/119-ropes-and-cloths-in-other-engines.md"
+      ],
       "url": "https://nvidia-omniverse.github.io/PhysX/physx/5.6.1/docs/ParticleSystem.html",
       "claudeRead": "parts"
     },
@@ -10340,7 +10394,11 @@
         "mentioned": "2026-12-03"
       },
       "related": ["distance-constraint", "parallel-transport"],
-      "citedIn": ["docs/logbook/079-engines-made-by-one-person.md", "jolt-hair"]
+      "citedIn": [
+        "docs/logbook/079-engines-made-by-one-person.md",
+        "jolt-hair",
+        "docs/logbook/119-ropes-and-cloths-in-other-engines.md"
+      ]
     },
     {
       "id": "bindless-resources",
@@ -10535,7 +10593,8 @@
       "related": ["rest-shape", "first-fit-coloring"],
       "citedIn": [
         "docs/logbook/080-from-a-model-to-a-cloth.md",
-        "docs/logbook/081-a-t-shirt-shows-the-limits.md"
+        "docs/logbook/081-a-t-shirt-shows-the-limits.md",
+        "docs/logbook/119-ropes-and-cloths-in-other-engines.md"
       ],
       "code": ["docs/topics/mesh-to-cloth.mjs", "examples/tshirt/convert.ts"]
     },
@@ -10550,7 +10609,10 @@
         "seen": "2026-12-03"
       },
       "partOf": "mesh-to-cloth",
-      "citedIn": ["docs/logbook/080-from-a-model-to-a-cloth.md"],
+      "citedIn": [
+        "docs/logbook/080-from-a-model-to-a-cloth.md",
+        "docs/logbook/119-ropes-and-cloths-in-other-engines.md"
+      ],
       "code": ["docs/topics/mesh-to-cloth.mjs"]
     },
     {
@@ -11679,6 +11741,244 @@
       "about": ["ground-plane", "heightfield", "triangle-mesh-collider"],
       "citedIn": ["docs/logbook/116-gravity-and-ground-in-other-engines.md"],
       "url": "https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/Geometry.html",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "pinned-particle",
+      "kind": "concept",
+      "title": "Held particle",
+      "summary": "A particle that never moves, written as 1 / its mass = 0, or one tied to a body and moved with it",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-07"
+      },
+      "partOf": "cloth",
+      "related": ["particle-attachment", "long-range-attachment"],
+      "citedIn": ["docs/logbook/119-ropes-and-cloths-in-other-engines.md"]
+    },
+    {
+      "id": "particle-attachment",
+      "kind": "concept",
+      "title": "Particle tied to a body",
+      "summary": "A point of a rope or a cloth that follows a rigid body as it moves: an anchor in Bullet, a pin with a node in Godot, a pin in MuJoCo",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-07"
+      },
+      "partOf": "pinned-particle",
+      "citedIn": ["docs/logbook/119-ropes-and-cloths-in-other-engines.md"]
+    },
+    {
+      "id": "constraint-generation",
+      "kind": "concept",
+      "title": "Springs made from a shape",
+      "summary": "The engine makes the springs of a rope or a cloth from a grid, a chain or the triangles of a mesh, so the user does not write them one by one",
+      "area": "engine",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-07"
+      },
+      "partOf": "cloth",
+      "related": ["mesh-to-cloth", "graph-coloring"],
+      "citedIn": ["docs/logbook/119-ropes-and-cloths-in-other-engines.md"]
+    },
+    {
+      "id": "skinned-cloth",
+      "kind": "concept",
+      "title": "Cloth on an animated mesh",
+      "summary": "A cloth whose points may go only so far from where the animation of a character puts them: 0 glues them",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-07"
+      },
+      "partOf": "cloth",
+      "citedIn": ["docs/logbook/119-ropes-and-cloths-in-other-engines.md"]
+    },
+    {
+      "id": "jolt-soft-body-creator",
+      "kind": "code",
+      "title": "Jolt Physics, SoftBodyCreator.cpp",
+      "summary": "Builders of the samples: a square cloth from a grid, with a function for 1 / mass of each point and one with its four corners held; faces first, springs made from them, then sorted for the GPU",
+      "area": "engine",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-07"
+      },
+      "partOf": "jolt",
+      "about": ["constraint-generation", "cloth", "pinned-particle", "graph-coloring"],
+      "citedIn": ["docs/logbook/119-ropes-and-cloths-in-other-engines.md"],
+      "url": "https://github.com/jrouwe/JoltPhysics/blob/master/Samples/Utils/SoftBodyCreator.cpp",
+      "claudeRead": "full"
+    },
+    {
+      "id": "bullet-soft-body-helpers",
+      "kind": "code",
+      "title": "Bullet, btSoftBodyHelpers",
+      "summary": "Builders of soft bodies: a rope between two points, a patch from four corners, a mesh; held points chosen by switches, one per end or corner",
+      "area": "engine",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-07"
+      },
+      "partOf": "bullet",
+      "about": ["constraint-generation", "pinned-particle", "cloth", "mass-spring-system"],
+      "citedIn": ["docs/logbook/119-ropes-and-cloths-in-other-engines.md"],
+      "url": "https://github.com/bulletphysics/bullet3/blob/master/src/BulletSoftBody/btSoftBodyHelpers.cpp",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "three-ammo-cloth-example",
+      "kind": "code",
+      "title": "three.js, physics_ammo_cloth",
+      "summary": "A cloth of ammo.js under three.js: a PlaneGeometry with the patch's segments, point i copied into vertex i at every frame, two points tied to a moving arm",
+      "area": "engine",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-07"
+      },
+      "partOf": "three-js",
+      "about": ["particle-attachment", "cloth", "constraint-generation"],
+      "related": ["ammo-js"],
+      "citedIn": ["docs/logbook/119-ropes-and-cloths-in-other-engines.md"],
+      "url": "https://github.com/mrdoob/three.js/blob/dev/examples/physics_ammo_cloth.html",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "three-ammo-rope-example",
+      "kind": "code",
+      "title": "three.js, physics_ammo_rope",
+      "summary": "A rope of ammo.js under three.js, made by CreateRope and tied at its two ends to a ball and a moving arm",
+      "area": "engine",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-07"
+      },
+      "partOf": "three-js",
+      "about": ["particle-attachment", "constraint-generation"],
+      "related": ["ammo-js"],
+      "citedIn": ["docs/logbook/119-ropes-and-cloths-in-other-engines.md"],
+      "url": "https://github.com/mrdoob/three.js/blob/dev/examples/physics_ammo_rope.html",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "godot-softbody3d",
+      "kind": "docs",
+      "title": "Godot, SoftBody3D",
+      "summary": "A soft body that is the mesh it draws: one stiffness from 0 to 1, a precision, and vertices held by index, optionally tied to a node",
+      "area": "engine",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-07"
+      },
+      "partOf": "godot",
+      "about": ["soft-body", "pinned-particle", "particle-attachment", "mesh-to-cloth"],
+      "citedIn": ["docs/logbook/119-ropes-and-cloths-in-other-engines.md"],
+      "url": "https://docs.godotengine.org/en/stable/classes/class_softbody3d.html",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "unity-cloth-manual",
+      "kind": "docs",
+      "title": "Unity, Cloth",
+      "summary": "Cloth for characters only, on a skinned mesh: a max distance painted on each vertex, tethers as a switch, only spheres and capsules met, and one way",
+      "area": "engine",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-07"
+      },
+      "partOf": "unity",
+      "about": ["skinned-cloth", "cloth", "long-range-attachment"],
+      "citedIn": ["docs/logbook/119-ropes-and-cloths-in-other-engines.md"],
+      "url": "https://docs.unity3d.com/Manual/class-Cloth.html",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "unity-cloth-skinning-coefficient",
+      "kind": "docs",
+      "title": "Unity, ClothSkinningCoefficient",
+      "summary": "Two numbers for each vertex of a cloth: how far it may travel from the animated vertex, and a sphere it may not enter",
+      "area": "engine",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-07"
+      },
+      "partOf": "unity",
+      "about": ["skinned-cloth"],
+      "citedIn": ["docs/logbook/119-ropes-and-cloths-in-other-engines.md"],
+      "url": "https://docs.unity3d.com/ScriptReference/ClothSkinningCoefficient.html",
+      "claudeRead": "full"
+    },
+    {
+      "id": "physx-deformable-overview",
+      "kind": "docs",
+      "title": "PhysX 5.6, deformable bodies",
+      "summary": "Surfaces such as cloth and volumes such as rubber, both with the finite element method; surfaces and attachments announced for a later release",
+      "area": "engine",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-07"
+      },
+      "partOf": "physx",
+      "about": ["finite-element-method", "soft-body", "cloth"],
+      "citedIn": ["docs/logbook/119-ropes-and-cloths-in-other-engines.md"],
+      "url": "https://nvidia-omniverse.github.io/PhysX/physx/5.6.1/docs/DeformableBodyOverview.html",
+      "claudeRead": "full"
+    },
+    {
+      "id": "mujoco-flexcomp",
+      "kind": "docs",
+      "title": "MuJoCo, flexcomp",
+      "summary": "A macro that expands into points and elements: a grid in 1, 2 or 3 dimensions (a rope, a cloth, a block), a mesh, or points given directly; points held by number, range or place in the grid",
+      "area": "engine",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-07"
+      },
+      "partOf": "mujoco",
+      "about": ["constraint-generation", "pinned-particle", "particle-attachment", "cloth"],
+      "citedIn": ["docs/logbook/119-ropes-and-cloths-in-other-engines.md"],
+      "url": "https://mujoco.readthedocs.io/en/latest/XMLreference.html#body-flexcomp",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "three-avbd-cloth-design",
+      "kind": "docs",
+      "title": "three-avbd, CLOTH_DESIGN.md",
+      "summary": "The design of addCloth: a BufferGeometry welded into particles, springs and bending from its triangles, mass from area, pins and painted stiffness, built on the public World API",
+      "area": "engine",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-07"
+      },
+      "partOf": "three-avbd",
+      "about": [
+        "constraint-generation",
+        "mesh-to-cloth",
+        "vertex-welding",
+        "pinned-particle",
+        "long-range-attachment"
+      ],
+      "citedIn": ["docs/logbook/119-ropes-and-cloths-in-other-engines.md"],
+      "url": "https://github.com/sbobyn/three-avbd/blob/main/docs/CLOTH_DESIGN.md",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "three-avbd-rope-field",
+      "kind": "code",
+      "title": "three-avbd, rope-field-scene.ts",
+      "summary": "A field of ropes made with one addParticles and one addDistanceConstraints call, each rope hanging from a held particle",
+      "area": "engine",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-07"
+      },
+      "partOf": "three-avbd",
+      "about": ["distance-constraint", "pinned-particle"],
+      "citedIn": ["docs/logbook/119-ropes-and-cloths-in-other-engines.md"],
+      "url": "https://github.com/sbobyn/three-avbd/blob/main/examples/rope-field-scene.ts",
       "claudeRead": "parts"
     }
   ]
