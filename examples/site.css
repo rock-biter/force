@@ -50,6 +50,15 @@ pre {
   top: 16px;
   left: 16px;
 }
+/*
+ * The panel of an example, at the top right (tweakpane puts it 8px from the top): it scrolls when it
+ * is taller than the window, and ends above the button that shows the code.
+ */
+.stage .tp-dfwv {
+  max-height: calc(100dvh - 64px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
 
 /* One column of text in the middle of the window: the home page and the logbook. */
 .column {
@@ -181,4 +190,74 @@ pre {
 /* While a page is open, the list under it stays still. */
 body:has(.page[open]) {
   overflow: hidden;
+}
+
+/* The button at the bottom right of a demo that shows its code (kit/view-code.ts), and its window. */
+.view-code {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--ink);
+  color: var(--paper);
+  font: inherit;
+  cursor: pointer;
+}
+.code-view {
+  width: min(960px, calc(100vw - 32px));
+  height: min(88dvh, 1200px);
+  padding: 0;
+  border: 1px solid #2a2a2a;
+  border-radius: 6px;
+  background: #000;
+  color: #dbd7ca;
+  font: inherit;
+  color-scheme: dark; /* dark scroll bars */
+}
+.code-view[open] {
+  display: flex;
+  flex-direction: column;
+}
+.code-view::backdrop {
+  background: rgb(0 0 0 / 0.55);
+}
+.code-view header {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 8px 16px;
+  border-bottom: 1px solid #2a2a2a;
+  color: #8a8a85;
+}
+.code-view .code-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.code-view header button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.code-view header button:last-child {
+  font-size: 18px;
+  line-height: 1;
+}
+.code-view header a:hover,
+.code-view header button:hover {
+  color: #dbd7ca;
+}
+.code-body {
+  flex: 1;
+  overflow: auto;
+  padding: 16px;
+}
+.code-body pre {
+  tab-size: 2;
 }

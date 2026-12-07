@@ -3,7 +3,8 @@
     "target": "ES2022",
     // No "DOM" here: up to TypeScript 7.0.2 the built-in DOM lib has only part of the WebGPU types
     // (no GPUBufferUsage, for example). @types/web replaces it with the complete set.
-    "lib": ["ES2022"],
+    // ESNext.Disposable: the types of Shiki, which colors the code of the demos, use Symbol.dispose.
+    "lib": ["ES2022", "ESNext.Disposable"],
     "types": ["@types/web", "vite/client"],
     "module": "NodeNext",
     "moduleResolution": "NodeNext",

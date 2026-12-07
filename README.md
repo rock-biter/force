@@ -343,7 +343,10 @@ is, held where one says. The demos of the ropes and of the cloth run on them
 ([chapter 127](./docs/logbook/127-ropes-and-a-cloth-on-the-world.md),
 [try it](https://rock-biter.github.io/force/cloth/)).
 
-**Next:** the curtains, the nets, the hand that grabs a cloth and the T-shirt on `Cloth`, every demo written as someone who installs the package would, and pages of documentation; later a margin for what nobody announced; and a large body under many others, which today lets some through. Then cloth on cloth, other shapes for rigid bodies, and letting
+Every demo with a code file of its own has a button, at the bottom right, that shows that code
+([chapter 128](./docs/logbook/128-the-code-behind-each-demo.md)).
+
+**Next:** the curtains, the nets and the hand that grabs a cloth on the package, every demo written as someone who installs the package would, then a new version on npm; after it, bodies of one's own and ties between them ([decision 089](./docs/decisions/089-a-soft-body-of-ones-own-and-ties.md)), and the T-shirt; and pages of documentation; later a margin for what nobody announced; and a large body under many others, which today lets some through. Then cloth on cloth, other shapes for rigid bodies, and letting
 the engine's user choose how each body is solved
 ([decision 054](./docs/decisions/054-the-user-chooses-how-each-body-is-solved.md)). Only crates so
 far: other shapes and joints are still to study. The T-shirt's limits wait until rigid bodies are

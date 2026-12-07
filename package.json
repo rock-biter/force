@@ -61,6 +61,7 @@
     "@types/web": "^0.0.360",
     "d3-force-3d": "^3.0.6",
     "marked": "^18.2.0",
+    "shiki": "^4.6.1",
     "three": "^0.187.0",
     "tweakpane": "^4.0.5",
     "typescript": "^7.0.2",
