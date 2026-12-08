@@ -1,5 +1,11 @@
 [
   {
+    "id": "wooden-toys",
+    "title": "Wooden toys",
+    "text": "Wooden blocks, balls, pegs and beads fall toward a point in the air, and the pointer pushes the heap.",
+    "url": "https://wooden-toys-singularity.vercel.app/"
+  },
+  {
     "id": "floating-cloth",
     "title": "A floating cloth",
     "text": "One cloth with no gravity, under a spot light: slow currents wave it, and the pointer grabs it.",
