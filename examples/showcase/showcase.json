@@ -1,5 +1,11 @@
 [
   {
+    "id": "the-unveiling",
+    "title": "The unveiling",
+    "text": "A cloth of red velvet, embroidered with gold, covers a piece on a marble pedestal in a dark museum rotunda. Pull it away, then cover it again.",
+    "url": "https://scarlet-velvet-one.vercel.app/"
+  },
+  {
     "id": "domino-effect",
     "title": "Domino effect",
     "text": "Thousands of wooden dominoes on a children's room floor: a long line, then spirals that take their colours as they fall. Knock the first one over, then push them about.",
