@@ -22,7 +22,7 @@ Friction is not a number of one material but of a pair. We fitted five rules to 
 
 ## Still open
 
-How many materials, 16 or 32. Whether a row of decision 055, a material and a kind of body together, holds the number of its material in this table. What reading the table costs in the round of pushes: not measured. The words of the API.
+How many materials, 16 or 32. Whether a row of decision 055, a material and a kind of body together, holds the number of its material in this table. What reading the table costs in the round of pushes: not measured. The words of the API. How many, what the row holds and the words: settled by [100](./100-thirty-two-materials-and-how-they-are-given.md).
 
 ## Revisit if
 

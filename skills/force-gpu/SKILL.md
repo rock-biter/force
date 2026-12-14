@@ -100,8 +100,9 @@ Never `dispose()` an attribute that wraps a world's buffer: three.js would destr
 | Ropes or nets sag and stretch too much | `world.particles.set({ springRounds })` up (default 3, 4 with a cloth), more substeps, `give: 0` |
 | A cloth passes through itself | 3 or more substeps (the default with a cloth) |
 | Particles stop at a speed | the safe speed limit, one radius per substep: `world.particles.set({ maxSpeed })` in m/s |
-| Bodies slide too much, or balls and capsules roll for ever | `world.set({ friction, rolling })` |
-| Bodies should bounce | `restitution` in `new World` or `world.set({ restitution })`, 0 to 1 (default 0, none); one for all bodies; particles do not bounce |
+| Bodies slide too much, or balls and capsules roll for ever | `world.set({ friction, rolling })`, or a `Material` with its own `friction` for those bodies |
+| Bodies should bounce | `new Body({ material: new Material({ restitution }) })`, 0 to 1 (default 0, none); of two things that touch the larger counts, so the floor needs none. `restitution` in `new World` is for what has no material. Particles do not bounce |
+| Some bodies should grip or bounce differently | one `Material` for each kind, shared by its bodies: `new Material({ friction, restitution })`, 32 in a world; `world.pair(a, b, { friction, restitution })` for one pair |
 | Particles go into a rigid body among many | more than 16 bodies share a 60 cm cell of the grid particles find bodies in: fewer, larger bodies |
 
 ## API at a glance
@@ -109,13 +110,14 @@ Never `dispose()` an attribute that wraps a world's buffer: three.js would destr
 | Export | What |
 |---|---|
 | `World` | `add`, `prepare`, `remove`, `tie`, `init`, `update`, `run`, `set`, `particles.set`, `clear`, `destroy`, `bodyBuffer`, `bodyCount`, `particles.{buffer,count,registerBuffer,sizesBuffer,velocityBuffer}` |
-| `Body` | `{ shape, type, position, turn, velocity, spin, mass or density }`; `moveTo`, `place`, `reshape`, `reset` |
+| `Body` | `{ shape, type, position, turn, velocity, spin, mass or density, material }`; `moveTo`, `place`, `reshape`, `reset` |
 | `world.grab` | `await world.grab(rayOrigin, rayDirection, { reach, pull })` → `Grip` or undefined; `grip.moveTo(point)`, `grip.release()`: drag a cloth, rope or soft body (0.2.1 and later) |
 | `Particles` | `{ positions, sizes?, velocities? }`: a set of loose particles |
 | `Rope` | `{ particles or length, position, turn }` or `{ from, to }`; `pin`, `pinStart`, `pinEnd`; `first`, `count` |
 | `Cloth` | `{ columns, rows, position, turn, links: 4/8/12, give, bendGive, damping, mass, thickness }` (thickness from 0.2.1: bodies meet it as a surface; as thick as its particles so no corner slips between them); `pin`, `pinRow`, `pinColumn`, `pinCorners`; laid out as a three.js `PlaneGeometry` |
 | `SoftBody` | `{ positions, springs: [a, b, ...], give, damping }`; `spring(a, b, options)`, `pin` |
-| `Wall`, `Ground` | `new Wall({ normal, constant })`; `new Ground()` is the floor at y = 0 |
+| `Wall`, `Ground` | `new Wall({ normal, constant, material })`; `new Ground({ material })` is the floor at y = 0 |
+| `Material` | `{ friction, restitution }`, given as `material` to a `Body`, a `Wall` or the `Ground`; `friction` and `restitution` can be set while the world runs; `world.material` is the one of what was given none; `world.pair(a, b, numbers)`, `new World({ mix })` |
 | `PointGravity` | `{ position, strength, falloff: 'none' / 'linear' / 'inverse-square', radius, range }`, in `gravity: [...]`; its fields can change while the world runs |
 | `requestGPUDevice`, `isWebGPUSupported`, `WebGPUUnavailableError` | getting a device |
 

@@ -37,7 +37,7 @@
   {
     "id": "bounce",
     "title": "Balls and crates that bounce",
-    "text": "Balls and crates fall one after the other and bounce off the floor and off each other. Set how much: from not at all to giving back all their speed."
+    "text": "Balls of one material and crates of another fall one after the other and bounce off the floor and off each other. Set how much each bounces and grips."
   },
   {
     "id": "capsules",

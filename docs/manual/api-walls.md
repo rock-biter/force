@@ -47,6 +47,7 @@ A concrete case: a wall at x = −12 that faces +x. Its normal is `[1, 0, 0]`. A
 | --- | --- | --- | --- | --- |
 | `normal` | `Vec3` | | required | The way out of the wall, toward where things are. Any length: it is made of length 1. |
 | `constant` | `number` | m | 0, a wall through the origin | Where the plane is: `normal · p + constant = 0` on it. |
+| `material` | `Material` | | the world's own | What it is made of, for the bodies that touch it. See [Material](./api-material.md). |
 
 From a three.js plane:
 
@@ -66,16 +67,18 @@ finite number.
 | --- | --- | --- |
 | `normal` | `Vec3` | As given. Read only. |
 | `constant` | `number` | As given. Read only. |
+| `material` | `Material \| undefined` | As given. Read only. |
 | `plane()` | `() => [number, number, number, number]` | The wall as the shaders read it: the normal made of length 1, then the constant divided by the same length. |
 
 ## Ground
 
 ```ts
-new Ground()
+new Ground(options?: { material?: Material })
 ```
 
 A flat floor at y = 0, which bodies and particles rest on ([decision 079](../decisions/079-a-ground-one-adds.md)).
-It takes no options. It is given to the world with the `ground` option, not with `add`:
+Its one option is what it is made of, a [material](./api-material.md): the world's own unless
+given. It is given to the world with the `ground` option, not with `add`:
 
 ```ts
 const world = new World({ device, ground: new Ground() })
@@ -99,5 +102,5 @@ toward a point, has none.
   `Error`. `world.clear` takes the walls out with everything else: give them again before the next
   `init`. The ground, an option of the world, stays.
 - **Bodies and particles meet them.** A kinematic body goes through them, as the demos' hand does.
-- The friction between a body and a wall is the world's `friction`; between a particle and a wall,
-  the particles' own.
+- The friction and the bounce between a body and a wall are those of their two
+  [materials](./api-material.md); the friction between a particle and a wall is the particles' own.

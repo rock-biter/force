@@ -4,6 +4,7 @@
 
 import { BODY_FLOATS } from './bodies.js'
 import { EARTH, type Gravity, gravityTable } from './gravity.js'
+import { MATERIALS } from './material.js'
 import bodiesCode from './shaders/bodies.wgsl?raw'
 import gravityCode from './shaders/gravity.wgsl?raw'
 
@@ -16,7 +17,7 @@ export const LINKS = 20 // neighbours a body can have
 /** Walls a world can have, the ground among them (decision 084): as in bodies.wgsl. */
 export const WALLS = 6
 export const SLOTS = LINKS + WALLS // sets of contacts of a body: one for each neighbour, and the walls
-export const SET_WORDS = 8 // the struct Set: a normal, how many contacts, where the first is
+export const SET_WORDS = 8 // the struct Set: a normal, how many contacts, where the first is, the pair's friction and bounce
 export const NONE = 0xffffffff
 // Rounds of coloring in a substep: an even number, so the colors end in the buffer they began in.
 const COLOR_ROUNDS = 2
@@ -32,11 +33,15 @@ export interface BodyPassesOptions {
   capacity: number
   /** Seconds of simulated time in a step. Default: 1/60. */
   step?: number
-  /** µ between two bodies, and between a body and the floor. Default: 0.5. */
+  /**
+   * µ between two bodies, and between a body and the floor: one for every pair of materials,
+   * until `setPairs` gives a table. Default: 0.5.
+   */
   friction?: number
   /**
    * How much bodies bounce (decision 095): the share of the speed two things meet with that they
-   * part with, 0 to 1. Default: 0, nothing bounces, and the two passes of the bounce are not run.
+   * part with, 0 to 1. One for every pair of materials, until `setPairs` gives a table. Default:
+   * 0, nothing bounces, and the pass of the bounce is not run.
    */
   restitution?: number
   /** How a step is cut: small steps, each solving every body `iterations` times. Default: 3 and 3. */
@@ -121,18 +126,37 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
   const tableCells = 2 ** Math.ceil(Math.log2(Math.max(128, bodies * 2)))
   const cells = storage(tableCells * (PLACES + 1))
   const params = device.createBuffer({
-    size: 416,
+    size: 448,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   })
   owned.push(params)
+  // The table of pairs of materials (decision 097): four numbers for each two rows, the friction
+  // and the bounce first. 16 KiB, what a uniform can be on the devices that allow least.
+  const materials = device.createBuffer({
+    size: MATERIALS * MATERIALS * 16,
+    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+  })
+  owned.push(materials)
+  let pairs = new Float32Array(MATERIALS * MATERIALS * 4)
+  for (let at = 0; at < pairs.length; at += 4) pairs.set([friction, restitution], at)
+  /** Writes the table of pairs, and the largest bounce in it: with 0, `bounce` is not run. */
+  const writePairs = () => {
+    restitution = 0
+    for (let at = 1; at < pairs.length; at += 4) restitution = Math.max(restitution, pairs[at])
+    device.queue.writeBuffer(materials, 0, pairs)
+    device.queue.writeBuffer(params, 52, new Float32Array([restitution]))
+  }
   /** Writes the sources of gravity in the params: how many at byte 48, the table from byte 64. */
   const setGravity = (gravity: Gravity) => {
     const { count, sources } = gravityTable(gravity)
     device.queue.writeBuffer(params, 48, new Uint32Array([count]))
     device.queue.writeBuffer(params, 64, sources)
   }
-  /** Writes the walls in the params: how many at byte 4, the planes from byte 320. */
-  const setWalls = (walls: readonly (readonly number[])[]) => {
+  /**
+   * Writes the walls in the params: how many at byte 4, the planes from byte 320, and from byte
+   * 416 the material of each, as its row in the table of pairs: 0 where none is given.
+   */
+  const setWalls = (walls: readonly (readonly number[])[], rows: readonly number[] = []) => {
     if (walls.length > WALLS) {
       throw new RangeError(`bodies have room for ${WALLS} walls, got ${walls.length}`)
     }
@@ -142,23 +166,26 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
     })
     device.queue.writeBuffer(params, 4, new Uint32Array([walls.length]))
     device.queue.writeBuffer(params, 320, planes)
+    const wallRows = new Uint32Array(8)
+    wallRows.set(rows.slice(0, WALLS))
+    device.queue.writeBuffer(params, 416, wallRows)
   }
   const values = new ArrayBuffer(64)
   new Float32Array(values, 0, 1).set([STEP / SUBSTEPS])
   new Uint32Array(values, 8, 2).set([bodies, tableCells])
-  new Float32Array(values, 16, 2).set([friction, STEP])
+  new Float32Array(values, 20, 1).set([STEP])
   new Uint32Array(values, 24, 2).set([COLORS, sleepAfter])
   // The second grid, for particles: a table of small cells, many more than there are crates.
   const coverCells = 2 ** Math.ceil(Math.log2(Math.max(1024, bodies * 64, options.coverCells ?? 0)))
   const cover = storage(options.grain ? coverCells * (COVER_PLACES + 1) : 4)
   new Uint32Array(values, 32, 1).set([coverCells])
-  new Float32Array(values, 52, 1).set([restitution])
   new Float32Array(values, 36, 3).set([
     options.grain ?? 0,
     options.softLanding ? 1 : 0,
     options.rolling ?? 0.03,
   ])
   device.queue.writeBuffer(params, 0, values)
+  writePairs()
   setGravity(options.gravity ?? EARTH)
   setWalls(options.walls ?? [[0, 1, 0, 0]])
 
@@ -197,7 +224,11 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
   })
   const layouts = [
     device.createBindGroupLayout({
-      entries: [entry(0, 'uniform'), ...[1, 2, 3, 4, 5].map((b) => entry(b, 'storage'))],
+      entries: [
+        entry(0, 'uniform'),
+        ...[1, 2, 3, 4, 5].map((b) => entry(b, 'storage')),
+        entry(6, 'uniform'),
+      ],
     }),
     device.createBindGroupLayout({
       entries: [entry(0, 'read-only-storage'), entry(1, 'storage')],
@@ -216,7 +247,11 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
   // contacts, then how much of the list is taken and last step's sets and contacts, to read.
   const findLayouts = [
     device.createBindGroupLayout({
-      entries: [entry(0, 'uniform'), ...[1, 3, 4, 5].map((b) => entry(b, 'storage'))],
+      entries: [
+        entry(0, 'uniform'),
+        ...[1, 3, 4, 5].map((b) => entry(b, 'storage')),
+        entry(6, 'uniform'),
+      ],
     }),
     device.createBindGroupLayout({
       entries: [entry(1, 'storage'), entry(2, 'read-only-storage'), entry(3, 'read-only-storage')],
@@ -283,9 +318,18 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
       })),
     })
   // One of each for either pair of sets and contacts.
-  const worlds = [0, 1].map((k) => group(0, [params, crates, starts, links, sets[k], contacts[k]]))
+  const worlds = [0, 1].map((k) =>
+    group(0, [params, crates, starts, links, sets[k], contacts[k], materials]),
+  )
   const finding = [0, 1].map((k) =>
-    bind(findLayouts[0], { 0: params, 1: crates, 3: links, 4: sets[k], 5: contacts[k] }),
+    bind(findLayouts[0], {
+      0: params,
+      1: crates,
+      3: links,
+      4: sets[k],
+      5: contacts[k],
+      6: materials,
+    }),
   )
   const remembered = [0, 1].map((k) =>
     bind(findLayouts[1], { 1: used, 2: sets[k], 3: contacts[k] }),
@@ -505,14 +549,26 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
         else device.queue.writeBuffer(buffer, index * 4, new Uint32Array(1))
       }
     },
-    /** µ between two crates, and between a crate and the floor. */
+    /** µ between two crates, and between a crate and the floor: one for every pair of materials. */
     setFriction(mu: number) {
-      device.queue.writeBuffer(params, 16, new Float32Array([mu]))
+      for (let at = 0; at < pairs.length; at += 4) pairs[at] = mu
+      writePairs()
     },
-    /** How much bodies bounce, 0 to 1: 0 is not at all. */
+    /** How much bodies bounce, 0 to 1: 0 is not at all. One for every pair of materials. */
     setRestitution(e: number) {
-      restitution = e
-      device.queue.writeBuffer(params, 52, new Float32Array([e]))
+      for (let at = 1; at < pairs.length; at += 4) pairs[at] = e
+      writePairs()
+    },
+    /**
+     * Gives the table of pairs of materials (decision 097), as `pairTable` makes it: for the
+     * rows a and b, at a × MATERIALS + b, four numbers, the friction and the bounce first.
+     */
+    setPairs(table: Float32Array) {
+      if (table.length !== pairs.length) {
+        throw new RangeError(`the table of pairs is ${pairs.length} numbers, got ${table.length}`)
+      }
+      pairs = new Float32Array(table)
+      writePairs()
     },
     /** Gives the buffers back to the device: the simulation is over. */
     destroy() {

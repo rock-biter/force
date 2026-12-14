@@ -3,6 +3,7 @@
 // walls set the limits of a scene, and what moves is a body.
 
 import type { Vec3 } from './bodies.js'
+import type { Material } from './material.js'
 
 export interface WallOptions {
   /** The way out of the wall, toward where things are. Any length: it is made of length 1. */
@@ -13,6 +14,8 @@ export interface WallOptions {
    * a wall through the center of the world.
    */
   constant?: number
+  /** What it is made of, for the bodies that touch it. Default: the material of the world. */
+  material?: Material
 }
 
 /** A plane with no end that bodies and particles meet. */
@@ -21,11 +24,14 @@ export class Wall {
   readonly normal: Vec3
   /** Where the plane is: normal · p + constant = 0 on it. */
   readonly constant: number
+  /** What it is made of, as it was made; nothing for the material of the world it is in. */
+  readonly material: Material | undefined
 
   /** @throws {RangeError} If the normal has no length, or a number is not finite. */
   constructor(options: WallOptions) {
     this.normal = options.normal
     this.constant = options.constant ?? 0
+    this.material = options.material
     this.plane()
   }
 

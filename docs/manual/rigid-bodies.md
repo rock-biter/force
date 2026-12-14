@@ -104,7 +104,8 @@ them, so they follow the bodies through the substeps.
 
 ## Friction and rolling
 
-One µ serves every pair of bodies and the walls: 0.5 by default, `world.set({ friction })`. A ball
+Each body, wall and ground has a [material](./api-material.md), and each two materials a friction
+µ: by default the root of the product of theirs, 0.5 for what is given no material. A ball
 that rolls does not slide, so friction alone would let it roll forever. So what presses a ball on
 what it touches also brakes its spin, by `rolling` × that force × its radius: 0.03 by default,
 about a ball on a carpet ([decision 067](../decisions/067-a-ball-resists-rolling.md)). On a level
@@ -117,7 +118,9 @@ By default nothing bounces: the solver moves bodies until they no longer overlap
 speed from how far they moved, so a body that hits the floor is left on it. `restitution` gives the
 bounce: the share of the speed two bodies, or a body and a wall, meet with that they part with. A
 ball dropped from 1 m with 0.5 leaves the floor at half its speed and comes back to 0.5² × 1 m,
-25 cm. One number serves every body: `new World({ restitution })`, `world.set({ restitution })`.
+25 cm. It is a number of the [material](./api-material.md): `new Material({ restitution })`, or
+`new World({ restitution })` for what is given none. Of two materials that touch, the larger
+counts, unless the world is told otherwise.
 
 It is given on speeds, in a pass after each substep ([decision 095](../decisions/095-bodies-bounce-in-a-pass-on-speeds.md)).
 A contact bounces if it pushed in the substep and the speed it would part with is more than twice
@@ -156,4 +159,4 @@ changes, or when its own `gravityScale` does. `sleepAfter: 0` turns sleep off.
 - The grid looks only at the 27 cells around a body's center. Two bodies whose centers are farther
   apart than a cell, 2.2 m, along one axis may then not find each other even when they touch: large
   bodies are at risk. This follows from the code; we have not measured it.
-- Only boxes, balls and capsules; one friction and one bounce for all, no joints yet.
+- Only boxes, balls and capsules; 32 materials in a world; no joints yet.

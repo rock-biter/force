@@ -2,6 +2,8 @@
 // row of 96 bytes for each (decision 066). Pure arithmetic, no GPU: what runs the steps takes the
 // rows from here and writes them in its buffer.
 
+import type { Material } from './material.js'
+
 export type Vec3 = readonly [number, number, number]
 /** A turn, as a quaternion: x, y, z, w. */
 export type Quat = readonly [number, number, number, number]
@@ -48,6 +50,11 @@ export interface BodyOptions {
    * the other way. Default: 1.
    */
   gravityScale?: number
+  /**
+   * What it is made of: how much it grips and bounces where it touches another thing. Default:
+   * the material of the world it is in, `world.material`.
+   */
+  material?: Material
 }
 
 /** Numbers in a row of the table: six sets of four, 96 bytes. */
@@ -66,6 +73,7 @@ const FALL = 11
 const SPIN = 12
 const HALF = 16
 const SHAPE = 20
+const ROW = 21
 const KINEMATIC = 22
 const GRAVITY_SCALE = 23
 
@@ -177,6 +185,8 @@ export class Body {
   private changed = true
   /** Whether its gravity scale changed, and nothing else: only that number is written. */
   private scaled = false
+  /** Its material, as the world it is in numbers it: a row of the table of pairs. */
+  private materialRow = 0
   private readonly options: BodyOptions
 
   /**
@@ -194,6 +204,21 @@ export class Body {
     return this.slot
   }
 
+  /** What it is made of, as it was made; nothing for the material of the world it is in. */
+  get material(): Material | undefined {
+    return this.options.material
+  }
+
+  /**
+   * Tells the body the number its material has in the world it is about to enter: written in
+   * its row. For `World`.
+   *
+   * @internal
+   */
+  madeOf(row: number): void {
+    this.materialRow = row
+  }
+
   /**
    * Gives the body its row in a table, and writes it there whole before the next steps. For
    * `Bodies.add`.
@@ -208,6 +233,7 @@ export class Body {
     this.scaled = false
     this.changed = true
     writeBody(row, { ...this.options, position: this.at })
+    row[ROW] = this.materialRow
   }
 
   /**
@@ -280,7 +306,7 @@ export class Body {
    * where it was last put unless a position is. For a body that is used again, as a ball that is
    * shot a second time.
    */
-  reset(options: Partial<Omit<BodyOptions, 'type'>>): void {
+  reset(options: Partial<Omit<BodyOptions, 'type' | 'material'>>): void {
     Object.assign(this.options, { velocity: undefined, spin: undefined }, options)
     if (options.position) this.at = options.position
     this.target = undefined
@@ -304,6 +330,7 @@ export class Body {
     const written = this.changed || this.target !== undefined || this.moving
     if (this.changed) {
       writeBody(this.row, { ...this.options, position: this.at })
+      this.row[ROW] = this.materialRow
       this.changed = false
     }
     if (this.type === 'kinematic' && written) {

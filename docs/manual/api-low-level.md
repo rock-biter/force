@@ -1,7 +1,7 @@
 ---
 title: Low-level exports
 group: API
-order: 10
+order: 11
 ---
 
 > **These are the engine's inside.** The package exports them because some demos and lab pages
@@ -25,6 +25,7 @@ directly, with no world around them.
 | `makeParticlePasses(device, pipelines, options)` | Makes the buffers of a scene of particles, ropes and cloths, from the numbers it is given, and encodes their steps; returns a `ParticlePasses`. |
 | `Bodies` | The table of the bodies on the CPU: a row of `BODY_FLOATS` numbers for each, holes where bodies left, and the rows to write on the GPU before the next steps. No GPU. |
 | `writeBody(row, options)` | Writes one body, as `BodyOptions` say it, in a row of 24 numbers as the GPU holds it. Throws `RangeError` as `new Body` does. |
+| `pairTable(materials, mix, pairs)` | The friction and the bounce of every two materials, as the shaders read them: four numbers for the rows a and b, at a × `MATERIALS` + b. Throws `RangeError` if the rule gives a number that cannot be. No GPU. |
 | `gravityTable(gravity)` | A gravity as the shaders read it: how many sources, and 8 numbers for each of the 8 places. Throws `RangeError` for a gravity that cannot be. |
 
 ## Numbers
@@ -34,9 +35,10 @@ directly, with no world around them.
 | `BODY_FLOATS` | 24 | Numbers in a row of the body buffer: six `vec4f`, 96 bytes. A renderer needs it: see [What a renderer reads](./drawing.md#rigid-bodies). |
 | `SHAPE_BOX`, `SHAPE_BALL`, `SHAPE_CAPSULE` | 0, 1, 2 | The shape of a body, as its row says it. The capsule from 0.2.1. |
 | `WALLS` | 6 | Walls a world can have, the ground among them. |
+| `MATERIALS` | 32 | Materials a world can have, its own among them. |
 | `LINKS` | 20 | Neighbours a body can have. |
 | `SLOTS` | 26 | Sets of contacts of a body: one for each neighbour, and one for each wall. |
-| `SET_WORDS` | 8 | Numbers in a set of contacts: a normal, how many contacts, where the first is. |
+| `SET_WORDS` | 8 | Numbers in a set of contacts: a normal, how many contacts, where the first is, and the friction and the bounce of the two things' materials. |
 | `CONTACT_FLOATS` | 16 | Numbers in one contact. |
 | `NONE` | `0xffffffff` | "Nothing" in a buffer of whole numbers: no neighbour, no set. |
 | `MAX_ROUNDS` | 12 | The most rounds of pushes between particles in a substep. |

@@ -70,7 +70,7 @@ struct Params {
   walls: u32, // how many walls there are, the ground among them (decision 084): see `planes`
   count: u32,
   cells: u32, // how many cells the table has: a power of 2
-  friction: f32, // one for all, until materials have a table (decision 055)
+  spare: f32, // not read: the friction was here, before materials had a table (decision 097)
   step: f32, // the time of a whole step, in seconds
   colors: u32, // how many colors there are
   sleepAfter: u32, // steps of calm after which a body sleeps; 0: never
@@ -86,14 +86,24 @@ struct Params {
   // Gravity (decision 078): how many sources there are, and two sets of four numbers for each.
   // See gravity.wgsl, which is added after this text.
   sourceCount: u32,
-  // How much bodies bounce (decision 095): the share of the speed two points meet with that they
-  // part with. 0: nothing bounces, and the pass `bounce` is not run. One for all,
-  // until materials have a table (decision 097).
+  // The largest bounce any two materials have (decision 095). 0: nothing bounces, the contacts
+  // are not looked at for it, and the pass `bounce` is not run. The bounce of each pair is in
+  // `materials`.
   restitution: f32,
   sources: array<vec4f, 16>,
   // The walls: a normal of length 1 that points to where the bodies are, and in w the constant of
   // the plane as three.js has it, so that a point p is on it where dot(normal, p) + w = 0.
   planes: array<vec4f, WALLS>,
+  // The material of each wall, as its row in `materials`: wall w is wallRows[w / 4][w % 4].
+  wallRows: array<vec4u, 2>,
+}
+
+// The table of pairs of materials (decision 097): for the materials of rows a and b, in place
+// a × MATERIALS + b, the friction between them in x and their bounce in y. The CPU fills it,
+// the same for a with b and b with a; a shader only reads the place of a pair. A uniform, so
+// not one of the 8 storage buffers a shader can have (decision 052).
+struct Materials {
+  pairs: array<vec4f, 1024>, // MATERIALS × MATERIALS
 }
 
 // 96 bytes: six sets of four numbers. The page draws from the first two and the last two.
@@ -108,7 +118,7 @@ struct Body {
   half: vec3f, // its half sizes, in meters; for a ball, its radius three times; for a capsule, those of the box around it
   asleep: f32, // 0 awake; 1 asleep next to a body that is awake; 2 asleep among the asleep
   shape: f32, // BOX, BALL or CAPSULE
-  row: f32, // its row in the table of materials (decision 055): not read yet
+  row: f32, // its material, as a row of the table `materials` (decision 100): 0 is the world's own
   // 1 for a body that is kinematic (decision 069): who uses the engine says where it goes, as a speed for
   // the step, and nothing in the simulation moves it or stops it. The others feel it as a body
   // that moves and never gives way. Its mass is 0, as for one that never moves.
@@ -161,6 +171,10 @@ struct Set {
   normal: vec3f,
   count: u32,
   first: u32,
+  // What the materials of the two are to each other: their friction in x, their bounce in y.
+  // Read from the table of pairs once a step, when the set is written (`find`), so that the
+  // passes of a substep, which read the set anyway, read nothing more for it.
+  mix: vec2f,
 }
 
 // Where a body was when its contacts were last found.
@@ -186,6 +200,7 @@ struct Pick {
 // each set a run of it: a body takes as many places as it has contacts, and no more.
 @group(0) @binding(4) var<storage, read_write> sets: array<Set>;
 @group(0) @binding(5) var<storage, read_write> contacts: array<Contact>;
+@group(0) @binding(6) var<uniform> materials: Materials;
 @group(1) @binding(0) var<storage, read> colors: array<u32>;
 @group(1) @binding(1) var<storage, read_write> newColors: array<u32>;
 @group(2) @binding(0) var<uniform> pick: Pick;
@@ -233,6 +248,7 @@ struct Hit {
 
 const LINKS = 20u;
 const WALLS = 6u; // walls a world can have, the ground among them
+const MATERIALS = 32u; // materials a world can have: the table of pairs has a place for each two
 const SLOTS = 26u; // LINKS and the walls: the set of wall w is LINKS + w
 const POINTS = 8u; // contacts a set can have
 const NONE = 0xffffffffu;
@@ -336,10 +352,10 @@ fn directions(normal: vec3f) -> mat3x3f {
  * The force of a contact, from how wrong each of its three rules is: B only pushes A away, and
  * holds it across with at most the friction times that push. In w, 1 if it holds.
  */
-fn contactForce(stiffness: vec3f, wrong: vec3f, kept: vec3f) -> vec4f {
+fn contactForce(stiffness: vec3f, wrong: vec3f, kept: vec3f, friction: f32) -> vec4f {
   var force = stiffness * wrong + kept;
   force.x = min(force.x, 0);
-  let most = abs(force.x) * params.friction;
+  let most = abs(force.x) * friction;
   let across = length(force.yz);
   if (across > most && across > 0) {
     force = vec3f(force.x, force.yz * (most / across));
@@ -941,7 +957,7 @@ fn keepSet(
     }
     contacts[first + k] = contact;
   }
-  sets[block] = Set(normal, count, first);
+  sets[block] = Set(normal, count, first, mixOfSet(block));
 }
 
 /** Whether a set can stay as it was one step ago: it was found then, and neither body has moved. */
@@ -966,7 +982,7 @@ fn copySet(block: u32) {
   for (var k = 0u; k < count; k++) {
     contacts[first + k] = oldContacts[old.first + k];
   }
-  sets[block] = Set(old.normal, count, first);
+  sets[block] = Set(old.normal, count, first, mixOfSet(block));
 }
 
 // Balls and capsules (decision 092). A capsule is a segment with a radius around it: every point
@@ -1297,7 +1313,7 @@ fn find(@builtin(global_invocation_id) id: vec3u) {
     let j = links[i * LINKS + s];
     let block = i * SLOTS + s;
     if (j == NONE || j < i) {
-      sets[block] = Set(vec3f(), 0, NONE);
+      sets[block] = Set(vec3f(), 0, NONE, vec2f());
       continue;
     }
     if (unmoved(block, i, j)) {
@@ -1453,6 +1469,25 @@ fn gather(@builtin(global_invocation_id) id: vec3u) {
   if (found < LINKS) {
     links[list + found] = NONE;
   }
+}
+
+/**
+ * What the materials of the two things of a set of contacts are to each other: their friction
+ * in x, their bounce in y. The body that keeps the set, and its neighbour in that place or,
+ * past the neighbours, a wall. One read of the table of pairs, for `find`.
+ */
+fn mixOfSet(block: u32) -> vec2f {
+  let owner = block / SLOTS;
+  let place = block % SLOTS;
+  var row = 0u;
+  if (place < LINKS) {
+    row = u32(bodies[links[owner * LINKS + place]].row);
+  } else {
+    let wall = place - LINKS;
+    row = params.wallRows[wall / 4u][wall % 4u];
+  }
+  let mine = min(u32(bodies[owner].row), MATERIALS - 1u);
+  return materials.pairs[mine * MATERIALS + min(row, MATERIALS - 1u)].xy;
 }
 
 /**
@@ -1643,6 +1678,7 @@ fn solve(@builtin(global_invocation_id) id: vec3u) {
     }
     let held = sets[block];
     let along = directions(held.normal);
+    let friction = held.mix.x;
     for (var k = 0u; k < held.count; k++) {
       let contact = contacts[held.first + k];
       var wrong: vec3f;
@@ -1656,7 +1692,7 @@ fn solve(@builtin(global_invocation_id) id: vec3u) {
         wrong = wrongBy(contact, along, armOf(which.y, startOther, contact.localA, -held.normal), arm, movedOther, turnedOther, moved, turnedBy);
         side = -1.0;
       }
-      let push = contactForce(contact.stiffness, wrong, contact.force);
+      let push = contactForce(contact.stiffness, wrong, contact.force, friction);
       // How each rule's error grows as this body moves (`ways`) and as it turns (`levers`):
       // a column for each rule. Each adds its push to the right side and its stiffness to the left.
       let ways = mat3x3f(along[0] * side, along[1] * side, along[2] * side);
@@ -1711,6 +1747,7 @@ fn learn(@builtin(global_invocation_id) id: vec3u) {
     }
     let held = sets[which.x];
     let along = directions(held.normal);
+    let friction = held.mix.x;
     for (var k = 0u; k < held.count; k++) {
       let at = held.first + k;
       let contact = contacts[at];
@@ -1718,7 +1755,7 @@ fn learn(@builtin(global_invocation_id) id: vec3u) {
       let armA = armOf(i, starts[i].turn, contact.localA, -held.normal);
       let armB = armOf(which.y, startOther, contact.localB, held.normal);
       let wrong = wrongBy(contact, along, armA, armB, moved, turnedBy, movedOther, turnedOther);
-      let push = contactForce(contact.stiffness, wrong, contact.force);
+      let push = contactForce(contact.stiffness, wrong, contact.force, friction);
       var stiffness = contact.stiffness;
       if (push.x < 0) {
         stiffness.x = min(stiffness.x + BETA * abs(wrong.x), STIFFNESS_MAX);
@@ -1792,8 +1829,8 @@ fn finish(@builtin(global_invocation_id) id: vec3u) {
     let b = select(i, which.y, isA);
     var marks = false;
     var pair: Pair;
-    if (bounces) {
-      pair = pairOf(a, b);
+    if (bounces && held.mix.y > 0) {
+      pair = pairOf(a, b, held.mix);
       marks = !slow(pair, a, b);
     }
     if (marks) {
@@ -1988,9 +2025,10 @@ struct Pair {
   beforeB: Speeds,
   pull: vec3f,
   threshold: f32,
+  mix: vec2f, // what their materials are to each other: the friction, and the bounce
 }
 
-fn pairOf(a: u32, b: u32) -> Pair {
+fn pairOf(a: u32, b: u32, mix: vec2f) -> Pair {
   let h = params.h;
   let pullA = pullOn(a);
   let pullB = pullOn(b);
@@ -1998,7 +2036,8 @@ fn pairOf(a: u32, b: u32) -> Pair {
   before.shift -= pullA * h;
   var beforeB = again(b);
   beforeB.shift -= pullB * h;
-  return Pair(before, beforeB, pullA - pullB, 2 * h * max(length(pullA), length(pullB)));
+  let threshold = 2 * h * max(length(pullA), length(pullB));
+  return Pair(before, beforeB, pullA - pullB, threshold, mix);
 }
 
 /** The most any point of a body with these speeds can be moving at, in m/s. NONE is a wall. */
@@ -2032,7 +2071,7 @@ fn meetingOf(pair: Pair, normal: vec3f, armA: vec3f, armB: vec3f, gap: f32) -> v
   }
   // It bounces if the speed it would part with is over the threshold: a bounce slower than that
   // is not one, and in a pile it would only make contacts forget the weight they hold.
-  let parting = -meeting * params.restitution;
+  let parting = -meeting * pair.mix.y;
   return vec2f(meeting, f32(parting > pair.threshold && raw < -0.25 * pair.threshold));
 }
 
@@ -2061,11 +2100,14 @@ fn bounce(@builtin(global_invocation_id) id: vec3u) {
       turnB = starts[b].turn;
     }
     // The sets `finish` did not mark: what marks their contacts have are old.
-    let pair = pairOf(a, b);
+    let held = sets[which.x];
+    if (held.mix.y <= 0) {
+      continue; // a pair that does not bounce
+    }
+    let pair = pairOf(a, b, held.mix);
     if (slow(pair, a, b)) {
       continue;
     }
-    let held = sets[which.x];
     let normal = held.normal;
     for (var k = 0u; k < held.count; k++) {
       let at = held.first + k;
@@ -2100,7 +2142,7 @@ fn bounce(@builtin(global_invocation_id) id: vec3u) {
           all -= dot(normal, hits[b].shift) + dot(cross(armB, normal), hits[b].turn);
         }
         let less = give / max(all, give);
-        let along = (-params.restitution * meeting - dot(normal, apart)) / give * less;
+        let along = (-pair.mix.y * meeting - dot(normal, apart)) / give * less;
         var kick = normal * along;
         // Friction: how the two points slide once this kick is given, stopped by a kick across
         // the normal of at most the friction times the one along it.
@@ -2112,10 +2154,10 @@ fn bounce(@builtin(global_invocation_id) id: vec3u) {
         }
         let across = apart - normal * dot(apart, normal);
         let fast = length(across);
-        if (fast > 0.000001 && params.friction > 0) {
+        if (fast > 0.000001 && pair.mix.x > 0) {
           let back = -across / fast;
           let giveBack = givesAt(a, armA, back) + givesAt(b, armB, back);
-          kick += back * min(fast / giveBack * less, params.friction * max(along, 0));
+          kick += back * min(fast / giveBack * less, pair.mix.x * max(along, 0));
         }
         // B takes the same kick the other way.
         kick *= select(-1.0, 1.0, isA);

@@ -4,7 +4,15 @@
 //
 // A world for each scene, one after the other on the same device.
 
-import { BODY_FLOATS, Body, type BodyOptions, Ground, World, type WorldOptions } from 'force-gpu'
+import {
+  BODY_FLOATS,
+  Body,
+  type BodyOptions,
+  Ground,
+  Material,
+  World,
+  type WorldOptions,
+} from 'force-gpu'
 
 const G = 9.81
 const STEP = 1 / 60
@@ -24,8 +32,10 @@ async function run(
   bodies: BodyOptions[],
   seconds: number,
   each: (rows: Row[], step: number) => void,
+  setup?: (world: World) => void,
 ): Promise<void> {
   const world = new World({ device, ...options })
+  setup?.(world)
   world.add(...bodies.map((body) => new Body(body)))
   await world.init()
   const size = world.bodyCount * BODY_FLOATS * 4
@@ -91,8 +101,73 @@ export async function measure(device: GPUDevice): Promise<void> {
   output.id = 'measure'
   document.body.append(output)
 
+  /** Drops 4096 crates in a heap, lets them land, and says what a step costs and how many still move. */
+  const heap = async (label: string, e: number, settle: number, materials: Material[] = []) => {
+    const crates: BodyOptions[] = Array.from({ length: 4096 }, (_, k) => ({
+      shape: { box: [0.4, 0.4, 0.4] },
+      position: [
+        ((k % 16) - 7.5) * 0.5,
+        0.3 + Math.floor(k / 256) * 0.5,
+        ((Math.floor(k / 16) % 16) - 7.5) * 0.5,
+      ],
+      // with materials, the crates take one each in turn: neighbours are of different ones
+      ...(materials.length > 0 && {
+        material: materials[(k + Math.floor(k / 16)) % materials.length],
+      }),
+    }))
+    const world = new World({ device, ...floor, restitution: e, sleepAfter: 0 })
+    world.add(...crates.map((crate) => new Body(crate)))
+    await world.init()
+    for (let k = 0; k < settle * 0.6; k++) world.run(100)
+    await device.queue.onSubmittedWorkDone()
+    const began = performance.now()
+    for (let k = 0; k < 30; k++) world.run(10)
+    await device.queue.onSubmittedWorkDone()
+    say(
+      `  ${label}, after ${settle} s: ${((performance.now() - began) / 300).toFixed(2)} ms a step`,
+    )
+    // how many of the crates still move, when the clock stops
+    const size = world.bodyCount * BODY_FLOATS * 4
+    const copy = device.createBuffer({
+      size,
+      usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+    })
+    const encoder = device.createCommandEncoder()
+    encoder.copyBufferToBuffer(world.bodyBuffer, 0, copy, 0, size)
+    device.queue.submit([encoder.finish()])
+    await copy.mapAsync(GPUMapMode.READ)
+    const data = new Float32Array(copy.getMappedRange())
+    let moving = 0
+    for (let k = 0; k < world.bodyCount; k++) {
+      const c = data.subarray(k * BODY_FLOATS, (k + 1) * BODY_FLOATS)
+      if (Math.hypot(c[8], c[9], c[10]) + Math.hypot(c[12], c[13], c[14]) * 0.35 > 0.027) moving++
+    }
+    copy.unmap()
+    copy.destroy()
+    say(`    ${moving} of ${world.bodyCount} crates faster than 2.7 cm/s`)
+    world.destroy()
+  }
+  const part = new URLSearchParams(location.search).get('measure')
+  // ?measure=materials runs only the scenes of the materials, and what their table costs.
+  if (part !== 'cost' && part !== 'quick') await materialScenes(device, say)
+  // ?measure=quick: the heap with no bounce, three times, to compare two versions of the code.
+  if (part === 'quick') {
+    for (let round = 0; round < 3; round++) await heap('e 0', 0, 25)
+    say('done')
+    return
+  }
+  if (part === 'materials') {
+    say('What the table of pairs costs: the heap of 4096 crates, of one material and of eight')
+    const eight = Array.from({ length: 8 }, (_, k) => new Material({ friction: 0.3 + 0.05 * k }))
+    for (let round = 0; round < 3; round++) {
+      await heap('one material', 0, 25)
+      await heap('eight materials, frictions 0.3 to 0.65', 0, 25, eight)
+    }
+    say('done')
+    return
+  }
   // ?measure=cost runs only the last part.
-  if (new URLSearchParams(location.search).get('measure') !== 'cost') {
+  if (part !== 'cost') {
     say('A ball of 10 cm dropped on the floor: the top of its first bounce')
     for (const height of [1, 3])
       for (const e of [0, 0.2, 0.5, 0.8, 1]) {
@@ -265,46 +340,168 @@ export async function measure(device: GPUDevice): Promise<void> {
     [0.8, 25],
     [0.8, 60],
   ]) {
-    const crates: BodyOptions[] = Array.from({ length: 4096 }, (_, k) => ({
-      shape: { box: [0.4, 0.4, 0.4] },
-      position: [
-        ((k % 16) - 7.5) * 0.5,
-        0.3 + Math.floor(k / 256) * 0.5,
-        ((Math.floor(k / 16) % 16) - 7.5) * 0.5,
-      ],
-    }))
-    const world = new World({ device, ...floor, restitution: e, sleepAfter: 0 })
-    world.add(...crates.map((crate) => new Body(crate)))
-    await world.init()
-    for (let k = 0; k < settle * 0.6; k++) world.run(100)
-    await device.queue.onSubmittedWorkDone()
-    const began = performance.now()
-    for (let k = 0; k < 30; k++) world.run(10)
-    await device.queue.onSubmittedWorkDone()
-    say(`  e ${e}, after ${settle} s: ${((performance.now() - began) / 300).toFixed(2)} ms a step`)
-    // how many of the crates still move, when the clock stops
-    const size = world.bodyCount * BODY_FLOATS * 4
-    const copy = device.createBuffer({
-      size,
-      usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
-    })
-    const encoder = device.createCommandEncoder()
-    encoder.copyBufferToBuffer(world.bodyBuffer, 0, copy, 0, size)
-    device.queue.submit([encoder.finish()])
-    await copy.mapAsync(GPUMapMode.READ)
-    const data = new Float32Array(copy.getMappedRange())
-    let moving = 0
-    for (let k = 0; k < world.bodyCount; k++) {
-      const c = data.subarray(k * BODY_FLOATS, (k + 1) * BODY_FLOATS)
-      if (Math.hypot(c[8], c[9], c[10]) + Math.hypot(c[12], c[13], c[14]) * 0.35 > 0.027) moving++
-    }
-    copy.unmap()
-    copy.destroy()
-    say(`    ${moving} of ${world.bodyCount} crates faster than 2.7 cm/s`)
-    world.destroy()
+    await heap(`e ${e}`, e, settle)
   }
 
   say('done')
   const report = new URLSearchParams(location.search).get('report')
   if (report) await fetch(report, { method: 'POST', body: lines.join('\n') })
+}
+
+/**
+ * The scenes of the materials (decisions 097, 098 and 100): things of different materials in one
+ * world, each pair with its own bounce and friction.
+ */
+async function materialScenes(device: GPUDevice, say: (line: string) => void): Promise<void> {
+  const rubber = new Material({ friction: 1, restitution: 0.8 })
+  const wood = new Material({ friction: 0.5, restitution: 0.3 })
+  const ice = new Material({ friction: 0.05 })
+  const ball = (x: number, material?: Material): BodyOptions => ({
+    shape: { ball: 0.1 },
+    position: [x, 1.1, 0],
+    material,
+  })
+
+  say("Three balls dropped from 1 m on a floor of the world's material, bounce 0: their first tops")
+  const drop = async (label: string, asked: number[], setup?: (world: World) => void) => {
+    const tops = [0, 1, 2].map(() => firstTop(0.1))
+    await run(
+      device,
+      floor,
+      [ball(-1, rubber), ball(0, wood), ball(1)],
+      4,
+      (rows) => {
+        rows.forEach((row, k) => {
+          tops[k].see(row)
+        })
+      },
+      setup,
+    )
+    say(
+      `  ${label}: rubber ${tops[0].top.toFixed(3)} (asked ${asked[0].toFixed(3)}), wood ${tops[1].top.toFixed(3)} (${asked[1].toFixed(3)}), none ${tops[2].top.toFixed(3)} (${asked[2].toFixed(3)})`,
+    )
+  }
+  await drop('the larger bounce of the two', [0.64, 0.09, 0])
+  await drop('rubber on the floor told to be 0.2', [0.04, 0.09, 0], (world) =>
+    world.pair(rubber, world.material, { restitution: 0.2 }),
+  )
+  {
+    const tops = [0, 1].map(() => firstTop(0.1))
+    await run(
+      device,
+      { ground: new Ground({ material: rubber }) },
+      [ball(-1, wood), ball(1)],
+      4,
+      (rows) => {
+        rows.forEach((row, k) => {
+          tops[k].see(row)
+        })
+      },
+    )
+    say(
+      `  a floor of rubber: wood ${tops[0].top.toFixed(3)} (asked 0.640), none ${tops[1].top.toFixed(3)} (0.640)`,
+    )
+  }
+
+  {
+    // a material changed while the world runs: every body made of it follows
+    const first = firstTop(0.1)
+    await run(device, floor, [ball(0, rubber)], 4, (rows, step) => {
+      if (step === 5) rubber.restitution = 0.3
+      first.see(rows[0])
+    })
+    rubber.restitution = 0.8
+    say(`  rubber changed to 0.3 while the ball falls: ${first.top.toFixed(3)} (asked 0.090)`)
+  }
+
+  say(
+    'No gravity: a ball of rubber at 2 m/s hits a ball of no material, the same mass: speeds after',
+  )
+  {
+    let last: Row[] = []
+    await run(
+      device,
+      { gravity: [0, 0, 0] },
+      [
+        {
+          shape: { ball: 0.1 },
+          position: [-0.5, 0, 0],
+          velocity: [2, 0, 0],
+          mass: 1,
+          material: rubber,
+        },
+        { shape: { ball: 0.1 }, position: [0, 0, 0], mass: 1 },
+      ],
+      1,
+      (rows) => {
+        last = rows
+      },
+    )
+    say(
+      `  ${last[0].velocity[0].toFixed(3)} (asked 0.200) and ${last[1].velocity[0].toFixed(3)} (1.800)`,
+    )
+  }
+
+  say('Flat boxes pushed at 3 m/s along a floor: how far each slides, against v² / 2µg')
+  const slide = async (
+    label: string,
+    options: WorldOptions,
+    made: (Material | undefined)[],
+    mus: number[],
+    setup?: (world: World) => void,
+  ) => {
+    let start: Row[] = []
+    let last: Row[] = []
+    await run(
+      device,
+      options,
+      made.map((material, k) => ({
+        shape: { box: [0.4, 0.1, 0.4] },
+        position: [0, 0.05, k * 2],
+        velocity: [3, 0, 0],
+        material,
+      })),
+      12,
+      (rows, step) => {
+        if (step === 0) start = rows
+        last = rows
+      },
+      setup,
+    )
+    const parts = mus.map((mu, k) => {
+      // the first step is already run when the rows are first read: it is counted back in
+      const far = last[k].position[0] - start[k].position[0] + 3 * STEP
+      const asked = 9 / (2 * mu * G)
+      return `µ ${mu.toFixed(3)}: ${far.toFixed(2)} m (${asked.toFixed(2)}, ${percent(far / asked - 1)})`
+    })
+    say(`  ${label}: ${parts.join('; ')}`)
+  }
+  await slide(
+    'rubber, none and ice on a floor of none',
+    floor,
+    [rubber, undefined, ice],
+    [Math.sqrt(0.5), 0.5, Math.sqrt(0.025)],
+  )
+  await slide(
+    'the same, with the smaller friction as the rule',
+    { ...floor, mix: { friction: Math.min } },
+    [rubber, undefined, ice],
+    [0.5, 0.5, 0.05],
+  )
+  await slide(
+    'rubber and none on a floor of ice',
+    { ground: new Ground({ material: ice }) },
+    [rubber, undefined],
+    [Math.sqrt(0.05), Math.sqrt(0.025)],
+  )
+  await slide(
+    "rubber on a floor of none told to be 0.2, and the floor's friction changed to 0.1 for none",
+    floor,
+    [rubber, undefined],
+    [0.2, 0.1],
+    (world) => {
+      world.pair(world.material, rubber, { friction: 0.2 })
+      world.set({ friction: 0.1 })
+    },
+  )
 }

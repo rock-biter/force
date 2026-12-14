@@ -1,12 +1,15 @@
-// Balls and crates that bounce: rigid balls and crates fall one after the other and bounce, by a
-// number the world is given, its restitution (decision 095).
+// Balls and crates that bounce: rigid balls and crates fall one after the other and bounce, each
+// by what it is made of. The balls are of one material and the crates of another (decision 100):
+// a material says how much it bounces, its restitution (decision 095), and how much it grips,
+// its friction. The floor is of the world's own material, which does not bounce: where two
+// materials touch, the larger bounce counts (decision 098).
 //
 // Made with the engine's `World` alone, as someone who installs force-gpu would write it.
 // What is not physics (the three.js scene, the ball under the pointer, the test with no screen)
 // is in ../kit. With ?measure in the address the page draws nothing and measures the bounce
 // instead: see measure.ts.
 
-import { Body, Ground, requestGPUDevice, World } from 'force-gpu'
+import { Body, Ground, Material, requestGPUDevice, World } from 'force-gpu'
 import { Pane } from 'tweakpane'
 import { showError } from '../debug/viewer.js'
 import { bodiesView } from '../kit/bodies-view.js'
@@ -23,8 +26,11 @@ const settings = {
   count: 60,
   balls: 0.7, // how many of the bodies are balls, from 0, none, to 1, all
   every: 0.5, // seconds between two bodies
-  restitution: 0.6, // how much they bounce: the share of the speed of meeting that comes back
-  friction: 0.5,
+  // how much each bounces: the share of the speed of meeting that comes back
+  ballBounce: 0.8,
+  crateBounce: 0.3,
+  ballFriction: 0.8,
+  crateFriction: 0.4,
 }
 
 async function start(): Promise<void> {
@@ -33,11 +39,18 @@ async function start(): Promise<void> {
     await measure(device)
     return
   }
+  // What the balls and the crates are made of: one material for as many bodies as are made of it.
+  const rubber = new Material({
+    friction: settings.ballFriction,
+    restitution: settings.ballBounce,
+  })
+  const wood = new Material({
+    friction: settings.crateFriction,
+    restitution: settings.crateBounce,
+  })
   const world = new World({
     device,
     ground: new Ground(), // a flat floor at y = 0: a world has none unless it is given
-    friction: settings.friction,
-    restitution: settings.restitution,
   })
   let hand: Hand | undefined
   let drops: Body[] = [] // the bodies that will fall, prepared at the start
@@ -59,6 +72,7 @@ async function start(): Promise<void> {
         turn,
         velocity: [(random() - 0.5) * 2, 0, (random() - 0.5) * 2],
         density: DENSITY,
+        material: ball ? rubber : wood,
       })
     })
     world.prepare(...drops)
@@ -92,12 +106,20 @@ async function start(): Promise<void> {
   const again = (event: { last?: boolean }) => {
     if (event.last) restart()
   }
-  pane
-    .addBinding(settings, 'restitution', { label: 'bounce', min: 0, max: 1, step: 0.05 })
-    .on('change', () => world.set({ restitution: settings.restitution }))
-  pane
-    .addBinding(settings, 'friction', { label: 'friction µ', min: 0, max: 1, step: 0.05 })
-    .on('change', () => world.set({ friction: settings.friction }))
+  // A material changed while the world runs: every body made of it follows from the next step.
+  const unit = { min: 0, max: 1, step: 0.05 }
+  pane.addBinding(settings, 'ballBounce', { label: 'balls bounce', ...unit }).on('change', () => {
+    rubber.restitution = settings.ballBounce
+  })
+  pane.addBinding(settings, 'crateBounce', { label: 'crates bounce', ...unit }).on('change', () => {
+    wood.restitution = settings.crateBounce
+  })
+  pane.addBinding(settings, 'ballFriction', { label: 'balls µ', ...unit }).on('change', () => {
+    rubber.friction = settings.ballFriction
+  })
+  pane.addBinding(settings, 'crateFriction', { label: 'crates µ', ...unit }).on('change', () => {
+    wood.friction = settings.crateFriction
+  })
   pane
     .addBinding(settings, 'count', { label: 'bodies', min: 1, max: MOST, step: 1 })
     .on('change', again)

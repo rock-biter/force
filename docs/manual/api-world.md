@@ -44,8 +44,9 @@ Makes a world with nothing in it. It asks nothing of the GPU: `init` does.
 | `particles` | `WorldParticlesOptions` | | none: rigid bodies only | Lets the world hold particles, ropes, cloths and soft bodies. See below. |
 | `gravity` | `Gravity` | m/s² | `[0, -9.81, 0]` | A vector, the same everywhere, or up to 8 sources whose pulls add up. See [Gravity](./api-gravity.md). |
 | `ground` | `Ground` | | none | A flat floor at y = 0. Without one, what nothing holds falls for ever. See [Walls and ground](./api-walls.md). |
-| `friction` | `number` | µ | 0.5 | Friction between two bodies, and between a body and the ground or a wall. |
-| `restitution` | `number` | 0 to 1 | 0 | How much bodies bounce: the share of the speed two bodies, or a body and a wall, meet with that they part with. 0 is not at all. See [Bounce](./rigid-bodies.md#bounce). |
+| `friction` | `number` | µ | 0.5 | The friction of the world's own material: what a body, a wall or the ground is made of when it is given no [material](./api-material.md). |
+| `restitution` | `number` | 0 to 1 | 0 | How much the world's own material bounces: the share of the speed two things meet with that they part with. 0 is not at all. See [Bounce](./rigid-bodies.md#bounce). |
+| `mix` | `Mix` | | √(a × b) for friction, the larger bounce | How the numbers of two materials that touch become one. See [Two materials that touch](./api-material.md#two-materials-that-touch). |
 | `step` | `number` | s | 1/60 | Simulated time in one step. |
 | `maxStepsPerFrame` | `number` | steps | 4 | The most steps one `update` runs; the time beyond is dropped. |
 | `sleepAfter` | `number` | steps | 45 | Steps of calm after which a body sleeps: it is not solved until something near it moves ([decision 060](../decisions/060-what-is-at-rest-sleeps.md)); 0 for never. |
@@ -270,11 +271,21 @@ Changes how the world behaves, from the next step on: only what is given. It can
 
 | Setting | Type | What it changes |
 | --- | --- | --- |
-| `friction` | `number` | µ between two bodies, and between a body and the ground or a wall |
+| `friction` | `number` | µ of the world's own material |
 | `rolling` | `number` | how much a ball or a capsule resists rolling |
-| `restitution` | `number` | how much bodies bounce, 0 to 1 |
+| `restitution` | `number` | how much the world's own material bounces, 0 to 1 |
+| `mix` | `Mix` | how the numbers of two materials that touch become one |
 | `gravity` | `Gravity` | the gravity, in place of the one the world had; bodies that sleep wake |
 | `substeps` | `number` | the substeps, in a world made with `particles` only; in one that started with no particle, rope, cloth or soft body it changes nothing |
+
+### pair
+
+```ts
+pair(a: Material, b: Material, numbers: { friction?: number; restitution?: number }): void
+```
+
+Gives two materials numbers of their own for when they touch, in place of what the rule mixes from
+theirs. See [Two materials that touch](./api-material.md#two-materials-that-touch).
 
 Throws `RangeError` if `substeps` is not a whole number of at least 1, and `Error` for `substeps` in
 a world made without `particles`: there they are fixed when it is made. A gravity that cannot be is
@@ -284,6 +295,7 @@ refused only at the next `update` or `run`, which throws.
 
 | Property | Type | What it is |
 | --- | --- | --- |
+| `material` | `Material` | The world's own [material](./api-material.md#the-worlds-own-material): what is given none is made of it. |
 | `particles` | `WorldParticles \| undefined` | The particles: how they are solved, and their buffers. `undefined` in a world made without `particles`. |
 | `device` | `GPUDevice` | The device the world simulates on. Throws `Error` before `init` if none was given. |
 | `isStarted` | `boolean` | Whether `init` has run and the world steps. |

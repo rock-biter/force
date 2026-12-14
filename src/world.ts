@@ -5,6 +5,16 @@ import { FixedTimestep } from './fixed-timestep.js'
 import { requestGPUDevice } from './gpu/device.js'
 import { EARTH, type Gravity, gravityTable } from './gravity.js'
 import type { Ground } from './ground.js'
+import {
+  checkFriction,
+  checkRestitution,
+  MATERIALS,
+  Material,
+  type Mix,
+  materialChanges,
+  type PairOptions,
+  pairTable,
+} from './material.js'
 import { type Link, makeParticlePasses, type ParticlePasses } from './particle-passes.js'
 import { makeParticlePipelines, type ParticlePipelines } from './particle-pipelines.js'
 import { Particles } from './particles.js'
@@ -46,14 +56,22 @@ export interface WorldOptions {
    * the 6 a world can have (decision 084). Default: none, and what nothing holds falls for ever.
    */
   ground?: Ground
-  /** µ between two bodies, and between a body and the ground. Default: 0.5. */
+  /**
+   * µ of the world's own material, `world.material`: what a body, a wall or the ground is made
+   * of when it is given no material of its own. Default: 0.5.
+   */
   friction?: number
   /**
-   * How much bodies bounce (decision 095): the share of the speed two bodies, or a body and a
-   * wall, meet with that they part with, 0 to 1. A ball dropped from 1 m with 0.5 comes back to
-   * 25 cm. One for all bodies. Default: 0, nothing bounces.
+   * How much the world's own material bounces (decision 095): the share of the speed two things
+   * meet with that they part with, 0 to 1. A ball dropped from 1 m with 0.5 comes back to 25 cm.
+   * Default: 0, no bounce.
    */
   restitution?: number
+  /**
+   * How the numbers of two materials that touch become one (decision 098). Default: the root of
+   * the product of the two frictions, and the larger of the two bounces.
+   */
+  mix?: Mix
   /** Seconds of simulated time per step. Default: 1/60 (decision 007). */
   step?: number
   /** Steps per frame at most, with the time beyond them thrown away. Default: 4 (decision 007). */
@@ -77,12 +95,14 @@ export interface WorldOptions {
 
 /** What `World.set` changes while the world runs. */
 export interface WorldSettings {
-  /** µ between two bodies, and between a body and the floor. */
+  /** µ of the world's own material: the same as `world.material.friction = `. */
   friction?: number
   /** How much a ball resists rolling. */
   rolling?: number
-  /** How much bodies bounce, 0 to 1. */
+  /** How much the world's own material bounces, 0 to 1. */
   restitution?: number
+  /** How the numbers of two materials that touch become one. */
+  mix?: Mix
   /** Gravity, in place of the one the world had: a vector, or sources whose pulls add up. */
   gravity?: Gravity
   /** Equal parts each step is split into: in a world with particles, where it can change. */
@@ -180,14 +200,6 @@ const isWoven = (thing: Thing): thing is WovenThing =>
   thing instanceof Rope || thing instanceof Cloth || thing instanceof SoftBody
 
 /** The sources of a gravity as one text: two gravities with the same text are the same. */
-/** The restitution as given, checked: a number from 0 to 1, or none. */
-const bounceOf = (restitution: number | undefined): number | undefined => {
-  if (restitution !== undefined && !(restitution >= 0 && restitution <= 1)) {
-    throw new RangeError(`restitution must be from 0 to 1, got ${restitution}`)
-  }
-  return restitution
-}
-
 const gravityKey = (gravity: Gravity): string => {
   const { count, sources } = gravityTable(gravity)
   return `${count}:${sources.join(',')}`
@@ -261,9 +273,21 @@ export class World {
   /** The ropes, cloths and soft bodies of the world, with the names of their particles. */
   private wovenNames: WovenNames[] = []
   /** How the bodies are solved, as `set` last said it: for passes made again later. */
-  private friction: number | undefined
   private rolling: number | undefined
-  private restitution: number | undefined
+  /**
+   * The world's own material: what a body, a wall or the ground is made of when it is given
+   * none. Its numbers are the `friction` and the `restitution` the world was made with.
+   */
+  readonly material: Material
+  /** The materials of what the world holds, its own first: where each is, is its row on the GPU. */
+  private materials: Material[]
+  /** The pairs of materials that were given numbers of their own. */
+  private pairs: { a: Material; b: Material; numbers: PairOptions }[] = []
+  private mix: Mix
+  /** What the table of pairs on the GPU was filled from, as a number that changes when they do. */
+  private pairsWritten = -1
+  /** How many times the materials, the pairs or the rule changed. */
+  private pairChanges = 0
   /** The gravity of the world, and its sources as they were last written on the GPU. */
   private gravity: Gravity
   private gravityWritten = ''
@@ -303,9 +327,11 @@ export class World {
     }
     this.options = options
     this.gpu = options.device
-    this.friction = options.friction
     this.rolling = options.rolling
-    this.restitution = bounceOf(options.restitution)
+    this.material = new Material({ friction: options.friction, restitution: options.restitution })
+    this.materials = [this.material]
+    this.mix = options.mix ?? {}
+    this.rowOf(options.ground?.wall.material)
     this.substeps = options.substeps ?? 2
     this.substepsSaid = options.substeps !== undefined
     this.solver = {
@@ -513,10 +539,8 @@ export class World {
         step: this.clock.step,
         gravity: this.gravity,
         walls,
-        friction: this.friction,
         sleepAfter: options.sleepAfter,
         rolling: this.rolling,
-        restitution: this.restitution,
         substeps: options.substeps,
         iterations: options.iterations,
         pool: options.contactsPerBody,
@@ -528,12 +552,20 @@ export class World {
         }),
       })
       this.gravityWritten = gravityKey(this.gravity)
+      this.pairsWritten = -1
       still()
     }
     const bodyPasses = this.bodyPasses
-    bodyPasses.setWalls(walls)
+    const ground = options.ground ? [options.ground.wall] : []
+    bodyPasses.setWalls(
+      walls,
+      [...ground, ...this.walls].map((wall) => this.rowOf(wall.material)),
+    )
     this.table = new Bodies(bodyPasses.capacity)
-    for (const body of bodies) this.table.add(body)
+    for (const body of bodies) {
+      body.madeOf(this.rowOf(body.material))
+      this.table.add(body)
+    }
     bodyPasses.write(new Float32Array(bodyPasses.capacity * BODY_FLOATS))
     bodyPasses.clear()
     this.told = -1
@@ -705,6 +737,10 @@ export class World {
     this.added = []
     this.ties = []
     this.walls = []
+    // The materials are counted again from what is given next; the pairs told stay told.
+    this.materials = [this.material]
+    this.rowOf(this.options.ground?.wall.material)
+    this.pairChanges++
     this.prepared.clear()
     this.sets = []
     this.comings = []
@@ -779,19 +815,39 @@ export class World {
     return steps
   }
 
+  /**
+   * Gives two materials numbers of their own for when they touch, in place of what the rule
+   * mixes from theirs (decision 097): ice on steel, rubber on glass. Only those given; the same
+   * whichever of the two is said first, and for a material with itself too. `world.material` is
+   * the one of what was given none. Again for the same two, it replaces what was said before.
+   *
+   * @throws {RangeError} If the friction is less than 0, or the restitution not from 0 to 1.
+   */
+  pair(a: Material, b: Material, numbers: PairOptions): void {
+    if (!(a instanceof Material) || !(b instanceof Material)) {
+      throw new TypeError('a pair is two materials, made with new Material')
+    }
+    if (numbers.friction !== undefined) checkFriction(numbers.friction)
+    if (numbers.restitution !== undefined) checkRestitution(numbers.restitution)
+    this.pairs = this.pairs.filter(
+      (each) => !((each.a === a && each.b === b) || (each.a === b && each.b === a)),
+    )
+    this.pairs.push({ a, b, numbers: { ...numbers } })
+    this.pairChanges++
+  }
+
   /** Changes how the world behaves, from the next step on: only what is given. */
   set(settings: WorldSettings): void {
-    if (settings.friction !== undefined) {
-      this.friction = settings.friction
-      this.bodyPasses?.setFriction(settings.friction)
-    }
+    if (settings.friction !== undefined) this.material.friction = settings.friction
     if (settings.rolling !== undefined) {
       this.rolling = settings.rolling
       this.bodyPasses?.setRolling(settings.rolling)
     }
-    if (settings.restitution !== undefined) {
-      this.restitution = bounceOf(settings.restitution)
-      this.bodyPasses?.setRestitution(settings.restitution)
+    if (settings.restitution !== undefined) this.material.restitution = settings.restitution
+    if (settings.mix !== undefined) {
+      pairTable(this.materials, settings.mix, this.pairs) // refuses a rule that gives what cannot be
+      this.mix = settings.mix
+      this.pairChanges++
     }
     // written before the next steps, with the sources that changed by themselves: see `run`
     if (settings.gravity !== undefined) this.gravity = settings.gravity
@@ -844,6 +900,12 @@ export class World {
       bodyPasses.setGravity(this.gravity)
       this.particlePasses?.setGravity(this.gravity)
       bodyPasses.wake()
+    }
+    // The table of pairs of materials, if a material, a pair or the rule changed.
+    const pairsKey = materialChanges() + this.pairChanges
+    if (pairsKey !== this.pairsWritten) {
+      bodyPasses.setPairs(pairTable(this.materials, this.mix, this.pairs))
+      this.pairsWritten = pairsKey
     }
     // What was added or commanded since the last steps, then the steps. A body of which only a
     // few numbers changed keeps the rest as the GPU has it, and wakes.
@@ -1031,6 +1093,7 @@ export class World {
       if (room < 1) {
         throw new RangeError(`a world has room for ${WALLS} walls, the ground among them`)
       }
+      this.rowOf(thing.material)
       return
     }
     const woven = isWoven(thing)
@@ -1047,7 +1110,10 @@ export class World {
     if (this.added.includes(thing) || this.prepared.has(thing)) {
       throw new Error('this thing was already given to this world')
     }
-    if (thing instanceof Body && thing.index >= 0) throw new Error('this body is in another world')
+    if (thing instanceof Body) {
+      if (thing.index >= 0) throw new Error('this body is in another world')
+      this.rowOf(thing.material)
+    }
     if (thing instanceof Particles) {
       const grains = this.options.particles
       if (!grains) {
@@ -1075,6 +1141,7 @@ export class World {
     }
     if (thing instanceof Body) {
       if (thing.index >= 0) throw new Error('this body is in a world already')
+      thing.madeOf(this.rowOf(thing.material))
       this.table.add(thing)
       return
     }
@@ -1101,6 +1168,26 @@ export class World {
       throw new RangeError('16 sets of particles can come or go between two steps, and no more')
     }
     this.comings.push(coming)
+  }
+
+  /**
+   * The row a material has in the table of pairs: the world's own, 0, for none; a new row for
+   * one the world meets for the first time.
+   *
+   * @throws {RangeError} If the world has no row left.
+   */
+  private rowOf(material: Material | undefined): number {
+    if (!material) return 0
+    const row = this.materials.indexOf(material)
+    if (row >= 0) return row
+    if (!(material instanceof Material)) {
+      throw new TypeError('a material is made with new Material')
+    }
+    if (this.materials.length >= MATERIALS) {
+      throw new RangeError(`a world has room for ${MATERIALS} materials, its own among them`)
+    }
+    this.pairChanges++
+    return this.materials.push(material) - 1
   }
 
   /** The walls as the shaders read them, the ground first: four numbers each, as three.js says a plane. */

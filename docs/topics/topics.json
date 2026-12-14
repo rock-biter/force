@@ -1655,9 +1655,10 @@
         "docs/logbook/088-crates-on-the-gpu.md",
         "docs/logbook/094-grains-that-stay-on-a-slope.md",
         "docs/logbook/102-a-ball-that-rolls.md",
-        "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md"
+        "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md",
+        "docs/logbook/137-rubber-wood-and-ice.md"
       ],
-      "code": ["examples/first-world/integrate.wgsl"]
+      "code": ["examples/first-world/integrate.wgsl", "src/material.ts"]
     },
     {
       "id": "restitution",
@@ -1681,14 +1682,16 @@
         "docs/logbook/091-a-column-on-a-spring.md",
         "docs/logbook/104-a-wall-and-a-ball.md",
         "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md",
-        "docs/logbook/136-a-heap-that-would-not-rest.md"
+        "docs/logbook/136-a-heap-that-would-not-rest.md",
+        "docs/logbook/137-rubber-wood-and-ice.md"
       ],
       "code": [
         "examples/first-world/integrate.wgsl",
         "docs/topics/restitution.mjs",
         "docs/topics/restitution-particles.mjs",
         "src/shaders/bodies.wgsl",
-        "examples/bounce/measure.ts"
+        "examples/bounce/measure.ts",
+        "src/material.ts"
       ]
     },
     {
@@ -4187,7 +4190,8 @@
         "docs/logbook/077-the-surface-of-a-cloth.md",
         "docs/guides/uniform-buffers.md",
         "docs/logbook/087-a-row-for-each-material.md",
-        "docs/logbook/125-particles-that-come-and-go.md"
+        "docs/logbook/125-particles-that-come-and-go.md",
+        "docs/logbook/137-rubber-wood-and-ice.md"
       ],
       "code": [
         "examples/first-world/world.ts",
@@ -11018,8 +11022,11 @@
       "citedIn": [
         "docs/logbook/087-a-row-for-each-material.md",
         "docs/decisions/055-a-row-for-each-material.md",
-        "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md"
-      ]
+        "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md",
+        "docs/logbook/137-rubber-wood-and-ice.md",
+        "docs/decisions/100-thirty-two-materials-and-how-they-are-given.md"
+      ],
+      "code": ["src/material.ts", "src/shaders/bodies.wgsl"]
     },
     {
       "id": "friction-mixing",
@@ -12776,9 +12783,13 @@
         "physx-material-header",
         "bullet-manifold-result",
         "cannon-es-narrowphase",
-        "godot-body-pair"
+        "godot-body-pair",
+        "docs/logbook/137-rubber-wood-and-ice.md",
+        "docs/decisions/097-a-table-for-pairs-of-materials.md",
+        "docs/decisions/098-how-two-materials-mix-by-default.md",
+        "docs/decisions/100-thirty-two-materials-and-how-they-are-given.md"
       ],
-      "code": ["docs/topics/friction-mixing.mjs"]
+      "code": ["docs/topics/friction-mixing.mjs", "src/material.ts", "examples/bounce/measure.ts"]
     },
     {
       "id": "box2d-contact-h",
