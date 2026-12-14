@@ -314,7 +314,7 @@ export function makeParticlePasses(
   const ownTable = givenTable
     ? undefined
     : device.createBuffer({
-        size: sizes || meeting ? MATERIALS * MATERIALS * 16 : 16,
+        size: MATERIALS * MATERIALS * 16,
         usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
       })
   if (ownTable) buffers.push(ownTable)
@@ -483,7 +483,16 @@ export function makeParticlePasses(
   })
   buffers.push(limit)
   const finishGroups = ends((left) =>
-    group(kit.finish, [params, positions, velocities, left, limit, properties]),
+    group(kit.finish, [
+      params,
+      positions,
+      velocities,
+      left,
+      limit,
+      properties,
+      planes,
+      table as GPUBuffer, // the one given, or its own
+    ]),
   )
   // Where the particles meet the crates (grains.wgsl): on the positions the rounds leave.
   let meetingGroups: GPUBindGroup[] | undefined
@@ -492,7 +501,7 @@ export function makeParticlePasses(
   const meetingKit = kit.meeting
   if (meeting && meetingKit) {
     const grains = device.createBuffer({
-      size: 48,
+      size: 64,
       usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
     })
     buffers.push(grains)
@@ -822,7 +831,7 @@ export function makeParticlePasses(
       if (ownTable) {
         // no table of materials was given: one µ for every pair, and against every wall
         device.queue.writeBuffer(rub, 16, new Float32Array(8).fill(mu))
-        if (sizes || meeting) {
+        {
           const all = new Float32Array(MATERIALS * MATERIALS * 4)
           for (let at = 0; at < all.length; at += 4) all[at] = mu
           device.queue.writeBuffer(ownTable, 0, all)
@@ -837,6 +846,8 @@ export function makeParticlePasses(
         // the material of all the particles, `own`, where they have not one each
         device.queue.writeBuffer(grainsBuffer, 44, new Int32Array([sizes ? -1 : own]))
       }
+      // and for the bounce off the walls, in finish
+      device.queue.writeBuffer(limit, 148, new Int32Array([sizes ? -1 : own]))
     },
 
     /**
@@ -847,9 +858,24 @@ export function makeParticlePasses(
     setWallFriction(rows: readonly number[], mus: readonly number[]) {
       const packed = rows.reduce((bits, row, k) => bits | ((row & 31) << (5 * k)), 0)
       device.queue.writeBuffer(rub, 4, new Uint32Array([packed >>> 0]))
+      device.queue.writeBuffer(limit, 152, new Uint32Array([packed >>> 0])) // for the bounce
       const each = new Float32Array(8)
       each.set(mus.slice(0, 8))
       device.queue.writeBuffer(rub, 16, each)
+    },
+
+    /**
+     * The bounce of particles off walls and bodies (decision 103): `most`, the largest bounce of
+     * any two materials, 0 for none at all; `pull`, the strongest gravity of the world, in
+     * m/s², for the threshold against a body: twice what it adds in a substep; and `fall`, the
+     * gravity that is the same everywhere, for the speed a particle meets a body with.
+     */
+    setBounce(most: number, pull: number, fall: readonly number[] = [0, 0, 0]) {
+      device.queue.writeBuffer(limit, 156, new Float32Array([most]))
+      if (grainsBuffer) {
+        const threshold = most > 0 ? Math.max((2 * pull * STEP) / substeps, 1e-6) : 0
+        device.queue.writeBuffer(grainsBuffer, 48, new Float32Array([...fall, threshold]))
+      }
     },
 
     /** How many particles are in the world now, the first rows (decision 087). */

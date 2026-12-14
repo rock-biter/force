@@ -925,6 +925,7 @@ export class World {
       this.gravityWritten = key
       bodyPasses.setGravity(this.gravity)
       this.particlePasses?.setGravity(this.gravity)
+      this.applyParticles() // the threshold of the bounce follows the gravity
       bodyPasses.wake()
     }
     // The table of pairs of materials, if a material, a pair or the rule changed.
@@ -1256,6 +1257,23 @@ export class World {
       wallRows,
       wallRows.map((row) => pairs[(own * MATERIALS + row) * 4]),
     )
+    // The bounce off walls and bodies (decision 103): the largest of any pair, which 0 turns
+    // off, and the strongest pull of the world's gravity, for the threshold against a body.
+    let bounce = 0
+    for (let at = 1; at < pairs.length; at += 4) bounce = Math.max(bounce, pairs[at])
+    const { count, sources } = gravityTable(this.gravity)
+    let pull = 0
+    const fall = [0, 0, 0]
+    for (let k = 0; k < count; k++) {
+      const [x, y, z, strength, kind] = sources.subarray(k * 8, k * 8 + 5)
+      pull += kind === 0 ? Math.hypot(x, y, z) : Math.abs(strength)
+      if (kind === 0) {
+        fall[0] += x
+        fall[1] += y
+        fall[2] += z
+      }
+    }
+    passes.setBounce(bounce, pull, fall)
     passes.setDrag(solver.drag)
     passes.setSpringRounds(this.springRounds())
     // Rest (decision 064): the sine of the steepest slope that friction holds, 0.3 at most.

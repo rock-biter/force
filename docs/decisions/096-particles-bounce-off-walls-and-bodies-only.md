@@ -25,3 +25,5 @@ Whether a pile on a floor stays at rest with this, measured on the GPU. The thre
 ## Revisit if
 
 A demo needs particles that bounce off each other: then measure a pile in the engine, with levels, at several thresholds.
+
+*How it is built, the pile at rest, the threshold and the body's share: [decision 103](./103-how-particles-bounce.md).*

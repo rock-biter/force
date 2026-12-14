@@ -45,7 +45,7 @@ Makes a world with nothing in it. It asks nothing of the GPU: `init` does.
 | `gravity` | `Gravity` | m/s² | `[0, -9.81, 0]` | A vector, the same everywhere, or up to 8 sources whose pulls add up. See [Gravity](./api-gravity.md). |
 | `ground` | `Ground` | | none | A flat floor at y = 0. Without one, what nothing holds falls for ever. See [Walls and ground](./api-walls.md). |
 | `friction` | `number` | µ | 0.5 | The friction of the world's own material: what a body, a wall or the ground is made of when it is given no [material](./api-material.md). |
-| `restitution` | `number` | 0 to 1 | 0 | How much the world's own material bounces: the share of the speed two things meet with that they part with. 0 is not at all. See [Bounce](./rigid-bodies.md#bounce). |
+| `restitution` | `number` | 0 to 1 | 0 | How much the world's own material bounces: the share of the speed two things meet with that they part with. 0 is not at all. Particles bounce off what is made of it too. See [Bounce](./rigid-bodies.md#bounce). |
 | `mix` | `Mix` | | √(a × b) for friction, the larger bounce | How the numbers of two materials that touch become one. See [Two materials that touch](./api-material.md#two-materials-that-touch). |
 | `step` | `number` | s | 1/60 | Simulated time in one step. |
 | `maxStepsPerFrame` | `number` | steps | 4 | The most steps one `update` runs; the time beyond is dropped. |

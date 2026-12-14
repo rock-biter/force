@@ -101,7 +101,8 @@ Never `dispose()` an attribute that wraps a world's buffer: three.js would destr
 | A cloth passes through itself | 3 or more substeps (the default with a cloth) |
 | Particles stop at a speed | the safe speed limit, one radius per substep: `world.particles.set({ maxSpeed })` in m/s |
 | Bodies slide too much, or balls and capsules roll for ever | `world.set({ friction, rolling })`, or a `Material` with its own `friction` for those bodies |
-| Bodies should bounce | `new Body({ material: new Material({ restitution }) })`, 0 to 1 (default 0, none); of two things that touch the larger counts, so the floor needs none. `restitution` in `new World` is for what has no material. Particles do not bounce |
+| Bodies should bounce | `new Body({ material: new Material({ restitution }) })`, 0 to 1 (default 0, none); of two things that touch the larger counts, so the floor needs none. `restitution` in `new World` is for what has no material |
+| Particles should bounce (marbles, hail) | `new Particles({ positions, material: new Material({ restitution }) })`: off walls, the ground and bodies; never off each other. Sand that should not bounce off a rubber body: `world.pair(sand, rubber, { restitution: 0 })` |
 | Some bodies should grip or bounce differently | one `Material` for each kind, shared by its bodies: `new Material({ friction, restitution })`, 32 in a world; `world.pair(a, b, { friction, restitution })` for one pair |
 | Particles go into a rigid body among many | more than 16 bodies share a 60 cm cell of the grid particles find bodies in: fewer, larger bodies |
 
@@ -117,7 +118,7 @@ Never `dispose()` an attribute that wraps a world's buffer: three.js would destr
 | `Cloth` | `{ columns, rows, position, turn, links: 4/8/12, give, bendGive, damping, mass, thickness }` (thickness from 0.2.1: bodies meet it as a surface; as thick as its particles so no corner slips between them); `pin`, `pinRow`, `pinColumn`, `pinCorners`; laid out as a three.js `PlaneGeometry` |
 | `SoftBody` | `{ positions, springs: [a, b, ...], give, damping }`; `spring(a, b, options)`, `pin` |
 | `Wall`, `Ground` | `new Wall({ normal, constant, material })`; `new Ground({ material })` is the floor at y = 0 |
-| `Material` | `{ friction, restitution }`, given as `material` to a `Body`, a `Wall`, the `Ground`, or (friction only, for now: between them and against walls and bodies) `Particles`, a `Rope`, a `Cloth`, a `SoftBody`; `world.particles.material` is the one of particles given none; `friction` and `restitution` can be set while the world runs; `world.material` is the one of what was given none; `world.pair(a, b, numbers)`, `new World({ mix })` |
+| `Material` | `{ friction, restitution }`, given as `material` to a `Body`, a `Wall`, the `Ground`, or (their friction, and their bounce off walls, the ground and bodies; two particles never bounce off each other) `Particles`, a `Rope`, a `Cloth`, a `SoftBody`; `world.particles.material` is the one of particles given none; `friction` and `restitution` can be set while the world runs; `world.material` is the one of what was given none; `world.pair(a, b, numbers)`, `new World({ mix })` |
 | `PointGravity` | `{ position, strength, falloff: 'none' / 'linear' / 'inverse-square', radius, range }`, in `gravity: [...]`; its fields can change while the world runs |
 | `requestGPUDevice`, `isWebGPUSupported`, `WebGPUUnavailableError` | getting a device |
 

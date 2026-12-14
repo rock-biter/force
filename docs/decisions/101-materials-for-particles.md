@@ -34,3 +34,5 @@ A particle against a rigid body: still the friction of the particles' own materi
 The 6% matters for cloths, or a scene of loose particles of several materials is too slow on the rounds with properties.
 
 *A particle against a rigid body: [decision 102](./102-a-particle-and-a-body-by-their-two-materials.md).*
+
+*The bounce of particles: [decision 103](./103-how-particles-bounce.md).*

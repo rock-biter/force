@@ -40,6 +40,11 @@ struct Grains {
   // The row of the material all the particles are of, in the table of pairs; below 0: each has
   // its own, in the last of its properties (decision 101).
   material: i32,
+  // The gravity that is the same everywhere, in m/s²: for the speed a particle meets a body with.
+  fall: vec3f,
+  // A particle bounces off a body it meets faster than this, in m/s, by the bounce of their two
+  // materials (decision 103); 0, and none does.
+  threshold: f32,
 }
 
 // As in bodies.wgsl: 96 bytes.
@@ -201,6 +206,9 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
     let w = properties[i].w;
     material = min(u32(select(w, -w - 1.0, w < 0.0)), MATERIALS - 1u);
   }
+  // Below 0, the particle bounced off no body; or the part of the substep that had gone by when
+  // it did.
+  var bouncedAt = -1.0;
   let cell = cellOf(p.xyz);
   let held = min(cover[cell], COVER_PLACES);
   for (var k = 0u; k < held; k++) {
@@ -280,6 +288,51 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
     if (p.w + lightness == 0) {
       continue; // neither of the two can give way
     }
+    // The two materials, the particle's and the body's: x is µ between them, y their bounce.
+    let pair = materials.pairs[material * MATERIALS + min(u32(body.row), MATERIALS - 1u)];
+    // The bounce (decision 103). The speeds of the particles are worked out later, from how far
+    // each has moved in the substep: so a particle that bounces is put where the speed it
+    // leaves with would have taken it from where it began. It is measured against the point of
+    // the body it touches; it leaves that point at e × the speed it met it with, the two
+    // sharing the change by lightness, and across the way out friction takes at most µ times
+    // that change. The body gets back what the particle got, as for a push.
+    if (grains.threshold > 0 && pair.y > 0 && p.w > 0 && !ofCloth) {
+      let carried = body.velocity + cross(body.spin, arm);
+      let came = (p.xyz - began[i].xyz) / grains.h - carried;
+      let coming = dot(came, normal);
+      // How fast the two met: `came` has all that gravity adds in a substep, and the particle
+      // met the body before its end. So the speed it began with, and what gravity adds over
+      // the gap there was: what it moved toward the body, less how deep it ended in it.
+      let pull = max(-dot(grains.fall, normal), 0);
+      let first = min(coming + pull * grains.h, 0);
+      let gap = max(-coming * grains.h - overlap, 0);
+      let meeting = sqrt(first * first + 2 * pull * gap);
+      if (meeting > grains.threshold && pair.y * meeting > grains.threshold) {
+        let kick = (pair.y * meeting - coming) * p.w / (p.w + lightness);
+        var leaves = came + normal * kick;
+        let across = leaves - normal * dot(leaves, normal);
+        let slip = length(across);
+        if (slip > 0.0000001 && grains.friction != 0) {
+          let grip = select(grains.friction, pair.x, grains.friction < 0);
+          leaves -= across * (min(grip * kick, slip) / slip);
+        }
+        let there = began[i].xyz + (carried + leaves) * grains.h;
+        let got = (there - p.xyz) / p.w;
+        p = vec4f(there, p.w);
+        bouncedAt = clamp(gap / max(-coming * grains.h, 0.0000001), 0, 1);
+        if (lightness > 0) {
+          let units = vec3i(round(-got * PUSH_UNITS));
+          let twists = vec3i(round(cross(arm, -got) * PUSH_UNITS));
+          atomicAdd(&pushes[j * 8], units.x);
+          atomicAdd(&pushes[j * 8 + 1], units.y);
+          atomicAdd(&pushes[j * 8 + 2], units.z);
+          atomicAdd(&pushes[j * 8 + 3], twists.x);
+          atomicAdd(&pushes[j * 8 + 4], twists.y);
+          atomicAdd(&pushes[j * 8 + 5], twists.z);
+        }
+        continue;
+      }
+    }
     let push = overlap / (p.w + lightness);
     var moved = normal * (push * p.w); // the particle, in meters
     var given = normal * -push; // and what the body gets, to divide by its mass
@@ -291,7 +344,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
     // µ of the two materials, the particle's and the body's (decision 102).
     var mu = grains.friction;
     if (mu < 0) {
-      mu = materials.pairs[material * MATERIALS + min(u32(body.row), MATERIALS - 1u)].x;
+      mu = pair.x;
     }
     if (mu > 0) {
       let carried = (body.velocity + cross(body.spin, arm)) * grains.h;
@@ -333,5 +386,11 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
   let room = grains.half - radius;
   let low = select(radius, -room, grains.height < 0);
   p = vec4f(clamp(p.xyz, vec3f(-room, low, -room), vec3f(room, abs(grains.height) - radius, room)), p.w);
+  // A particle that bounced is not where it should be, but where its new speed is read from: it
+  // says so in the place of its lightness, which `finish` does not read here, as −1 − the part of
+  // the substep that had gone by. `finish` then puts it where it is.
+  if (bouncedAt >= 0) {
+    p.w = -1 - bouncedAt;
+  }
   positions[i] = p;
 }

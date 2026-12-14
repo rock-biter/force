@@ -15,6 +15,14 @@
 // stays where it was, with no speed, as Macklin and others freeze theirs (2014, 4.5). g × h² is
 // how far gravity alone moves a particle from rest in a substep: one that moved less is held by
 // something. `still` is a part of it, 0 for none; the page sets it from the friction.
+//
+// And the bounce off the floor and the walls (decision 103). The rounds leave a particle that hit
+// a wall lying on it: nothing bounces. So a particle that in this substep would have gone into a
+// wall, and was coming at it faster than a threshold, leaves with the speed it came with, turned
+// around and times e, the bounce of its material and the wall's; and across the wall it loses to
+// friction at most µ times what the wall gave it. As for rigid bodies (decisions 095 and 099):
+// the threshold is twice the speed gravity adds in a substep, and the bounce counts only if the
+// speed it gives is over it too, so that nothing at rest hops.
 
 @group(0) @binding(0) var<uniform> params: Params;
 @group(0) @binding(1) var<storage, read_write> positions: array<vec4f>;
@@ -32,11 +40,71 @@ struct Finish {
   // have a material each.
   stills: array<vec4f, 8>,
   byMaterial: u32,
+  // The row of the material all the particles are of; below 0, each has its own, and a radius
+  // of its own, in its properties.
+  material: i32,
+  wallRows: u32, // the row of the material of each wall, 5 bits each
+  bounce: f32,   // the largest bounce of any two materials: 0, and nothing bounces
 }
 // What each particle is: z its body, 0 for a loose one; w its material, or −material − 1 for
 // one that is not in the world. Read only with `stillBody` or `byMaterial`.
 @group(0) @binding(5) var<storage, read> properties: array<vec4f>;
 @group(0) @binding(4) var<uniform> finish: Finish;
+// The floor and the walls: a normal and how far the plane is along it, `params.planeCount` of them.
+@group(0) @binding(6) var<uniform> planes: array<vec4f, 6>;
+// The table of pairs of materials, as in bodies.wgsl: x is µ between the two, y their bounce.
+struct Materials {
+  pairs: array<vec4f, 1024>, // MATERIALS × MATERIALS
+}
+@group(0) @binding(7) var<uniform> materials: Materials;
+const MATERIALS = 32u;
+
+/**
+ * The speed a particle leaves the walls with: `came`, the speed it had when the substep began
+ * with what gravity adds in one, where it bounces off none, and `left`, what the rounds left it,
+ * where it bounces off none.
+ */
+fn bounced(i: u32, x: vec3f, came: vec3f, left: vec3f) -> vec3f {
+  var material = u32(max(finish.material, 0));
+  var radius = params.radius;
+  if (finish.material < 0) {
+    let own = properties[i];
+    radius = own.x;
+    material = min(u32(select(own.w, -own.w - 1.0, own.w < 0.0)), MATERIALS - 1u);
+  }
+  let pull = gravityAt(x);
+  let threshold = 2.0 * params.step * length(pull);
+  var v = came;
+  var any = false;
+  for (var k = 0u; k < params.planeCount; k++) {
+    let plane = planes[k];
+    let coming = dot(v, plane.xyz);
+    // how far from the wall it was when the substep began
+    let gap = max(dot(x, plane.xyz) - plane.w - radius, 0.0);
+    if (coming >= 0.0 || gap + coming * params.step > 0.0) {
+      continue; // it would not have reached this wall
+    }
+    let pair = materials.pairs[material * MATERIALS + ((finish.wallRows >> (5u * k)) & 31u)];
+    // How fast it met the wall: the speed it began with, and what gravity adds over the gap.
+    let began = min(coming - dot(pull, plane.xyz) * params.step, 0.0);
+    let meeting = sqrt(began * began + 2.0 * max(-dot(pull, plane.xyz), 0.0) * gap);
+    if (meeting <= threshold || pair.y * meeting <= threshold) {
+      continue;
+    }
+    let kick = pair.y * meeting - coming;
+    v += plane.xyz * kick;
+    let across = v - plane.xyz * dot(v, plane.xyz);
+    let slip = length(across);
+    if (slip > 0.0) {
+      v -= across * (min(pair.x * kick, slip) / slip);
+    }
+    any = true;
+  }
+  if (any) {
+    return v;
+  }
+  return left;
+}
 
 @compute @workgroup_size(64)
 fn main(@builtin(global_invocation_id) id: vec3u) {
@@ -61,11 +129,23 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
     }
   }
   let least = part * length(gravityAt(x.xyz)) * params.step * params.step;
-  if (distance(p.xyz, x.xyz) < least) {
+  // Less than 0 in the place of the lightness: the particle bounced off a rigid body
+  // (meeting.wgsl), after that part of the substep, less 1.
+  let offBody = p.w < 0.0;
+  if (distance(p.xyz, x.xyz) < least && !offBody) {
     velocities[i] = vec4f(0.0);
     return;
   }
   var v = (p.xyz - x.xyz) / params.step;
+  // It was put where its new speed would have taken it from where it began. It is where it went
+  // with the old one until it hit, and with the new one from then on.
+  var place = p.xyz;
+  if (offBody) {
+    place -= (v - velocities[i].xyz) * ((-p.w - 1.0) * params.step);
+  }
+  if (finish.bounce > 0.0) {
+    v = bounced(i, x.xyz, velocities[i].xyz, v);
+  }
   // the brake for the length of a substep, in the form that cannot turn a speed around
   v /= 1.0 + finish.drag * params.step;
   let speed = length(v);
@@ -74,5 +154,5 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
   }
   velocities[i] = vec4f(v, 0.0);
   // its own mass again: a tether may have marked it as one that never moves (tethers.wgsl)
-  positions[i] = vec4f(p.xyz, x.w);
+  positions[i] = vec4f(place, x.w);
 }

@@ -63,7 +63,9 @@ point of the body it touches, which moves and turns with the body
 ([decision 063](../decisions/063-friction-between-a-particle-and-a-block.md)). µ is that of the
 two [materials](./api-material.md#particles-ropes-and-cloths), the particle's and the body's
 ([decision 102](../decisions/102-a-particle-and-a-body-by-their-two-materials.md)): 0.5 when
-neither was given one.
+neither was given one. A particle that meets a body fast enough also bounces off it, by the
+`restitution` of the two materials, and the body takes its share
+([decision 103](../decisions/103-how-particles-bounce.md)).
 
 ## A body touched by many particles
 

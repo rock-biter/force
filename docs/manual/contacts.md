@@ -110,7 +110,9 @@ and with no gravity there is no rest either. `world.particles.set({ rest: false 
 
 A wall is a plane with no end, the ground among them, 6 at most. A particle nearer to it than its
 radius is pushed straight out along the wall's normal, by the whole overlap, since a wall never
-moves. Friction holds against walls too.
+moves. Friction holds against walls too, and a particle whose [material](./api-material.md#particles-ropes-and-cloths)
+bounces, or that hits a wall whose material does, leaves the wall with a share of the speed it met
+it with ([decision 103](../decisions/103-how-particles-bounce.md)).
 
 ## Sizes
 

@@ -1686,7 +1686,9 @@
         "docs/logbook/104-a-wall-and-a-ball.md",
         "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md",
         "docs/logbook/136-a-heap-that-would-not-rest.md",
-        "docs/logbook/137-rubber-wood-and-ice.md"
+        "docs/logbook/137-rubber-wood-and-ice.md",
+        "docs/logbook/140-a-marble-on-a-floor.md",
+        "docs/decisions/103-how-particles-bounce.md"
       ],
       "code": [
         "examples/first-world/integrate.wgsl",
@@ -11032,7 +11034,9 @@
         "docs/logbook/138-sand-and-silk.md",
         "docs/decisions/101-materials-for-particles.md",
         "docs/logbook/139-sand-on-a-crate.md",
-        "docs/decisions/102-a-particle-and-a-body-by-their-two-materials.md"
+        "docs/decisions/102-a-particle-and-a-body-by-their-two-materials.md",
+        "docs/logbook/140-a-marble-on-a-floor.md",
+        "docs/decisions/103-how-particles-bounce.md"
       ],
       "code": [
         "src/material.ts",

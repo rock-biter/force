@@ -119,9 +119,19 @@ that of their two materials (decisions [101](../decisions/101-materials-for-part
 crate of ice than on one of rubber. A heap also comes to
 [rest](./contacts.md#rest) by the friction of its own material.
 
+A particle bounces off a wall, the ground and a rigid body, by the `restitution` of the two
+materials ([decision 103](../decisions/103-how-particles-bounce.md)): one of 0.8 let go from 1 m
+comes back to about 0.62 m, for the 0.64 of e² × 1 m. A body it hits takes its share, as a ball hit
+by another. By the default rule the larger of the two bounces counts, so sand with no bounce of its
+own does bounce off a floor of rubber: say `world.pair(sand, rubber, { restitution: 0 })` if it
+should not. A heap at rest stays at rest. A particle of a cloth with a `thickness` does not bounce
+off a body.
+
 What is not there yet:
 
-- **Particles do not bounce**: the `restitution` of their material is not read.
+- **Two particles do not bounce off each other**
+  ([decision 096](../decisions/096-particles-bounce-off-walls-and-bodies-only.md)): marbles that
+  hit each other stay together.
 - **A world of loose particles of one size pays for it**: with a material on a set, it runs on
   the shaders that read a few numbers for each particle, about 13% slower on a heap of 65 536. A
   world with ropes, cloths or sizes runs on those already.
