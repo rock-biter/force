@@ -1441,7 +1441,7 @@ fn gather(@builtin(global_invocation_id) id: vec3u) {
   if (i >= params.count) {
     return;
   }
-  let list = (params.count + i) * LINKS;
+  let list = arrayLength(&links) / 2 + i * LINKS;
   var found = 0u;
   for (var s = 0u; s < LINKS; s++) {
     let j = links[i * LINKS + s];
@@ -1498,7 +1498,7 @@ fn setOf(i: u32, n: u32) -> vec2u {
   if (n < params.walls) {
     return vec2u(i * SLOTS + LINKS + n, NONE);
   }
-  let block = links[(params.count + i) * LINKS + n - params.walls];
+  let block = links[arrayLength(&links) / 2 + i * LINKS + n - params.walls];
   if (block == NONE) {
     return vec2u(NONE, NONE);
   }

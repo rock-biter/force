@@ -73,7 +73,7 @@ positions. Its name says sizes, but it holds more:
 | x | the radius, in meters |
 | y | the name: a number that never changes, stored as a float |
 | z | the body: 0 for a loose particle; 1 for one of the first rope, cloth or soft body added, 2 for the second, and so on |
-| w | 0 or more for a particle that is in the world now: the number of its [material](./api-material.md). Less than 0 for one that is not |
+| w | 0 or more for a particle that is in the world now: the number of its [material](./api-material.md). Less than 0 for one that is not (before 0.2.2: 0 in the world, 1 out of it) |
 
 Without sizes, ropes, cloths or soft bodies it does not exist, and every particle has the radius the world was
 made with.
@@ -95,7 +95,7 @@ const row = register[thing.first + i] // u32
 const center = positions[row].xyz
 ```
 
-Sets of loose particles are named after them, but have no `first` in 0.2.1: their names are not
+Sets of loose particles are named after them, but have no `first` in 0.2.2: their names are not
 yours to use yet.
 
 ## Rigid bodies

@@ -47,7 +47,7 @@ A rope is said in one of three ways: by `particles`, by `length`, or by `from` a
 | `from`, `to` | `Vec3` | m | | Its first particle at `from`, and the others one diameter apart toward `to`. In place of a size, a position and a turn. |
 | `give` | `number` | mm/N | 0 | How much a spring gives: 0 is a rod. |
 | `damping` | `number` | | 0 | How fast a spring's own swing dies, a damping ratio: 0 never, 1 with no bounce. |
-| `material` | `Material` | | the particles' own | What it is made of: how much it grips where it touches another thing. See [Material](./api-material.md#particles-ropes-and-cloths). |
+| `material` | `Material` | | the particles' own | From 0.2.2. What it is made of: how much it grips where it touches another thing. See [Material](./api-material.md#particles-ropes-and-cloths). |
 | `mass` | `number \| (k: number) => number` | kg | 1 | The mass of every particle, or of particle k, from 0. |
 
 **Laying out.** With `particles` or `length`, the rope is a straight line along the Z axis through
@@ -83,7 +83,7 @@ Each returns the rope, so they chain: `new Rope({ … }).pinStart().pinEnd()`. C
 | `pinStart()` | Holds its first particle. |
 | `pinEnd()` | Holds its last particle. |
 
-A held particle has 1 / mass of 0 in the world's buffer, and stays where it started. In 0.2.1 it
+A held particle has 1 / mass of 0 in the world's buffer, and stays where it started. In 0.2.2 it
 cannot be let go, or moved, once the world runs.
 
 ## Properties

@@ -23,7 +23,7 @@ const settings = {
   balls: 0, // how many of the bodies are balls, from 0, none, to 1, all
   every: 0.4, // seconds between two bodies
   friction: 0.5,
-  bounce: 0, // of the world's own material: the share of the speed of a hit that comes back
+  bounce: 0.2, // of the world's own material: the share of the speed of a hit that comes back
   rolling: 0.03, // how much a ball resists rolling: about a ball on a carpet
 }
 

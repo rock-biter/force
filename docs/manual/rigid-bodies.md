@@ -114,7 +114,7 @@ about its length, and only that part of its spin is braked.
 
 ## Bounce
 
-By default nothing bounces: the solver moves bodies until they no longer overlap, and reads their
+From 0.2.2. By default nothing bounces: the solver moves bodies until they no longer overlap, and reads their
 speed from how far they moved, so a body that hits the floor is left on it. `restitution` gives the
 bounce: the share of the speed two bodies, or a body and a wall, meet with that they part with. A
 ball dropped from 1 m with 0.5 leaves the floor at half its speed and comes back to 0.5² × 1 m,

@@ -7,7 +7,7 @@ A GPU-first physics engine for the web, built on [WebGPU](https://www.w3.org/TR/
 **[Demos →](https://rock-biter.github.io/force/)** · [Docs](https://rock-biter.github.io/force/docs/) ·
 [npm](https://www.npmjs.com/package/force-gpu) · [Logbook](./docs/README.md)
 
-> **Early development**, version 0.2.1: the API will still change without notice.
+> **Early development**, version 0.2.2: the API will still change without notice.
 
 ## Usage
 
@@ -89,16 +89,13 @@ served from HTTPS or localhost. On TypeScript 5, also install
 
 ## Where we are
 
-*December 14, 2026.* Version 0.2.1: rigid boxes, balls and [capsules](./docs/logbook/132-capsules.md),
-particles, walls, ropes, soft bodies of your own, and cloths that a hand can [drag over a
-pile](./docs/logbook/133-a-cloth-over-a-pile.md). On the way to the next version, rigid bodies
-[bounce](./docs/logbook/136-a-heap-that-would-not-rest.md), and each is made of a
-[material](./docs/logbook/137-rubber-wood-and-ice.md) with its own friction and bounce, and so
-are [particles, ropes and cloths](./docs/logbook/138-sand-and-silk.md), which grip by it, also
-[against a rigid body](./docs/logbook/139-sand-on-a-crate.md), and
-[bounce](./docs/logbook/140-a-marble-on-a-floor.md) off walls and bodies;
+*December 14, 2026.* Version 0.2.2: rigid boxes, balls and capsules, particles, walls, ropes,
+cloths and soft bodies, each made of a [material](./docs/logbook/137-rubber-wood-and-ice.md) with
+its own friction and bounce. Rigid bodies [bounce](./docs/logbook/136-a-heap-that-would-not-rest.md),
+and so do [particles](./docs/logbook/140-a-marble-on-a-floor.md) off walls and bodies;
 [two demos](./docs/logbook/141-eight-cubes-eight-balls.md) show friction and bounce side by side.
-Next, large rigid bodies, the faults these steps found, or particles that sleep. The whole story is in the [logbook](./docs/README.md).
+Next, large rigid bodies, a cloth that slides too well and a crate that stops too soon on
+particles, or particles that sleep. The whole story is in the [logbook](./docs/README.md).
 
 ## Development
 

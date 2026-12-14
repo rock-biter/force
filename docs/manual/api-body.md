@@ -58,7 +58,7 @@ new Body(options: BodyOptions)
 | `density` | `number` | kg/m³ | 1000, as water | Its mass is this times its volume. |
 | `mass` | `number` | kg | from the density | In place of a density: when both are given, the mass wins. |
 | `gravityScale` | `number` | | 1 | What gravity is multiplied by for this body: 0 none, 2 twice, less than 0 falls the other way. |
-| `material` | `Material` | | the world's own | What it is made of: how much it grips and bounces where it touches another thing. See [Material](./api-material.md). |
+| `material` | `Material` | | the world's own | From 0.2.2. What it is made of: how much it grips and bounces where it touches another thing. See [Material](./api-material.md). |
 
 A crate of 1 × 1 × 1 m with the default density weighs 1000 kg; a ball of radius 0.2 m, 33.5 kg; a
 capsule of radius 0.15 m and length 1.2 m, a cylinder and a ball, 99 kg.
@@ -152,7 +152,7 @@ This matters in two places:
 
 - `reset` with no `position`, and `world.add` of a body that was removed, put it back there, not
   where it was when it left.
-- On a dynamic body, `reshape` writes the whole body again: in 0.2.1 it goes back to the last
+- On a dynamic body, `reshape` writes the whole body again: in 0.2.2 it goes back to the last
   position you gave, with the velocity last given in `new Body` or `reset` (at rest after a
   `place`). Change the shape of a dynamic body with `reset`, giving its new position too, or
   before the start.
@@ -167,7 +167,7 @@ from the next `world.update` or `world.run`, or from the `world.add` or `init` t
 `enter`, `leave`, `prepare` and `takeScaled` are public in the types but are the world's: calling
 them breaks the table of bodies. `body.prepare` has nothing to do with `world.prepare`.
 
-## Limits in 0.2.1
+## Limits in 0.2.2
 
 - Three shapes: boxes, balls and capsules, the last from 0.2.1. No joints yet.
 - A body finds 20 neighbours at most (`LINKS`), the bodies near it it can touch.

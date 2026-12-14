@@ -47,7 +47,7 @@ A concrete case: a wall at x = −12 that faces +x. Its normal is `[1, 0, 0]`. A
 | --- | --- | --- | --- | --- |
 | `normal` | `Vec3` | | required | The way out of the wall, toward where things are. Any length: it is made of length 1. |
 | `constant` | `number` | m | 0, a wall through the origin | Where the plane is: `normal · p + constant = 0` on it. |
-| `material` | `Material` | | the world's own | What it is made of, for the bodies that touch it. See [Material](./api-material.md). |
+| `material` | `Material` | | the world's own | From 0.2.2. What it is made of, for the bodies and the particles that touch it. See [Material](./api-material.md). |
 
 From a three.js plane:
 

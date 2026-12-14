@@ -38,7 +38,7 @@ new Particles(options: ParticlesOptions)
 | `positions` | `Float32Array` | m, 1/kg | required | Four numbers for each particle: where it starts, x, y and z, and 1 / its mass. 0 is a particle that never moves. |
 | `sizes` | `Float32Array` | m | the world's radius for all | The radius of each particle, one number each. Only in a world made with `sizes: true`. |
 | `velocities` | `Float32Array` | m/s | at rest | Three numbers for each particle: how fast it goes when it comes in. |
-| `material` | `Material` | | the particles' own | What it is made of: how much it grips where it touches another thing. See [Material](./api-material.md#particles-ropes-and-cloths). |
+| `material` | `Material` | | the particles' own | From 0.2.2. What it is made of: how much it grips where it touches another thing. See [Material](./api-material.md#particles-ropes-and-cloths). |
 
 With `sizes`, the world's `radius` is the radius of the largest particle: no particle of a set may
 be larger, and the largest should be no more than 4 times the smallest

@@ -46,7 +46,7 @@ new SoftBody(options: SoftBodyOptions)
 | `springs` | `ArrayLike<number>` | | none | Two particle numbers for each spring, one pair after the other, as the index of a three.js `LineSegments`. |
 | `give` | `number` | mm/N | 0 | How much every spring gives: 0 is a rod. |
 | `damping` | `number` | | 0 | How fast a spring's own swing dies, a damping ratio: 0 never, 1 with no bounce. |
-| `material` | `Material` | | the particles' own | What it is made of: how much it grips where it touches another thing. See [Material](./api-material.md#particles-ropes-and-cloths). |
+| `material` | `Material` | | the particles' own | From 0.2.2. What it is made of: how much it grips where it touches another thing. See [Material](./api-material.md#particles-ropes-and-cloths). |
 
 The positions are copied: changing your array afterwards changes nothing. A spring's particle
 numbers count from 0, in the order of `positions`.

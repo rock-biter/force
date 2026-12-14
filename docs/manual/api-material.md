@@ -4,8 +4,8 @@ group: API
 order: 8
 ---
 
-A `Material` is what a body, a wall or the ground is made of, for what happens where it touches
-another thing: how much it grips, its *friction*, and how much it bounces, its *restitution*. A
+A `Material`, from 0.2.2, is what a body, a wall, the ground, or a set of particles, a rope or a
+cloth is made of, for what happens where it touches another thing: how much it grips, its *friction*, and how much it bounces, its *restitution*. A
 rubber ball and a wooden crate in the same world each behave as what they are made of.
 
 ```ts
