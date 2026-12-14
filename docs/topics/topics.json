@@ -1641,7 +1641,7 @@
         "mentioned": "2026-11-05",
         "seen": "2026-11-11"
       },
-      "related": ["contact"],
+      "related": ["contact", "coefficient-mixing"],
       "citedIn": [
         "docs/logbook/004-the-detour.md",
         "docs/logbook/010-the-ground.md",
@@ -1654,7 +1654,8 @@
         "docs/logbook/087-a-row-for-each-material.md",
         "docs/logbook/088-crates-on-the-gpu.md",
         "docs/logbook/094-grains-that-stay-on-a-slope.md",
-        "docs/logbook/102-a-ball-that-rolls.md"
+        "docs/logbook/102-a-ball-that-rolls.md",
+        "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md"
       ],
       "code": ["examples/first-world/integrate.wgsl"]
     },
@@ -1669,7 +1670,7 @@
         "mentioned": "2026-11-05",
         "seen": "2026-11-11"
       },
-      "related": ["contact"],
+      "related": ["coefficient-mixing", "contact", "velocity-pass"],
       "citedIn": [
         "docs/logbook/004-the-detour.md",
         "docs/logbook/010-the-ground.md",
@@ -1678,9 +1679,14 @@
         "box2d-contact-solver",
         "docs/logbook/032-two-kinds-of-bounce.md",
         "docs/logbook/091-a-column-on-a-spring.md",
-        "docs/logbook/104-a-wall-and-a-ball.md"
+        "docs/logbook/104-a-wall-and-a-ball.md",
+        "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md"
       ],
-      "code": ["examples/first-world/integrate.wgsl"]
+      "code": [
+        "examples/first-world/integrate.wgsl",
+        "docs/topics/restitution.mjs",
+        "docs/topics/restitution-particles.mjs"
+      ]
     },
     {
       "id": "raycast",
@@ -2740,7 +2746,8 @@
         "docs/logbook/083-a-die-on-the-table.md",
         "docs/logbook/105-a-hand-that-is-a-body.md",
         "docs/logbook/131-the-shapes-of-other-engines.md",
-        "docs/topics/collider-shape.md"
+        "docs/topics/collider-shape.md",
+        "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md"
       ],
       "url": "https://github.com/erincatto/box2d",
       "authors": "Erin Catto"
@@ -2874,7 +2881,8 @@
         "docs/logbook/016-the-same-road.md",
         "docs/logbook/105-a-hand-that-is-a-body.md",
         "docs/logbook/131-the-shapes-of-other-engines.md",
-        "docs/topics/collider-shape.md"
+        "docs/topics/collider-shape.md",
+        "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md"
       ],
       "url": "https://github.com/dimforge/rapier"
     },
@@ -3221,13 +3229,17 @@
         "substepping",
         "float-precision",
         "generalized-inverse-mass",
-        "two-way-coupling"
+        "two-way-coupling",
+        "restitution",
+        "velocity-pass",
+        "restitution-threshold"
       ],
       "citedIn": [
         "docs/logbook/004-the-detour.md",
         "docs/logbook/012-the-family-tree.md",
         "docs/logbook/083-a-die-on-the-table.md",
-        "docs/logbook/086-who-moves-whom.md"
+        "docs/logbook/086-who-moves-whom.md",
+        "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md"
       ],
       "url": "https://diglib.eg.org/items/114b20b0-8543-4c54-bd04-42ee60c71946",
       "authors": "Matthias Müller, Miles Macklin, Nuttapong Chentanez, Stefan Jeschke, Tae-Yong Kim",
@@ -3815,7 +3827,8 @@
       "citedIn": [
         "docs/logbook/004-the-detour.md",
         "docs/logbook/072-read-to-the-end.md",
-        "docs/logbook/119-ropes-and-cloths-in-other-engines.md"
+        "docs/logbook/119-ropes-and-cloths-in-other-engines.md",
+        "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md"
       ],
       "url": "https://godotengine.org/"
     },
@@ -3887,7 +3900,8 @@
         "docs/logbook/017-taking-turns.md",
         "docs/logbook/119-ropes-and-cloths-in-other-engines.md",
         "docs/logbook/131-the-shapes-of-other-engines.md",
-        "docs/topics/collider-shape.md"
+        "docs/topics/collider-shape.md",
+        "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md"
       ],
       "url": "https://developer.nvidia.com/physx-sdk"
     },
@@ -3907,7 +3921,8 @@
         "docs/logbook/072-read-to-the-end.md",
         "docs/logbook/119-ropes-and-cloths-in-other-engines.md",
         "docs/logbook/131-the-shapes-of-other-engines.md",
-        "docs/topics/collider-shape.md"
+        "docs/topics/collider-shape.md",
+        "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md"
       ],
       "url": "https://github.com/bulletphysics/bullet3"
     },
@@ -3934,7 +3949,8 @@
         "docs/logbook/072-read-to-the-end.md",
         "docs/logbook/119-ropes-and-cloths-in-other-engines.md",
         "docs/logbook/131-the-shapes-of-other-engines.md",
-        "docs/topics/collider-shape.md"
+        "docs/topics/collider-shape.md",
+        "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md"
       ],
       "url": "https://github.com/jrouwe/JoltPhysics"
     },
@@ -4077,7 +4093,8 @@
       "citedIn": [
         "docs/logbook/004-the-detour.md",
         "docs/logbook/131-the-shapes-of-other-engines.md",
-        "docs/topics/collider-shape.md"
+        "docs/topics/collider-shape.md",
+        "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md"
       ],
       "url": "https://github.com/pmndrs/cannon-es"
     },
@@ -6056,7 +6073,8 @@
         "docs/logbook/015-the-stiff-spring.md",
         "docs/logbook/034-the-box-on-the-ramp.md",
         "docs/logbook/094-grains-that-stay-on-a-slope.md",
-        "docs/logbook/102-a-ball-that-rolls.md"
+        "docs/logbook/102-a-ball-that-rolls.md",
+        "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md"
       ]
     },
     {
@@ -7023,7 +7041,8 @@
         "docs/logbook/120-a-cloth-like-a-mesh.md",
         "docs/logbook/131-the-shapes-of-other-engines.md",
         "docs/topics/collider-shape.md",
-        "docs/logbook/132-capsules.md"
+        "docs/logbook/132-capsules.md",
+        "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md"
       ],
       "url": "https://github.com/sbobyn/three-avbd",
       "claudeRead": "parts"
@@ -7294,9 +7313,14 @@
         "accumulated-impulse",
         "warm-starting",
         "coulomb-friction",
-        "restitution"
+        "restitution",
+        "restitution-threshold"
       ],
-      "citedIn": ["docs/logbook/015-the-stiff-spring.md", "docs/logbook/027-the-stored-nudge.md"],
+      "citedIn": [
+        "docs/logbook/015-the-stiff-spring.md",
+        "docs/logbook/027-the-stored-nudge.md",
+        "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md"
+      ],
       "url": "https://github.com/erincatto/box2d/blob/main/src/contact_solver.c",
       "authors": "Erin Catto",
       "claudeRead": "parts"
@@ -7414,9 +7438,13 @@
         "ngs-solver",
         "baumgarte-stabilization",
         "warm-starting",
-        "speculative-contact"
+        "speculative-contact",
+        "restitution-threshold"
       ],
-      "citedIn": ["docs/logbook/016-the-same-road.md"],
+      "citedIn": [
+        "docs/logbook/016-the-same-road.md",
+        "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md"
+      ],
       "url": "https://github.com/jrouwe/JoltPhysics/blob/master/Jolt/Physics/PhysicsSettings.h",
       "claudeRead": "parts"
     },
@@ -7431,8 +7459,18 @@
         "mentioned": "2026-11-17"
       },
       "partOf": "jolt",
-      "about": ["ngs-solver", "baumgarte-stabilization", "speculative-contact", "restitution"],
-      "citedIn": ["docs/logbook/016-the-same-road.md"],
+      "about": [
+        "ngs-solver",
+        "baumgarte-stabilization",
+        "speculative-contact",
+        "restitution",
+        "restitution-threshold",
+        "coefficient-mixing"
+      ],
+      "citedIn": [
+        "docs/logbook/016-the-same-road.md",
+        "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md"
+      ],
       "url": "https://github.com/jrouwe/JoltPhysics/blob/master/Jolt/Physics/Constraints/ContactConstraintManager.cpp",
       "claudeRead": "parts"
     },
@@ -8221,7 +8259,8 @@
         "docs/logbook/065-two-kinds-of-brake.md",
         "docs/decisions/040-damping-and-drag.md",
         "docs/logbook/071-the-gate.md",
-        "docs/logbook/072-read-to-the-end.md"
+        "docs/logbook/072-read-to-the-end.md",
+        "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md"
       ],
       "url": "https://github.com/NVIDIAGameWorks/FleX/blob/master/include/NvFlex.h",
       "authors": "NVIDIA",
@@ -10975,7 +11014,8 @@
       "related": ["uniform-buffer", "friction-mixing"],
       "citedIn": [
         "docs/logbook/087-a-row-for-each-material.md",
-        "docs/decisions/055-a-row-for-each-material.md"
+        "docs/decisions/055-a-row-for-each-material.md",
+        "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md"
       ]
     },
     {
@@ -12666,6 +12706,210 @@
       "about": ["capsule", "golden-section-search"],
       "citedIn": ["docs/logbook/132-capsules.md"],
       "url": "https://github.com/sbobyn/three-avbd/blob/615bfc6/src/avbd3d/gpu/wgsl-capsule.ts",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "restitution-threshold",
+      "kind": "concept",
+      "title": "Restitution threshold",
+      "summary": "The speed of meeting below which a contact gives no bounce, so that a thing at rest does not hop for ever",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-14"
+      },
+      "partOf": "restitution",
+      "citedIn": [
+        "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md",
+        "box2d-contact-solver",
+        "jolt-physics-settings",
+        "rigid-body-xpbd-paper"
+      ],
+      "code": ["docs/topics/restitution.mjs"]
+    },
+    {
+      "id": "velocity-pass",
+      "kind": "concept",
+      "title": "Velocity pass",
+      "summary": "A pass after a solver on positions has made its speeds, which sets the speed of parting of the contacts that hit: where bounce and friction in a hit are given",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-14"
+      },
+      "related": ["position-based-dynamics"],
+      "citedIn": [
+        "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md",
+        "rigid-body-xpbd-paper"
+      ],
+      "code": ["docs/topics/restitution.mjs", "docs/topics/restitution-particles.mjs"]
+    },
+    {
+      "id": "coefficient-mixing",
+      "kind": "concept",
+      "title": "Mixing the coefficients of two materials",
+      "summary": "How the friction or the bounce of two materials that touch become one number for the pair: the root of their product, their average, their product, the smaller, the larger, or a table of pairs",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-14"
+      },
+      "related": ["material-table"],
+      "citedIn": [
+        "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md",
+        "box2d-contact-h",
+        "rapier-combine-rule",
+        "physx-material-header",
+        "bullet-manifold-result",
+        "cannon-es-narrowphase",
+        "godot-body-pair"
+      ],
+      "code": ["docs/topics/friction-mixing.mjs"]
+    },
+    {
+      "id": "box2d-contact-h",
+      "kind": "code",
+      "title": "Box2D, contact.h",
+      "summary": "How Box2D mixes two materials: the root of the product for friction, the larger for restitution; contact.c lets a function of the user decide instead",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-14"
+      },
+      "partOf": "box2d",
+      "about": ["coefficient-mixing", "restitution", "friction"],
+      "citedIn": ["docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md"],
+      "url": "https://github.com/erincatto/box2d/blob/main/src/contact.h",
+      "authors": "Erin Catto",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "rapier-combine-rule",
+      "kind": "code",
+      "title": "Rapier, coefficient_combine_rule.rs",
+      "summary": "Rapier's rules to mix two coefficients, average by default, and which wins when two colliders ask for different rules",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-14"
+      },
+      "partOf": "rapier",
+      "about": ["coefficient-mixing"],
+      "citedIn": ["docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md"],
+      "url": "https://github.com/dimforge/rapier/blob/master/src/dynamics/coefficient_combine_rule.rs",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "physx-material-header",
+      "kind": "code",
+      "title": "PhysX, PxMaterial.h",
+      "summary": "A PhysX material: its frictions, its restitution, and the modes that mix them with another's, average by default",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-14"
+      },
+      "partOf": "physx",
+      "about": ["coefficient-mixing", "restitution"],
+      "citedIn": ["docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md"],
+      "url": "https://github.com/NVIDIA-Omniverse/PhysX/blob/main/physx/include/PxMaterial.h",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "bullet-manifold-result",
+      "kind": "code",
+      "title": "Bullet, btManifoldResult.cpp",
+      "summary": "How Bullet mixes two bodies' friction and restitution: their product",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-14"
+      },
+      "partOf": "bullet",
+      "about": ["coefficient-mixing"],
+      "citedIn": ["docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md"],
+      "url": "https://github.com/bulletphysics/bullet3/blob/master/src/BulletCollision/CollisionDispatch/btManifoldResult.cpp",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "cannon-es-narrowphase",
+      "kind": "code",
+      "title": "cannon-es, Narrowphase.ts",
+      "summary": "Where cannon-es picks the friction and restitution of a contact: from a list of pairs of materials, or the product of the two",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-14"
+      },
+      "partOf": "cannon-es",
+      "about": ["coefficient-mixing", "material-table"],
+      "citedIn": ["docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md"],
+      "url": "https://github.com/pmndrs/cannon-es/blob/master/src/world/Narrowphase.ts",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "godot-body-pair",
+      "kind": "code",
+      "title": "Godot, godot_body_pair_3d.cpp",
+      "summary": "Godot's own 3D solver for a pair of bodies: the smaller friction of the two, the sum of their bounces up to 1",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-14"
+      },
+      "partOf": "godot",
+      "about": ["coefficient-mixing", "restitution"],
+      "citedIn": ["docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md"],
+      "url": "https://github.com/godotengine/godot/blob/master/modules/godot_physics_3d/godot_body_pair_3d.cpp",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "three-avbd-restitution-design",
+      "kind": "docs",
+      "title": "three-avbd, RESTITUTION_DESIGN.md",
+      "summary": "three-avbd's trial of a bounce asked of the contact's own rule, with no pass on speeds: the speed came back right, the height 7 to 9% short",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-14"
+      },
+      "partOf": "three-avbd",
+      "about": ["restitution", "restitution-threshold", "vertex-block-descent"],
+      "citedIn": ["docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md"],
+      "url": "https://github.com/sbobyn/three-avbd/blob/main/docs/RESTITUTION_DESIGN.md",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "three-avbd-materials-design",
+      "kind": "docs",
+      "title": "three-avbd, MATERIALS_DESIGN.md",
+      "summary": "three-avbd's plan for materials: what each engine offers, presets, and why its restitution waits for a pass on speeds",
+      "area": "engine",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-14"
+      },
+      "partOf": "three-avbd",
+      "about": ["coefficient-mixing", "restitution", "material-table"],
+      "citedIn": ["docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md"],
+      "url": "https://github.com/sbobyn/three-avbd/blob/main/docs/MATERIALS_DESIGN.md",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "engineering-toolbox-friction",
+      "kind": "article",
+      "title": "Friction - Coefficients for Common Materials and Surfaces",
+      "summary": "A table of friction coefficients for pairs of real materials; it names no source for its values",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-14"
+      },
+      "about": ["friction", "coefficient-mixing"],
+      "citedIn": ["docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md"],
+      "url": "https://www.engineeringtoolbox.com/friction-coefficients-d_778.html",
+      "authors": "The Engineering ToolBox",
+      "year": 2004,
       "claudeRead": "parts"
     }
   ]
