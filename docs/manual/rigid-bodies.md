@@ -158,5 +158,7 @@ changes, or when its own `gravityScale` does. `sleepAfter: 0` turns sleep off.
   seen.
 - The grid looks only at the 27 cells around a body's center. Two bodies whose centers are farther
   apart than a cell, 2.2 m, along one axis may then not find each other even when they touch: large
-  bodies are at risk. This follows from the code; we have not measured it.
+  bodies are at risk. A fixed board 12 m long let the cubes on it fall through
+([chapter 141](../logbook/141-eight-cubes-eight-balls.md)): for a large slope or floor use a
+[wall](./api-walls.md).
 - Only boxes, balls and capsules; 32 materials in a world; no joints yet.

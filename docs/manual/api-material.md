@@ -28,6 +28,10 @@ between themselves and against walls: see [below](#particles-ropes-and-cloths).
 
 [Balls of one material and crates of another](../../examples/bounce/ "demo")
 
+[Eight cubes of eight frictions on a slope](../../examples/slope/ "demo")
+
+[Eight balls of eight bounces from one height](../../examples/bounce-row/ "demo")
+
 ## Constructor
 
 ```ts

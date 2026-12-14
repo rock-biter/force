@@ -96,8 +96,9 @@ pile](./docs/logbook/133-a-cloth-over-a-pile.md). On the way to the next version
 [material](./docs/logbook/137-rubber-wood-and-ice.md) with its own friction and bounce, and so
 are [particles, ropes and cloths](./docs/logbook/138-sand-and-silk.md), which grip by it, also
 [against a rigid body](./docs/logbook/139-sand-on-a-crate.md), and
-[bounce](./docs/logbook/140-a-marble-on-a-floor.md) off walls and bodies. Next, the faults these
-steps found, or particles that sleep. The whole story is in the [logbook](./docs/README.md).
+[bounce](./docs/logbook/140-a-marble-on-a-floor.md) off walls and bodies;
+[two demos](./docs/logbook/141-eight-cubes-eight-balls.md) show friction and bounce side by side.
+Next, large rigid bodies, the faults these steps found, or particles that sleep. The whole story is in the [logbook](./docs/README.md).
 
 ## Development
 

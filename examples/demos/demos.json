@@ -40,6 +40,16 @@
     "text": "Balls of one material and crates of another fall one after the other and bounce off the floor and off each other. Set how much each bounces and grips."
   },
   {
+    "id": "bounce-row",
+    "title": "A row of balls that bounce",
+    "text": "Eight balls of eight materials fall together from one height, and each comes back as high as its material bounces. Set the height and the bounce of each."
+  },
+  {
+    "id": "slope",
+    "title": "Materials on a slope",
+    "text": "Eight cubes of eight materials on a board that leans: those that grip little slide, the less the faster, and the others stay. Set the lean and the friction of each."
+  },
+  {
     "id": "capsules",
     "title": "Capsules",
     "text": "Rigid capsules fall with crates and balls into a heap of particles: they lie down, roll about their length and stack. Change how many of each, and push them with a ball."

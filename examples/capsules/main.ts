@@ -28,6 +28,7 @@ const settings = {
   capsules: 0.6, // how many of the bodies are capsules, from 0, none, to 1, all
   balls: 0.5, // of the others, how many are balls; the rest are crates
   bodyFriction: 0.5, // between two bodies, and between a body and the ground
+  bounce: 0.2, // of the world's own material: the share of the speed of a hit that comes back
   friction: 0.3, // between particles, and between a particle and a body
   rolling: 0.03, // how much a ball or a capsule resists rolling
 }
@@ -60,6 +61,7 @@ async function start(): Promise<void> {
     device,
     ground: new Ground(),
     friction: settings.bodyFriction,
+    restitution: settings.bounce,
     rolling: settings.rolling,
     particles: { radius: RADIUS, friction: settings.friction },
   })
@@ -136,6 +138,9 @@ async function start(): Promise<void> {
   pane
     .addBinding(settings, 'bodyFriction', { label: 'bodies µ', min: 0, max: 1, step: 0.05 })
     .on('change', () => world.set({ friction: settings.bodyFriction }))
+  pane
+    .addBinding(settings, 'bounce', { label: 'bounce', min: 0, max: 1, step: 0.05 })
+    .on('change', () => world.set({ restitution: settings.bounce }))
   pane
     .addBinding(settings, 'friction', { label: 'particles µ', min: 0, max: 1, step: 0.05 })
     .on('change', () => world.particles?.set({ friction: settings.friction }))

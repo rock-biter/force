@@ -20,6 +20,7 @@ const settings = {
   count: 300,
   balls: 0.5, // how many of the bodies are balls, from 0, none, to 1, all
   friction: 0.5,
+  bounce: 0.2, // of the world's own material: the share of the speed of a hit that comes back
   rolling: 0.03, // how much a ball resists rolling: about a ball on a carpet
 }
 
@@ -29,6 +30,7 @@ async function start(): Promise<void> {
     device,
     ground: new Ground(), // a flat floor at y = 0: a world has none unless it is given
     friction: settings.friction,
+    restitution: settings.bounce,
     rolling: settings.rolling,
   })
   let hand: Hand | undefined
@@ -94,6 +96,9 @@ async function start(): Promise<void> {
   pane
     .addBinding(settings, 'friction', { label: 'friction µ', min: 0, max: 1, step: 0.05 })
     .on('change', () => world.set({ friction: settings.friction }))
+  pane
+    .addBinding(settings, 'bounce', { label: 'bounce', min: 0, max: 1, step: 0.05 })
+    .on('change', () => world.set({ restitution: settings.bounce }))
   pane
     .addBinding(settings, 'rolling', { label: 'rolling', min: 0, max: 0.2, step: 0.005 })
     .on('change', () => world.set({ rolling: settings.rolling }))

@@ -38,13 +38,21 @@ import { shade, useExternalBuffer } from '../debug/particles.js'
  * capsule is not scaled whole: its straight part is stretched to the body's, and its two ends are
  * scaled by its radius. A ball and a capsule have eight patches of two shades, so that one can see
  * them turn. With `hand: false` the kinematic bodies (decision 069) are not drawn: for a page that
- * draws its hand in its own way.
+ * draws its hand in its own way. With `palette`, a body takes the color of its material in place
+ * of the shades of wood: the color at the place of the material's number in the world, where 0 is
+ * the world's own and the others follow in the order their bodies were given.
  */
+/** How the bodies are drawn: see `crateMesh`. */
+export interface BodiesLook {
+  hand?: boolean
+  palette?: readonly (readonly [number, number, number])[]
+}
+
 export function crateMesh(
   renderer: WebGPURenderer,
   crates: GPUBuffer,
   count: number,
-  { hand = true }: { hand?: boolean } = {},
+  { hand = true, palette }: BodiesLook = {},
 ): Group {
   const SETS = 6 // sets of four numbers a body: the struct Crate of crates.wgsl
   const attribute = new StorageInstancedBufferAttribute(count * SETS, 4)
@@ -56,6 +64,12 @@ export function crateMesh(
   const half = data.element(row.add(4)).xyz
   const shape = data.element(row.add(5)).x // 0 a box, 1 a ball, 2 a capsule
   const kinematic = data.element(row.add(5)).z // 1 for a body that who uses the engine moves
+  const made = data.element(row.add(5)).y // the number of the body's material
+  // The color of that material: each color of the palette, times 1 where the number is its own.
+  const ofMaterial = palette?.reduce<Node<'vec3'> | undefined>((sum, color, k) => {
+    const part = vec3(...color).mul(min(abs(made.sub(k)), 1).oneMinus())
+    return sum ? sum.add(part) : part
+  }, undefined)
   /** v turned by the quaternion `turn`, as in crates.wgsl. */
   const rotate = (v: Node<'vec3'>) =>
     v.add(cross(turn.xyz, cross(turn.xyz, v).add(v.mul(turn.w))).mul(2))
@@ -88,7 +102,9 @@ export function crateMesh(
     const wood = ball
       ? mix(vec3(0.55, 0.36, 0.2), vec3(0.86, 0.62, 0.36), patch)
       : vec3(0.8, 0.56, 0.3)
-    material.colorNode = wood.mul(tint).mul(light.diffuse).add(light.specular.mul(0.3))
+    // with a palette, a ball keeps its two shades, to show it turn
+    const base = ofMaterial ? ofMaterial.mul(ball ? mix(0.7, 1, patch) : 1) : wood.mul(tint)
+    material.colorNode = base.mul(light.diffuse).add(light.specular.mul(0.3))
     const geometry =
       code === 0
         ? new BoxGeometry(2, 2, 2)
@@ -115,7 +131,7 @@ export function drawBodies(mesh: Group, count: number): void {
 export function bodiesView(
   renderer: WebGPURenderer,
   world: World,
-  options: { hand?: boolean } = {},
+  options: BodiesLook = {},
 ): { group: Group; draw: () => void } {
   const group = new Group()
   let buffer: GPUBuffer | undefined
