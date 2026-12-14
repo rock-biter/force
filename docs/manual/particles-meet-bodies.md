@@ -58,9 +58,12 @@ the center of a ball, or from the nearest point of the segment at the heart of a
   a crate turns it more and moves it less than one at its middle.
 
 A fixed body, or one that sleeps, has a lightness of 0: the particle takes the whole overlap.
-Friction is the rule of [contacts](./contacts.md), with the same µ: a particle's slide is measured
-against the point of the body it touches, which moves and turns with the body
-([decision 063](../decisions/063-friction-between-a-particle-and-a-block.md)).
+Friction is the rule of [contacts](./contacts.md): a particle's slide is measured against the
+point of the body it touches, which moves and turns with the body
+([decision 063](../decisions/063-friction-between-a-particle-and-a-block.md)). µ is that of the
+two [materials](./api-material.md#particles-ropes-and-cloths), the particle's and the body's
+([decision 102](../decisions/102-a-particle-and-a-body-by-their-two-materials.md)): 0.5 when
+neither was given one.
 
 ## A body touched by many particles
 

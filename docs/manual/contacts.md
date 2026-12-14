@@ -91,10 +91,10 @@ the two particles have slid past each other since the substep began, across the 
 If the slide is shorter than µ × the overlap, the contact takes all of it back: the two stick,
 *static* friction. If it is longer, it takes back µ × the overlap: they slide, *kinetic* friction.
 The two share it by lightness, as they share the push
-([decision 020](../decisions/020-friction-after-the-pushes.md)). µ is 0.5 by default, for particles
-and for a particle against a body: `particles: { radius, friction }`, or `world.particles.set({ friction })`.
+([decision 020](../decisions/020-friction-after-the-pushes.md)). µ is 0.5 by default: `particles: { radius, friction }`, or `world.particles.set({ friction })`.
 A set of particles, a rope or a cloth can be of a [material](./api-material.md#particles-ropes-and-cloths)
-of its own, and then µ is that of the two materials that touch.
+of its own, and then µ is that of the two materials that touch. Against a wall, the ground or a
+rigid body it always is: the particle's material and the other's.
 
 ## Rest
 

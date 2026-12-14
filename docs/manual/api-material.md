@@ -113,21 +113,22 @@ particles' own material, `world.particles.material`, whose friction is the `fric
 it. It is one of the world's materials like any other, so it mixes with the others by the same
 rule, and can be named in `world.pair`.
 
-Where two particles touch, and where a particle touches a wall or the ground, µ is that of their
-two materials ([decision 101](../decisions/101-materials-for-particles.md)). A heap also comes to
+Where two particles touch, and where a particle touches a wall, the ground or a rigid body, µ is
+that of their two materials (decisions [101](../decisions/101-materials-for-particles.md) and
+[102](../decisions/102-a-particle-and-a-body-by-their-two-materials.md)): sand slides farther on a
+crate of ice than on one of rubber. A heap also comes to
 [rest](./contacts.md#rest) by the friction of its own material.
 
 What is not there yet:
 
-- **Against a rigid body** a particle still grips by the friction of the particles' own material,
-  whatever the two are made of.
 - **Particles do not bounce**: the `restitution` of their material is not read.
 - **A world of loose particles of one size pays for it**: with a material on a set, it runs on
   the shaders that read a few numbers for each particle, about 13% slower on a heap of 65 536. A
   world with ropes, cloths or sizes runs on those already.
 
 A cloth on a floor slides as with half its µ, and the rule of rest can hold one that should
-slide: this was so before materials, and is not understood yet.
+slide; a crate that slides on particles stops about 30% sooner than its µ asks. Both were so before
+materials, and are not understood yet.
 
 ## Limits
 

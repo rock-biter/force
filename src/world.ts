@@ -1242,7 +1242,7 @@ export class World {
     passes.setSolver(solver.alpha, solver.levels, substeps, maxSpeed)
     passes.setRounds(solver.rounds)
     // Friction (decision 101): µ of the particles' own material for the rounds with one material
-    // for all, and for a particle against a body; the largest µ of any pair, and the material
+    // for all, and its row for a particle against a body (decision 102); the largest µ of any pair, and the material
     // of each wall, for the rounds that read a material for each particle.
     const pairs = pairTable(this.materials, this.mix, this.pairs)
     const own = this.rowOf(this.particles?.material)
@@ -1251,7 +1251,7 @@ export class World {
     let most = 0
     for (let at = 0; at < pairs.length; at += 4) most = Math.max(most, pairs[at])
     solver.friction = this.particles?.material.friction ?? solver.friction
-    passes.setFriction(solver.friction, most)
+    passes.setFriction(solver.friction, most, own)
     passes.setWallFriction(
       wallRows,
       wallRows.map((row) => pairs[(own * MATERIALS + row) * 4]),

@@ -1657,7 +1657,9 @@
         "docs/logbook/102-a-ball-that-rolls.md",
         "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md",
         "docs/logbook/137-rubber-wood-and-ice.md",
-        "docs/logbook/138-sand-and-silk.md"
+        "docs/logbook/138-sand-and-silk.md",
+        "docs/logbook/139-sand-on-a-crate.md",
+        "docs/decisions/102-a-particle-and-a-body-by-their-two-materials.md"
       ],
       "code": ["examples/first-world/integrate.wgsl", "src/material.ts"]
     },
@@ -11028,7 +11030,9 @@
         "docs/logbook/137-rubber-wood-and-ice.md",
         "docs/decisions/100-thirty-two-materials-and-how-they-are-given.md",
         "docs/logbook/138-sand-and-silk.md",
-        "docs/decisions/101-materials-for-particles.md"
+        "docs/decisions/101-materials-for-particles.md",
+        "docs/logbook/139-sand-on-a-crate.md",
+        "docs/decisions/102-a-particle-and-a-body-by-their-two-materials.md"
       ],
       "code": [
         "src/material.ts",
@@ -12798,7 +12802,9 @@
         "docs/decisions/098-how-two-materials-mix-by-default.md",
         "docs/decisions/100-thirty-two-materials-and-how-they-are-given.md",
         "docs/logbook/138-sand-and-silk.md",
-        "docs/decisions/101-materials-for-particles.md"
+        "docs/decisions/101-materials-for-particles.md",
+        "docs/logbook/139-sand-on-a-crate.md",
+        "docs/decisions/102-a-particle-and-a-body-by-their-two-materials.md"
       ],
       "code": ["docs/topics/friction-mixing.mjs", "src/material.ts", "examples/bounce/measure.ts"]
     },

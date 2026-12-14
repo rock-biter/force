@@ -113,7 +113,10 @@ export interface ParticlePassesOptions {
     >
     /** Half the side and the height of the box meeting.wgsl keeps a particle in, in meters. */
     box: readonly [half: number, height: number]
-    /** µ between a particle and a body. Default: the friction between particles. */
+    /**
+     * µ between a particle and any body. Default: the one of their two materials where a table
+     * of pairs is given (decision 102), and the friction between particles where none is.
+     */
     friction?: number
   }
 }
@@ -305,12 +308,13 @@ export function makeParticlePasses(
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   })
   buffers.push(rub)
-  // The table of pairs of materials, for the rounds with sizes: the one given, the bodies', or
-  // one of its own that `setFriction` fills with one µ for all.
+  // The table of pairs of materials, for the rounds with sizes and for where particles meet
+  // bodies: the one given, the bodies', or one of its own that `setFriction` fills with one µ
+  // for all.
   const ownTable = givenTable
     ? undefined
     : device.createBuffer({
-        size: sizes ? MATERIALS * MATERIALS * 16 : 16,
+        size: sizes || meeting ? MATERIALS * MATERIALS * 16 : 16,
         usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
       })
   if (ownTable) buffers.push(ownTable)
@@ -510,6 +514,8 @@ export function makeParticlePasses(
         meeting.crates.pushes,
         positions,
         normals,
+        properties,
+        table as GPUBuffer, // one of the two is always there
       ]),
     )
     countingGroups = ends((left) =>
@@ -810,21 +816,27 @@ export function makeParticlePasses(
     },
 
     /** µ, how much of their slide two touching particles take back: 0 is none (decision 020). */
-    setFriction(mu: number, most = mu) {
+    setFriction(mu: number, most = mu, own = 0) {
       // with sizes the rounds read µ pair by pair, and this number only says whether any is
       device.queue.writeBuffer(rub, 0, new Float32Array([sizes ? most : mu]))
       if (ownTable) {
         // no table of materials was given: one µ for every pair, and against every wall
         device.queue.writeBuffer(rub, 16, new Float32Array(8).fill(mu))
-        if (sizes) {
+        if (sizes || meeting) {
           const all = new Float32Array(MATERIALS * MATERIALS * 4)
           for (let at = 0; at < all.length; at += 4) all[at] = mu
           device.queue.writeBuffer(ownTable, 0, all)
         }
       }
-      // between a particle and a crate too, unless ?grainFriction= asks for another
-      if (grainsBuffer)
-        device.queue.writeBuffer(grainsBuffer, 28, new Float32Array([meeting?.friction ?? mu]))
+      if (grainsBuffer) {
+        // Between a particle and a body: µ of their two materials, which −1 asks for, where a
+        // table is given (decision 102); unless ?grainFriction= asks for one µ, or there is no
+        // table, and then it is the friction between particles.
+        const one = meeting?.friction ?? (givenTable ? -1 : mu)
+        device.queue.writeBuffer(grainsBuffer, 28, new Float32Array([one]))
+        // the material of all the particles, `own`, where they have not one each
+        device.queue.writeBuffer(grainsBuffer, 44, new Int32Array([sizes ? -1 : own]))
+      }
     },
 
     /**

@@ -1,7 +1,8 @@
 // The friction of particles by material, measured on the GPU (decision 101): with
 // ?measure=particles in the address of the page of the demo. A world for each scene, read back
 // at the end. With ?measure=particles-cost&kind=plain|sized|materials, what a step of a heap of
-// loose particles costs with each kind of round.
+// loose particles costs with each kind of round; with kind=bodies|bodies-sized, of a heap that
+// buries 49 crates.
 //
 // The engine is taken whole, so that the cost can be measured on a version with no materials.
 
@@ -224,6 +225,131 @@ export async function measureParticles(
   }
 }
 
+/**
+ * The friction between a particle and a rigid body, by their two materials (decision 102): with
+ * ?measure=particles-bodies.
+ */
+export async function measureParticlesOnBodies(
+  device: GPUDevice,
+  say: (line: string) => void,
+): Promise<void> {
+  const { World, Ground, Particles, Material, Body } = force
+  const radius = 0.05
+  const rubber = new Material({ friction: 1 })
+  const ice = new Material({ friction: 0.05 })
+  const asked = (mu: number) => 4 / (2 * mu * G)
+
+  say('One particle pushed at 2 m/s along the top of a fixed slab: how far it slides, v² / 2µg')
+  const onSlab = async (
+    label: string,
+    mus: number[],
+    materials: (Material | undefined)[],
+    slab: Material | undefined,
+    setup?: (world: force.World) => void,
+  ) => {
+    const world = new World({ device, ground: new Ground(), particles: { radius } })
+    setup?.(world)
+    world.add(
+      new Body({
+        type: 'fixed',
+        shape: { box: [60, 1, 8] },
+        position: [25, 0.5, 2],
+        ...(slab && { material: slab }),
+      }),
+    )
+    materials.forEach((material, k) => {
+      world.add(
+        new Particles({
+          positions: new Float32Array([0, 1 + radius, k * 2, 1]),
+          velocities: new Float32Array([2, 0, 0]),
+          material,
+        }),
+      )
+    })
+    await world.init()
+    world.run(900)
+    const data = await positionsOf(device, world)
+    const parts = mus.map((mu, k) => {
+      let far = Number.NaN
+      for (let i = 0; i < data.length; i += 4)
+        if (Math.abs(data[i + 2] - k * 2) < 0.5) far = data[i]
+      return `µ ${mu.toFixed(3)}: ${far.toFixed(3)} m (${asked(mu).toFixed(3)}, ${percent(far / asked(mu) - 1)})`
+    })
+    say(`  ${label}: ${parts.join('; ')}`)
+    world.destroy()
+  }
+  await onSlab('no material, one set, a slab of none', [0.5], [undefined], undefined)
+  await onSlab(
+    'rubber, none and ice on a slab of none',
+    [Math.sqrt(0.5), 0.5, Math.sqrt(0.025)],
+    [rubber, undefined, ice],
+    undefined,
+  )
+  await onSlab(
+    'the same on a slab of ice',
+    [Math.sqrt(0.05), Math.sqrt(0.025), 0.05],
+    [rubber, undefined, ice],
+    ice,
+  )
+  await onSlab('no material, one set, a slab of ice', [Math.sqrt(0.025)], [undefined], ice)
+  await onSlab(
+    "rubber and ice told to be 0.3, the particles' friction set to 0.1, a slab of ice",
+    [0.3, Math.sqrt(0.005)],
+    [rubber, undefined],
+    ice,
+    (world) => {
+      world.pair(rubber, ice, { friction: 0.3 })
+      world.particles?.set({ friction: 0.1 })
+    },
+  )
+
+  say('A crate pushed at 2 m/s along a carpet of particles that never move: how far it slides')
+  for (const [label, mu, crate, carpet] of [
+    ['a crate of none on a carpet of none', 0.5, undefined, undefined],
+    ['a crate of rubber on a carpet of none', Math.sqrt(0.5), rubber, undefined],
+    ['a crate of none on a carpet of ice', Math.sqrt(0.025), undefined, ice],
+    ['a crate of ice on a carpet of ice', 0.05, ice, ice],
+  ] as [string, number, Material | undefined, Material | undefined][]) {
+    const world = new World({ device, particles: { radius }, sleepAfter: 0 })
+    // a carpet 1 m wide and as long as the crate goes, a particle every diameter, none of which
+    // ever moves: 0 in the fourth number
+    const long = Math.ceil((asked(mu) + 2) / (2 * radius))
+    const positions = new Float32Array(long * 11 * 4)
+    for (let k = 0; k < long * 11; k++)
+      positions.set(
+        [-1 + (k % long) * 2 * radius, 0, (Math.floor(k / long) - 5) * 2 * radius, 0],
+        k * 4,
+      )
+    world.add(new Particles({ positions, ...(carpet && { material: carpet }) }))
+    world.add(
+      new Body({
+        shape: { box: [0.6, 0.2, 0.6] },
+        position: [0, radius + 0.1, 0],
+        velocity: [2, 0, 0],
+        ...(crate && { material: crate }),
+      }),
+    )
+    await world.init()
+    world.run(Math.ceil((2 / (mu * G) + 2) * 60))
+    const size = world.bodyCount * 24 * 4
+    const copy = device.createBuffer({
+      size,
+      usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+    })
+    const encoder = device.createCommandEncoder()
+    encoder.copyBufferToBuffer(world.bodyBuffer, 0, copy, 0, size)
+    device.queue.submit([encoder.finish()])
+    await copy.mapAsync(GPUMapMode.READ)
+    const row = new Float32Array(copy.getMappedRange()).slice(0, 24)
+    copy.unmap()
+    copy.destroy()
+    say(
+      `  ${label}, µ ${mu.toFixed(3)}: ${row[0].toFixed(3)} m, ${row[1].toFixed(3)} m high (${asked(mu).toFixed(3)}, ${percent(row[0] / asked(mu) - 1)})`,
+    )
+    world.destroy()
+  }
+}
+
 /** What a step costs on a heap of loose particles of one size, with one kind of round. */
 export async function particlesCost(device: GPUDevice, say: (line: string) => void): Promise<void> {
   const { World, Ground, Particles } = force
@@ -268,10 +394,21 @@ export async function particlesCost(device: GPUDevice, say: (line: string) => vo
     const world = new World({
       device,
       ground: new Ground(),
-      particles: { radius, sizes: kind === 'sized' },
+      particles: { radius, sizes: kind === 'sized' || kind === 'bodies-sized' },
     })
     const material = kind === 'materials' ? new force.Material({ friction: 0.5 }) : undefined
     world.add(new Particles({ positions: column(count, radius), ...(material && { material }) }))
+    // kind=bodies, or bodies-sized: 49 crates on the floor under the heap, which buries them
+    if (kind.startsWith('bodies')) {
+      for (let k = 0; k < 49; k++) {
+        world.add(
+          new force.Body({
+            shape: { box: [0.3, 0.3, 0.3] },
+            position: [((k % 7) - 3) * 0.5, 0.15, (Math.floor(k / 7) - 3) * 0.5],
+          }),
+        )
+      }
+    }
     await world.init()
     for (let k = 0; k < 6; k++) world.run(50)
     await device.queue.onSubmittedWorkDone()

@@ -27,7 +27,9 @@ struct Grains {
   creeps: f32, // meters: a particle that moves more than this in a substep is not at rest
   moves: f32, // and more than this, it moves for real
   h: f32, // seconds in a substep
-  friction: f32, // µ between a particle and a body, 0 for none
+  // µ between a particle and a body, 0 for none; below 0: the one of their two materials, in
+  // the table of pairs (decision 102)
+  friction: f32,
   // More than 0: a particle of a cloth leaves a body along the cloth's normal, on the side of
   // the cloth the body's center is not on, and not by the shortest way out of the body.
   byNormal: f32,
@@ -35,6 +37,9 @@ struct Grains {
   // in meters, and not a radius: the body lies on the cloth, not above it. 0: a radius.
   clothHalf: f32,
   present: u32, // how many particles are in the world: the first rows (decision 087)
+  // The row of the material all the particles are of, in the table of pairs; below 0: each has
+  // its own, in the last of its properties (decision 101).
+  material: i32,
 }
 
 // As in bodies.wgsl: 96 bytes.
@@ -66,6 +71,17 @@ struct Body {
 // The normal of the cloth at each of its particles, two places each (normals.wgsl): zero for a
 // loose particle, and where no cloth has a surface.
 @group(0) @binding(6) var<storage, read> normals: array<vec4f>;
+
+// What each particle is, four numbers: the last is its material, as the rounds read it
+// (decision 101). Read only where `grains.material` is below 0.
+@group(0) @binding(7) var<storage, read> properties: array<vec4f>;
+
+// The table of pairs of materials, as in bodies.wgsl: x is µ between the two.
+struct Materials {
+  pairs: array<vec4f, 1024>, // MATERIALS × MATERIALS
+}
+@group(0) @binding(8) var<uniform> materials: Materials;
+const MATERIALS = 32u;
 
 const COVER = 0.6; // meters: the side of a cell, as in bodies.wgsl
 const COVER_PLACES = 16u; // bodies a cell can hold: a particle does not see one past them
@@ -178,6 +194,13 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
   if (grains.byNormal > 0) {
     clothNormal = normals[2 * i].xyz;
   }
+  // The particle's material: the one of all, or its own, which a particle out of the world
+  // keeps as −material − 1.
+  var material = u32(max(grains.material, 0));
+  if (grains.material < 0) {
+    let w = properties[i].w;
+    material = min(u32(select(w, -w - 1.0, w < 0.0)), MATERIALS - 1u);
+  }
   let cell = cellOf(p.xyz);
   let held = min(cover[cell], COVER_PLACES);
   for (var k = 0u; k < held; k++) {
@@ -265,7 +288,12 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
     // over the point of the body it touches, which moves and turns with the body. Of the part of
     // that slide across the way out, the contact takes back all if it is shorter than µ × overlap,
     // and µ × overlap of it otherwise. The two share it by lightness, as they do the overlap.
-    if (grains.friction > 0) {
+    // µ of the two materials, the particle's and the body's (decision 102).
+    var mu = grains.friction;
+    if (mu < 0) {
+      mu = materials.pairs[material * MATERIALS + min(u32(body.row), MATERIALS - 1u)].x;
+    }
+    if (mu > 0) {
       let carried = (body.velocity + cross(body.spin, arm)) * grains.h;
       let slide = p.xyz - began[i].xyz - carried;
       let across = slide - normal * dot(slide, normal);
@@ -280,7 +308,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
           let copies = f32(max(atomicLoad(&pushes[j * 8 + 7]), 1));
           lightBack = copies * (1 / body.mass + dot(leverBack, turned));
         }
-        let rub = min(grains.friction * overlap, far) / max(p.w + lightBack, 0.000001);
+        let rub = min(mu * overlap, far) / max(p.w + lightBack, 0.000001);
         moved += back * (rub * p.w);
         given -= back * rub;
         twist -= leverBack * rub;

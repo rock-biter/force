@@ -103,4 +103,4 @@ toward a point, has none.
   `init`. The ground, an option of the world, stays.
 - **Bodies and particles meet them.** A kinematic body goes through them, as the demos' hand does.
 - The friction and the bounce between a body and a wall are those of their two
-  [materials](./api-material.md); the friction between a particle and a wall is the particles' own.
+  [materials](./api-material.md); so is the friction between a particle and a wall.

@@ -94,8 +94,8 @@ particles, walls, ropes, soft bodies of your own, and cloths that a hand can [dr
 pile](./docs/logbook/133-a-cloth-over-a-pile.md). On the way to the next version, rigid bodies
 [bounce](./docs/logbook/136-a-heap-that-would-not-rest.md), and each is made of a
 [material](./docs/logbook/137-rubber-wood-and-ice.md) with its own friction and bounce, and so
-are [particles, ropes and cloths](./docs/logbook/138-sand-and-silk.md), for their friction. Next,
-the friction of a particle against a rigid body, then a bounce for particles. The whole story is in the [logbook](./docs/README.md).
+are [particles, ropes and cloths](./docs/logbook/138-sand-and-silk.md), for their friction, also
+[against a rigid body](./docs/logbook/139-sand-on-a-crate.md). Next, a bounce for particles. The whole story is in the [logbook](./docs/README.md).
 
 ## Development
 

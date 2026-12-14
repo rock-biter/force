@@ -13,7 +13,7 @@ import {
   World,
   type WorldOptions,
 } from 'force-gpu'
-import { measureParticles, particlesCost } from './measure-particles.js'
+import { measureParticles, measureParticlesOnBodies, particlesCost } from './measure-particles.js'
 
 const G = 9.81
 const STEP = 1 / 60
@@ -152,8 +152,14 @@ export async function measure(device: GPUDevice): Promise<void> {
   // ?measure=materials runs only the scenes of the materials, and what their table costs.
   if (part === null || part === '' || part === 'materials') await materialScenes(device, say)
   // ?measure=particles: the friction of particles by material; ?measure=particles-cost: its cost.
-  if (part === 'particles' || part === 'particles-cost') {
-    await (part === 'particles' ? measureParticles : particlesCost)(device, say)
+  // ?measure=particles-bodies: the friction between a particle and a rigid body.
+  if (part === 'particles' || part === 'particles-cost' || part === 'particles-bodies') {
+    const scenes = {
+      particles: measureParticles,
+      'particles-cost': particlesCost,
+      'particles-bodies': measureParticlesOnBodies,
+    }
+    await scenes[part](device, say)
     say('done')
     return
   }
