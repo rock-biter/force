@@ -107,6 +107,10 @@ The choices that shape FORCE, one per page: what we decided, why, what we left o
 | 092 | [A capsule as three.js draws it](./092-a-capsule-as-three-js-draws-it.md) | Accepted | December 7, 2026 |
 | 093 | [A hand that grabs a cloth](./093-a-hand-that-grabs-a-cloth.md) | Accepted | December 7, 2026 |
 | 094 | [A cloth with a thickness](./094-a-cloth-with-a-thickness.md) | Accepted | December 7, 2026 |
+| 095 | [Bodies bounce in a pass on speeds, from before the hit](./095-bodies-bounce-in-a-pass-on-speeds.md) | Accepted | December 14, 2026 |
+| 096 | [Particles bounce off walls and bodies only](./096-particles-bounce-off-walls-and-bodies-only.md) | Accepted | December 14, 2026 |
+| 097 | [A table for pairs of materials](./097-a-table-for-pairs-of-materials.md) | Accepted | December 14, 2026 |
+| 098 | [How two materials mix by default](./098-how-two-materials-mix-by-default.md) | Accepted | December 14, 2026 |
 
 ## Rules
 

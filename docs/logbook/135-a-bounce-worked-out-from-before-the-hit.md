@@ -56,6 +56,10 @@ A box that lands flat has four contacts, one at each corner, all asking for the 
 - three-avbd, [RESTITUTION_DESIGN.md](https://github.com/sbobyn/three-avbd/blob/main/docs/RESTITUTION_DESIGN.md) and [MATERIALS_DESIGN.md](https://github.com/sbobyn/three-avbd/blob/main/docs/MATERIALS_DESIGN.md).
 - The Engineering ToolBox, [Friction - Coefficients for Common Materials and Surfaces](https://www.engineeringtoolbox.com/friction-coefficients-d_778.html).
 
+## Decisions
+
+The user accepted all four the same day: bodies bounce in a pass on speeds, from before the hit ([095](../decisions/095-bodies-bounce-in-a-pass-on-speeds.md)); particles bounce off walls and bodies only, for now ([096](../decisions/096-particles-bounce-off-walls-and-bodies-only.md)); a table for pairs of materials ([097](../decisions/097-a-table-for-pairs-of-materials.md)), filled by default with the root of the product of two frictions and the larger of two bounces ([098](../decisions/098-how-two-materials-mix-by-default.md)).
+
 ## Next step
 
-The user decides how bodies bounce and how a pair of materials gets its numbers; then the pass on the GPU.
+The bounce of bodies on the GPU.

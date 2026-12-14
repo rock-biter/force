@@ -26,7 +26,7 @@ A particle has four properties: its radius, its name, its body, and one still fr
 
 ## Still open
 
-How the frictions of two materials that touch become one: webphysics takes `sqrt(a * b)`. What the six free numbers become.
+How the frictions of two materials that touch become one: webphysics takes `sqrt(a * b)`. Settled by [097](./097-a-table-for-pairs-of-materials.md) and [098](./098-how-two-materials-mix-by-default.md). What the six free numbers become.
 
 ## Revisit if
 
