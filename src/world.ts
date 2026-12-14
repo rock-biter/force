@@ -48,6 +48,12 @@ export interface WorldOptions {
   ground?: Ground
   /** µ between two bodies, and between a body and the ground. Default: 0.5. */
   friction?: number
+  /**
+   * How much bodies bounce (decision 095): the share of the speed two bodies, or a body and a
+   * wall, meet with that they part with, 0 to 1. A ball dropped from 1 m with 0.5 comes back to
+   * 25 cm. One for all bodies. Default: 0, nothing bounces.
+   */
+  restitution?: number
   /** Seconds of simulated time per step. Default: 1/60 (decision 007). */
   step?: number
   /** Steps per frame at most, with the time beyond them thrown away. Default: 4 (decision 007). */
@@ -75,6 +81,8 @@ export interface WorldSettings {
   friction?: number
   /** How much a ball resists rolling. */
   rolling?: number
+  /** How much bodies bounce, 0 to 1. */
+  restitution?: number
   /** Gravity, in place of the one the world had: a vector, or sources whose pulls add up. */
   gravity?: Gravity
   /** Equal parts each step is split into: in a world with particles, where it can change. */
@@ -172,6 +180,14 @@ const isWoven = (thing: Thing): thing is WovenThing =>
   thing instanceof Rope || thing instanceof Cloth || thing instanceof SoftBody
 
 /** The sources of a gravity as one text: two gravities with the same text are the same. */
+/** The restitution as given, checked: a number from 0 to 1, or none. */
+const bounceOf = (restitution: number | undefined): number | undefined => {
+  if (restitution !== undefined && !(restitution >= 0 && restitution <= 1)) {
+    throw new RangeError(`restitution must be from 0 to 1, got ${restitution}`)
+  }
+  return restitution
+}
+
 const gravityKey = (gravity: Gravity): string => {
   const { count, sources } = gravityTable(gravity)
   return `${count}:${sources.join(',')}`
@@ -247,6 +263,7 @@ export class World {
   /** How the bodies are solved, as `set` last said it: for passes made again later. */
   private friction: number | undefined
   private rolling: number | undefined
+  private restitution: number | undefined
   /** The gravity of the world, and its sources as they were last written on the GPU. */
   private gravity: Gravity
   private gravityWritten = ''
@@ -288,6 +305,7 @@ export class World {
     this.gpu = options.device
     this.friction = options.friction
     this.rolling = options.rolling
+    this.restitution = bounceOf(options.restitution)
     this.substeps = options.substeps ?? 2
     this.substepsSaid = options.substeps !== undefined
     this.solver = {
@@ -498,6 +516,7 @@ export class World {
         friction: this.friction,
         sleepAfter: options.sleepAfter,
         rolling: this.rolling,
+        restitution: this.restitution,
         substeps: options.substeps,
         iterations: options.iterations,
         pool: options.contactsPerBody,
@@ -769,6 +788,10 @@ export class World {
     if (settings.rolling !== undefined) {
       this.rolling = settings.rolling
       this.bodyPasses?.setRolling(settings.rolling)
+    }
+    if (settings.restitution !== undefined) {
+      this.restitution = bounceOf(settings.restitution)
+      this.bodyPasses?.setRestitution(settings.restitution)
     }
     // written before the next steps, with the sources that changed by themselves: see `run`
     if (settings.gravity !== undefined) this.gravity = settings.gravity

@@ -91,9 +91,9 @@ served from HTTPS or localhost. On TypeScript 5, also install
 
 *December 14, 2026.* Version 0.2.1: rigid boxes, balls and [capsules](./docs/logbook/132-capsules.md),
 particles, walls, ropes, soft bodies of your own, and cloths that a hand can [drag over a
-pile](./docs/logbook/133-a-cloth-over-a-pile.md). Nothing bounces yet: we [measured five ways to give
-a bounce](./docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md) and how the friction of two
-materials should mix. Next, the bounce in the engine. The whole story is in the [logbook](./docs/README.md).
+pile](./docs/logbook/133-a-cloth-over-a-pile.md). On the way to the next version, rigid bodies
+[bounce](./docs/logbook/136-a-heap-that-would-not-rest.md), by a number the world is given. Next,
+a friction and a bounce for each pair of materials. The whole story is in the [logbook](./docs/README.md).
 
 ## Development
 

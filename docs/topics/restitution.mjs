@@ -32,6 +32,13 @@
 //             substep began, with what gravity adds in a substep: the kick is then all of the
 //             hit, from meeting to parting, and what the substep's own solve made of the hit is
 //             left out of its speed. Where the body is stays as the solve left it.
+//   single    as before, but with its friction worked out in the same go as the kicks along the
+//             normal, from the speeds before any kick and what the contact's own kick does: what
+//             a GPU can do in one launch over the bodies.
+//   engine    as single, with the rule the engine has had since chapter 136 for which contacts
+//             bounce: those that would part faster than the threshold, e × the speed of meeting,
+//             and not those that only meet faster than it. Found on the GPU: with the first rule
+//             a heap of 4096 crates never came to rest, even with a bounce of almost nothing.
 //
 // In all but row a contact that bounces forgets the force it remembers, and the speed of
 // meeting is the one the two points would truly hit with: the speed when the substep began, and
@@ -123,7 +130,11 @@ function world({
   fromStart = !!process.env.START,
 } = {}) {
   const h = STEP / substeps
+  // `engine` is `single` with the engine's rule for what bounces
+  const engine = way === 'engine'
+  if (engine) way = 'single'
   return {
+    engine,
     bodies: [],
     planes: [{ n: [0, 1, 0], d: 0 }],
     memory: new Map(),
@@ -374,6 +385,7 @@ function substep(w) {
       c.n,
       sub(pointSpeed(bodies[c.a], armA), pointSpeed(c.b < 0 ? null : bodies[c.b], armB)),
     )
+    const raw = c.meeting
     // and what gravity adds before they touch: v² + 2 a × gap, a how fast gravity brings them together
     const pulled = (X) => (X && X.M > 0 ? gravity : [0, 0, 0])
     const nearing = -dot(c.n, sub(pulled(bodies[c.a]), pulled(c.b < 0 ? null : bodies[c.b])))
@@ -381,6 +393,10 @@ function substep(w) {
       c.meeting = -Math.sqrt(Math.max(c.meeting ** 2 + 2 * nearing * wrong[0], 0))
     c.pushed = false
     c.armed = c.e > 0 && c.meeting < -w.threshold
+    // `engine`: as the engine does since chapter 136. A contact bounces only if the speed it would
+    // part with is over the threshold, and if it was meeting at a quarter of it before what
+    // gravity adds over the gap.
+    if (w.engine) c.armed = c.e * -c.meeting > w.threshold && raw < -0.25 * w.threshold
     if (w.way === 'row' && c.armed && wrong[0] + c.meeting * h < 0) {
       c.goal[0] = Math.min(c.goal[0], c.e * c.meeting * h)
       w.fired++
@@ -479,7 +495,7 @@ function bounce(w, start, before) {
   w.fired += live.length
   // from before: a body that bounces starts again from the speed it had when the substep began,
   // and what gravity adds to it; the substep's own answer to the hit is left out
-  if (w.way === 'before') {
+  if (w.way === 'before' || w.way === 'single') {
     const hit = new Set(live.flatMap((c) => [c.a, c.b]))
     for (const j of hit) {
       if (j < 0 || bodies[j].M === 0) continue
@@ -538,13 +554,40 @@ function bounce(w, start, before) {
         if (c.b >= 0) count[c.b]++
       }
       const asked = live.map((c) => {
-        if (w.way !== 'rows' && w.way !== 'before') return ask(c)
+        if (w.way !== 'rows' && w.way !== 'before' && w.way !== 'single') return ask(c)
         const alone = coupling(c, c)
         const all = live.reduce((sum, d) => sum + coupling(c, d), 0)
         c.less = alone / Math.max(all, alone)
         return ask(c) * c.less
       })
+      // `single`: friction worked out in the same go, from the speeds before any kick and what
+      // the contact's own kick does to its two points; the kicks of the others are not counted.
+      const rubs =
+        w.way === 'single'
+          ? live.map((c, k) => {
+              const after = (j, arm, impulse) => {
+                if (j < 0 || bodies[j].M === 0) return [0, 0, 0]
+                const B = bodies[j]
+                const spin = add(B.w, inverseInertia(B, start[j].q, cross(arm, impulse)))
+                return add(add(B.v, scale(impulse, 1 / B.M)), cross(spin, arm))
+              }
+              const own = scale(c.n, asked[k])
+              const apart = sub(after(c.a, c.armA, own), after(c.b, c.armB, scale(own, -1)))
+              const across = sub(apart, scale(c.n, dot(apart, c.n)))
+              const fast = len(across)
+              if (fast < 1e-9 || c.mu === 0) return null
+              const t = scale(across, 1 / fast)
+              const give =
+                lightness(bodies[c.a], start[c.a].q, c.armA, t) +
+                lightness(c.b < 0 ? null : bodies[c.b], c.b < 0 ? null : start[c.b].q, c.armB, t)
+              return scale(t, -Math.min((fast / give) * c.less, c.mu * Math.max(asked[k], 0)))
+            })
+          : null
       live.forEach((c, k) => {
+        if (rubs?.[k]) {
+          kick(c.a, c.armA, rubs[k])
+          kick(c.b, c.armB, scale(rubs[k], -1))
+        }
         c.given = (pass === 0 ? 0 : c.given) + asked[k]
         const share = (j) => (w.way === 'average' ? 1 / count[j] : 1)
         kick(c.a, c.armA, scale(c.n, asked[k] * share(c.a)))
@@ -647,8 +690,11 @@ const WAYS = [
   ['rows ×2', { way: 'rows', passes: 2 }],
   ['before', {}],
   ['before ×2', { way: 'before', passes: 2 }],
+  ['single', {}],
+  ['engine', {}],
 ]
-const MAIN = [WAYS[0], WAYS[1], WAYS.at(-2)] // row, velocity, before
+const BEFORE = WAYS.find(([name]) => name === 'before')
+const MAIN = [WAYS[0], WAYS[1], BEFORE] // row, velocity, before
 const make = (name, options, more = {}) => world({ way: name.split(' ')[0], ...options, ...more })
 const table = (title, head, rows) => {
   console.log(`\n${title}\n| ${head.join(' | ')} |\n|${head.map(() => ' --- ').join('|')}|`)
@@ -938,7 +984,7 @@ const SCENES = {
    */
   oblique() {
     const rows = []
-    for (const [name, options, smooth] of [WAYS[1], [...WAYS.at(-2), true], WAYS.at(-2)]) {
+    for (const [name, options, smooth] of [WAYS[1], [...BEFORE, true], BEFORE, ...WAYS.slice(-2)]) {
       if (smooth) process.env.SMOOTH = '1'
       const w = make(name, options)
       ball(w, [0, 1.1, 0], 0.1, { e: 0.6, mu: 0.5, v: [3, 0, 0] })

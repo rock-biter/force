@@ -34,6 +34,11 @@ export interface BodyPassesOptions {
   step?: number
   /** µ between two bodies, and between a body and the floor. Default: 0.5. */
   friction?: number
+  /**
+   * How much bodies bounce (decision 095): the share of the speed two things meet with that they
+   * part with, 0 to 1. Default: 0, nothing bounces, and the two passes of the bounce are not run.
+   */
+  restitution?: number
   /** How a step is cut: small steps, each solving every body `iterations` times. Default: 3 and 3. */
   substeps?: number
   iterations?: number
@@ -73,6 +78,7 @@ export interface BodyPassesOptions {
 /** The bodies on the GPU, and how to run steps of them. */
 export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptions) {
   const { capacity: bodies, friction = 0.5, sleepAfter = 45 } = options
+  let restitution = options.restitution ?? 0
   const STEP = options.step ?? 1 / 60
   const SUBSTEPS = options.substeps ?? 3
   const ITERATIONS = options.iterations ?? 3
@@ -107,6 +113,8 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
   let latest = 0 // which pair holds the contacts of the last step
   // What the particles push each crate by: 8 whole numbers a crate.
   const pushes = storage(bodies * 8)
+  // What the kicks of a body's contacts that bounce would do to it: 8 numbers a body (`finish`).
+  const hits = storage(bodies * 8)
   // The colors, twice: a round of coloring reads one and writes the other.
   const colors = [storage(bodies), storage(bodies)]
   // The grid: a table of at least twice as many cells as crates, a power of 2.
@@ -144,6 +152,7 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
   const coverCells = 2 ** Math.ceil(Math.log2(Math.max(1024, bodies * 64, options.coverCells ?? 0)))
   const cover = storage(options.grain ? coverCells * (COVER_PLACES + 1) : 4)
   new Uint32Array(values, 32, 1).set([coverCells])
+  new Float32Array(values, 52, 1).set([restitution])
   new Float32Array(values, 36, 3).set([
     options.grain ?? 0,
     options.softLanding ? 1 : 0,
@@ -223,6 +232,8 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
     uncover: toMark,
     cover: toMark,
     shove: toMark,
+    finish: toMark,
+    bounce: toMark,
   }
   for (const name of gridPasses) kinds[name] = withGrid
   const names = [
@@ -244,6 +255,7 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
     'uncover',
     'cover',
     'shove',
+    'bounce',
   ] as const
   const made = await Promise.all(
     names.map((entryPoint) =>
@@ -282,6 +294,7 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
   const marking = bind(markLayout, { 0: anchors })
   const covering = bind(markLayout, { 0: cover })
   const shoving = bind(markLayout, { 0: pushes })
+  const hitting = bind(markLayout, { 0: hits })
   const resting = [group(1, [rest[0], rest[1]]), group(1, [rest[1], rest[0]])]
   // A round of coloring reads one buffer and writes the other; two rounds end where they began.
   const coloring = [group(1, [colors[0], colors[1]]), group(1, [colors[1], colors[0]])]
@@ -402,7 +415,12 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
           }
           launch(pipelines.learn)
         }
+        // `finish` also marks the contacts that bounce, where something does (decision 095):
+        // then `bounce` gives their kicks.
+        set(1, hitting)
         launch(pipelines.finish)
+        if (restitution > 0) launch(pipelines.bounce)
+        set(1, coloring[0])
       },
       /** The end of a step: where the crates are now, for the particles that will meet them. */
       stepEnd() {
@@ -490,6 +508,11 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
     /** µ between two crates, and between a crate and the floor. */
     setFriction(mu: number) {
       device.queue.writeBuffer(params, 16, new Float32Array([mu]))
+    },
+    /** How much bodies bounce, 0 to 1: 0 is not at all. */
+    setRestitution(e: number) {
+      restitution = e
+      device.queue.writeBuffer(params, 52, new Float32Array([e]))
     },
     /** Gives the buffers back to the device: the simulation is over. */
     destroy() {

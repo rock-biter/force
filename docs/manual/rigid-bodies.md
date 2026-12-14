@@ -67,7 +67,7 @@ what it learned is kept from substep to substep, and from step to step when the 
 again. An overlap that was already there when the substep began is put right slowly, 1% a substep,
 so that two bodies found inside each other come apart gently instead of flying apart. And a
 contact whose two points move apart forgets the force it remembered, so that a tower that landed
-does not bounce back up as on a spring ([decision 061](../decisions/061-a-contact-that-parts-forgets-its-force.md)).
+does not spring back up ([decision 061](../decisions/061-a-contact-that-parts-forgets-its-force.md)).
 
 ## Colors
 
@@ -111,6 +111,31 @@ about a ball on a carpet ([decision 067](../decisions/067-a-ball-resists-rolling
 floor this slows a ball by 5/7 × rolling × g. A [capsule](./shape-capsule.md#rolling) rolls only
 about its length, and only that part of its spin is braked.
 
+## Bounce
+
+By default nothing bounces: the solver moves bodies until they no longer overlap, and reads their
+speed from how far they moved, so a body that hits the floor is left on it. `restitution` gives the
+bounce: the share of the speed two bodies, or a body and a wall, meet with that they part with. A
+ball dropped from 1 m with 0.5 leaves the floor at half its speed and comes back to 0.5² × 1 m,
+25 cm. One number serves every body: `new World({ restitution })`, `world.set({ restitution })`.
+
+It is given on speeds, in a pass after each substep ([decision 095](../decisions/095-bodies-bounce-in-a-pass-on-speeds.md)).
+A contact bounces if it pushed in the substep and the speed it would part with is more than twice
+what gravity adds in a substep, 0.11 m/s with the defaults: below that things come to rest. A body
+with such a contact goes back to the speed it had when the substep began, and each of those
+contacts gives it a *kick*, a sudden change of speed, equal and opposite on the two bodies: along
+the normal for the bounce, and across it for friction, so that a ball thrown forward leaves its
+first bounce rolling.
+
+Measured on the page of the demo with `?measure`: a ball comes back 2 to 3% short of its height,
+7% with 0.2; a box dropped flat rises as it should and does not spin; a tower at rest stays at
+rest; a heap of 4096 crates comes to rest with 0.5 as it does with none, and costs the same. With
+0.8 the same heap was still moving after 25 s in two runs of four. With 1 and no friction, 4 of
+196 cubes thrown at random gained energy, the worst a quarter more than it had: a bounce of 1 is
+not safe.
+
+[Balls and crates that bounce](../../examples/bounce/)
+
 ## Sleep
 
 A pile at rest is most of a scene, and nothing in it changes. A body that has been calm for 45
@@ -131,4 +156,4 @@ changes, or when its own `gravityScale` does. `sleepAfter: 0` turns sleep off.
 - The grid looks only at the 27 cells around a body's center. Two bodies whose centers are farther
   apart than a cell, 2.2 m, along one axis may then not find each other even when they touch: large
   bodies are at risk. This follows from the code; we have not measured it.
-- Only boxes, balls and capsules; one friction for all, no joints yet.
+- Only boxes, balls and capsules; one friction and one bounce for all, no joints yet.

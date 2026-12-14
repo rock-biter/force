@@ -16,6 +16,15 @@ describe('World', () => {
     expect(() => new World({ particles: { radius: 0.1, friction: -1 } })).toThrow(RangeError)
   })
 
+  it('refuses a restitution that is not from 0 to 1, when made and when set', () => {
+    expect(() => new World({ restitution: 1.5 })).toThrow(RangeError)
+    expect(() => new World({ restitution: -0.1 })).toThrow(RangeError)
+    expect(() => new World({ restitution: Number.NaN })).toThrow(RangeError)
+    const world = new World({ restitution: 0.5 })
+    expect(() => world.set({ restitution: 2 })).toThrow(RangeError)
+    world.set({ restitution: 1 })
+  })
+
   it('requests a device of its own when it starts, if none was given', async () => {
     vi.stubGlobal('navigator', {})
     const world = new World()

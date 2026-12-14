@@ -170,7 +170,7 @@ them breaks the table of bodies. `body.prepare` has nothing to do with `world.pr
 
 - Three shapes: boxes, balls and capsules, the last from 0.2.1. No joints yet.
 - A body finds 20 neighbours at most (`LINKS`), the bodies near it it can touch.
-- The friction is one for all bodies, the world's (`friction` in [World](./api-world.md)).
+- The friction is one for all bodies, the world's, and so is how much they bounce (`friction` and `restitution` in [World](./api-world.md)).
 - Bodies meet particles in a world made with `particles`: see [Particles meet bodies](./particles-meet-bodies.md).
 
 ## Types

@@ -1680,12 +1680,15 @@
         "docs/logbook/032-two-kinds-of-bounce.md",
         "docs/logbook/091-a-column-on-a-spring.md",
         "docs/logbook/104-a-wall-and-a-ball.md",
-        "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md"
+        "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md",
+        "docs/logbook/136-a-heap-that-would-not-rest.md"
       ],
       "code": [
         "examples/first-world/integrate.wgsl",
         "docs/topics/restitution.mjs",
-        "docs/topics/restitution-particles.mjs"
+        "docs/topics/restitution-particles.mjs",
+        "src/shaders/bodies.wgsl",
+        "examples/bounce/measure.ts"
       ]
     },
     {
@@ -12723,9 +12726,14 @@
         "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md",
         "box2d-contact-solver",
         "jolt-physics-settings",
-        "rigid-body-xpbd-paper"
+        "rigid-body-xpbd-paper",
+        "docs/logbook/136-a-heap-that-would-not-rest.md"
       ],
-      "code": ["docs/topics/restitution.mjs"]
+      "code": [
+        "docs/topics/restitution.mjs",
+        "src/shaders/bodies.wgsl",
+        "examples/bounce/measure.ts"
+      ]
     },
     {
       "id": "velocity-pass",
@@ -12740,9 +12748,15 @@
       "related": ["position-based-dynamics"],
       "citedIn": [
         "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md",
-        "rigid-body-xpbd-paper"
+        "rigid-body-xpbd-paper",
+        "docs/logbook/136-a-heap-that-would-not-rest.md"
       ],
-      "code": ["docs/topics/restitution.mjs", "docs/topics/restitution-particles.mjs"]
+      "code": [
+        "docs/topics/restitution.mjs",
+        "docs/topics/restitution-particles.mjs",
+        "src/shaders/bodies.wgsl",
+        "examples/bounce/measure.ts"
+      ]
     },
     {
       "id": "coefficient-mixing",

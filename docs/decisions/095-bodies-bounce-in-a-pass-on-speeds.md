@@ -1,6 +1,6 @@
 # 095 · Bodies bounce in a pass on speeds, from before the hit
 
-*Accepted · December 14, 2026 · The user, on Claude's proposal after the ways to give a bounce were measured on the CPU ([chapter 135](../logbook/135-a-bounce-worked-out-from-before-the-hit.md))*
+*Accepted · December 14, 2026 · The user, on Claude's proposal after the ways to give a bounce were measured on the CPU ([chapter 135](../logbook/135-a-bounce-worked-out-from-before-the-hit.md)). Its threshold changed by [099](./099-a-bounce-only-if-it-parts-fast-enough.md)*
 
 **Decision:** we will give rigid bodies their bounce in a pass after each substep, over the contacts that pushed in it and whose two points were meeting faster than a threshold when it began. A body that bounces goes back to the speed it had when the substep began, with what gravity adds in a substep, and takes from there a kick along the normal that makes the two points part at e × the speed they met with, and a kick across it for friction, of at most µ times the first. The threshold is twice the speed gravity adds in a substep.
 

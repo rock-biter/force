@@ -45,6 +45,7 @@ Makes a world with nothing in it. It asks nothing of the GPU: `init` does.
 | `gravity` | `Gravity` | m/s² | `[0, -9.81, 0]` | A vector, the same everywhere, or up to 8 sources whose pulls add up. See [Gravity](./api-gravity.md). |
 | `ground` | `Ground` | | none | A flat floor at y = 0. Without one, what nothing holds falls for ever. See [Walls and ground](./api-walls.md). |
 | `friction` | `number` | µ | 0.5 | Friction between two bodies, and between a body and the ground or a wall. |
+| `restitution` | `number` | 0 to 1 | 0 | How much bodies bounce: the share of the speed two bodies, or a body and a wall, meet with that they part with. 0 is not at all. See [Bounce](./rigid-bodies.md#bounce). |
 | `step` | `number` | s | 1/60 | Simulated time in one step. |
 | `maxStepsPerFrame` | `number` | steps | 4 | The most steps one `update` runs; the time beyond is dropped. |
 | `sleepAfter` | `number` | steps | 45 | Steps of calm after which a body sleeps: it is not solved until something near it moves ([decision 060](../decisions/060-what-is-at-rest-sleeps.md)); 0 for never. |
@@ -271,6 +272,7 @@ Changes how the world behaves, from the next step on: only what is given. It can
 | --- | --- | --- |
 | `friction` | `number` | µ between two bodies, and between a body and the ground or a wall |
 | `rolling` | `number` | how much a ball or a capsule resists rolling |
+| `restitution` | `number` | how much bodies bounce, 0 to 1 |
 | `gravity` | `Gravity` | the gravity, in place of the one the world had; bodies that sleep wake |
 | `substeps` | `number` | the substeps, in a world made with `particles` only; in one that started with no particle, rope, cloth or soft body it changes nothing |
 

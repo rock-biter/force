@@ -49,6 +49,15 @@
 //   finish    the new speed, from how far the body moved and turned; and a contact whose two
 //             points are moving apart forgets the force it remembered, against bounce
 //
+// And where bodies bounce (decision 095), one more, and more for `finish` to do:
+//
+//   finish    also marks the contacts that bounce, those that pushed in this substep and whose
+//             points were meeting fast when it began, and sums for each body what their kicks
+//             would do
+//   bounce    a body that was hit goes back to the speed it had before, and takes the kicks of
+//             its contacts: along the normal, to part at a share of the speed of meeting, and
+//             across it, for friction
+//
 // Neighbours and points of contact were found at every substep at first: once a step is a third
 // of that work, and a pair that will meet within the step is found by its speed.
 //
@@ -77,6 +86,10 @@ struct Params {
   // Gravity (decision 078): how many sources there are, and two sets of four numbers for each.
   // See gravity.wgsl, which is added after this text.
   sourceCount: u32,
+  // How much bodies bounce (decision 095): the share of the speed two points meet with that they
+  // part with. 0: nothing bounces, and the pass `bounce` is not run. One for all,
+  // until materials have a table (decision 097).
+  restitution: f32,
   sources: array<vec4f, 16>,
   // The walls: a normal of length 1 that points to where the bodies are, and in w the constant of
   // the plane as three.js has it, so that a point p is on it where dot(normal, p) + w = 0.
@@ -194,6 +207,15 @@ struct Pick {
 // that moves touches it, 1 for one that creeps and 2 for one that moves for real. The last: how
 // many particles touch it, counted before they push.
 @group(1) @binding(0) var<storage, read_write> pushes: array<atomic<i32>>;
+// For `finish` and `bounce`, in the place of the colors: for each body, what a kick of 1 at every
+// one of its contacts that bounce would add to its speed and to its spin, summed, and how many
+// such contacts it has.
+struct Hit {
+  shift: vec3f,
+  count: f32,
+  turn: vec3f,
+}
+@group(1) @binding(0) var<storage, read_write> hits: array<Hit>;
 // For `mark` alone, in the place of the colors.
 @group(1) @binding(0) var<storage, read_write> anchors: array<Anchor>;
 // The grid: space cut into cells of CELL meters, kept in a table where a cell's place comes from
@@ -215,6 +237,7 @@ const SLOTS = 26u; // LINKS and the walls: the set of wall w is LINKS + w
 const POINTS = 8u; // contacts a set can have
 const NONE = 0xffffffffu;
 const HELD = 0x80000000u; // in a contact's key: the contact is stuck
+const LIVE = 0x40000000u; // in a contact's key: it bounces in this substep (see `finish`)
 const CELL = 2.2; // meters: no smaller than how far apart two bodies that may touch in a step can be
 const PUSH_UNITS = 100000.0; // as in grains.wgsl
 const COVER = 0.6; // meters: the side of a cell of the second grid, as in grains.wgsl
@@ -904,14 +927,14 @@ fn keepSet(
     contact.localA = (*pointsA)[k];
     contact.localB = (*pointsB)[k];
     for (var o = 0u; o < old.count; o++) {
-      if ((oldContacts[old.first + o].key & ~HELD) != (*keys)[k]) {
+      if ((oldContacts[old.first + o].key & ~(HELD | LIVE)) != (*keys)[k]) {
         continue;
       }
       let before = oldContacts[old.first + o];
       contact.force = before.force;
       contact.stiffness = before.stiffness;
       if ((before.key & HELD) != 0 && !fresh) {
-        contact.key = before.key;
+        contact.key = before.key & ~LIVE;
         contact.localA = before.localA;
         contact.localB = before.localB;
       }
@@ -1724,14 +1747,27 @@ fn learn(@builtin(global_invocation_id) id: vec3u) {
 @compute @workgroup_size(64)
 fn finish(@builtin(global_invocation_id) id: vec3u) {
   let i = id.x;
-  if (i >= params.count || bodies[i].mass == 0 || bodies[i].asleep > 0) {
+  if (i >= params.count) {
+    return;
+  }
+  // Where bodies bounce (decision 095), this pass also marks the contacts that do, for `bounce`:
+  // see there. A body that does not move has then its part too: it may keep such a contact.
+  let bounces = params.restitution > 0;
+  let still = bodies[i].mass == 0 || bodies[i].asleep > 0;
+  var mine = Hit(vec3f(), 0, vec3f());
+  if (bodies[i].asleep > 1 || (still && !bounces)) {
+    if (bounces) {
+      hits[i] = mine; // nothing it touches is awake
+    }
     return;
   }
   let moved = movedOf(i);
   let turnedBy = turnedOf(i);
-  bodies[i].fall = -dot(bodies[i].velocity, downOf(gravityOn(bodies[i])));
-  bodies[i].velocity = moved / params.h;
-  bodies[i].spin = turnedBy / params.h;
+  if (!still) {
+    bodies[i].fall = -dot(bodies[i].velocity, downOf(gravityOn(bodies[i])));
+    bodies[i].velocity = moved / params.h;
+    bodies[i].spin = turnedBy / params.h;
+  }
 
   // The contacts this body keeps: with the walls, and with its neighbours of a higher number.
   let q0 = starts[i].turn;
@@ -1746,7 +1782,55 @@ fn finish(@builtin(global_invocation_id) id: vec3u) {
     for (var k = 0u; k < held.count; k++) {
       pressed += max(-contacts[held.first + k].force.x, 0);
     }
-    if (which.x / SLOTS != i) {
+    // The contacts that bounce: those that pushed in this substep and whose points were meeting
+    // fast when it began. The body that keeps a contact marks it LIVE; both its bodies count
+    // it, and sum what a kick of 1 there would do to them. Two slow bodies have none: their
+    // contacts are not read for it, and keep the mark they had, which `bounce` does not read.
+    // A is the body that keeps the set, B the other, or a wall.
+    let isA = which.x / SLOTS == i;
+    let a = select(which.y, i, isA);
+    let b = select(i, which.y, isA);
+    var marks = false;
+    var pair: Pair;
+    if (bounces) {
+      pair = pairOf(a, b);
+      marks = !slow(pair, a, b);
+    }
+    if (marks) {
+      var turnB = STILL;
+      if (b != NONE) {
+        turnB = starts[b].turn;
+      }
+      for (var k = 0u; k < held.count; k++) {
+        let at = held.first + k;
+        // A number at a time: the body that keeps the contact writes its key in this same pass.
+        // One that did not push does not bounce, and its points need not be found.
+        var live = false;
+        var armA = vec3f();
+        var armB = vec3f();
+        if (contacts[at].force.x < 0) {
+          armA = armOf(a, starts[a].turn, contacts[at].localA, -held.normal);
+          armB = armOf(b, turnB, contacts[at].localB, held.normal);
+          // Its force is not touched below when it was meeting fast, so both bodies read the same.
+          live = meetingOf(pair, held.normal, armA, armB, max(contacts[at].goalNormal, 0)).y > 0;
+        }
+        if (isA) {
+          let key = contacts[at].key;
+          if (((key & LIVE) != 0) != live) {
+            contacts[at].key = (key & ~LIVE) | select(0u, LIVE, live);
+          }
+        }
+        if (live) {
+          mine.count += 1;
+          if (!still) {
+            let way = held.normal * select(-1.0, 1.0, isA);
+            mine.shift += way / bodies[i].mass;
+            mine.turn += spinFrom(i, cross(select(armB, armA, isA), way));
+          }
+        }
+      }
+    }
+    if (which.x / SLOTS != i || still) {
       continue;
     }
     var movedOther = vec3f();
@@ -1761,6 +1845,10 @@ fn finish(@builtin(global_invocation_id) id: vec3u) {
       let at = held.first + k;
       let contact = contacts[at];
       if (contact.goalNormal > TOUCHING || contact.force.x == 0) {
+        continue;
+      }
+      // One that bounces keeps its force until `bounce` takes it away.
+      if (marks && (contact.key & LIVE) != 0) {
         continue;
       }
       // How far this body's point went from the other's along the normal, in this substep.
@@ -1781,6 +1869,12 @@ fn finish(@builtin(global_invocation_id) id: vec3u) {
   // friction of the contact then slows the ball itself, by 5/7 of rolling × g on a level floor.
   // A capsule rolls only about its core: only that part of its spin is braked, against how hard
   // it is to turn about it.
+  if (bounces) {
+    hits[i] = mine;
+  }
+  if (still) {
+    return;
+  }
   let body = bodies[i];
   if (body.shape == BALL && params.rolling > 0 && pressed > 0) {
     let fast = length(body.spin);
@@ -1797,5 +1891,244 @@ fn finish(@builtin(global_invocation_id) id: vec3u) {
       let slower = params.rolling * pressed * body.half.x / momentsOf(body).y * params.h;
       bodies[i].spin = body.spin + axis * (side(along) * max(abs(along) - slower, 0) - along);
     }
+  }
+}
+
+// ---- bounce (decision 095) ------------------------------------------------------------------
+//
+// The solver moves bodies and reads their speed from how far they moved: a body that hits the
+// floor is moved onto it, and what speed is left is no bounce. So `finish` and a pass after it give
+// the bounce on speeds, as engines do, and as Müller and others do after a solver on positions
+// (2020, section 3.6). Measured on the CPU first: docs/topics/restitution.mjs, chapter 135.
+//
+// A contact bounces if it pushed in this substep and its two points were meeting faster than a
+// threshold when it began: twice the speed gravity adds in a substep, so that nothing at rest
+// hops. A body with such a contact goes back to the speed it had when the substep began, with
+// what gravity adds: what the solver made of the hit, in three rounds, is no ground to build on,
+// and a kick added to it made energy. From there each contact gives a kick, a sudden change of
+// speed, equal and opposite on its two bodies: along the normal, so that the points part at
+// `restitution` × the speed they met with; and across it, for the friction the solver's speeds
+// held and that went with them.
+//
+// The kicks of all contacts are worked out at once, each from the speeds before any, and summed.
+// Four corners of a box that lands flat all ask for the same change: so each kick is first made
+// smaller by how much the others, kicking as hard, would move its own points (`less`). That takes
+// what a kick of 1 at every contact of a body would do to it, summed: `finish` makes it, and
+// `bounce` reads it. Our own rule.
+//
+// Both bodies of a contact work out its kick, each for itself, from the same numbers in the same
+// order: nothing is read that another thread writes. The body that keeps a contact marks it
+// LIVE in `finish`; in `bounce` it makes it forget its force, which would push again.
+
+/** Whether a kick can move the body j: it has a mass and is awake. NONE is a wall. */
+fn gives(j: u32) -> bool {
+  if (j == NONE) {
+    return false;
+  }
+  return bodies[j].mass > 0 && bodies[j].asleep == 0;
+}
+
+/** How the body j is pulled, read a number at a time: `bounce` writes other numbers of its row. */
+fn pullOn(j: u32) -> vec3f {
+  if (!gives(j)) {
+    return vec3f();
+  }
+  return gravityAt(bodies[j].position) * bodies[j].gravityScale;
+}
+
+/** A torque on the body j, made into a change of spin: divided by how hard it is to turn. */
+fn spinFrom(j: u32, torque: vec3f) -> vec3f {
+  let q = starts[j].turn;
+  let body = Body(vec3f(), bodies[j].mass, q, vec3f(), 0, vec3f(), 0, bodies[j].half, 0, bodies[j].shape, 0, 0, 0);
+  return rotate(q, rotate(conjugate(q), torque) / momentsOf(body));
+}
+
+/** How easily the body j gives at a point `arm` from its center, pushed along `way`: 0 if it does not. */
+fn givesAt(j: u32, arm: vec3f, way: vec3f) -> f32 {
+  if (!gives(j)) {
+    return 0;
+  }
+  let lever = cross(arm, way);
+  return 1 / bodies[j].mass + dot(lever, spinFrom(j, lever));
+}
+
+/** The speed and the spin of a body: see `before` and `again`. */
+struct Speeds {
+  shift: vec3f,
+  turn: vec3f,
+}
+
+/**
+ * The speeds the body j had when the substep began, with what gravity adds in a substep: where
+ * it would have gone alone, over the time. A kinematic body has the speed it was given.
+ */
+fn again(j: u32) -> Speeds {
+  if (j == NONE) {
+    return Speeds(vec3f(), vec3f());
+  }
+  if (!gives(j)) {
+    return Speeds(select(vec3f(), bodies[j].velocity, bodies[j].kinematic > 0), vec3f());
+  }
+  let start = starts[j];
+  return Speeds((start.alone - start.position) / params.h, turned(start.turnAlone, start.turn) / params.h);
+}
+
+/** How fast a point of a body moves, `arm` from its center. */
+fn pointSpeed(speeds: Speeds, arm: vec3f) -> vec3f {
+  return speeds.shift + cross(speeds.turn, arm);
+}
+
+/**
+ * Two bodies that touch, as the substep began: their speeds then, before gravity; how fast
+ * gravity brings them together, as a vector; and the speed of meeting under which nothing
+ * bounces, twice what gravity adds in a substep. Worked out once for all their contacts.
+ */
+struct Pair {
+  before: Speeds,
+  beforeB: Speeds,
+  pull: vec3f,
+  threshold: f32,
+}
+
+fn pairOf(a: u32, b: u32) -> Pair {
+  let h = params.h;
+  let pullA = pullOn(a);
+  let pullB = pullOn(b);
+  var before = again(a);
+  before.shift -= pullA * h;
+  var beforeB = again(b);
+  beforeB.shift -= pullB * h;
+  return Pair(before, beforeB, pullA - pullB, 2 * h * max(length(pullA), length(pullB)));
+}
+
+/** The most any point of a body with these speeds can be moving at, in m/s. NONE is a wall. */
+fn swiftness(speeds: Speeds, j: u32) -> f32 {
+  if (j == NONE) {
+    return 0;
+  }
+  return length(speeds.shift) + length(speeds.turn) * length(bodies[j].half);
+}
+
+/**
+ * Whether two bodies were both too slow for any contact of theirs to bounce: most pairs of a
+ * pile at rest, whose contacts are then not read for it.
+ */
+fn slow(pair: Pair, a: u32, b: u32) -> bool {
+  return swiftness(pair.before, a) + swiftness(pair.beforeB, b) < 0.25 * pair.threshold;
+}
+
+/**
+ * How fast the two points of a contact were meeting when the substep began, along its normal:
+ * negative, they neared. With what gravity adds over the gap there still was between them, so
+ * that it is the speed they truly hit with. Then whether that is fast enough to bounce: in y,
+ * 1 if it is. Fast enough with what gravity adds, and a quarter of that without: so that two
+ * bodies both slower than that have nothing that bounces (`slow`).
+ */
+fn meetingOf(pair: Pair, normal: vec3f, armA: vec3f, armB: vec3f, gap: f32) -> vec2f {
+  let raw = dot(normal, pointSpeed(pair.before, armA) - pointSpeed(pair.beforeB, armB));
+  var meeting = raw;
+  if (meeting < 0 && gap > 0) {
+    meeting = -sqrt(max(meeting * meeting - 2 * dot(normal, pair.pull) * gap, 0));
+  }
+  // It bounces if the speed it would part with is over the threshold: a bounce slower than that
+  // is not one, and in a pile it would only make contacts forget the weight they hold.
+  let parting = -meeting * params.restitution;
+  return vec2f(meeting, f32(parting > pair.threshold && raw < -0.25 * pair.threshold));
+}
+
+@compute @workgroup_size(64)
+fn bounce(@builtin(global_invocation_id) id: vec3u) {
+  let i = id.x;
+  if (i >= params.count) {
+    return;
+  }
+  // Most bodies have no contact that bounces: one number read, and nothing more.
+  if (hits[i].count == 0) {
+    return;
+  }
+  let moves = gives(i);
+  var speeds = again(i);
+  for (var n = 0u; n < params.walls + LINKS; n++) {
+    let which = setOf(i, n);
+    if (which.x == NONE) {
+      break;
+    }
+    let isA = which.x / SLOTS == i;
+    let a = select(which.y, i, isA);
+    let b = select(i, which.y, isA);
+    var turnB = STILL;
+    if (b != NONE) {
+      turnB = starts[b].turn;
+    }
+    // The sets `finish` did not mark: what marks their contacts have are old.
+    let pair = pairOf(a, b);
+    if (slow(pair, a, b)) {
+      continue;
+    }
+    let held = sets[which.x];
+    let normal = held.normal;
+    for (var k = 0u; k < held.count; k++) {
+      let at = held.first + k;
+      if ((contacts[at].key & LIVE) == 0) {
+        continue;
+      }
+      if (moves) {
+        let armA = armOf(a, starts[a].turn, contacts[at].localA, -normal);
+        let armB = armOf(b, turnB, contacts[at].localB, normal);
+        let meeting = meetingOf(pair, normal, armA, armB, max(contacts[at].goalNormal, 0)).x;
+        // The speeds the kicks start from: a body that was hit, those from before; one that
+        // was not, those the solver gave it, which nothing changes in this pass.
+        var speedsA = again(a);
+        if (gives(a) && hits[a].count == 0) {
+          speedsA = Speeds(bodies[a].velocity, bodies[a].spin);
+        }
+        var speedsB = again(b);
+        if (gives(b)) {
+          if (hits[b].count == 0) {
+            speedsB = Speeds(bodies[b].velocity, bodies[b].spin);
+          }
+        }
+        var apart = pointSpeed(speedsA, armA) - pointSpeed(speedsB, armB);
+        // How much a kick of 1 here parts the two points, and how much a kick of 1 at every
+        // contact of the two bodies would.
+        let give = givesAt(a, armA, normal) + givesAt(b, armB, normal);
+        var all = 0.0;
+        if (gives(a)) {
+          all += dot(normal, hits[a].shift) + dot(cross(armA, normal), hits[a].turn);
+        }
+        if (gives(b)) {
+          all -= dot(normal, hits[b].shift) + dot(cross(armB, normal), hits[b].turn);
+        }
+        let less = give / max(all, give);
+        let along = (-params.restitution * meeting - dot(normal, apart)) / give * less;
+        var kick = normal * along;
+        // Friction: how the two points slide once this kick is given, stopped by a kick across
+        // the normal of at most the friction times the one along it.
+        if (gives(a)) {
+          apart += kick / bodies[a].mass + cross(spinFrom(a, cross(armA, kick)), armA);
+        }
+        if (gives(b)) {
+          apart += kick / bodies[b].mass + cross(spinFrom(b, cross(armB, kick)), armB);
+        }
+        let across = apart - normal * dot(apart, normal);
+        let fast = length(across);
+        if (fast > 0.000001 && params.friction > 0) {
+          let back = -across / fast;
+          let giveBack = givesAt(a, armA, back) + givesAt(b, armB, back);
+          kick += back * min(fast / giveBack * less, params.friction * max(along, 0));
+        }
+        // B takes the same kick the other way.
+        kick *= select(-1.0, 1.0, isA);
+        speeds.shift += kick / bodies[i].mass;
+        speeds.turn += spinFrom(i, cross(select(armB, armA, isA), kick));
+      }
+      if (isA) {
+        contacts[at].force = vec3f(); // or at the next substep it would push again
+      }
+    }
+  }
+  if (moves) {
+    bodies[i].velocity = speeds.shift;
+    bodies[i].spin = speeds.turn;
   }
 }

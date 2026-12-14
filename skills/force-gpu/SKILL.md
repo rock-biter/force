@@ -101,6 +101,7 @@ Never `dispose()` an attribute that wraps a world's buffer: three.js would destr
 | A cloth passes through itself | 3 or more substeps (the default with a cloth) |
 | Particles stop at a speed | the safe speed limit, one radius per substep: `world.particles.set({ maxSpeed })` in m/s |
 | Bodies slide too much, or balls and capsules roll for ever | `world.set({ friction, rolling })` |
+| Bodies should bounce | `restitution` in `new World` or `world.set({ restitution })`, 0 to 1 (default 0, none); one for all bodies; particles do not bounce |
 | Particles go into a rigid body among many | more than 16 bodies share a 60 cm cell of the grid particles find bodies in: fewer, larger bodies |
 
 ## API at a glance

@@ -35,6 +35,11 @@
     "text": "Crates and balls of different sizes fall one after the other onto the same place."
   },
   {
+    "id": "bounce",
+    "title": "Balls and crates that bounce",
+    "text": "Balls and crates fall one after the other and bounce off the floor and off each other. Set how much: from not at all to giving back all their speed."
+  },
+  {
     "id": "capsules",
     "title": "Capsules",
     "text": "Rigid capsules fall with crates and balls into a heap of particles: they lie down, roll about their length and stack. Change how many of each, and push them with a ball."
