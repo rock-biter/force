@@ -4,11 +4,17 @@
 // rests at the distance its two particles have at the start, so the body starts at rest in the
 // shape it is given. The groups the GPU solves the springs in are the engine's to find.
 
+import type { Material } from './material.js'
 import type { Link } from './particle-passes.js'
 import type { Woven } from './rope.js'
 import { SpringGroups } from './spring-groups.js'
 
 export interface SoftBodyOptions {
+  /**
+   * What it is made of: how much it grips where it touches another thing (decision 101).
+   * Default: the material of the world's particles, `world.particles.material`.
+   */
+  material?: Material
   /**
    * Four numbers for each particle, as `Particles` takes them: where it starts, in meters, and
    * 1 / its mass, 0 for one that is held.
@@ -40,6 +46,8 @@ export class SoftBody {
   private readonly positions: Float32Array
   private readonly springs: { a: number; b: number; options: SpringOptions }[] = []
   private readonly held = new Set<number>()
+  /** What it is made of, as it was made; nothing for the material of the world's particles. */
+  readonly material: Material | undefined
   private readonly give: number
   private readonly damping: number
   /** The name of its first particle in its world, once the world has started; -1 before. */
@@ -64,6 +72,7 @@ export class SoftBody {
     if (springs.length % 2 !== 0) throw new RangeError('springs come in pairs of particle numbers')
     this.positions = Float32Array.from(positions)
     this.give = give
+    this.material = options.material
     this.damping = damping
     for (let k = 0; k < springs.length; k += 2) this.spring(springs[k], springs[k + 1])
   }

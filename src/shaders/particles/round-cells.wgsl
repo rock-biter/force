@@ -22,7 +22,15 @@
 @group(0) @binding(5) var<storage, read> planes: array<vec4f>;
 @group(0) @binding(6) var<storage, read> levels: array<u32>;
 @group(0) @binding(7) var<storage, read> start: array<vec4f>; // positions when the substep began
-@group(0) @binding(8) var<uniform> friction: f32;             // µ, 0 for none
+// The friction: µ between two particles, 0 for none, and µ between a particle and each wall, as
+// the materials of the two give it (decision 101). The rows of the walls are for the rounds
+// that read a material for each particle.
+struct Rub {
+  friction: f32,
+  wallRows: u32,
+  walls: array<vec4f, 2>, // µ against wall k: walls[k / 4][k % 4]
+}
+@group(0) @binding(8) var<uniform> rubs: Rub;
 
 // How heavy the solver thinks a particle is, as 1 / m^alpha; 0 never moves.
 fn lightness(w: f32) -> f32 {
@@ -36,7 +44,7 @@ fn lightness(w: f32) -> f32 {
 
 // What one contact asks friction to take back: the part of `slide` across the way out `n`, all of
 // it if it is shorter than µ × overlap (static friction), µ × overlap of it otherwise (kinetic).
-fn rub(slide: vec3f, n: vec3f, overlap: f32) -> vec3f {
+fn rub(slide: vec3f, n: vec3f, overlap: f32, friction: f32) -> vec3f {
   let across = slide - n * dot(slide, n);
   let far = length(across);
   if (far == 0.0) {
@@ -64,7 +72,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
   var n = 0.0;
   // Friction, in the same loop as the pushes: how far this particle has slid up to the last round.
   // With no friction nothing more is read than the pushes need.
-  let rubbing = friction > 0.0;
+  let rubbing = rubs.friction > 0.0;
   var slid = vec3f(0.0);
   if (rubbing) {
     slid = p - start[i].xyz;
@@ -117,7 +125,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
           n += 1.0;
           if (rubbing) {
             let theirSlide = other.xyz - start[j].xyz;
-            back += rub(slid - theirSlide, out, overlap) * (wi / (wi + wj));
+            back += rub(slid - theirSlide, out, overlap, rubs.friction) * (wi / (wi + wj));
           }
         }
       }
@@ -130,7 +138,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
       sum += plane.xyz * overlap;
       n += 1.0;
       if (rubbing) {
-        back += rub(slid, plane.xyz, overlap);
+        back += rub(slid, plane.xyz, overlap, rubs.walls[k / 4u][k % 4u]);
       }
     }
   }

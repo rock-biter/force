@@ -23,8 +23,8 @@ await world.init()
 ```
 
 One material serves as many things as are made of it: make it once, and give the same one to all.
-For now materials are for rigid bodies, walls and the ground. Particles, ropes and cloths keep one
-friction for all, their own, and do not bounce.
+A set of particles, a rope, a cloth and a soft body take a material too, for their friction
+between themselves and against walls: see [below](#particles-ropes-and-cloths).
 
 [Balls of one material and crates of another](../../examples/bounce/ "demo")
 
@@ -98,6 +98,37 @@ other, with the `friction` and the `restitution` the world was made with, 0.5 an
 world.pair(rubber, world.material, { restitution: 0.2 })
 ```
 
+## Particles, ropes and cloths
+
+```ts
+const sand = new Material({ friction: 0.6 })
+const silk = new Material({ friction: 0.1 })
+world.add(new Particles({ positions, material: sand }))
+world.add(new Cloth({ columns: 40, rows: 40, material: silk }))
+```
+
+`Particles`, `Rope`, `Cloth` and `SoftBody` take a `material`. What is given none is made of the
+particles' own material, `world.particles.material`, whose friction is the `friction` of
+`particles: { radius, friction }`: 0.5 by default, and `world.particles.set({ friction })` changes
+it. It is one of the world's materials like any other, so it mixes with the others by the same
+rule, and can be named in `world.pair`.
+
+Where two particles touch, and where a particle touches a wall or the ground, µ is that of their
+two materials ([decision 101](../decisions/101-materials-for-particles.md)). A heap also comes to
+[rest](./contacts.md#rest) by the friction of its own material.
+
+What is not there yet:
+
+- **Against a rigid body** a particle still grips by the friction of the particles' own material,
+  whatever the two are made of.
+- **Particles do not bounce**: the `restitution` of their material is not read.
+- **A world of loose particles of one size pays for it**: with a material on a set, it runs on
+  the shaders that read a few numbers for each particle, about 13% slower on a heap of 65 536. A
+  world with ropes, cloths or sizes runs on those already.
+
+A cloth on a floor slides as with half its µ, and the rule of rest can hold one that should
+slide: this was so before materials, and is not understood yet.
+
 ## Limits
 
 - **32 materials in a world**, its own among them (`MATERIALS`, [decision 100](../decisions/100-thirty-two-materials-and-how-they-are-given.md)):
@@ -105,8 +136,7 @@ world.pair(rubber, world.material, { restitution: 0.2 })
   when the thing made of it is given to the world. `world.clear` counts them again from what is
   given next.
 - **A body keeps the material it was made with.** `reset` and `reshape` do not change it.
-- **Rigid bodies, walls and the ground only**, for now: a particle meets a body with the
-  particles' own friction, whatever the body is made of.
+- **A set of particles, a rope or a cloth keeps the material it was made with**, as a body does.
 - How much a ball resists rolling is still one number for all, the world's `rolling`.
 
 ## Types

@@ -27,8 +27,14 @@ struct Finish {
   // The same for a particle of a cloth or a rope, when more than 0: a trial. A net under crates
   // at rest kept moving as in a wind, its springs never quite agreeing, and stopped with 0.6.
   stillBody: f32,
+  // The same for each material (decision 101), from its own friction: material m is
+  // stills[m / 4][m % 4]. Read in the place of `still` when `byMaterial` is 1, where particles
+  // have a material each.
+  stills: array<vec4f, 8>,
+  byMaterial: u32,
 }
-// What each particle is: z its body, 0 for a loose one. Read only with `stillBody`.
+// What each particle is: z its body, 0 for a loose one; w its material, or −material − 1 for
+// one that is not in the world. Read only with `stillBody` or `byMaterial`.
 @group(0) @binding(5) var<storage, read> properties: array<vec4f>;
 @group(0) @binding(4) var<uniform> finish: Finish;
 
@@ -44,6 +50,11 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
   }
   let p = predicted[i];
   var part = finish.still;
+  if (finish.byMaterial == 1u) {
+    let w = properties[i].w;
+    let material = min(u32(select(w, -w - 1.0, w < 0.0)), 31u);
+    part = finish.stills[material / 4u][material % 4u];
+  }
   if (finish.stillBody > 0.0) {
     if (properties[i].z != 0.0) {
       part = finish.stillBody;

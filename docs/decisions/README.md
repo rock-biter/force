@@ -113,6 +113,7 @@ The choices that shape FORCE, one per page: what we decided, why, what we left o
 | 098 | [How two materials mix by default](./098-how-two-materials-mix-by-default.md) | Accepted | December 14, 2026 |
 | 099 | [A bounce only if it parts fast enough](./099-a-bounce-only-if-it-parts-fast-enough.md) | Accepted | December 14, 2026 |
 | 100 | [Thirty-two materials, and how they are given](./100-thirty-two-materials-and-how-they-are-given.md) | Accepted | December 14, 2026 |
+| 101 | [Materials for particles](./101-materials-for-particles.md) | Accepted | December 14, 2026 |
 
 ## Rules
 

@@ -93,6 +93,8 @@ If the slide is shorter than µ × the overlap, the contact takes all of it back
 The two share it by lightness, as they share the push
 ([decision 020](../decisions/020-friction-after-the-pushes.md)). µ is 0.5 by default, for particles
 and for a particle against a body: `particles: { radius, friction }`, or `world.particles.set({ friction })`.
+A set of particles, a rope or a cloth can be of a [material](./api-material.md#particles-ropes-and-cloths)
+of its own, and then µ is that of the two materials that touch.
 
 ## Rest
 

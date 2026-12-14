@@ -1656,7 +1656,8 @@
         "docs/logbook/094-grains-that-stay-on-a-slope.md",
         "docs/logbook/102-a-ball-that-rolls.md",
         "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md",
-        "docs/logbook/137-rubber-wood-and-ice.md"
+        "docs/logbook/137-rubber-wood-and-ice.md",
+        "docs/logbook/138-sand-and-silk.md"
       ],
       "code": ["examples/first-world/integrate.wgsl", "src/material.ts"]
     },
@@ -8230,7 +8231,8 @@
         "docs/logbook/045-a-million-and-one-pass.md",
         "docs/logbook/077-the-surface-of-a-cloth.md",
         "docs/logbook/094-grains-that-stay-on-a-slope.md",
-        "docs/logbook/100-a-net-in-no-wind.md"
+        "docs/logbook/100-a-net-in-no-wind.md",
+        "docs/logbook/138-sand-and-silk.md"
       ],
       "code": ["examples/heap-simulation/round-push.wgsl"]
     },
@@ -11024,9 +11026,16 @@
         "docs/decisions/055-a-row-for-each-material.md",
         "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md",
         "docs/logbook/137-rubber-wood-and-ice.md",
-        "docs/decisions/100-thirty-two-materials-and-how-they-are-given.md"
+        "docs/decisions/100-thirty-two-materials-and-how-they-are-given.md",
+        "docs/logbook/138-sand-and-silk.md",
+        "docs/decisions/101-materials-for-particles.md"
       ],
-      "code": ["src/material.ts", "src/shaders/bodies.wgsl"]
+      "code": [
+        "src/material.ts",
+        "src/shaders/bodies.wgsl",
+        "src/shaders/particles/round-cells-sized.wgsl",
+        "examples/bounce/measure-particles.ts"
+      ]
     },
     {
       "id": "friction-mixing",
@@ -12787,7 +12796,9 @@
         "docs/logbook/137-rubber-wood-and-ice.md",
         "docs/decisions/097-a-table-for-pairs-of-materials.md",
         "docs/decisions/098-how-two-materials-mix-by-default.md",
-        "docs/decisions/100-thirty-two-materials-and-how-they-are-given.md"
+        "docs/decisions/100-thirty-two-materials-and-how-they-are-given.md",
+        "docs/logbook/138-sand-and-silk.md",
+        "docs/decisions/101-materials-for-particles.md"
       ],
       "code": ["docs/topics/friction-mixing.mjs", "src/material.ts", "examples/bounce/measure.ts"]
     },

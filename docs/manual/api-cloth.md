@@ -44,6 +44,7 @@ new Cloth(options: ClothOptions)
 | `damping` | `number` | | 0 | How fast a spring's own swing dies, a damping ratio: 0 never, 1 with no bounce. |
 | `mass` | `number \| (column: number, row: number) => number` | kg | 1 | The mass of every particle, or of the one in that column of that row. |
 | `thickness` | `number` | m | none | Rigid bodies and loose particles meet the cloth as a surface this thick, pushed along its normal blended over its neighbours, not as its spheres ([decision 094](../decisions/094-a-cloth-with-a-thickness.md)). As thick as its particles, no corner of a crate passes between two of them; thinner, some do. Every cloth of a world that has one has the same. From 0.2.1. |
+| `material` | `Material` | | the particles' own | What it is made of: how much it grips where it touches another thing. See [Material](./api-material.md#particles-ropes-and-cloths). |
 
 ### Links
 

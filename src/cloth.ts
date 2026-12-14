@@ -6,10 +6,16 @@
 // the world lays it out when it starts, when it knows the radius.
 
 import type { Quat, Vec3 } from './bodies.js'
+import type { Material } from './material.js'
 import type { Link } from './particle-passes.js'
 import { rotate, type Woven } from './rope.js'
 
 export interface ClothOptions {
+  /**
+   * What it is made of: how much it grips where it touches another thing (decision 101).
+   * Default: the material of the world's particles, `world.particles.material`.
+   */
+  material?: Material
   /** Particles across, along x before it is turned. */
   columns: number
   /** Particles down, along y before it is turned. */
@@ -48,6 +54,8 @@ export class Cloth {
   private readonly held = new Set<number>()
   /** The name of its first particle in the world it is in, once the world has started; -1 before. */
   first = -1
+  /** What it is made of, as it was made; nothing for the material of the world's particles. */
+  readonly material: Material | undefined
   /** The thickness it was given, in meters, if any (decision 094). */
   readonly thickness: number | undefined
 
@@ -71,6 +79,7 @@ export class Cloth {
       throw new RangeError(`the thickness of a cloth must be more than 0 meters, got ${thickness}`)
     }
     this.thickness = thickness
+    this.material = options.material
     this.columns = columns
     this.rows = rows
     this.options = { ...options }

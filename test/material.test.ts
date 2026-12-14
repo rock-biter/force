@@ -3,10 +3,14 @@ import {
   BODY_FLOATS,
   Bodies,
   Body,
+  Cloth,
   Ground,
   MATERIALS,
   Material,
+  Particles,
   pairTable,
+  Rope,
+  SoftBody,
   Wall,
   World,
 } from '../src/index.js'
@@ -136,5 +140,37 @@ describe('materials in a world', () => {
     // @ts-expect-error a material is made with new
     expect(() => world.pair(rubber, { friction: 1 }, {})).toThrow(TypeError)
     world.pair(rubber, world.material, { friction: 0.2, restitution: 0.5 })
+  })
+})
+
+describe('materials of particles', () => {
+  const one = () => new Float32Array([0, 1, 0, 1])
+
+  it('gives the particles of a world a material of their own, with their friction', () => {
+    const world = new World({ particles: { radius: 0.1, friction: 0.3 } })
+    expect(world.particles?.material.friction).toBe(0.3)
+    world.particles?.set({ friction: 0.7 })
+    expect(world.particles?.material.friction).toBe(0.7)
+    expect(world.particles?.material).not.toBe(world.material)
+  })
+
+  it('keeps the material a set of particles, a rope, a cloth and a soft body were made with', () => {
+    const felt = new Material({ friction: 0.9 })
+    expect(new Particles({ positions: one(), material: felt }).material).toBe(felt)
+    expect(new Rope({ particles: 4, material: felt }).material).toBe(felt)
+    expect(new Cloth({ columns: 2, rows: 2, material: felt }).material).toBe(felt)
+    expect(new SoftBody({ positions: one(), material: felt }).material).toBe(felt)
+    expect(new Particles({ positions: one() }).material).toBeUndefined()
+  })
+
+  it('counts the materials of particles among the 32 of the world', () => {
+    const world = new World({ particles: { radius: 0.1 } })
+    // the world's own and the particles' own are two already
+    for (let k = 0; k < 30; k++) {
+      world.add(new Particles({ positions: one(), material: new Material() }))
+    }
+    expect(() => world.add(new Particles({ positions: one(), material: new Material() }))).toThrow(
+      RangeError,
+    )
   })
 })

@@ -38,9 +38,13 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
       velocities[row] = origins[name * 2u + 1u];
       levels[row] = NO_LEVEL;
       otherLevels[row] = NO_LEVEL;
-      properties[row].w = 0.0;
-    } else {
-      properties[row].w = 1.0;
+      // In the world, the last property is the particle's material; out of it, less than 0:
+      // −w − 1, which turns one into the other both ways (decision 101).
+      if (properties[row].w < 0.0) {
+        properties[row].w = -properties[row].w - 1.0;
+      }
+    } else if (properties[row].w >= 0.0) {
+      properties[row].w = -properties[row].w - 1.0;
     }
   }
 }

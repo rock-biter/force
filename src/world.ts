@@ -32,7 +32,10 @@ export interface WorldParticlesOptions {
    * of `radius`. Said here, since only the shaders for one case are compiled (decision 075).
    */
   sizes?: boolean
-  /** µ between two particles, and between a particle and a body. Default: 0.5. */
+  /**
+   * µ of the material of the particles, `world.particles.material`: what a set of particles, a
+   * rope, a cloth or a soft body is made of when it is given none. Default: 0.5.
+   */
   friction?: number
 }
 
@@ -142,6 +145,11 @@ export interface ParticleSettings {
 export interface WorldParticles {
   /** Changes how the particles are solved, from the next step on: only what is given. */
   set(settings: ParticleSettings): void
+  /**
+   * The material of the particles (decision 101): what a set of particles, a rope, a cloth or a
+   * soft body is made of when it is given none. Its friction is the `friction` of the particles.
+   */
+  readonly material: Material
   /** How many particles there are, once the world has started. */
   readonly count: number
   /**
@@ -346,6 +354,8 @@ export class World {
     }
     if (!grains) return
     const world = this
+    const grainMaterial = new Material({ friction: grains.friction })
+    this.rowOf(grainMaterial)
     this.particles = {
       set(settings) {
         for (const [name, value] of Object.entries(settings)) {
@@ -355,8 +365,10 @@ export class World {
           }
         }
         Object.assign(world.solver, settings)
+        if (settings.friction !== undefined) grainMaterial.friction = settings.friction
         world.applyParticles()
       },
+      material: grainMaterial,
       get count() {
         return world.particlePasses?.present ?? 0
       },
@@ -585,7 +597,10 @@ export class World {
       // A world with ropes or cloths uses the shaders with a radius for each particle: only they
       // know which rope or cloth a particle is part of, and let two of one rope pass each other
       // (decision 088). It still compiles one copy, the one it needs.
-      const sized = grains.sizes === true || woven.length > 0
+      // And so does one where a set of particles has a material of its own: only those shaders
+      // read a material for each particle (decision 101).
+      const sized =
+        grains.sizes === true || woven.length > 0 || sets.some((set) => set.material !== undefined)
       const springing = woven.length > 0
       // Cloths with a thickness meet things with their surface (decision 094): one for the world.
       const thick = woven.flatMap((thing) =>
@@ -626,6 +641,10 @@ export class World {
         : undefined
       // which rope or cloth each particle is part of, from 1 on; 0 for one on its own
       const bodyOf = springing ? new Uint32Array(count) : undefined
+      // what each particle is made of, as a row of the table of pairs: the particles' own unless
+      // its set, rope or cloth was given another
+      const ownRow = this.rowOf(this.particles?.material)
+      const materialOf = sized ? new Uint32Array(count).fill(ownRow) : undefined
       const links: Link[] = []
       let first = 0
       this.wovenNames = []
@@ -635,6 +654,9 @@ export class World {
         this.wovenNames.push({ thing, first, count: each.positions.length / 4 })
         positions.set(each.positions, first * 4)
         bodyOf?.fill(k + 1, first, first + each.positions.length / 4)
+        if (thing.material) {
+          materialOf?.fill(this.rowOf(thing.material), first, first + each.positions.length / 4)
+        }
         for (const [a, b, ...rest] of each.links) links.push([a + first, b + first, ...rest])
         first += each.positions.length / 4
       })
@@ -645,6 +667,7 @@ export class World {
         this.sets.push({ set, first, inside: added.includes(set) })
         positions.set(set.positions, first * 4)
         if (sizes && set.sizes) sizes.set(set.sizes, first)
+        if (set.material) materialOf?.fill(this.rowOf(set.material), first, first + set.count)
         if (velocities && set.velocities) {
           for (let k = 0; k < set.count; k++) {
             velocities.set(set.velocities.subarray(k * 3, k * 3 + 3), (first + k) * 4)
@@ -671,6 +694,8 @@ export class World {
         names: this.names,
         present: this.present,
         bodyOf,
+        materialOf,
+        materials: bodyPasses.materials,
         // The shape of each rope, cloth and soft body, in the order of their numbers: only a cloth
         // with a thickness has a surface (normals.wgsl, decision 094).
         nets: this.wovenNames.map(({ thing, first }) =>
@@ -740,6 +765,7 @@ export class World {
     // The materials are counted again from what is given next; the pairs told stay told.
     this.materials = [this.material]
     this.rowOf(this.options.ground?.wall.material)
+    this.rowOf(this.particles?.material)
     this.pairChanges++
     this.prepared.clear()
     this.sets = []
@@ -906,6 +932,7 @@ export class World {
     if (pairsKey !== this.pairsWritten) {
       bodyPasses.setPairs(pairTable(this.materials, this.mix, this.pairs))
       this.pairsWritten = pairsKey
+      this.applyParticles() // the friction of the particles is in the same table
     }
     // What was added or commanded since the last steps, then the steps. A body of which only a
     // few numbers changed keeps the rest as the GPU has it, and wakes.
@@ -1112,8 +1139,8 @@ export class World {
     }
     if (thing instanceof Body) {
       if (thing.index >= 0) throw new Error('this body is in another world')
-      this.rowOf(thing.material)
     }
+    this.rowOf(thing.material)
     if (thing instanceof Particles) {
       const grains = this.options.particles
       if (!grains) {
@@ -1214,12 +1241,31 @@ export class World {
     const maxSpeed = Number.isNaN(solver.maxSpeed) ? SPEED_SHARE * safe : solver.maxSpeed
     passes.setSolver(solver.alpha, solver.levels, substeps, maxSpeed)
     passes.setRounds(solver.rounds)
-    passes.setFriction(solver.friction)
+    // Friction (decision 101): µ of the particles' own material for the rounds with one material
+    // for all, and for a particle against a body; the largest µ of any pair, and the material
+    // of each wall, for the rounds that read a material for each particle.
+    const pairs = pairTable(this.materials, this.mix, this.pairs)
+    const own = this.rowOf(this.particles?.material)
+    const ground = this.options.ground ? [this.options.ground.wall] : []
+    const wallRows = [...ground, ...this.walls].map((wall) => this.rowOf(wall.material))
+    let most = 0
+    for (let at = 0; at < pairs.length; at += 4) most = Math.max(most, pairs[at])
+    solver.friction = this.particles?.material.friction ?? solver.friction
+    passes.setFriction(solver.friction, most)
+    passes.setWallFriction(
+      wallRows,
+      wallRows.map((row) => pairs[(own * MATERIALS + row) * 4]),
+    )
     passes.setDrag(solver.drag)
     passes.setSpringRounds(this.springRounds())
     // Rest (decision 064): the sine of the steepest slope that friction holds, 0.3 at most.
-    const still = Math.min(solver.friction / Math.hypot(1, solver.friction), REST_MOST)
-    passes.setStill(solver.rest ? still : 0)
+    // For each material from its own friction, where particles have a material each.
+    const restOf = (mu: number) => (solver.rest ? Math.min(mu / Math.hypot(1, mu), REST_MOST) : 0)
+    passes.setStill(
+      restOf(solver.friction),
+      0,
+      this.materials.map((_, row) => restOf(pairs[(row * MATERIALS + row) * 4])),
+    )
   }
 }
 

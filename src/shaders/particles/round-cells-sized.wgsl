@@ -12,8 +12,43 @@
 @group(0) @binding(5) var<storage, read> planes: array<vec4f>;
 @group(0) @binding(6) var<storage, read> levels: array<u32>;
 @group(0) @binding(7) var<storage, read> start: array<vec4f>; // positions when the substep began
-@group(0) @binding(8) var<uniform> friction: f32;             // µ, 0 for none
+// The friction (decision 101). `friction` is the largest µ any two materials have: 0, and
+// nothing more is read than the pushes need. The µ of each contact is in `materials`, the table
+// of pairs of bodies.wgsl (decision 097): for the materials of rows a and b, at a × MATERIALS + b,
+// in x. The material of wall k is 5 bits of `wallRows`, from bit 5 × k.
+struct Rub {
+  friction: f32,
+  wallRows: u32,
+  walls: array<vec4f, 2>, // for the rounds with one material for all particles
+}
+@group(0) @binding(8) var<uniform> rubs: Rub;
 @group(0) @binding(9) var<storage, read> properties: array<vec4f>; // x: the radius, in meters, z: the body
+struct Materials {
+  pairs: array<vec4f, 1024>, // MATERIALS × MATERIALS
+}
+@group(0) @binding(10) var<uniform> materials: Materials;
+const MATERIALS = 32u;
+
+// The material of a particle, from the last of its properties: its number where the particle
+// is in the world; where it is not (decision 087), less than 0, and the number is −w − 1.
+fn materialOf(w: f32) -> u32 {
+  return min(u32(select(w, -w - 1.0, w < 0.0)), MATERIALS - 1u);
+}
+
+// µ between a particle and another, from the last property of each: its own µ if the two are
+// of one material and both in the world, where that number is the same.
+fn frictionWith(material: u32, own: f32, w: f32, theirs: f32) -> f32 {
+  if (theirs == w) {
+    return own;
+  }
+  return frictionOf(material, materialOf(theirs));
+}
+
+// µ between the materials of two rows.
+fn frictionOf(a: u32, b: u32) -> f32 {
+  return materials.pairs[a * MATERIALS + b].x;
+}
+
 
 
 // The side kept (decision 046): a push goes along the line the two centers were on when the
@@ -30,7 +65,7 @@ fn lightness(w: f32) -> f32 {
 
 // What one contact asks friction to take back: the part of `slide` across the way out `n`, all of
 // it if it is shorter than µ × overlap (static friction), µ × overlap of it otherwise (kinetic).
-fn rub(slide: vec3f, n: vec3f, overlap: f32) -> vec3f {
+fn rub(slide: vec3f, n: vec3f, overlap: f32, friction: f32) -> vec3f {
   let across = slide - n * dot(slide, n);
   let far = length(across);
   if (far == 0.0) {
@@ -59,7 +94,12 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
   var n = 0.0;
   // Friction, in the same loop as the pushes: how far this particle has slid up to the last round.
   // With no friction nothing more is read than the pushes need.
-  let rubbing = friction > 0.0;
+  let rubbing = rubs.friction > 0.0;
+  let material = materialOf(properties[i].w);
+  // µ against a particle of its own material: most of what a particle touches, in a heap or
+  // a cloth, and then the table is not read again
+  let own = frictionOf(material, material);
+  let ownW = properties[i].w;
   var slid = vec3f(0.0);
   if (rubbing) {
     slid = p - start[i].xyz;
@@ -115,7 +155,8 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
           n += 1.0;
           if (rubbing) {
             let theirSlide = other.xyz - start[j].xyz;
-            back += rub(slid - theirSlide, out, overlap) * (wi / (wi + wj));
+            let mu = frictionWith(material, own, ownW, theirKind.w);
+            back += rub(slid - theirSlide, out, overlap, mu) * (wi / (wi + wj));
           }
         }
       }
@@ -128,7 +169,8 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
       sum += plane.xyz * overlap;
       n += 1.0;
       if (rubbing) {
-        back += rub(slid, plane.xyz, overlap);
+        let wall = (rubs.wallRows >> (5u * k)) & 31u;
+        back += rub(slid, plane.xyz, overlap, frictionOf(material, wall));
       }
     }
   }

@@ -570,6 +570,8 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
       pairs = new Float32Array(table)
       writePairs()
     },
+    /** The table of pairs of materials, as a uniform: the rounds of the particles read it too. */
+    materials,
     /** Gives the buffers back to the device: the simulation is over. */
     destroy() {
       for (const buffer of owned) buffer.destroy()

@@ -66,7 +66,7 @@ substeps and iterations change is in [Stability](./stability.md).
 | --- | --- | --- | --- | --- |
 | `radius` | `number` | m | required | The radius of every particle; with `sizes`, of the largest. |
 | `sizes` | `boolean` | | `false` | Particles of different sizes: a set of particles may then give a radius for each. The shaders for one size are lighter, so this is said before anything is given ([decision 075](../decisions/075-one-radius-unless-sizes-are-asked-for.md)). |
-| `friction` | `number` | µ | 0.5 | Friction between two particles, and between a particle and a body. |
+| `friction` | `number` | µ | 0.5 | The friction of the particles' own [material](./api-material.md#particles-ropes-and-cloths), `world.particles.material`: what a set of particles, a rope, a cloth or a soft body is made of when it is given none. |
 
 A world keeps its radius: for particles of another size, make another world.
 
@@ -316,7 +316,7 @@ they are on the GPU.
 | `set(settings)` | `(settings: ParticleSettings) => void` | Changes how the particles are solved, from the next step on: only what is given. |
 | `count` | `number` | How many particles are in the world now: ropes, cloths and soft bodies too. 0 before `init`. |
 | `buffer` | `GPUBuffer \| undefined` | A `vec4f` per particle: the center in xyz, in meters, 1 / mass in w. |
-| `sizesBuffer` | `GPUBuffer \| undefined` | A `vec4f` per particle: radius, name, body, out. With sizes, ropes, cloths or soft bodies. |
+| `sizesBuffer` | `GPUBuffer \| undefined` | A `vec4f` per particle: radius, name, body, and its material or, less than 0, that it is out. With sizes, ropes, cloths or soft bodies. |
 | `velocityBuffer` | `GPUBuffer \| undefined` | A `vec4f` per particle: the velocity in xyz, in m/s. |
 | `registerBuffer` | `GPUBuffer \| undefined` | A `u32` per name: the row that particle is in now. With springs. |
 
@@ -331,7 +331,7 @@ nothing is changed.
 
 | Setting | Type | Unit | Default | What it is |
 | --- | --- | --- | --- | --- |
-| `friction` | `number` | µ | the one of `WorldParticlesOptions` | Friction between two particles, and between a particle and a body. |
+| `friction` | `number` | µ | the one of `WorldParticlesOptions` | The friction of the particles' own material: the same as `world.particles.material.friction = `. |
 | `rest` | `boolean` | | `true` | A particle that friction would hold still stays exactly where it is, so a heap stops creeping ([decision 064](../decisions/064-a-particle-that-hardly-moved-stays.md)). With a friction of 0 it holds nothing. |
 | `rounds` | `number` | | 3 | Rounds of pushes between particles in a substep. Rounded, and kept between 1 and 12. |
 | `levels` | `number` | | 0.5 | How much harder a particle with others above it pushes, so that the bottom of a pile does not sink; 0 turns it off ([decision 028](../decisions/028-level-strength.md)). Decision 068 chose 0.5 for the demos of heaps; the World uses it everywhere. |

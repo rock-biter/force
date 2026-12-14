@@ -2,7 +2,14 @@
 // `world.add` (decision 081). It holds how they start; the world puts them in its buffers when it
 // starts, next to those of every other set.
 
+import type { Material } from './material.js'
+
 export interface ParticlesOptions {
+  /**
+   * What it is made of: how much it grips where it touches another thing (decision 101).
+   * Default: the material of the world's particles, `world.particles.material`.
+   */
+  material?: Material
   /**
    * Four numbers for each particle: where it starts, in meters, and 1 / its mass, 0 for one that
    * never moves.
@@ -21,6 +28,8 @@ export interface ParticlesOptions {
 export class Particles {
   /** Where each starts and 1 / its mass: four numbers each. */
   readonly positions: Float32Array
+  /** What it is made of, as it was made; nothing for the material of the world's particles. */
+  readonly material: Material | undefined
   /** The radius of each, when it was given. */
   readonly sizes: Float32Array | undefined
   /** How fast each goes at the start, three numbers each, when it was given. */
@@ -32,6 +41,7 @@ export class Particles {
    */
   constructor(options: ParticlesOptions) {
     const { positions, sizes, velocities } = options
+    this.material = options.material
     if (positions.length === 0 || positions.length % 4 !== 0) {
       throw new RangeError(
         `positions must hold four numbers for each particle, got ${positions.length}`,

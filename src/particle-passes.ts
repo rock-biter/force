@@ -5,6 +5,7 @@
 import type { Quat } from './bodies.js'
 import type { BodyPasses } from './body-passes.js'
 import { EARTH, type Gravity, gravityTable } from './gravity.js'
+import { MATERIALS } from './material.js'
 import type { ParticlePipelines } from './particle-pipelines.js'
 
 /** The most rounds of pushes a substep can have (decision 029). */
@@ -57,6 +58,16 @@ export interface ParticlePassesOptions {
   present?: number
   /** The rope or cloth each particle is part of, from 1 on, 0 for one on its own. */
   bodyOf?: ArrayLike<number>
+  /**
+   * The material of each particle, as a row of the table of pairs (decision 101): read by the
+   * rounds with sizes. Default: row 0 for all.
+   */
+  materialOf?: ArrayLike<number>
+  /**
+   * The table of pairs of materials, a uniform as `makeBodyPasses` keeps it, for the rounds with
+   * sizes. Default: one of its own, with the µ of `setFriction` for every pair.
+   */
+  materials?: GPUBuffer
   /** The springs between particles. */
   links?: readonly Link[]
   /** The cloths, for the trial of their surface. */
@@ -123,6 +134,8 @@ export function makeParticlePasses(
     names = false,
     present: startPresent,
     bodyOf,
+    materialOf,
+    materials: givenTable,
     links,
     nets = [],
     walls,
@@ -198,7 +211,8 @@ export function makeParticlePasses(
   // that a shader spends one of its 8 storage buffers on all of them (decision 032). The radius
   // first, then the particle's name, then its body: the cloth or the rope it is part of, from 1
   // on, or 0 for a particle on its own. The last is free, for what comes next.
-  // With names (decision 087) the last is 1 for a particle that is not in the world.
+  // The last is the particle's material, as a row of the table of pairs (decision 101); with
+  // names (decision 087), less than 0 for a particle that is not in the world: −material − 1.
   const properties = storage(sizes || names ? count * 16 : 16, GPUBufferUsage.COPY_SRC) // read back by ?profile
   if (sizes || names) {
     const data = new Float32Array(count * 4)
@@ -207,7 +221,9 @@ export function makeParticlePasses(
       data[i * 4] = sizes ? sizes[i] : RADIUS
       data[i * 4 + 1] = i
       if (bodyOf) data[i * 4 + 2] = bodyOf[i]
-      data[i * 4 + 3] = i < (startPresent ?? count) ? 0 : 1
+      // its material where it is in the world; out of it, less than 0: −material − 1
+      const material = materialOf?.[i] ?? 0
+      data[i * 4 + 3] = i < (startPresent ?? count) ? material : -material - 1
     }
     device.queue.writeBuffer(properties, 0, data)
   }
@@ -282,12 +298,23 @@ export function makeParticlePasses(
       ]),
     ),
   }
-  // µ, the friction of round-push.wgsl: 4 bytes, in a buffer of the usual 16.
+  // The friction of the rounds, the struct Rub: µ between two particles, or with sizes the
+  // largest µ of any two materials; the materials of the walls, 5 bits each; µ against each wall.
   const rub = device.createBuffer({
-    size: 16,
+    size: 48,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   })
   buffers.push(rub)
+  // The table of pairs of materials, for the rounds with sizes: the one given, the bodies', or
+  // one of its own that `setFriction` fills with one µ for all.
+  const ownTable = givenTable
+    ? undefined
+    : device.createBuffer({
+        size: sizes ? MATERIALS * MATERIALS * 16 : 16,
+        usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+      })
+  if (ownTable) buffers.push(ownTable)
+  const table = givenTable ?? ownTable
   const spareProperties = storage(sizes || names ? count * 16 : 16)
   const propertyGroups =
     (sizes || names) && kit.moveProperties
@@ -440,12 +467,14 @@ export function makeParticlePasses(
         rub,
         ...bookLast,
         ...(kit.surface ? [normals, surface] : []),
+        ...(sizes && table ? [table] : []),
       ]),
     ),
   )
-  // The speed limit of finish-limit.wgsl, in m/s: 4 bytes, in a buffer of the usual 16.
+  // The struct Finish of finish-limit.wgsl: the speed limit, in m/s, the drag, the rest, and the
+  // rest of each material.
   const limit = device.createBuffer({
-    size: 16,
+    size: 160,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   })
   buffers.push(limit)
@@ -724,10 +753,15 @@ export function makeParticlePasses(
     /** Gravity, from the next step on: a vector, or sources whose pulls add up. */
     setGravity,
 
-    setStill(part: number, ofBodies = 0) {
+    setStill(part: number, ofBodies = 0, byMaterial?: readonly number[]) {
       // for the particles of a cloth or a rope, a part of their own: only where particles have
       // properties, on a page with sizes
       device.queue.writeBuffer(limit, 8, new Float32Array([part, sizes ? ofBodies : 0]))
+      // and a part for each material, where particles have one each (decision 101)
+      const each = new Float32Array(MATERIALS)
+      if (byMaterial) each.set(byMaterial.slice(0, MATERIALS))
+      device.queue.writeBuffer(limit, 16, each)
+      device.queue.writeBuffer(limit, 144, new Uint32Array([sizes && byMaterial ? 1 : 0]))
     },
 
     /**
@@ -776,11 +810,34 @@ export function makeParticlePasses(
     },
 
     /** µ, how much of their slide two touching particles take back: 0 is none (decision 020). */
-    setFriction(mu: number) {
-      device.queue.writeBuffer(rub, 0, new Float32Array([mu]))
+    setFriction(mu: number, most = mu) {
+      // with sizes the rounds read µ pair by pair, and this number only says whether any is
+      device.queue.writeBuffer(rub, 0, new Float32Array([sizes ? most : mu]))
+      if (ownTable) {
+        // no table of materials was given: one µ for every pair, and against every wall
+        device.queue.writeBuffer(rub, 16, new Float32Array(8).fill(mu))
+        if (sizes) {
+          const all = new Float32Array(MATERIALS * MATERIALS * 4)
+          for (let at = 0; at < all.length; at += 4) all[at] = mu
+          device.queue.writeBuffer(ownTable, 0, all)
+        }
+      }
       // between a particle and a crate too, unless ?grainFriction= asks for another
       if (grainsBuffer)
         device.queue.writeBuffer(grainsBuffer, 28, new Float32Array([meeting?.friction ?? mu]))
+    },
+
+    /**
+     * The friction against each wall (decision 101): the row of its material in the table of
+     * pairs, for the rounds with sizes, and µ between it and the one material of the particles,
+     * for the others. In the order of the walls.
+     */
+    setWallFriction(rows: readonly number[], mus: readonly number[]) {
+      const packed = rows.reduce((bits, row, k) => bits | ((row & 31) << (5 * k)), 0)
+      device.queue.writeBuffer(rub, 4, new Uint32Array([packed >>> 0]))
+      const each = new Float32Array(8)
+      each.set(mus.slice(0, 8))
+      device.queue.writeBuffer(rub, 16, each)
     },
 
     /** How many particles are in the world now, the first rows (decision 087). */

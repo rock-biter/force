@@ -73,7 +73,7 @@ positions. Its name says sizes, but it holds more:
 | x | the radius, in meters |
 | y | the name: a number that never changes, stored as a float |
 | z | the body: 0 for a loose particle; 1 for one of the first rope, cloth or soft body added, 2 for the second, and so on |
-| w | 1 for a particle that is not in the world now, 0 for one that is |
+| w | 0 or more for a particle that is in the world now: the number of its [material](./api-material.md). Less than 0 for one that is not |
 
 Without sizes, ropes, cloths or soft bodies it does not exist, and every particle has the radius the world was
 made with.

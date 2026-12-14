@@ -4,6 +4,7 @@
 // them in, are the rope's to make, not who uses the engine's.
 
 import type { Quat, Vec3 } from './bodies.js'
+import type { Material } from './material.js'
 import type { Link } from './particle-passes.js'
 
 /** What a rope or a cloth gives a world when it starts: its particles, and its springs, numbered from 0. */
@@ -14,6 +15,11 @@ export interface Woven {
 }
 
 export interface RopeOptions {
+  /**
+   * What it is made of: how much it grips where it touches another thing (decision 101).
+   * Default: the material of the world's particles, `world.particles.material`.
+   */
+  material?: Material
   /** How many particles. Or give `length`, or `from` and `to`. */
   particles?: number
   /**
@@ -38,6 +44,8 @@ export interface RopeOptions {
 
 /** A rope of particles joined by springs. */
 export class Rope {
+  /** What it is made of, as it was made; nothing for the material of the world's particles. */
+  readonly material: Material | undefined
   private readonly options: RopeOptions
   private readonly held = new Set<number>()
   private heldEnds = { start: false, end: false }
@@ -66,6 +74,7 @@ export class Rope {
       throw new RangeError('the give and the damping of a rope must be 0 or more')
     }
     this.options = { ...options }
+    this.material = options.material
   }
 
   /** Holds particles where they start, as if their mass had no end: k from 0, its first. */
