@@ -54,4 +54,4 @@ Four things stand out.
 
 ## Next step
 
-The user decides how a ground with hills is written by who uses the engine, and how it is built: the choices are in chat, then a decision record, then the particles first.
+Decided the same day by the user: a `Ground` with a grid of heights, cut as three.js cuts a plane ([decision 104](../decisions/104-a-ground-with-hills-as-a-grid-of-heights.md)), its heights in a texture ([105](../decisions/105-heights-in-a-texture.md)), every body in full against each triangle, seams that count only on ridges, and what is under pushed back up ([106](../decisions/106-how-things-meet-a-ground-with-hills.md)). Next: the texture on Safari and a phone, then the particles on a ground with hills.

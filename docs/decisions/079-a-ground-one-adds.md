@@ -22,7 +22,7 @@ A world had a floor always, at y = 0, and lost it by itself when gravity pulled 
 
 ## Still open
 
-A ground that is not at y = 0, or not level. A ground with hills: in the engines we read, a grid of heights comes before a mesh of triangles. Walls that rigid bodies meet too. Changing or taking away the ground while the world runs.
+A ground that is not at y = 0, or not level. A ground with hills: in the engines we read, a grid of heights comes before a mesh of triangles; settled by [decision 104](./104-a-ground-with-hills-as-a-grid-of-heights.md). Walls that rigid bodies meet too. Changing or taking away the ground while the world runs.
 
 ## Revisit if
 

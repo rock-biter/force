@@ -89,11 +89,11 @@ and never run.
 ## World, walls, gravity
 
 - **A ground with hills:** asked by the user, December 15, 2026, ahead of the order of
-  [decision 091](./decisions/091-the-order-of-new-shapes.md). Studied in [chapter 145](./logbook/145-a-ground-with-hills.md). To decide before building: how it is
-  said (`new Ground` with heights), the cut of a square (as three.js draws it, or as Jolt), heights
-  in a texture, a crate in full against each triangle and with what cap, the seams (ghost
-  collisions), what is under the ground pushed back up. To check: a texture of floats read by a
-  compute shader on Safari and a phone.
+  [decision 091](./decisions/091-the-order-of-new-shapes.md). Studied in [chapter 145](./logbook/145-a-ground-with-hills.md), decided in [104](./decisions/104-a-ground-with-hills-as-a-grid-of-heights.md), [105](./decisions/105-heights-in-a-texture.md) and
+  [106](./decisions/106-how-things-meet-a-ground-with-hills.md). To build, in this order: particles, balls and capsules, boxes. First of all, to
+  check: a texture of floats read by a compute shader on Safari and a phone. Left open by the
+  three: the names of the options, holes, a material for each square, the cap on triangles for
+  a body, where the contacts with the ground are kept.
 - **A ground** not at y = 0, not level; changed while the world runs ([decision 079](./decisions/079-a-ground-one-adds.md)).
 - **Walls:** more than 6, that move, that carry what lies on them ([decisions 084](./decisions/084-walls-as-things-met-by-bodies-and-particles.md), [085](./decisions/085-a-wall-travels-where-it-is-told.md)).
 - **Gravity:** toward a plane, by other rules; sleep when it changes ([decision 078](./decisions/078-gravity-as-sources-that-add-up.md)). The user has an idea of how a scene says its gravity, not yet told.

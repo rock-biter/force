@@ -91,7 +91,7 @@ The choices that shape FORCE, one per page: what we decided, why, what we left o
 | 076 | [One world](./076-one-world.md) | Accepted | December 6, 2026 |
 | 077 | [Demos as a user would write them](./077-demos-as-a-user-would-write-them.md) | Accepted | December 6, 2026 |
 | 078 | [Gravity as sources that add up](./078-gravity-as-sources-that-add-up.md) | Accepted | December 6, 2026 |
-| 079 | [A ground one adds](./079-a-ground-one-adds.md) | Accepted | December 6, 2026 |
+| 079 | [A ground one adds](./079-a-ground-one-adds.md) | Accepted; hills by 104 | December 6, 2026 |
 | 080 | [Ropes and cloths as one description, with builders on top](./080-ropes-and-cloths-as-one-description-with-builders.md) | Withdrawn | December 7, 2026 |
 | 081 | [A world is filled, then started](./081-a-world-is-filled-then-started.md) | Accepted | December 7, 2026 |
 | 082 | [A cloth and a rope, placed like a mesh](./082-a-cloth-and-a-rope-placed-like-a-mesh.md) | Accepted | December 7, 2026 |
@@ -103,7 +103,7 @@ The choices that shape FORCE, one per page: what we decided, why, what we left o
 | 088 | [Ropes and cloths choose the shaders for sizes](./088-ropes-and-cloths-choose-the-shaders-for-sizes.md) | Accepted | December 7, 2026 |
 | 089 | [A soft body of one's own, and ties between two](./089-a-soft-body-of-ones-own-and-ties.md) | Accepted | December 7, 2026 |
 | 090 | [The grid where particles find bodies](./090-the-grid-where-particles-find-bodies.md) | Accepted | December 7, 2026 |
-| 091 | [The order of new shapes](./091-the-order-of-new-shapes.md) | Accepted | December 7, 2026 |
+| 091 | [The order of new shapes](./091-the-order-of-new-shapes.md) | Accepted; heightfields taken ahead by 104 | December 7, 2026 |
 | 092 | [A capsule as three.js draws it](./092-a-capsule-as-three-js-draws-it.md) | Accepted | December 7, 2026 |
 | 093 | [A hand that grabs a cloth](./093-a-hand-that-grabs-a-cloth.md) | Accepted | December 7, 2026 |
 | 094 | [A cloth with a thickness](./094-a-cloth-with-a-thickness.md) | Accepted | December 7, 2026 |
@@ -116,6 +116,9 @@ The choices that shape FORCE, one per page: what we decided, why, what we left o
 | 101 | [Materials for particles](./101-materials-for-particles.md) | Accepted | December 14, 2026 |
 | 102 | [A particle and a body, by their two materials](./102-a-particle-and-a-body-by-their-two-materials.md) | Accepted | December 14, 2026 |
 | 103 | [How particles bounce off walls and bodies](./103-how-particles-bounce.md) | Accepted | December 14, 2026 |
+| 104 | [A ground with hills, as a grid of heights](./104-a-ground-with-hills-as-a-grid-of-heights.md) | Accepted | December 15, 2026 |
+| 105 | [The heights of the ground in a texture](./105-heights-in-a-texture.md) | Accepted | December 15, 2026 |
+| 106 | [How things meet a ground with hills](./106-how-things-meet-a-ground-with-hills.md) | Accepted | December 15, 2026 |
 
 ## Rules
 
