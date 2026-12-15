@@ -60,7 +60,10 @@ renderer.setAnimationLoop((now) => {
    is the y of vertex k: draw that mesh). Particles, ropes, cloths, soft bodies and rigid bodies
    all meet it. Its squares must be at least a particle's
    radius wide, and things fall off its rim: add walls around it. `ground.heightAt(x, z)` gives
-   its height. A level ground is `new Ground()`. A `Wall` is written as a
+   its height. `ground.update({ heights, rows?, columns?, size? })` gives it other heights
+   while the world runs (an image as a ground: draw it on a canvas of `columns × rows` and read
+   the pixels); the ground gives no speed to what lies on it, so change it slowly or expect
+   things to be pushed out of it. A level ground is `new Ground()`, and has no `update`. A `Wall` is written as a
    three.js `Plane`: `normal · p + constant = 0`, the normal pointing to the side things stay on.
 8. **Held particles stay where they start** (`pin`, `pinStart`, `pinRow`, 1/mass of 0): give a
    rope, cloth or soft body its final shape at the start, do not plan to pull it into shape later.

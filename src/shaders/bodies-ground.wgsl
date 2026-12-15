@@ -50,8 +50,9 @@ fn slopePlace(normals: array<vec3f, GROUNDS>, counts: array<u32, GROUNDS>, norma
 fn findGround(i: u32) {
   let body = bodies[i];
   let first = i * SLOTS + LINKS + WALLS;
-  // A body that has not moved keeps them as they were one step ago: the ground never does.
-  if (unmoved(first, i, NONE)) {
+  // A body that has not moved keeps them as they were one step ago, unless the ground was
+  // given other heights since (decision 108): the higher bits of `grounds` say so.
+  if ((params.grounds >> 8u) == 0u && unmoved(first, i, NONE)) {
     for (var t = 0u; t < GROUNDS; t++) {
       copySet(first + t);
     }
@@ -88,7 +89,8 @@ fn findGround(i: u32) {
         along = core * (2.0 * f32(k) / f32(points - 1u) - 1.0);
       }
       let point = body.position + axis * along;
-      var touches = groundTouches(point, radius + reach);
+      // a body can be wider than a square of the ground: more squares, and no short way out
+      var touches = groundTouchesIn(point, radius + reach, GROUND_SPAN_WIDE);
       for (var m = 0u; m < touches.count; m++) {
         let touch = touches.list[m];
         let place = slopePlace(normals, counts, touch.normal);

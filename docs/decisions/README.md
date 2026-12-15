@@ -116,10 +116,11 @@ The choices that shape FORCE, one per page: what we decided, why, what we left o
 | 101 | [Materials for particles](./101-materials-for-particles.md) | Accepted | December 14, 2026 |
 | 102 | [A particle and a body, by their two materials](./102-a-particle-and-a-body-by-their-two-materials.md) | Accepted | December 14, 2026 |
 | 103 | [How particles bounce off walls and bodies](./103-how-particles-bounce.md) | Accepted | December 14, 2026 |
-| 104 | [A ground with hills, as a grid of heights](./104-a-ground-with-hills-as-a-grid-of-heights.md) | Accepted | December 15, 2026 |
+| 104 | [A ground with hills, as a grid of heights](./104-a-ground-with-hills-as-a-grid-of-heights.md) | Accepted; its heights can change by 108 | December 15, 2026 |
 | 105 | [The heights of the ground in a texture](./105-heights-in-a-texture.md) | Accepted | December 15, 2026 |
 | 106 | [How things meet a ground with hills](./106-how-things-meet-a-ground-with-hills.md) | Accepted | December 15, 2026 |
 | 107 | [The slopes of the ground are walls to a body](./107-the-slopes-of-the-ground-are-walls-to-a-body.md) | Proposed | December 15, 2026 |
+| 108 | [A ground given other heights while the world runs](./108-a-ground-given-other-heights.md) | Accepted | December 15, 2026 |
 
 ## Rules
 

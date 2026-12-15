@@ -4,7 +4,8 @@
 // point, read with `textureLoad`: our shaders have no storage buffer to spare. Chrome and Safari
 // on a Mac read it. A phone has no console, so this page tries by itself and writes on itself
 // what it got: the formats one by one on a small texture, then the real case, a shader that
-// already uses 8 storage buffers and reads a ground of 1025 × 1025 points. With
+// already uses 8 storage buffers and reads a ground of 1025 × 1025 points; and last, a shader
+// that writes such a texture, and one that works out a second texture from it. With
 // ?report=<address> it also sends there what it wrote, for a browser that cannot be read from
 // outside.
 
@@ -202,6 +203,117 @@ async function main() {
     const expected = [28, 1025, 1024 * 0.5 + 1024 * 0.001, 700 * 0.5 + 3 * 0.001]
     const ms = Math.round(performance.now() - started)
     return `${near(numbers, expected) ? 'ok    ' : 'WRONG '}  read ${numbers.join(', ')} in ${ms} ms`
+  })
+  say('')
+
+  // Writing: a compute shader fills a texture of floats (a storage texture), and a second one
+  // reads another texture and writes, for each point, the highest of the points around it. What
+  // a ground that changes while the world runs needs (decision 108).
+  await attempt(device, 'a shader writes a ground', async () => {
+    const side = 1025
+    const make = () =>
+      device.createTexture({
+        size: [side, side],
+        format: 'r32float',
+        usage:
+          GPUTextureUsage.TEXTURE_BINDING |
+          GPUTextureUsage.STORAGE_BINDING |
+          GPUTextureUsage.COPY_DST,
+      })
+    const heights = make()
+    const tops = make()
+    const started = performance.now()
+    const fill = await within(
+      device.createComputePipelineAsync({
+        layout: 'auto',
+        compute: {
+          module: device.createShaderModule({
+            code: `
+            @group(0) @binding(0) var written: texture_storage_2d<r32float, write>;
+            @compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) id: vec3u) {
+              let size = textureDimensions(written);
+              if (id.x >= size.x || id.y >= size.y) { return; }
+              textureStore(written, vec2i(id.xy), vec4f(f32(id.x) * 0.5 + f32(id.y) * 0.001, 0.0, 0.0, 0.0));
+            }`,
+          }),
+        },
+      }),
+      'pipeline',
+    )
+    const highest = await within(
+      device.createComputePipelineAsync({
+        layout: 'auto',
+        compute: {
+          module: device.createShaderModule({
+            code: `
+            @group(0) @binding(0) var source: texture_2d<f32>;
+            @group(0) @binding(1) var written: texture_storage_2d<r32float, write>;
+            @compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) id: vec3u) {
+              let size = vec2i(textureDimensions(source));
+              let at = vec2i(id.xy);
+              if (at.x >= size.x || at.y >= size.y) { return; }
+              var top = -1e30;
+              for (var y = -2; y <= 2; y++) {
+                for (var x = -2; x <= 2; x++) {
+                  top = max(top, textureLoad(source, clamp(at + vec2i(x, y), vec2i(0), size - 1), 0).r);
+                }
+              }
+              textureStore(written, at, vec4f(top, 0.0, 0.0, 0.0));
+            }`,
+          }),
+        },
+      }),
+      'pipeline',
+    )
+    const encoder = device.createCommandEncoder()
+    const groups = Math.ceil(side / 8)
+    let pass = encoder.beginComputePass()
+    pass.setPipeline(fill)
+    pass.setBindGroup(
+      0,
+      device.createBindGroup({
+        layout: fill.getBindGroupLayout(0),
+        entries: [{ binding: 0, resource: heights.createView() }],
+      }),
+    )
+    pass.dispatchWorkgroups(groups, groups)
+    pass.end()
+    pass = encoder.beginComputePass()
+    pass.setPipeline(highest)
+    pass.setBindGroup(
+      0,
+      device.createBindGroup({
+        layout: highest.getBindGroupLayout(0),
+        entries: [
+          { binding: 0, resource: heights.createView() },
+          { binding: 1, resource: tops.createView() },
+        ],
+      }),
+    )
+    pass.dispatchWorkgroups(groups, groups)
+    pass.end()
+    device.queue.submit([encoder.finish()])
+    // read both back with a third shader, as the engine would
+    const result = storage(device)
+    const numbers = await run(
+      device,
+      `
+      @group(0) @binding(0) var heights: texture_2d<f32>;
+      @group(0) @binding(1) var tops: texture_2d<f32>;
+      @group(0) @binding(2) var<storage, read_write> result: array<f32>;
+      @compute @workgroup_size(1) fn main() {
+        result[0] = textureLoad(heights, vec2i(700, 3), 0).r;
+        result[1] = textureLoad(tops, vec2i(700, 3), 0).r;
+        result[2] = textureLoad(tops, vec2i(1024, 1024), 0).r;
+      }`,
+      [heights.createView(), tops.createView(), { buffer: result }],
+      result,
+    )
+    const read = numbers.slice(0, 3)
+    // the highest around (700, 3) is at (702, 5); around the last corner, the corner itself
+    const expected = [700 * 0.5 + 0.003, 702 * 0.5 + 0.005, 1024 * 0.5 + 1.024]
+    const ms = Math.round(performance.now() - started)
+    return `${near(read, expected) ? 'ok    ' : 'WRONG '}  read ${read.join(', ')} in ${ms} ms`
   })
   say('')
   say('Done. Select all the text above and send it.')

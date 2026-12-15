@@ -2,7 +2,7 @@
 
 *WebGPU mini guide · 4 min read · Code: [src/shaders/particles/ground.wgsl](../../src/shaders/particles/ground.wgsl) · Read first: [bind groups](./bind-groups.md), [uniform buffers](./uniform-buffers.md)*
 
-**In short:** a texture is not only for drawing. A compute shader can bind one and read a single texel of it with `textureLoad`, by column and row, with no sampler and no filter: the numbers come back as they were written. Textures are counted apart from storage buffers, 16 for a shader stage where storage buffers are 8, so a grid of numbers that is read and never written can live in a texture and take no buffer's place.
+**In short:** a texture is not only for drawing. A compute shader can bind one and read a single texel of it with `textureLoad`, by column and row, with no sampler and no filter: the numbers come back as they were written. It can write one too, with `textureStore`. Textures are counted apart from storage buffers, 16 for a shader stage where storage buffers are 8, so a grid of numbers that is read and never written can live in a texture and take no buffer's place.
 
 ## The idea
 
@@ -52,16 +52,39 @@ fn groundPoint(c: vec2i) -> vec3f {
 
 A texture has no `<storage>` or `<uniform>` in its declaration: `var heights: texture_2d<f32>` is enough. `c` is a column and a row, as whole numbers. The last `0` is the mip level, the full-size texture. `textureLoad` always gives four numbers; a texture of one channel has its number in `.r`.
 
+## Writing one
+
+A compute shader can write a texture too. The texture is then bound as a *storage texture*, and written one texel at a place with `textureStore`. From the shader that works out, for each point of the ground, the highest height near it ([ground-tops.wgsl](../../src/shaders/particles/ground-tops.wgsl)):
+
+```wgsl
+@group(0) @binding(0) var heights: texture_2d<f32>;
+@group(0) @binding(1) var tops: texture_storage_2d<r32float, write>;
+
+@compute @workgroup_size(8, 8)
+fn main(@builtin(global_invocation_id) id: vec3u) {
+  let size = vec2i(textureDimensions(heights));
+  let at = vec2i(id.xy);
+  if (at.x >= size.x || at.y >= size.y) {
+    return;
+  }
+  // ... `top` is the highest of the 25 texels around `at` ...
+  textureStore(tops, at, vec4f(top, 0.0, 0.0, 0.0));
+}
+```
+
+The format and `write` are part of the type. The texture needs the usage `STORAGE_BINDING` when it is made. A launch is over squares of texels, `dispatchWorkgroups(columns / 8, rows / 8)` rounded up, so the last squares hang over the edge: hence the check of `size`. One shader cannot read a texture with `textureLoad` and write the same one: here it reads one and writes another.
+
 ## Common mistakes
 
 - **Asking for a filter.** A texture of 32-bit floats cannot be filtered unless the device has the feature `float32-filterable`. `textureSample` on it gives a validation error when the pipeline or the bind group is made. For data you do not want a filter anyway.
 - **A wrong `bytesPerRow`.** It is in bytes, not in texels: `columns * 4` for `r32float`, 4 bytes for each float.
+- **A name the language keeps.** `target` reads well for the texture a shader writes, and is a reserved word of WGSL: Chrome says "'target' is a reserved keyword", Safari "Expected a Identifier, but got a ReservedWord". So are `filter`, `from`, `move`, `set` and many more.
 - **A format the device does not have.** `r16unorm`, 16 bits read as a number from 0 to 1, needs a feature: without it `createTexture` throws. Chrome and Safari on our devices both refused it. `r32float` is always there.
 - **Reading outside.** `textureLoad` with a column or a row the texture does not have does not crash. The specification lets it give back some texel that is inside, or zeros: nothing you can count on. Check the bounds yourself before the read, as `groundHas` does in the same file.
 
 ## Where FORCE uses it
 
-The heights of a ground with hills, and for each point the highest height near it, two textures read by the shaders of the particles: [ground.wgsl](../../src/shaders/particles/ground.wgsl), made in [particle-passes.ts](../../src/particle-passes.ts). The shader that pushes particles of several sizes apart already uses 8 storage buffers: the ground could not have been one more.
+The heights of a ground with hills, and for each point the highest height near it, which a compute pass writes from the first each time the heights are given: two textures read by the shaders of the particles and of the rigid bodies: [ground.wgsl](../../src/shaders/particles/ground.wgsl), made in [particle-passes.ts](../../src/particle-passes.ts). The shader that pushes particles of several sizes apart already uses 8 storage buffers: the ground could not have been one more.
 
 ## Try it
 
@@ -69,7 +92,7 @@ Open [the texture probe](../../examples/texture-probe/main.ts) in a browser. It 
 
 ## Sources
 
-- [WebGPU Shading Language, `textureLoad`](https://www.w3.org/TR/WGSL/#textureload): what it reads, and its overloads.
+- [WebGPU Shading Language, `textureLoad`](https://www.w3.org/TR/WGSL/#textureload): what it reads, and its overloads; [`textureStore`](https://www.w3.org/TR/WGSL/#texturestore) and the [reserved words](https://www.w3.org/TR/WGSL/#reserved-words).
 - [WebGPU, limits](https://www.w3.org/TR/webgpu/#limits): `maxSampledTexturesPerShaderStage` 16, `maxStorageBuffersPerShaderStage` 8, `maxTextureDimension2D` 8192.
 - [WebGPU, texture format capabilities](https://www.w3.org/TR/webgpu/#texture-format-caps): `r32float` is "unfilterable-float" unless `float32-filterable` is enabled.
 - Our own runs of the texture probe: Chrome 158 and Safari 26.3.1 on a Mac M1, Safari 27.2 on an iPhone 16 Pro, December 15, 2026.

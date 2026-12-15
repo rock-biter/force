@@ -94,8 +94,9 @@ cloths and soft bodies, each made of a [material](./docs/logbook/137-rubber-wood
 its own friction and bounce. Since then, a [ground with hills](./docs/logbook/146-sand-on-hills.md):
 a grid of heights, cut into the triangles three.js draws, that particles, ropes and cloths rest
 on, and rigid [balls, capsules](./docs/logbook/147-a-ball-down-a-hill.md) and
-[crates](./docs/logbook/148-a-crate-on-a-ridge.md) roll and slide down. Next, how large and how
-fine a ground can be. What else is open is in
+[crates](./docs/logbook/148-a-crate-on-a-ridge.md) roll and slide down, and whose heights can
+[change while the world runs](./docs/logbook/149-a-ground-given-again.md): an image loaded as a
+ground. Next, a ground written by a shader, or dug by what moves on it. What else is open is in
 [one list](./docs/open-points.md), and the whole story in the [logbook](./docs/README.md).
 
 ## Development

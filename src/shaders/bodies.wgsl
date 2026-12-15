@@ -78,7 +78,9 @@ struct Params {
   count: u32,
   cells: u32, // how many cells the table has: a power of 2
   // How many sets of contacts with a ground with hills each body has, after those of the walls
-  // (decision 106): GROUNDS, or 0 in a world with no such ground.
+  // (decision 106): GROUNDS, or 0 in a world with no such ground, in its lowest 8 bits. Above
+  // them, more than 0 in the steps after the ground was given other heights (decision 108): its
+  // contacts are then found again for every body. Read through `groundSets`.
   grounds: u32,
   step: f32, // the time of a whole step, in seconds
   colors: u32, // how many colors there are
@@ -1523,6 +1525,11 @@ fn mixOfSet(block: u32) -> vec2f {
   return materials.pairs[mine * MATERIALS + min(row, MATERIALS - 1u)].xy;
 }
 
+/** How many sets of contacts with a ground with hills a body has: GROUNDS, or 0 with none. */
+fn groundSets() -> u32 {
+  return params.grounds & 0xffu;
+}
+
 /**
  * The n-th set of contacts a body is part of: first its sets with the walls, then those of the
  * list `gather` made. Gives the set, NONE after the last, and the other body, NONE for a wall.
@@ -1532,10 +1539,10 @@ fn setOf(i: u32, n: u32) -> vec2u {
     return vec2u(i * SLOTS + LINKS + n, NONE);
   }
   // then its sets with the slopes of a ground with hills, which are walls to it
-  if (n < params.walls + params.grounds) {
+  if (n < params.walls + groundSets()) {
     return vec2u(i * SLOTS + LINKS + WALLS + n - params.walls, NONE);
   }
-  let block = links[arrayLength(&links) / 2 + i * LINKS + n - params.walls - params.grounds];
+  let block = links[arrayLength(&links) / 2 + i * LINKS + n - params.walls - groundSets()];
   if (block == NONE) {
     return vec2u(NONE, NONE);
   }
@@ -1626,7 +1633,7 @@ fn prepare(@builtin(global_invocation_id) id: vec3u) {
   }
   let ca = starts[i].position;
   let qa = starts[i].turn;
-  for (var n = 0u; n < params.walls + params.grounds + LINKS; n++) {
+  for (var n = 0u; n < params.walls + groundSets() + LINKS; n++) {
     let which = setOf(i, n);
     if (which.x == NONE) {
       break;
@@ -1698,7 +1705,7 @@ fn solve(@builtin(global_invocation_id) id: vec3u) {
   // by the body of the lower number, as A: with a neighbour of a lower number this body is B.
   let moved = body.position - start.position;
   let turnedBy = turned(body.turn, q0);
-  for (var n = 0u; n < params.walls + params.grounds + LINKS; n++) {
+  for (var n = 0u; n < params.walls + groundSets() + LINKS; n++) {
     let which = setOf(i, n);
     if (which.x == NONE) {
       break;
@@ -1766,7 +1773,7 @@ fn learn(@builtin(global_invocation_id) id: vec3u) {
   }
   let moved = movedOf(i);
   let turnedBy = turnedOf(i);
-  for (var n = 0u; n < params.walls + params.grounds + LINKS; n++) {
+  for (var n = 0u; n < params.walls + groundSets() + LINKS; n++) {
     let which = setOf(i, n);
     if (which.x == NONE) {
       break;
@@ -1846,7 +1853,7 @@ fn finish(@builtin(global_invocation_id) id: vec3u) {
   // The contacts this body keeps: with the walls, and with its neighbours of a higher number.
   let q0 = starts[i].turn;
   var pressed = 0.0;
-  for (var n = 0u; n < params.walls + params.grounds + LINKS; n++) {
+  for (var n = 0u; n < params.walls + groundSets() + LINKS; n++) {
     let which = setOf(i, n);
     if (which.x == NONE) {
       break;
@@ -2124,7 +2131,7 @@ fn bounce(@builtin(global_invocation_id) id: vec3u) {
   }
   let moves = gives(i);
   var speeds = again(i);
-  for (var n = 0u; n < params.walls + params.grounds + LINKS; n++) {
+  for (var n = 0u; n < params.walls + groundSets() + LINKS; n++) {
     let which = setOf(i, n);
     if (which.x == NONE) {
       break;

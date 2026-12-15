@@ -1,6 +1,6 @@
 # Open points
 
-*Updated December 15, 2026 · chapter 148*
+*Updated December 15, 2026 · chapter 149*
 
 Everything we left behind on the way: faults found and not understood, things asked for and not
 built, questions a decision left open. One list, so that nothing is lost between two sessions.
@@ -91,8 +91,8 @@ and never run.
 - **A ground with hills:** asked by the user, December 15, 2026, ahead of the order of
   [decision 091](./decisions/091-the-order-of-new-shapes.md). Studied in [chapter 145](./logbook/145-a-ground-with-hills.md), decided in [104](./decisions/104-a-ground-with-hills-as-a-grid-of-heights.md), [105](./decisions/105-heights-in-a-texture.md) and
   [106](./decisions/106-how-things-meet-a-ground-with-hills.md). Built for particles, ropes, cloths and soft bodies ([chapter 146](./logbook/146-sand-on-hills.md)), for rigid
-  balls and capsules ([chapter 147](./logbook/147-a-ball-down-a-hill.md)) and for boxes ([chapter 148](./logbook/148-a-crate-on-a-ridge.md)). Next, with the user: how
-  large and how fine a ground can be.
+  balls and capsules ([chapter 147](./logbook/147-a-ball-down-a-hill.md)) and for boxes ([chapter 148](./logbook/148-a-crate-on-a-ridge.md)); its heights, its grid
+  and its size can change while the world runs ([chapter 149](./logbook/149-a-ground-given-again.md)).
 - **[Decision 107](./decisions/107-the-slopes-of-the-ground-are-walls-to-a-body.md) is proposed, not accepted:** the slopes of the ground as walls to a body, 4 sets of
   contacts, a capsule tried at points along its core. The user, December 15, 2026: to wait; it
   is one way. To weigh now that the boxes are done, together with how large a ground can be and
@@ -112,6 +112,17 @@ and never run.
   **Where the ground ends** things fall: walls of its own? **The demo on a phone:** not yet seen. Left open by the
   three: the names of the options, holes, a material for each square, the cap on triangles for
   a body, where the contacts with the ground are kept.
+- **What the user wants of a ground with hills, later** (December 15, 2026; "only ideas"): a
+  ground changed in real time, with bulges and digs, also by the bodies that move on it; a ground
+  moved at every frame by a noise; very large places, as a ground in chunks, or one that moves
+  with what is looked at, its texture written again. What each needs
+  ([decision 108](./decisions/108-a-ground-given-other-heights.md), [chapter 149](./logbook/149-a-ground-given-again.md)): a shader of the user's that writes the heights, and how
+  the CPU (`heightAt`) and three.js then know them; the speed of the ground, for what lies on
+  it; giving only a part of the grid.
+- **A ball or a capsule wider than about two squares of the ground** is tried against 6 squares
+  each way, a box against the ridges of 8: past that a bump can be missed, and nothing refuses
+  it.
+- **A ground is centered on the origin,** one for a world, and cannot be taken away.
 - **A ground** not at y = 0, not level; changed while the world runs ([decision 079](./decisions/079-a-ground-one-adds.md)).
 - **Walls:** more than 6, that move, that carry what lies on them ([decisions 084](./decisions/084-walls-as-things-met-by-bodies-and-particles.md), [085](./decisions/085-a-wall-travels-where-it-is-told.md)).
 - **Gravity:** toward a plane, by other rules; sleep when it changes ([decision 078](./decisions/078-gravity-as-sources-that-add-up.md)). The user has an idea of how a scene says its gravity, not yet told.
@@ -128,6 +139,9 @@ and never run.
 
 ## Closed
 
+- **December 15, 2026, [chapter 149](./logbook/149-a-ground-given-again.md).** A ground whose size and fineness are set freely and whose
+  heights are given again while the world runs; an image loaded as the ground in the demo; a
+  rigid body wider than a square, tried against 6 squares in place of 3.
 - **December 15, 2026, [chapter 148](./logbook/148-a-crate-on-a-ridge.md).** Boxes on a ground with hills: the three steps of decisions 104
   to 106 are built.
 - **December 15, 2026, [chapter 147](./logbook/147-a-ball-down-a-hill.md).** Rigid balls and capsules on a ground with hills, the second

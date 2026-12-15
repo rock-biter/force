@@ -108,6 +108,7 @@ are given with no heights.
 | `rows`, `columns` | `number` | As given; 0 for a level ground. |
 | `size` | `[x, z]` | As given, in meters. |
 | `cell` | `[x, z]` | Meters between two points of the grid, along x and along z. |
+| `update(change)` | `(change: Partial<GroundHeights>) => void` | After 0.2.2. Gives a ground with hills other heights, and another grid or size if they are said. See [below](#a-ground-given-other-heights). |
 | `heightAt(x, z)` | `number \| undefined` | How high the ground is there, in meters, on the triangle the engine has there; nothing where the ground does not reach. Worked out on the CPU: nothing is read from the GPU. |
 
 Without a ground a world has no floor at all, and what nothing holds falls for ever: a scene in
@@ -117,8 +118,8 @@ space, with [gravity](./api-gravity.md) toward a point, has none.
 
 After 0.2.2. A ground can be a grid of heights, a *heightfield*: the displacement map you know
 from three.js, as numbers ([decision 104](../decisions/104-a-ground-with-hills-as-a-grid-of-heights.md)).
-It never moves. Particles, ropes, cloths, soft bodies and rigid bodies, boxes, balls and capsules,
-all meet it.
+Particles, ropes, cloths, soft bodies and rigid bodies, boxes, balls and capsules, all meet it. It
+does not move by itself; [`update`](#a-ground-given-other-heights) gives it other heights.
 
 ```ts
 import { Ground, World } from 'force-gpu'
@@ -160,6 +161,51 @@ const y = ground.heightAt(4, -2) // meters, or undefined off the ground
 ```
 
 [Sand on hills](../../examples/hills/ "demo")
+
+### A ground given other heights
+
+```ts
+ground.update({ heights }) // the same grid, other heights
+ground.update({ heights: finer, rows: 129, columns: 129 }) // another grid
+ground.update({ size: [64, 64] }) // the same heights, spread wider
+```
+
+`update` takes what `new Ground` takes for its grid, `heights`, `rows`, `columns` and `size`, and
+changes only what is given ([decision 108](../decisions/108-a-ground-given-other-heights.md)). It
+can be called while the world runs. Before its next steps the world writes the heights on the GPU,
+wakes the bodies that sleep and finds their contacts with the ground again. What ends up under the
+new ground is put back on it; what is left in the air falls.
+
+An image as a ground is this: draw it on a canvas as many pixels wide and high as the grid has
+points, which resamples it whatever its own size, and read how light each pixel is.
+
+```ts
+const canvas = new OffscreenCanvas(columns, rows)
+const context = canvas.getContext('2d')
+context.drawImage(image, 0, 0, columns, rows)
+const pixels = context.getImageData(0, 0, columns, rows).data
+const heights = new Float32Array(columns * rows)
+for (let k = 0; k < heights.length; k++) heights[k] = (pixels[k * 4] / 255) * 3 // white: 3 m
+ground.update({ heights })
+```
+
+What to know of it:
+
+- **The ground carries nothing.** To the engine it moves all at once, and gives no speed to what
+  lies on it. A ground that rises slowly lifts things; one that rises fast finds them inside it,
+  and puts them out over a few steps. A wave does not throw a crate.
+- **What it costs.** The heights are copied, checked, sent to the GPU, and a compute pass works
+  out a second texture from them. With 20 000 particles on the ground, a step with the heights
+  given again took about 1 ms more than one without up to 257 × 257 points, about 3 ms at
+  513 × 513, and about 15 ms at 1025 × 1025, on a Mac M1: at that size 12 of them were our
+  JavaScript making a million numbers. Fine at every frame for a small ground, not for a large
+  one: a shader that writes the heights with no CPU is not built yet.
+- **Walls stay.** A ground made wider keeps its walls where they were: give them again, with
+  `world.clear` and `init`.
+- **A level ground has no `update`:** it throws `Error`. Make the world with a ground with
+  heights, all 0 if it must start level.
+- Throws `RangeError`, and changes nothing, if the grid cannot be, or its squares would be
+  narrower than the radius of the world's particles.
 
 ### How a particle meets it
 
@@ -216,6 +262,8 @@ wall that leans, so this is the engine's, not the ground's.
 
 ### What to know
 
+- **A ball or a capsule is tried against 6 squares each way at most:** enough for a radius of
+  about two squares. A wider one can miss a bump on its far side.
 - **A box is tried against the ridges of 8 squares each way at most.** A box wider than 8 squares
   of the ground can have a ridge come up into it past those.
 - **A box whose edge lies across a ridge,** neither on a face nor on a corner, is pushed by the
@@ -225,9 +273,10 @@ wall that leans, so this is the engine's, not the ground's.
 - **Where the ground ends, things fall.** The grid has a rim, not walls: add walls around it, or
   raise its border.
 - **A ground with hills is not one of the 6 walls,** and a world has one ground, given when it is
-  made: for another, make another world.
+  made. It cannot be taken away, or changed for a level one.
 - **One height for each place:** no caves, no overhangs. No holes yet, and one material for the
   whole ground.
+- **Centered on the origin,** and one ground for a world.
 - **The heights are kept in two textures** of one 32-bit float a point
   ([decision 105](../decisions/105-heights-in-a-texture.md)): 8 bytes a point, 8 MB for
   1025 × 1025. The world makes them at each `init`.

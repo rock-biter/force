@@ -36,8 +36,12 @@ export {
   PointGravity,
   type PointGravityOptions,
 } from './gravity.js'
-export { GROUND_POINTS, Ground, type GroundOptions } from './ground.js'
-export { type GroundOnGpu, makeGroundTextures } from './ground-textures.js'
+export { GROUND_POINTS, Ground, type GroundHeights, type GroundOptions } from './ground.js'
+export {
+  type GroundOnGpu,
+  type GroundTextures,
+  makeGroundTextures,
+} from './ground-textures.js'
 export {
   MATERIALS,
   Material,

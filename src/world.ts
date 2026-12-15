@@ -5,7 +5,7 @@ import { FixedTimestep } from './fixed-timestep.js'
 import { requestGPUDevice } from './gpu/device.js'
 import { EARTH, type Gravity, gravityTable } from './gravity.js'
 import type { Ground } from './ground.js'
-import { type GroundOnGpu, makeGroundTextures } from './ground-textures.js'
+import { type GroundOnGpu, type GroundTextures, makeGroundTextures } from './ground-textures.js'
 import {
   checkFriction,
   checkRestitution,
@@ -310,8 +310,11 @@ export class World {
   private readonly solver: Required<ParticleSettings>
   /** The walls given: written on the GPU when the world starts, and never again (decision 086). */
   private walls: Wall[] = []
-  /** A ground with hills on the GPU, once the world has started: made once, since it never changes. */
+  /** A ground with hills on the GPU, once the world has started: its textures, and its grid. */
+  private groundTextures: GroundTextures | undefined
   private groundOnGpu: GroundOnGpu | undefined
+  /** Which heights of the ground are on the GPU: `ground.version` when they were written. */
+  private groundWritten = -1
   /** How many bodies the passes were last told there are. */
   private told = -1
   private steps = 0
@@ -551,15 +554,10 @@ export class World {
     // A ground with hills (decision 104): its heights in two textures, which the passes of the
     // bodies and those of the particles both read (decision 105).
     const hills = options.ground?.heights ? options.ground : undefined
-    if (hills?.heights && !this.groundOnGpu) {
-      this.groundOnGpu = {
-        ...makeGroundTextures(device, hills.heights, hills.columns, hills.rows),
-        columns: hills.columns,
-        rows: hills.rows,
-        origin: hills.origin,
-        cell: hills.cell,
-      }
-    }
+    // No square of it narrower than the radius of the particles: a particle is tried against
+    // three squares along each way. Said to the ground, which then refuses heights that break it.
+    if (hills && grains) hills.atLeast(grains.radius)
+    if (hills) this.writeGround(device, hills)
     if (!this.bodyPasses || room > this.bodyPasses.capacity) {
       this.bodyPasses?.destroy()
       this.bodyPasses = undefined
@@ -633,13 +631,6 @@ export class World {
         throw new RangeError(`the cloths of a world have one thickness, got ${thick.join(', ')}`)
       }
       const surfaced = thick.length > 0
-      // A particle is tried against the squares of a ground with hills its shadow falls on,
-      // three along each way at most: enough while a square is no narrower than the radius.
-      if (hills && Math.min(...hills.cell) < radius) {
-        throw new RangeError(
-          `the squares of the ground, ${hills.cell.join(' × ')} m, must be as wide as the radius of the particles at least, ${radius} m`,
-        )
-      }
       const key = `${sized}:${springing}:${surfaced}:${hills !== undefined}`
       if (!this.kit || this.kitKey !== key) {
         this.kit = await makeParticlePipelines(device, {
@@ -975,6 +966,19 @@ export class World {
       this.pairsWritten = pairsKey
       this.applyParticles() // the friction of the particles is in the same table
     }
+    // A ground with hills that was given other heights (decision 108): they are written, and
+    // for these steps every body finds its contacts with the ground again, awake.
+    const hills = this.options.ground
+    const reshaped = hills?.heights !== undefined && hills.version !== this.groundWritten
+    if (hills && reshaped) {
+      if (this.writeGround(this.device, hills)) {
+        // another grid, or another size: the passes are told
+        bodyPasses.setGround(this.groundOnGpu, this.rowOf(hills.material))
+        if (this.groundOnGpu) this.particlePasses?.setGround(this.groundOnGpu)
+      }
+      bodyPasses.groundChanged(true)
+      bodyPasses.wake()
+    }
     // What was added or commanded since the last steps, then the steps. A body of which only a
     // few numbers changed keeps the rest as the GPU has it, and wakes.
     for (const { index, row, part, anew } of this.table.changes(steps * this.clock.step)) {
@@ -1020,6 +1024,7 @@ export class World {
     } else {
       bodyPasses.run(steps)
     }
+    if (reshaped) bodyPasses.groundChanged(false)
     this.steps += steps
   }
 
@@ -1148,12 +1153,43 @@ export class World {
     this.particlePasses?.destroy()
     this.handPath?.destroy()
     this.bodyPasses?.destroy()
-    this.groundOnGpu?.heights.destroy()
-    this.groundOnGpu?.tops.destroy()
+    this.groundTextures?.destroy()
     this.started = false
     if (this.ownsDevice) {
       this.gpu?.destroy()
     }
+  }
+
+  /**
+   * Writes the heights of a ground with hills on the GPU, in textures made anew if its grid has
+   * other rows or columns than those there are. Says whether the grid or its size changed, and
+   * so whether the passes must be told.
+   */
+  private writeGround(device: GPUDevice, hills: Ground): boolean {
+    const { heights, columns, rows } = hills
+    if (!heights) return false
+    const before = this.groundOnGpu
+    if (!this.groundTextures || before?.columns !== columns || before?.rows !== rows) {
+      this.groundTextures?.destroy()
+      this.groundTextures = makeGroundTextures(device, columns, rows)
+    }
+    this.groundTextures.write(heights)
+    this.groundWritten = hills.version
+    const same =
+      before !== undefined &&
+      before.heights === this.groundTextures.heights &&
+      before.cell[0] === hills.cell[0] &&
+      before.cell[1] === hills.cell[1]
+    if (same) return false
+    this.groundOnGpu = {
+      heights: this.groundTextures.heights,
+      tops: this.groundTextures.tops,
+      columns,
+      rows,
+      origin: hills.origin,
+      cell: hills.cell,
+    }
+    return true
   }
 
   /** Refuses to change what the world holds while `init` is on its way. */

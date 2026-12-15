@@ -195,6 +195,7 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
     device.queue.writeBuffer(params, 416, wallRows)
   }
   let groundRow = 0 // the material of a ground with hills, as `setGround` gives it
+  let groundSets = 0 // sets of contacts with it each body has: GROUNDS once it is given
   const values = new ArrayBuffer(64)
   new Float32Array(values, 0, 1).set([STEP / substeps])
   new Uint32Array(values, 8, 2).set([bodies, tableCells])
@@ -615,7 +616,8 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
         return
       }
       groundGroup = undefined
-      device.queue.writeBuffer(params, 16, new Uint32Array([ground ? GROUNDS : 0]))
+      groundSets = ground ? GROUNDS : 0
+      device.queue.writeBuffer(params, 16, new Uint32Array([groundSets]))
       if (!ground) return
       const values = new ArrayBuffer(32)
       new Float32Array(values, 0, 4).set([...ground.origin, ...ground.cell])
@@ -632,6 +634,14 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
           { binding: 3, resource: ground.tops.createView() },
         ],
       })
+    },
+    /**
+     * Says that the ground was given other heights (decision 108): while it is said, the steps
+     * find the contacts of every body with the ground again, also of those that have not moved.
+     * Say it before the steps that follow the change, and unsay it after them.
+     */
+    groundChanged(changed: boolean) {
+      device.queue.writeBuffer(params, 16, new Uint32Array([groundSets | (changed ? 0x100 : 0)]))
     },
     /** Whether the passes were made for a ground with hills. */
     hills: options.hills === true,

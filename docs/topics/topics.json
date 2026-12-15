@@ -11833,7 +11833,8 @@
         "docs/topics/collider-shape.md",
         "docs/logbook/146-sand-on-hills.md",
         "docs/logbook/147-a-ball-down-a-hill.md",
-        "docs/logbook/148-a-crate-on-a-ridge.md"
+        "docs/logbook/148-a-crate-on-a-ridge.md",
+        "docs/logbook/149-a-ground-given-again.md"
       ],
       "code": [
         "src/ground.ts",
@@ -13119,7 +13120,7 @@
       "id": "texture-load",
       "kind": "concept",
       "title": "Reading a texture in a compute shader",
-      "summary": "textureLoad reads one texel by whole coordinates, with no filter, as texelFetch in GLSL; textures are counted apart from storage buffers",
+      "summary": "textureLoad reads one texel by whole coordinates, with no filter, as texelFetch in GLSL, and textureStore writes one in a storage texture; textures are counted apart from storage buffers",
       "area": "gpu",
       "status": "seen",
       "since": {
@@ -13129,9 +13130,15 @@
       "citedIn": [
         "docs/logbook/145-a-ground-with-hills.md",
         "docs/logbook/146-sand-on-hills.md",
-        "docs/guides/textures-in-compute.md"
+        "docs/guides/textures-in-compute.md",
+        "docs/logbook/149-a-ground-given-again.md"
       ],
-      "code": ["src/shaders/particles/ground.wgsl", "src/particle-passes.ts"]
+      "code": [
+        "src/shaders/particles/ground.wgsl",
+        "src/particle-passes.ts",
+        "src/shaders/particles/ground-tops.wgsl",
+        "src/ground-textures.ts"
+      ]
     },
     {
       "id": "jolt-heightfield-shape",

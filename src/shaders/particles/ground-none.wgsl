@@ -16,6 +16,12 @@ fn groundTouches(p: vec3f, radius: f32) -> Touches {
   return touches;
 }
 
+fn groundTouchesIn(p: vec3f, radius: f32, span: i32) -> Touches {
+  var touches: Touches;
+  touches.count = 0u;
+  return touches;
+}
+
 fn groundUnder(p: vec3f) -> vec4f {
   return vec4f(0.0);
 }

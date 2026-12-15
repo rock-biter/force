@@ -36,6 +36,7 @@ struct Touches {
 }
 
 const GROUND_SPAN = 3;        // squares along x and along z a particle is tried against, at most
+const GROUND_SPAN_WIDE = 6;   // the same for a rigid body, which can be wider than a square
 const GROUND_FOLD = 0.0875;   // the tangent of 5°: a ridge flatter than this is no ridge (decision 106)
 const GROUND_SAME = 0.9962;   // the cosine of 5°: two ways out nearer than this are one
 
@@ -209,22 +210,32 @@ fn groundUnder(p: vec3f) -> vec4f {
   return vec4f(normal, dot(normal, b));
 }
 
-// Where a sphere at p touches the ground. It is tried against the triangles of the squares its
-// shadow falls on, GROUND_SPAN along each way at most: enough for a sphere no wider than two
-// squares. One that is under the ground is inside it, since the ground has one height at each
-// place: it is pushed back up, along the triangle over it, however deep it is.
+// Where a sphere at p touches the ground, for a particle: tried against GROUND_SPAN squares
+// along each way, enough while a square is no narrower than its radius, and not at all if one
+// read says it is above everything near (`groundClear`).
 fn groundTouches(p: vec3f, radius: f32) -> Touches {
+  if (groundClear(p, radius)) {
+    var none: Touches;
+    none.count = 0u;
+    return none;
+  }
+  return groundTouchesIn(p, radius, GROUND_SPAN);
+}
+
+// Where a sphere at p touches the ground. It is tried against the triangles of the squares its
+// shadow falls on, `span` along each way at most, those nearest to it. One that is under the
+// ground is inside it, since the ground has one height at each place: it is pushed back up,
+// along the triangle over it, however deep it is.
+fn groundTouchesIn(p: vec3f, radius: f32, span: i32) -> Touches {
   var touches: Touches;
   touches.count = 0u;
-  if (groundClear(p, radius)) {
-    return touches;
-  }
   let at = (p.xz - ground.origin) / ground.cell;
   let home = vec2i(floor(at));
   let part = at - floor(at);
   let reach = vec2f(radius) / ground.cell;
-  let low = max(vec2i(floor(at - reach)), vec2i(0));
-  let high = min(min(vec2i(floor(at + reach)), vec2i(ground.size) - 2), low + GROUND_SPAN - 1);
+  // the squares its shadow falls on; if they are more than `span`, those around the one it is over
+  let low = max(max(vec2i(floor(at - reach)), home - (span - 1) / 2), vec2i(0));
+  let high = min(min(vec2i(floor(at + reach)), vec2i(ground.size) - 2), low + span - 1);
   for (var row = low.y; row <= high.y; row++) {
     for (var column = low.x; column <= high.x; column++) {
       let square = vec2i(column, row);

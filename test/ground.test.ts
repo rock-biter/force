@@ -1,6 +1,5 @@
 import { PlaneGeometry } from 'three'
 import { describe, expect, it } from 'vitest'
-import { topsOf } from '../src/ground-textures.js'
 import { Ground, Particles, World } from '../src/index.js'
 
 // Only what runs before the GPU is touched: how the ground is met is checked by the demo of the
@@ -91,25 +90,36 @@ describe('Ground', () => {
     }
   })
 
+  it('takes other heights, and another grid or size, and counts each time', () => {
+    const ground = new Ground({ heights: [0, 0, 0, 0], rows: 2, columns: 2, size: [4, 4] })
+    const before = ground.version
+    ground.update({ heights: [1, 1, 1, 1] })
+    expect(ground.heightAt(0, 0)).toBe(1)
+    expect(ground.version).toBe(before + 1)
+    // another grid needs its heights, and what cannot be changes nothing
+    expect(() => ground.update({ rows: 3 })).toThrow(RangeError)
+    expect(() => ground.update({ heights: [0, Number.NaN, 0, 0] })).toThrow(RangeError)
+    expect(ground.rows).toBe(2)
+    expect(ground.version).toBe(before + 1)
+    ground.update({ heights: new Float32Array(9).fill(2), rows: 3, columns: 3, size: [8, 2] })
+    expect(ground.cell).toEqual([4, 1])
+    expect(ground.heightAt(3.9, 0.9)).toBe(2)
+    expect(() => new Ground().update({ heights: [0, 0, 0, 0] })).toThrow(Error)
+  })
+
+  it('refuses squares narrower than the least it was told, when told and after', () => {
+    const ground = new Ground({ heights: [0, 0, 0, 0], rows: 2, columns: 2, size: [1, 1] })
+    expect(() => ground.atLeast(2)).toThrow(RangeError)
+    ground.atLeast(0.5)
+    expect(() => ground.update({ size: [0.4, 1] })).toThrow(RangeError)
+    expect(ground.size).toEqual([1, 1])
+    ground.update({ size: [0.5, 1] })
+  })
+
   it('goes in a world, and takes none of its 6 walls', () => {
     const hills = new Ground({ heights: [0, 0, 0, 0], rows: 2, columns: 2, size: [4, 4] })
     const world = new World({ ground: hills, particles: { radius: 0.1 } })
     world.add(new Particles({ positions: new Float32Array([0, 1, 0, 1]) }))
     expect(world.isStarted).toBe(false)
-  })
-})
-
-describe('topsOf', () => {
-  it('gives each point the highest of the points two rows and two columns around it', () => {
-    // one peak in a flat grid: seen from two points away, and no farther
-    const heights = grid(7, 7, (column, row) => (column === 3 && row === 3 ? 5 : 0))
-    const tops = topsOf(heights, 7, 7)
-    const at = (column: number, row: number) => tops[column + row * 7]
-    expect(at(3, 3)).toBe(5)
-    expect(at(1, 1)).toBe(5)
-    expect(at(5, 5)).toBe(5)
-    expect(at(0, 3)).toBe(0)
-    expect(at(3, 6)).toBe(0)
-    expect(at(6, 6)).toBe(0)
   })
 })

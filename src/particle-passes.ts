@@ -268,26 +268,32 @@ export function makeParticlePasses(
     throw new Error('a ground with hills goes with pipelines made with `hills`, and only with them')
   }
   let groundValues: GPUBuffer | undefined
+  let groundNow = ground
+  /** Writes the grid of the ground: where it begins, how far apart its points are, how many. */
+  const writeGround = (given: GroundOnGpu) => {
+    if (!groundValues) return
+    const values = new ArrayBuffer(24) // the friction and the material after them stay
+    new Float32Array(values, 0, 4).set([...given.origin, ...given.cell])
+    new Uint32Array(values, 16, 2).set([given.columns, given.rows])
+    device.queue.writeBuffer(groundValues, 0, values)
+  }
   if (ground) {
     groundValues = device.createBuffer({
       size: 32,
       usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
     })
     buffers.push(groundValues)
-    const values = new ArrayBuffer(32)
-    new Float32Array(values, 0, 4).set([...ground.origin, ...ground.cell])
-    new Uint32Array(values, 16, 2).set([ground.columns, ground.rows])
-    device.queue.writeBuffer(groundValues, 0, values)
+    writeGround(ground)
   }
   /** The group of the ground for a pipeline that meets it: nothing, in a world with no hills. */
   const groundGroup = (p: GPUComputePipeline) =>
-    groundValues && ground
+    groundValues && groundNow
       ? device.createBindGroup({
           layout: p.getBindGroupLayout(1),
           entries: [
             { binding: 0, resource: { buffer: groundValues } },
-            { binding: 1, resource: ground.heights.createView() },
-            { binding: 2, resource: ground.tops.createView() },
+            { binding: 1, resource: groundNow.heights.createView() },
+            { binding: 2, resource: groundNow.tops.createView() },
           ],
         })
       : undefined
@@ -531,11 +537,12 @@ export function makeParticlePasses(
       table as GPUBuffer, // the one given, or its own
     ]),
   )
-  const groundOf = {
+  const groundGroups = () => ({
     levels: groundGroup(levelsKit),
     round: groundGroup(roundKit),
     finish: groundGroup(kit.finish),
-  }
+  })
+  let groundOf = groundGroups()
   // Where the particles meet the crates (grains.wgsl): on the positions the rounds leave.
   let meetingGroups: GPUBindGroup[] | undefined
   let grainsBuffer: GPUBuffer | undefined
@@ -901,6 +908,17 @@ export function makeParticlePasses(
       }
       // and for the bounce off the walls, in finish
       device.queue.writeBuffer(limit, 148, new Int32Array([sizes ? -1 : own]))
+    },
+
+    /**
+     * Gives the ground again, after it changed its grid or its size (decision 108): other
+     * textures, or the same with another place and other squares. For passes made with one.
+     */
+    setGround(given: GroundOnGpu) {
+      if (!groundValues) return
+      groundNow = given
+      writeGround(given)
+      groundOf = groundGroups()
     },
 
     /**
