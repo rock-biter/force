@@ -1,6 +1,6 @@
 # 107 · The slopes of the ground are walls to a body
 
-*Proposed · December 15, 2026 · Claude, building round bodies on a ground with hills ([chapter 147](../logbook/147-a-ball-down-a-hill.md)); it would settle what [decision 106](./106-how-things-meet-a-ground-with-hills.md) left open, where the contacts with the ground are kept. The user, the same day: to wait. It is one way it can be done; first the rigid bodies are finished, then this is weighed with the size of the ground and the rest. The code follows it meanwhile*
+*Accepted · December 15, 2026 · The user, on Claude's proposal. Written while building round bodies on a ground with hills ([chapter 147](../logbook/147-a-ball-down-a-hill.md)), it settles what [decision 106](./106-how-things-meet-a-ground-with-hills.md) left open, where the contacts with the ground are kept. The user waited to accept it until boxes too were built on it ([chapter 148](../logbook/148-a-crate-on-a-ridge.md)) and the ground could change ([chapter 149](../logbook/149-a-ground-given-again.md))*
 
 **Decision:** we will keep the contacts of a rigid body with a ground with hills as its contacts with a wall are kept: a set for each slope it touches, 4 at most, after its sets with the walls; and try a capsule at points along its core, 5 at most, no farther apart than it is wide.
 

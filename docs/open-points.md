@@ -93,10 +93,6 @@ and never run.
   [106](./decisions/106-how-things-meet-a-ground-with-hills.md). Built for particles, ropes, cloths and soft bodies ([chapter 146](./logbook/146-sand-on-hills.md)), for rigid
   balls and capsules ([chapter 147](./logbook/147-a-ball-down-a-hill.md)) and for boxes ([chapter 148](./logbook/148-a-crate-on-a-ridge.md)); its heights, its grid
   and its size can change while the world runs ([chapter 149](./logbook/149-a-ground-given-again.md)).
-- **[Decision 107](./decisions/107-the-slopes-of-the-ground-are-walls-to-a-body.md) is proposed, not accepted:** the slopes of the ground as walls to a body, 4 sets of
-  contacts, a capsule tried at points along its core. The user, December 15, 2026: to wait; it
-  is one way. To weigh now that the boxes are done, together with how large a ground can be and
-  the rest.
 - **A box on a ground with hills:** an edge of it across a ridge is pushed by its nearest face,
   not along the way between the two edges; ridges are tried under 8 squares each way at most.
 - **A crate slides 6% farther than its friction asks** on a slope of 20°, 3.20 m in 2 s for
@@ -109,7 +105,7 @@ and never run.
   layer, measured on a busy Mac. To measure on a quiet one and on a phone, and to find where it
   goes ([chapter 146](./logbook/146-sand-on-hills.md)).
 - **A ground finer than a particle** is refused: a particle is tried against 3 squares each way.
-  **Where the ground ends** things fall: walls of its own? **The demo on a phone:** not yet seen. Left open by the
+  **Where the ground ends** things fall: walls of its own? Left open by the
   three: the names of the options, holes, a material for each square, the cap on triangles for
   a body, where the contacts with the ground are kept.
 - **What the user wants of a ground with hills, later** (December 15, 2026; "only ideas"): a
@@ -130,7 +126,7 @@ and never run.
 
 ## Around the engine
 
-- **Safari and a phone:** a check of the last steps.
+- **Safari and a phone:** the ground with hills is checked on both: every scene of chapters 146 to 149 in Safari on the Mac, and the demo of the hills, with its image loaded as ground, on the user's iPhone (December 15, 2026: "it all runs"). Not timed there. The steps before those, 143 and 144, were not opened on a phone.
 - **A new series of benchmarks,** with the limits of each device; one day, side by side with three-avbd on the same demos.
 - **The manual:** pages on drawing with Babylon.js, raw WebGPU, TypeGPU, PixiJS 3D.
 - **Renderers:** helpers for three.js, as a second package or as examples ([decision 072](./decisions/072-no-three-js-where-we-simulate.md)); a pull request to three.js for buffers it did not make ([decision 012](./decisions/012-renderers-read-the-gpu-buffer.md)).
@@ -139,6 +135,8 @@ and never run.
 
 ## Closed
 
+- **December 15, 2026.** [Decision 107](./decisions/107-the-slopes-of-the-ground-are-walls-to-a-body.md) accepted by the user: the slopes of the ground are walls to a body,
+  4 sets of contacts, a capsule tried at points along its core.
 - **December 15, 2026, [chapter 149](./logbook/149-a-ground-given-again.md).** A ground whose size and fineness are set freely and whose
   heights are given again while the world runs; an image loaded as the ground in the demo; a
   rigid body wider than a square, tried against 6 squares in place of 3.
