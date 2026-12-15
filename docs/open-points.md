@@ -138,7 +138,7 @@ and never run.
 
 ## Around the engine
 
-- **Safari and a phone:** the ground with hills is checked on both: every scene of chapters 146 to 149 in Safari on the Mac, and the demo of the hills, with its image loaded as ground, on the user's iPhone (December 15, 2026: "it all runs"). Not timed there. The steps before those, 143 and 144, were not opened on a phone, nor the demos of the waves and of the ground that gives way.
+- **Safari and a phone:** the ground with hills is checked on both: every scene of chapters 146 to 149 in Safari on the Mac, and the demo of the hills, with its image loaded as ground, on the user's iPhone (December 15, 2026: "it all runs"). The demos of the waves and of the ground that gives way too, after the site was published with chapters 150 to 154 (December 15, 2026: "it all runs"). Not timed there. The steps before those, 143 and 144, were not opened on a phone.
 - **A new series of benchmarks,** with the limits of each device; one day, side by side with three-avbd on the same demos.
 - **The manual:** pages on drawing with Babylon.js, raw WebGPU, TypeGPU, PixiJS 3D.
 - **Renderers:** helpers for three.js, as a second package or as examples ([decision 072](./decisions/072-no-three-js-where-we-simulate.md)); a pull request to three.js for buffers it did not make ([decision 012](./decisions/012-renderers-read-the-gpu-buffer.md)).
