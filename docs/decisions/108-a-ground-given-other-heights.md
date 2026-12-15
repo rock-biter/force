@@ -12,6 +12,8 @@ Giving numbers again is all the first three need, and is simple: the heights are
 
 So from the CPU it is right for an image, a slider, a change now and then, and for a small ground moved at every frame; not for a large one. That one wants a shader that writes the texture. The second texture is therefore made by a compute pass already, and the first can be written by one: what is missing for that road is only to let a shader of the user's write it.
 
+A compute shader that writes a texture of 32-bit floats, and one that works out a second texture from it, on a ground of 1025 × 1025 points: tried with `examples/texture-probe/` on Chrome 158 and Safari 26.3.1 on the Mac, and on Safari 27.2 on the user's iPhone, with the same numbers on all three (December 15, 2026).
+
 ## Not chosen
 
 - **Only on the GPU, now:** right for a ground moved at every frame, but `heightAt` on the CPU would no longer know the heights, and three.js cannot write a texture of ours any more than it can read a buffer of ours ([decision 012](./012-renderers-read-the-gpu-buffer.md)). Later.

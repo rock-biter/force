@@ -95,7 +95,7 @@ Open [the texture probe](../../examples/texture-probe/main.ts) in a browser. It 
 - [WebGPU Shading Language, `textureLoad`](https://www.w3.org/TR/WGSL/#textureload): what it reads, and its overloads; [`textureStore`](https://www.w3.org/TR/WGSL/#texturestore) and the [reserved words](https://www.w3.org/TR/WGSL/#reserved-words).
 - [WebGPU, limits](https://www.w3.org/TR/webgpu/#limits): `maxSampledTexturesPerShaderStage` 16, `maxStorageBuffersPerShaderStage` 8, `maxTextureDimension2D` 8192.
 - [WebGPU, texture format capabilities](https://www.w3.org/TR/webgpu/#texture-format-caps): `r32float` is "unfilterable-float" unless `float32-filterable` is enabled.
-- Our own runs of the texture probe: Chrome 158 and Safari 26.3.1 on a Mac M1, Safari 27.2 on an iPhone 16 Pro, December 15, 2026.
+- Our own runs of the texture probe, reading and writing: Chrome 158 and Safari 26.3.1 on a Mac M1, Safari 27.2 on an iPhone 16 Pro, December 15, 2026.
 
 ## For an article or video
 
