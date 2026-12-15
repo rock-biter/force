@@ -96,7 +96,9 @@ and so do [particles](./docs/logbook/140-a-marble-on-a-floor.md) off walls and b
 [two demos](./docs/logbook/141-eight-cubes-eight-balls.md) show friction and bounce side by side.
 Since then, [nine odd things](./docs/logbook/143-ten-oddities.md) the manual had found are
 cured: a body asleep that was moved now wakes, and a wrong number is refused at the line that
-gives it. Next, particles that sleep, a cloth that slides too well and a crate that stops too
+gives it. A [study](./docs/logbook/144-asleep-in-name-only.md) of how engines let particles at rest
+sleep found that they only freeze them, and what a real sleep would save here; trying it is put
+off. Next, a cloth that slides too well and a crate that stops too
 soon on particles, or large rigid bodies: all that is open is in [one list](./docs/open-points.md).
 The whole story is in the [logbook](./docs/README.md).
 

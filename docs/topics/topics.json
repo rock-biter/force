@@ -1914,7 +1914,8 @@
         "docs/logbook/105-a-hand-that-is-a-body.md",
         "docs/logbook/116-gravity-and-ground-in-other-engines.md",
         "docs/logbook/117-more-than-one-gravity.md",
-        "docs/logbook/143-ten-oddities.md"
+        "docs/logbook/143-ten-oddities.md",
+        "docs/logbook/144-asleep-in-name-only.md"
       ],
       "code": ["src/shaders/bodies.wgsl", "src/shaders/particles/finish-limit.wgsl"]
     },
@@ -3171,7 +3172,8 @@
         "self-collision",
         "cloth-surface-contact",
         "sdf-collision",
-        "particle-rigid-bodies"
+        "particle-rigid-bodies",
+        "particle-sleeping"
       ],
       "citedIn": [
         "docs/logbook/004-the-detour.md",
@@ -3189,7 +3191,8 @@
         "docs/logbook/077-the-surface-of-a-cloth.md",
         "docs/logbook/083-a-die-on-the-table.md",
         "docs/logbook/086-who-moves-whom.md",
-        "docs/logbook/096-a-pile-that-never-rests.md"
+        "docs/logbook/096-a-pile-that-never-rests.md",
+        "docs/logbook/144-asleep-in-name-only.md"
       ],
       "url": "https://doi.org/10.1145/2601097.2601152",
       "authors": "Miles Macklin, Matthias Müller, Nuttapong Chentanez, Tae-Yong Kim",
@@ -3964,7 +3967,8 @@
         "docs/logbook/119-ropes-and-cloths-in-other-engines.md",
         "docs/logbook/131-the-shapes-of-other-engines.md",
         "docs/topics/collider-shape.md",
-        "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md"
+        "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md",
+        "docs/logbook/144-asleep-in-name-only.md"
       ],
       "url": "https://github.com/jrouwe/JoltPhysics"
     },
@@ -5585,7 +5589,8 @@
         "docs/logbook/085-two-engines-on-webgpu.md",
         "docs/logbook/088-crates-on-the-gpu.md",
         "docs/logbook/089-crates-that-hold.md",
-        "docs/logbook/090-what-a-step-costs.md"
+        "docs/logbook/090-what-a-step-costs.md",
+        "docs/logbook/144-asleep-in-name-only.md"
       ]
     },
     {
@@ -7058,7 +7063,8 @@
         "docs/logbook/131-the-shapes-of-other-engines.md",
         "docs/topics/collider-shape.md",
         "docs/logbook/132-capsules.md",
-        "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md"
+        "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md",
+        "docs/logbook/144-asleep-in-name-only.md"
       ],
       "url": "https://github.com/sbobyn/three-avbd",
       "claudeRead": "parts"
@@ -8264,7 +8270,8 @@
         "sleeping",
         "stiff-stacks",
         "mixed-particle-sizes",
-        "rest-pose-filter"
+        "rest-pose-filter",
+        "particle-sleeping"
       ],
       "citedIn": [
         "docs/logbook/032-two-kinds-of-bounce.md",
@@ -8277,7 +8284,8 @@
         "docs/decisions/040-damping-and-drag.md",
         "docs/logbook/071-the-gate.md",
         "docs/logbook/072-read-to-the-end.md",
-        "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md"
+        "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md",
+        "docs/logbook/144-asleep-in-name-only.md"
       ],
       "url": "https://github.com/NVIDIAGameWorks/FleX/blob/master/include/NvFlex.h",
       "authors": "NVIDIA",
@@ -8630,8 +8638,12 @@
       "since": {
         "mentioned": "2026-11-25"
       },
-      "about": ["mixed-particle-sizes", "self-collision"],
-      "citedIn": ["docs/logbook/048-big-and-small.md", "docs/logbook/072-read-to-the-end.md"],
+      "about": ["mixed-particle-sizes", "self-collision", "particle-sleeping"],
+      "citedIn": [
+        "docs/logbook/048-big-and-small.md",
+        "docs/logbook/072-read-to-the-end.md",
+        "docs/logbook/144-asleep-in-name-only.md"
+      ],
       "url": "https://www.sidefx.com/docs/houdini/nodes/dop/vellumsolver.html",
       "authors": "SideFX",
       "claudeRead": "parts"
@@ -11575,7 +11587,8 @@
       "citedIn": [
         "docs/logbook/096-a-pile-that-never-rests.md",
         "unified-particle-physics-paper",
-        "docs/logbook/100-a-net-in-no-wind.md"
+        "docs/logbook/100-a-net-in-no-wind.md",
+        "docs/logbook/144-asleep-in-name-only.md"
       ]
     },
     {
@@ -12282,7 +12295,10 @@
         "mentioned": "2026-12-07"
       },
       "related": ["counting-sort", "prefix-sum"],
-      "citedIn": ["docs/logbook/125-particles-that-come-and-go.md"],
+      "citedIn": [
+        "docs/logbook/125-particles-that-come-and-go.md",
+        "docs/logbook/144-asleep-in-name-only.md"
+      ],
       "code": ["src/shaders/particles/book-count.wgsl", "src/shaders/particles/comings.wgsl"]
     },
     {
@@ -12961,6 +12977,86 @@
       "url": "https://www.engineeringtoolbox.com/friction-coefficients-d_778.html",
       "authors": "The Engineering ToolBox",
       "year": 2004,
+      "claudeRead": "parts"
+    },
+    {
+      "id": "particle-sleeping",
+      "kind": "concept",
+      "title": "Sleep for particles",
+      "summary": "Not doing the work of a particle at rest: in the particle engines we read it is only a freeze, which stops drift and saves no time",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-15"
+      },
+      "partOf": "sleeping",
+      "related": ["positional-drift", "stream-compaction"],
+      "citedIn": ["docs/logbook/144-asleep-in-name-only.md"]
+    },
+    {
+      "id": "obi-solver-manual",
+      "kind": "docs",
+      "title": "Obi manual: the solver",
+      "summary": "Its sleep threshold freezes a particle below a kinetic energy, and says plainly that this saves no performance",
+      "area": "engine",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-15"
+      },
+      "about": ["particle-sleeping"],
+      "citedIn": ["docs/logbook/144-asleep-in-name-only.md"],
+      "url": "http://obi.virtualmethodstudio.com/manual/7.0/obisolver.html",
+      "authors": "Virtual Method",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "three-avbd-sleeping-design",
+      "kind": "docs",
+      "title": "three-avbd: SLEEPING_AND_DISPATCH_DESIGN.md",
+      "summary": "Rigid bodies sleep by island and exit early from each pass; particles never sleep; compacting the awake into a list is designed and put off",
+      "area": "engine",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-15"
+      },
+      "partOf": "three-avbd",
+      "about": ["sleeping", "particle-sleeping", "stream-compaction", "indirect-dispatch"],
+      "citedIn": ["docs/logbook/144-asleep-in-name-only.md"],
+      "url": "https://github.com/sbobyn/three-avbd/blob/main/docs/SLEEPING_AND_DISPATCH_DESIGN.md",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "jolt-soft-body-motion",
+      "kind": "code",
+      "title": "Jolt: SoftBodyMotionProperties.cpp",
+      "summary": "A soft body sleeps whole: when its fastest vertex stays under a speed for half a second, and then it is not updated at all",
+      "area": "engine",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-15"
+      },
+      "partOf": "jolt",
+      "about": ["sleeping", "particle-sleeping"],
+      "citedIn": ["docs/logbook/144-asleep-in-name-only.md"],
+      "url": "https://github.com/jrouwe/JoltPhysics/blob/master/Jolt/Physics/SoftBody/SoftBodyMotionProperties.cpp",
+      "authors": "Jorrit Rouwe",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "physx-particle-system-sim",
+      "kind": "code",
+      "title": "PhysX 5: ScParticleSystemSim.cpp",
+      "summary": "A particle system of PhysX 5 never sleeps: isSleeping returns false, and the check for sleep is empty",
+      "area": "engine",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-15"
+      },
+      "partOf": "physx",
+      "about": ["particle-sleeping"],
+      "citedIn": ["docs/logbook/144-asleep-in-name-only.md"],
+      "url": "https://github.com/NVIDIA-Omniverse/PhysX/blob/main/physx/source/simulationcontroller/src/ScParticleSystemSim.cpp",
+      "authors": "NVIDIA",
       "claudeRead": "parts"
     }
   ]

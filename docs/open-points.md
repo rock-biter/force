@@ -1,6 +1,6 @@
 # Open points
 
-*Updated December 15, 2026 · chapter 143*
+*Updated December 15, 2026 · chapter 144*
 
 Everything we left behind on the way: faults found and not understood, things asked for and not
 built, questions a decision left open. One list, so that nothing is lost between two sessions.
@@ -39,7 +39,14 @@ and never run.
 
 ## Particles
 
-- **Sleep for particles:** first on the user's road ([decision 064](./decisions/064-a-particle-that-hardly-moved-stays.md)).
+- **Sleep for particles:** first on the user's road ([decision 064](./decisions/064-a-particle-that-hardly-moved-stays.md)). Studied in
+  [chapter 144](./logbook/144-asleep-in-name-only.md): no engine we read skips the work of single particles; here it could take a
+  heap of 100 000 at rest from 15 ms a step to 2. **Put off by the user, December 15, 2026:** not
+  to try now, to take up again later. What there is to try then: a count of calm steps in the
+  upper half of the level, threads that stop at once, a mark for each cell to wake.
+  Open: what waking costs, a pile half asleep, a particle asleep under a crate, ropes and cloths.
+- **A held particle still works out its level,** reading its neighbours: all held, 100 000 take
+  3.9 ms a step, 1.9 with the levels off ([chapter 144](./logbook/144-asleep-in-name-only.md)). Whether it needs one.
 - **Thresholds by size,** not absolute speeds ([decisions 060](./decisions/060-what-is-at-rest-sleeps.md), [062](./decisions/062-a-particle-that-moves-wakes-a-crate.md)).
 - **Friction, again:** particles do not roll; a rolling resistance for each material ([decisions 063](./decisions/063-friction-between-a-particle-and-a-block.md), [067](./decisions/067-a-ball-resists-rolling.md)).
 - **Bounce:** never between two particles; of ropes and cloths off walls, not measured; what share
