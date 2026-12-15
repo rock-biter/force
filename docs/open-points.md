@@ -91,7 +91,8 @@ and never run.
 - **A ground with hills:** asked by the user, December 15, 2026, ahead of the order of
   [decision 091](./decisions/091-the-order-of-new-shapes.md). Studied in [chapter 145](./logbook/145-a-ground-with-hills.md), decided in [104](./decisions/104-a-ground-with-hills-as-a-grid-of-heights.md), [105](./decisions/105-heights-in-a-texture.md) and
   [106](./decisions/106-how-things-meet-a-ground-with-hills.md). To build, in this order: particles, balls and capsules, boxes. First of all, to
-  check: a texture of floats read by a compute shader on Safari and a phone. Left open by the
+  check: a texture of floats read by a compute shader on a phone. On Safari on the Mac it is
+  read, also beside 8 storage buffers (December 15, 2026). Left open by the
   three: the names of the options, holes, a material for each square, the cap on triangles for
   a body, where the contacts with the ground are kept.
 - **A ground** not at y = 0, not level; changed while the world runs ([decision 079](./decisions/079-a-ground-one-adds.md)).

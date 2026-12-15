@@ -23,7 +23,7 @@ No shader of ours may use more than 8 storage buffers ([decision 052](./052-room
 
 ## Still open
 
-Whether Safari and a phone read it: to check before anything is built on it. Whether the engine takes a texture the user made, or only numbers.
+Whether a phone reads it: to check before anything is built on it. Safari on the Mac does (26.3.1, December 15, 2026): the same page as in Chrome gave the same numbers, also from a shader with 8 storage buffers beside the texture, and a ground of 1025 × 1025 points. But Safari on the Mac passing has not meant the iPhone passing before ([chapter 069](../logbook/069-three-walls.md)). Whether the engine takes a texture the user made, or only numbers.
 
 ## Revisit if
 
