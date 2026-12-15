@@ -981,28 +981,16 @@ export class World {
     // A ground with hills that was given other heights (decision 108): they are written, and
     // for these steps every body finds its contacts with the ground again, awake.
     const hills = this.options.ground
-    let reshaped = hills?.heights !== undefined && hills.version !== this.groundWritten
+    const reshaped = hills?.heights !== undefined && hills.version !== this.groundWritten
+    // Whether the ground given is another one, of another grid or size, and not the same ground
+    // gone to other heights: then it carries nothing to where it is now (decision 110).
+    let another = false
     if (hills && reshaped) {
-      if (this.writeGround(this.device, hills)) {
-        // another grid, or another size: the passes are told
+      another = this.writeGround(this.device, hills)
+      if (another) {
         bodyPasses.setGround(this.groundOnGpu, this.rowOf(hills.material))
         if (this.groundOnGpu) this.particlePasses?.setGround(this.groundOnGpu)
       }
-    }
-    // And one whose heights a shader writes (decision 109): it runs now, on the GPU, with the
-    // time these steps begin at.
-    if (hills && this.groundTextures?.animated) {
-      reshaped =
-        this.groundTextures.drive({
-          origin: hills.origin,
-          cell: hills.cell,
-          time: this.time,
-          values: hills.values,
-        }) || reshaped
-    }
-    if (reshaped) {
-      bodyPasses.groundChanged(true)
-      bodyPasses.wake()
     }
     // What was added or commanded since the last steps, then the steps. A body of which only a
     // few numbers changed keeps the rest as the GPU has it, and wakes.
@@ -1025,13 +1013,12 @@ export class World {
       bodyPasses.setCount(this.told)
     }
     const particles = this.particlePasses
+    // Sets that came or left since the last steps: marked by their names, then sorted, those in
+    // first, in every row for these steps (decision 087).
+    let comings: typeof this.comings = []
     if (particles) {
-      // The passes of the particles, with those of the bodies taking their turns among them.
-      const encoder = this.device.createCommandEncoder()
-      // Sets that came or left since the last steps: marked by their names, then sorted, those in
-      // first, in every row for these steps (decision 087).
       if (this.comings.length > 0) {
-        particles.comings(encoder, this.comings)
+        comings = this.comings
         this.comings = []
         particles.setPresent(this.present, true)
         this.sorting = true
@@ -1039,17 +1026,53 @@ export class World {
         particles.setPresent(this.present, false)
         this.sorting = false
       }
-      // The hand on a cloth: where it is at each substep of these steps, and each step reads its own.
-      const substeps = this.substeps
-      if (this.hand) this.hand.path(steps, substeps)
-      for (let s = 0; s < steps; s++) {
+    }
+    // The hand on a cloth: where it is at each substep of these steps, and each step reads its own.
+    const substeps = this.substeps
+    if (particles && this.hand) this.hand.path(steps, substeps)
+    /**
+     * Sends the steps from `first` up to `last`, which is left out, to the GPU: the passes of
+     * the particles, with those of the bodies taking their turns among them, or the bodies alone.
+     */
+    const send = (first: number, last: number) => {
+      if (!particles) {
+        bodyPasses.run(last - first)
+        return
+      }
+      const encoder = this.device.createCommandEncoder()
+      if (first === 0 && comings.length > 0) particles.comings(encoder, comings)
+      for (let s = first; s < last; s++) {
         particles.encode(encoder, Math.min(s * substeps, HAND_ROOM - substeps))
       }
       this.device.queue.submit([encoder.finish()])
-    } else {
-      bodyPasses.run(steps)
     }
-    if (reshaped) bodyPasses.groundChanged(false)
+    // A ground with hills that changes is another at each step, so each such step is sent alone:
+    // the ground is written, the bodies are told that it moves and all wake, the step runs.
+    const textures = this.groundTextures
+    if (hills && textures?.animated) {
+      // a shader writes its heights (decision 109): before each step, with the time of that step
+      for (let s = 0; s < steps; s++) {
+        textures.drive({
+          origin: hills.origin,
+          cell: hills.cell,
+          time: this.time + s * this.clock.step,
+          values: hills.values,
+        })
+        bodyPasses.groundChanged(true, !another)
+        bodyPasses.wake()
+        send(s, s + 1)
+      }
+      bodyPasses.groundChanged(false)
+    } else if (reshaped) {
+      // it was given other heights as numbers (decision 108): it goes to them in the first step
+      bodyPasses.groundChanged(true, !another)
+      bodyPasses.wake()
+      send(0, 1)
+      bodyPasses.groundChanged(false)
+      if (steps > 1) send(1, steps)
+    } else {
+      send(0, steps)
+    }
     this.steps += steps
   }
 
@@ -1194,6 +1217,13 @@ export class World {
     const { heights, columns, rows } = hills
     if (!heights) return false
     const before = this.groundOnGpu
+    const same =
+      this.groundTextures !== undefined &&
+      before !== undefined &&
+      before.columns === columns &&
+      before.rows === rows &&
+      before.cell[0] === hills.cell[0] &&
+      before.cell[1] === hills.cell[1]
     if (!this.groundTextures || before?.columns !== columns || before?.rows !== rows) {
       this.groundTextures?.destroy()
       this.groundTextures = makeGroundTextures(device, columns, rows)
@@ -1203,17 +1233,14 @@ export class World {
         this.groundTextures.animate(hills.shader).catch(() => {})
       }
     }
-    this.groundTextures.write(heights)
+    // the same ground at other heights moves to them; another grid or size is another ground
+    this.groundTextures.write(heights, same)
     this.groundWritten = hills.version
-    const same =
-      before !== undefined &&
-      before.heights === this.groundTextures.heights &&
-      before.cell[0] === hills.cell[0] &&
-      before.cell[1] === hills.cell[1]
     if (same) return false
     this.groundOnGpu = {
       heights: this.groundTextures.heights,
       tops: this.groundTextures.tops,
+      previous: this.groundTextures.previous,
       columns,
       rows,
       origin: hills.origin,

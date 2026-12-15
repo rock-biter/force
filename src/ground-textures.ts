@@ -12,6 +12,8 @@ export interface GroundOnGpu {
   heights: GPUTexture
   /** For each point, the highest of the points two rows and two columns around it. */
   tops: GPUTexture
+  /** The heights the ground had before those it has now: for a ground that moves (decision 110). */
+  previous: GPUTexture
   columns: number
   rows: number
   /** The x and the z of the first height, in meters. */
@@ -24,11 +26,15 @@ export interface GroundOnGpu {
 export interface GroundTextures {
   heights: GPUTexture
   tops: GPUTexture
+  /** The heights there were before the last ones given: see `write` and `drive`. */
+  previous: GPUTexture
   /**
    * Gives the heights, `rows × columns` numbers, row after row: they are written in the first
-   * texture, and a compute pass works out the second from it, on the GPU.
+   * texture, and a compute pass works out the second from it, on the GPU. Those there were are
+   * kept in `previous`; unless `moved` is false, for a ground that is another, not the same one
+   * gone elsewhere: then `previous` is given the new heights too.
    */
-  write(heights: Float32Array): void
+  write(heights: Float32Array, moved?: boolean): void
   /**
    * Has the heights written by a shader from now on (decision 109): WGSL with a function
    * `fn height(place: vec2f, base: f32, time: f32) -> f32`. The heights given with `write` are
@@ -80,6 +86,11 @@ export function makeGroundTextures(
     })
   const heights = texture()
   const tops = texture()
+  const previous = texture()
+  let filled = false // whether the heights were ever given: before that, nothing was there
+  /** Keeps the heights there are as those of before, ahead of what writes new ones. */
+  const keep = (encoder: GPUCommandEncoder) =>
+    encoder.copyTextureToTexture({ texture: heights }, { texture: previous }, [columns, rows])
   let pipeline = pipelines.get(device)
   if (!pipeline) {
     pipeline = device.createComputePipeline({
@@ -119,7 +130,8 @@ export function makeGroundTextures(
   return {
     heights,
     tops,
-    write(data) {
+    previous,
+    write(data, moved = true) {
       if (data.length !== columns * rows) {
         throw new RangeError(
           `a ground of ${columns} × ${rows} has ${columns * rows} heights, got ${data.length}`,
@@ -129,6 +141,15 @@ export function makeGroundTextures(
       // with a shader, the numbers are what it starts from, and it writes the heights itself
       if (base) upload(base, data)
       if (writer) return
+      // those of before, kept; or, for another ground, the same as the new
+      if (moved && filled) {
+        const before = device.createCommandEncoder()
+        keep(before)
+        device.queue.submit([before.finish()])
+      } else {
+        upload(previous, data)
+      }
+      filled = true
       upload(heights, data)
       const encoder = device.createCommandEncoder()
       encodeTops(encoder)
@@ -188,6 +209,8 @@ export function makeGroundTextures(
       for (let k = 0; k < 8; k++) data[8 + k] = values[k] ?? 0
       device.queue.writeBuffer(writer.frame, 0, data)
       const encoder = device.createCommandEncoder()
+      keep(encoder)
+      filled = true
       const pass = encoder.beginComputePass()
       pass.setPipeline(writer.pipeline)
       pass.setBindGroup(0, writer.group)
@@ -224,6 +247,7 @@ export function makeGroundTextures(
     destroy() {
       heights.destroy()
       tops.destroy()
+      previous.destroy()
       base?.destroy()
       writer?.frame.destroy()
     },

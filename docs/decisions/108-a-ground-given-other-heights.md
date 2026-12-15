@@ -22,7 +22,7 @@ A compute shader that writes a texture of 32-bit floats, and one that works out 
 
 ## Consequences
 
-- To the engine the ground moves all at once. It gives no speed to what lies on it: a ground that rises under a crate finds the crate inside it, and puts it out slowly. A slow swell works; a fast wave does not throw things.
+- When this was built, to the engine the ground moved all at once, and gave no speed to what lies on it: a ground that rose under a crate found the crate inside it, and put it out slowly. Since [decision 110](./110-a-ground-that-moves-carries.md) a ground of the same grid and size carries what lies on it.
 - Walls stay where they are: a ground made wider needs its walls given again, with `clear` and `init`.
 - A level ground cannot be given heights: its world compiled no shader that reads them.
 - Squares narrower than the radius of the particles are refused at the line that asks for them.

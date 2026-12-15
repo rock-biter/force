@@ -295,7 +295,8 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
     ? device.createBindGroupLayout({
         entries: [
           entry(1, 'uniform'),
-          ...[2, 3].map(
+          // its heights, the highest near each point, and the heights it had before
+          ...[2, 3, 4].map(
             (binding): GPUBindGroupLayoutEntry => ({
               binding,
               visibility: GPUShaderStage.COMPUTE,
@@ -632,16 +633,20 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
           { binding: 1, resource: { buffer: groundValues } },
           { binding: 2, resource: ground.heights.createView() },
           { binding: 3, resource: ground.tops.createView() },
+          { binding: 4, resource: ground.previous.createView() },
         ],
       })
     },
     /**
      * Says that the ground was given other heights (decision 108): while it is said, the steps
      * find the contacts of every body with the ground again, also of those that have not moved.
-     * Say it before the steps that follow the change, and unsay it after them.
+     * With `moving`, the ground goes to those heights from the ones before in the step that
+     * follows, and carries what lies on it (decision 110): say it for one step alone. Say it
+     * before the steps that follow the change, and unsay it after them.
      */
-    groundChanged(changed: boolean) {
-      device.queue.writeBuffer(params, 16, new Uint32Array([groundSets | (changed ? 0x100 : 0)]))
+    groundChanged(changed: boolean, moving = false) {
+      const flags = (changed ? 0x100 : 0) | (changed && moving ? 0x200 : 0)
+      device.queue.writeBuffer(params, 16, new Uint32Array([groundSets | flags]))
     },
     /** Whether the passes were made for a ground with hills. */
     hills: options.hills === true,

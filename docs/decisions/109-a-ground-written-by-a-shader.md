@@ -25,9 +25,9 @@ A function that does not compile is refused when it is given, with the line and 
 ## Consequences
 
 - With a shader, the heights are on the GPU alone. `heights` and `heightAt` say those last given as numbers until `read`, which takes a frame or two.
-- The shader runs once for each `update` or `run`, with the time at its start, not once a step.
+- The shader ran once for each `update` or `run` when this was built; since [decision 110](./110-a-ground-that-moves-carries.md) it runs before each step, with the time of that step.
 - Every body is awake while the ground moves, and finds its contacts with it again at each step.
-- The ground still gives no speed to what lies on it ([decision 108](./108-a-ground-given-other-heights.md)). Under a swell that rises 0.3 m/s the sand stays on the ground, and 4 rigid bodies of 60 had their center a few centimeters under it.
+- The ground gave no speed to what lies on it when this was built ([decision 108](./108-a-ground-given-other-heights.md)): under a swell that rises 0.3 m/s the sand stayed on the ground, and 4 rigid bodies of 60 had their center a few centimeters under it. Cured by [decision 110](./110-a-ground-that-moves-carries.md).
 - A function that gives a number that is not one, or squares it cannot keep, is not checked: the ground is then what it says.
 
 ## Still open

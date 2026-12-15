@@ -11732,7 +11732,8 @@
         "docs/decisions/070-a-body-as-who-uses-the-engine-says-it.md",
         "docs/logbook/107-a-world-of-bodies.md",
         "docs/logbook/122-walls-that-bodies-meet.md",
-        "docs/logbook/124-a-solar-system.md"
+        "docs/logbook/124-a-solar-system.md",
+        "docs/logbook/151-a-ground-that-carries.md"
       ],
       "code": ["src/bodies.ts", "src/shaders/bodies.wgsl", "src/world.ts", "examples/world/main.ts"]
     },
@@ -11835,7 +11836,8 @@
         "docs/logbook/147-a-ball-down-a-hill.md",
         "docs/logbook/148-a-crate-on-a-ridge.md",
         "docs/logbook/149-a-ground-given-again.md",
-        "docs/logbook/150-a-ground-that-waves.md"
+        "docs/logbook/150-a-ground-that-waves.md",
+        "docs/logbook/151-a-ground-that-carries.md"
       ],
       "code": [
         "src/ground.ts",

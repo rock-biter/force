@@ -114,8 +114,9 @@ export class Ground {
    * Gives a ground with hills other heights, and another grid or another size if they are said
    * (decision 108): only what is given changes. It can be called while the world runs: the world
    * writes the heights on the GPU before its next steps, wakes the bodies that sleep, and finds
-   * their contacts with the ground again. What ends up under the new ground is put back on it.
-   * The ground does not carry what lies on it: to the engine it has moved all at once.
+   * their contacts with the ground again. The same grid and size at other heights is the same
+   * ground gone there over the next step, and it carries what lies on it (decision 110); with
+   * another grid or size it is another ground, and what ends up under it is put back on it.
    *
    * @throws {Error} For a level ground: its world was made with no shader that reads heights.
    * @throws {RangeError} If the grid cannot be, or its squares are narrower than the radius of
@@ -133,8 +134,8 @@ export class Ground {
   }
 
   /**
-   * Has the heights written by a shader, on the GPU, before the steps of every `update` or `run`
-   * of its world (decision 109): for a ground that moves at every frame. `code` is WGSL with a
+   * Has the heights written by a shader, on the GPU, before every step of its world (decision
+   * 109): for a ground that moves at every frame. `code` is WGSL with a
    * function that says how high a point is:
    *
    *     fn height(place: vec2f, base: f32, time: f32) -> f32
@@ -145,8 +146,8 @@ export class Ground {
    * no code the shader is taken away, and the ground stays as it last was.
    *
    * The heights are then on the GPU alone: `heights` and `heightAt` go on saying those last
-   * given as numbers, until `read`. And the ground still carries nothing: it gives no speed to
-   * what lies on it.
+   * given as numbers, until `read`. The shader runs before each step, and the ground carries
+   * what lies on it from the heights of one step to those of the next (decision 110).
    *
    * Resolves when the shader is compiled: at once, before `init`, which compiles it.
    *

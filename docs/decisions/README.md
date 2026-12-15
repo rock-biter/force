@@ -122,6 +122,7 @@ The choices that shape FORCE, one per page: what we decided, why, what we left o
 | 107 | [The slopes of the ground are walls to a body](./107-the-slopes-of-the-ground-are-walls-to-a-body.md) | Accepted | December 15, 2026 |
 | 108 | [A ground given other heights while the world runs](./108-a-ground-given-other-heights.md) | Accepted | December 15, 2026 |
 | 109 | [A ground written by a shader](./109-a-ground-written-by-a-shader.md) | Accepted | December 15, 2026 |
+| 110 | [A ground that moves carries what lies on it](./110-a-ground-that-moves-carries.md) | Accepted | December 15, 2026 |
 
 ## Rules
 

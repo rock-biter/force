@@ -1,6 +1,6 @@
 # Open points
 
-*Updated December 15, 2026 · chapter 150*
+*Updated December 15, 2026 · chapter 151*
 
 Everything we left behind on the way: faults found and not understood, things asked for and not
 built, questions a decision left open. One list, so that nothing is lost between two sessions.
@@ -112,10 +112,11 @@ and never run.
   ground changed in real time, with bulges and digs, also by the bodies that move on it; a ground
   moved at every frame by a noise; very large places, as a ground in chunks, or one that moves
   with what is looked at, its texture written again. A shader
-  that writes the heights is built ([chapter 150](./logbook/150-a-ground-that-waves.md)). What is still missing: the speed of the
-  ground, for what lies on it, which comes next: rigid bodies sink a few centimeters into a
-  ground that rises 0.3 m/s; a shader that reads what it wrote, or a part of the grid given
-  alone, to dig; the same function for the shader that draws.
+  that writes the heights is built ([chapter 150](./logbook/150-a-ground-that-waves.md)), and a ground that moves carries the rigid
+  bodies on it ([chapter 151](./logbook/151-a-ground-that-carries.md)). What is still missing: a shader that reads what it wrote, or a
+  part of the grid given alone, to dig; the same function for the shader that draws.
+- **Particles on a ground that moves** follow it within 2 to 8 mm, with a speed 5% short: they
+  are not given how far it goes. **A ground that moves sideways,** as a belt: not built.
 - **A pipeline of one's own for the ground,** as an option beside the function of `ground.animate`:
   asked by the user accepting [decision 109](./decisions/109-a-ground-written-by-a-shader.md) (December 15, 2026), for behaviours a function of
   place and time cannot say, and more control. What it takes: the texture of the heights given
@@ -141,6 +142,8 @@ and never run.
 
 ## Closed
 
+- **December 15, 2026, [chapter 151](./logbook/151-a-ground-that-carries.md).** The speed of the ground: rigid bodies no longer sink into a
+  ground that rises. [Decision 110](./decisions/110-a-ground-that-moves-carries.md) accepted by the user.
 - **December 15, 2026, [chapter 150](./logbook/150-a-ground-that-waves.md).** A ground written by a shader on the GPU, at every frame, and read
   back; waves in the demo. [Decision 109](./decisions/109-a-ground-written-by-a-shader.md) accepted by the user.
 - **December 15, 2026.** [Decision 107](./decisions/107-the-slopes-of-the-ground-are-walls-to-a-body.md) accepted by the user: the slopes of the ground are walls to a body,

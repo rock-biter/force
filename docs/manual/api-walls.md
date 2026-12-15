@@ -195,9 +195,14 @@ ground.update({ heights })
 
 What to know of it:
 
-- **The ground carries nothing.** To the engine it moves all at once, and gives no speed to what
-  lies on it. A ground that rises slowly lifts things; one that rises fast finds them inside it,
-  and puts them out over a few steps. A wave does not throw a crate.
+- **The ground carries what lies on it** ([decision 110](../decisions/110-a-ground-that-moves-carries.md)).
+  The same grid and size at other heights is the same ground gone there over the next step: a
+  rigid body on it goes up or down with it, at its speed, and goes on when it stops, as on a
+  lift. Measured: on a ground rising 0.3 m/s or 1 m/s, or sinking 0.5 m/s, a ball, a crate and a
+  capsule stay at their distance from it to 0.2 mm. Particles follow within 2 to 8 mm. It moves
+  up and down only: a wave that travels drags nothing sideways.
+- **Another grid or another size is another ground:** it carries nothing to where it is. What
+  ends up inside it is put out over a few steps.
 - **What it costs.** The heights are copied, checked, sent to the GPU, and a compute pass works
   out a second texture from them. With 20 000 particles on the ground, a step with the heights
   given again took about 1 ms more than one without up to 257 × 257 points, about 3 ms at
@@ -215,7 +220,7 @@ What to know of it:
 
 For a ground that moves at every frame, numbers from JavaScript are too slow on a large grid.
 `animate` takes a piece of WGSL instead, with a function that says how high a point is, and the
-engine runs it on the GPU before the steps of every `update` or `run`
+engine runs it on the GPU before every step
 ([decision 109](../decisions/109-a-ground-written-by-a-shader.md)). It is a fragment shader for
 heights: given a place, a height.
 
@@ -232,7 +237,7 @@ ground.values.set([0.3, 1]) // value(0): how high, in meters; value(1): how fast
 | --- | --- |
 | `place` | The x and the z of the point, in meters. |
 | `base` | The height the point has from the numbers given with `new Ground` or `update`: the shader can add to hills, or to an image. |
-| `time` | The seconds of simulated time, at the start of this `update` or `run`. |
+| `time` | The seconds of simulated time at the step that follows: the shader runs before each step. |
 | `value(k)` | Number k of `ground.values`, from 0 to 7: what a slider changes, with no new shader. |
 
 The code can have other functions of its own, a noise for one. `await ground.animate()` takes the
@@ -253,9 +258,8 @@ What to know of it:
 - **Code that does not compile** makes `animate` reject with an `Error` that says the line and
   what the compiler found, and the ground stays as it was. Before `init`, the code is kept and
   `init` compiles it.
-- **It carries nothing,** as with `update`: under a swell that rose at 0.3 m/s, sand stayed on
-  the ground, and 4 rigid bodies of 60 had their center a few centimeters under it. Keep a
-  ground with bodies on it slow.
+- **It carries what lies on it,** as with `update`: under a swell of 40 cm, sand and 60 crates,
+  balls and capsules rode it for ten seconds, and none ended under the ground.
 - **No body sleeps** while a shader writes the ground.
 - **What it costs.** With 20 000 particles on the ground, a step with the shader took 0.7 ms more
   than one without at 257 × 257 points, and 3 ms more at 1025 × 1025, on a Mac M1: a fifth of
@@ -333,9 +337,10 @@ wall that leans, so this is the engine's, not the ground's.
 - **One height for each place:** no caves, no overhangs. No holes yet, and one material for the
   whole ground.
 - **Centered on the origin,** and one ground for a world.
-- **The heights are kept in two textures** of one 32-bit float a point
-  ([decision 105](../decisions/105-heights-in-a-texture.md)): 8 bytes a point, 8 MB for
-  1025 × 1025. The world makes them at each `init`.
+- **The heights are kept in three textures** of one 32-bit float a point
+  ([decision 105](../decisions/105-heights-in-a-texture.md)): the heights, the highest near each
+  point, and the heights of before, for a ground that moves. 12 bytes a point, 12 MB for
+  1025 × 1025, and 4 more with a shader that writes them.
 - **What it costs,** on a Mac M1 that was busy with other work, side by side with a level ground:
   a deep heap of 100 000 particles, 5 to 15% more a step; one layer of 100 000, where every
   particle touches the ground, 30 to 50% more. Not yet measured on a quiet machine, or on a phone.

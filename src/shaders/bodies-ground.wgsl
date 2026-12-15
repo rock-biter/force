@@ -17,6 +17,21 @@
 // every edge of the ground that is a ridge is cut to the part of it inside the box, and the two
 // ends of that part push the face of the box they are nearest to.
 
+// The heights the ground had before it was given those it has now: read only in a step where it
+// moves from the ones to the others (`groundMoving`), to know how far.
+@group(2) @binding(4) var groundBefore: texture_2d<f32>;
+
+// How far the ground rises under a point in this step, in meters: what it is now less what it
+// was, at the point of the grid nearest. 0 for a ground that stays.
+fn groundRise(point: vec3f) -> f32 {
+  if (!groundMoving()) {
+    return 0.0;
+  }
+  let at = (point.xz - ground.origin) / ground.cell;
+  let near = clamp(vec2i(round(at)), vec2i(0), vec2i(ground.size) - 1);
+  return textureLoad(heights, near, 0).r - textureLoad(groundBefore, near, 0).r;
+}
+
 const CORE_POINTS = 5u; // points along the core of a capsule that are tried, at most
 const BOX_SPAN = 8;     // squares along x and along z under a box whose ridges are tried, at most
 const RIDGE_KEYS = 16u; // the keys of a box's contacts with ridges begin here, after its corners
@@ -60,6 +75,8 @@ fn findGround(i: u32) {
   }
   var normals: array<vec3f, GROUNDS>;
   var counts: array<u32, GROUNDS>;
+  // how far each slope goes along its normal in this step: more than 0 only for a ground that moves
+  var lifts: array<f32, GROUNDS>;
   var setKeys: array<array<u32, POINTS>, GROUNDS>;
   var setA: array<array<vec3f, POINTS>, GROUNDS>;
   var setB: array<array<vec3f, POINTS>, GROUNDS>;
@@ -68,6 +85,7 @@ fn findGround(i: u32) {
   for (var t = 0u; t < GROUNDS; t++) {
     let old = oldSets[first + t];
     counts[t] = 0u;
+    lifts[t] = 0.0;
     normals[t] = vec3f(0.0);
     if (old.first != NONE && old.count > 0u) {
       normals[t] = old.normal;
@@ -99,11 +117,15 @@ fn findGround(i: u32) {
         }
         let n = counts[place];
         normals[place] = touch.normal;
+        if (n == 0u) {
+          lifts[place] = groundRise(point) * touch.normal.y;
+        }
         setKeys[place][n] = k;
         setA[place][n] = vec3f(0.0, along, 0.0);
         // the point of the ground under this point of the core, along the way out: how far the
-        // core is from the ground there, which is less than 0 for one that is under it
-        setB[place][n] = point - touch.normal * (radius + reach - touch.overlap);
+        // core is from the ground there, which is less than 0 for one that is under it. For a
+        // ground that moves, where that point was before the ground went its way of this step.
+        setB[place][n] = point - touch.normal * (radius + reach - touch.overlap + lifts[place]);
         counts[place] = n + 1u;
       }
     }
@@ -124,9 +146,12 @@ fn findGround(i: u32) {
         }
         let n = counts[place];
         normals[place] = touch.normal;
+        if (n == 0u) {
+          lifts[place] = groundRise(corner) * touch.normal.y;
+        }
         setKeys[place][n] = k;
         setA[place][n] = local;
-        setB[place][n] = corner - touch.normal * (reach - touch.overlap);
+        setB[place][n] = corner - touch.normal * (reach - touch.overlap + lifts[place]);
         counts[place] = n + 1u;
       }
     }
@@ -216,11 +241,15 @@ fn findGround(i: u32) {
             var onFace = q;
             onFace[axis] = way * body.half[axis];
             let n = counts[place];
+            let world = body.position + axes * q;
+            if (n == 0u) {
+              lifts[place] = groundRise(world) * out.y;
+            }
             normals[place] = out;
             let edge = (u32(column) + u32(row) * ground.size.x) * 8u + e * 2u + end;
             setKeys[place][n] = RIDGE_KEYS + (edge & 0x0fffffffu);
             setA[place][n] = onFace;
-            setB[place][n] = body.position + axes * q;
+            setB[place][n] = world - out * lifts[place];
             counts[place] = n + 1u;
           }
         }
@@ -233,5 +262,6 @@ fn findGround(i: u32) {
     var pointsB = setB[t];
     // a round body's contact keeps its force and never the two points that held, as with a wall
     keepSet(first + t, normals[t], counts[t], body.mass, body.shape != BOX, &keys, &pointsA, &pointsB);
+    sets[first + t].lift = lifts[t];
   }
 }

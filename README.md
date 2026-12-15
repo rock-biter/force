@@ -96,8 +96,9 @@ a grid of heights, cut into the triangles three.js draws, that particles, ropes 
 on, and rigid [balls, capsules](./docs/logbook/147-a-ball-down-a-hill.md) and
 [crates](./docs/logbook/148-a-crate-on-a-ridge.md) roll and slide down, and whose heights can
 [change while the world runs](./docs/logbook/149-a-ground-given-again.md): an image loaded as a
-ground, or [waves written by a shader](./docs/logbook/150-a-ground-that-waves.md). Next, a
-ground that carries what lies on it as it moves. What else is open is in
+ground, or [waves written by a shader](./docs/logbook/150-a-ground-that-waves.md). A ground that moves
+[carries what lies on it](./docs/logbook/151-a-ground-that-carries.md). Next, a pipeline of
+one's own to write the ground. What else is open is in
 [one list](./docs/open-points.md), and the whole story in the [logbook](./docs/README.md).
 
 ## Development

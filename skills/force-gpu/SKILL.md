@@ -62,11 +62,11 @@ renderer.setAnimationLoop((now) => {
    radius wide, and things fall off its rim: add walls around it. `ground.heightAt(x, z)` gives
    its height. `ground.update({ heights, rows?, columns?, size? })` gives it other heights
    while the world runs (an image as a ground: draw it on a canvas of `columns × rows` and read
-   the pixels); the ground gives no speed to what lies on it, so change it slowly or expect
-   things to be pushed out of it. For a ground that moves at every frame,
+   the pixels); the same grid at other heights carries what lies on it, up and down, as a lift
+   does; another grid or size is another ground, and carries nothing. For a ground that moves at every frame,
    `await ground.animate(wgsl)` with a function
    `fn height(place: vec2f, base: f32, time: f32) -> f32` (place in meters, base the height from
-   the numbers, `value(0..7)` reads `ground.values`): it runs on the GPU before each update;
+   the numbers, `value(0..7)` reads `ground.values`): it runs on the GPU before each step;
    then `await ground.read()` before using `ground.heights` or `heightAt` on the CPU. A level ground is `new Ground()`, and has no `update`. A `Wall` is written as a
    three.js `Plane`: `normal · p + constant = 0`, the normal pointing to the side things stay on.
 8. **Held particles stay where they start** (`pin`, `pinStart`, `pinRow`, 1/mass of 0): give a

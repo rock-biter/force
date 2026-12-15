@@ -79,8 +79,10 @@ struct Params {
   cells: u32, // how many cells the table has: a power of 2
   // How many sets of contacts with a ground with hills each body has, after those of the walls
   // (decision 106): GROUNDS, or 0 in a world with no such ground, in its lowest 8 bits. Above
-  // them, more than 0 in the steps after the ground was given other heights (decision 108): its
-  // contacts are then found again for every body. Read through `groundSets`.
+  // them, two flags for the step after the ground was given other heights: 0x100, its contacts
+  // are found again for every body (decision 108); 0x200, it moves to those heights from the
+  // ones before, and carries what lies on it (decision 110). Read through `groundSets` and
+  // `groundMoving`.
   grounds: u32,
   step: f32, // the time of a whole step, in seconds
   colors: u32, // how many colors there are
@@ -183,6 +185,11 @@ struct Set {
   normal: vec3f,
   count: u32,
   first: u32,
+  // For a set with a ground with hills that moves (decision 110): how far the ground under the
+  // body goes along the normal in this step, in meters; 0 for any other set, and for a ground
+  // that stays. The passes of a substep take the ground for a thing that moves that far, a part
+  // in each substep, as they take a kinematic body.
+  lift: f32,
   // What the materials of the two are to each other: their friction in x, their bounce in y.
   // Read from the table of pairs once a step, when the set is written (`find`), so that the
   // passes of a substep, which read the set anyway, read nothing more for it.
@@ -988,7 +995,7 @@ fn keepSet(
     }
     contacts[first + k] = contact;
   }
-  sets[block] = Set(normal, count, first, mixOfSet(block));
+  sets[block] = Set(normal, count, first, 0.0, mixOfSet(block));
 }
 
 /** Whether a set can stay as it was one step ago: it was found then, and neither body has moved. */
@@ -1013,7 +1020,7 @@ fn copySet(block: u32) {
   for (var k = 0u; k < count; k++) {
     contacts[first + k] = oldContacts[old.first + k];
   }
-  sets[block] = Set(old.normal, count, first, mixOfSet(block));
+  sets[block] = Set(old.normal, count, first, 0.0, mixOfSet(block));
 }
 
 // Balls and capsules (decision 092). A capsule is a segment with a radius around it: every point
@@ -1347,7 +1354,7 @@ fn find(@builtin(global_invocation_id) id: vec3u) {
     let j = links[i * LINKS + s];
     let block = i * SLOTS + s;
     if (j == NONE || j < i) {
-      sets[block] = Set(vec3f(), 0, NONE, vec2f());
+      sets[block] = Set(vec3f(), 0, NONE, 0.0, vec2f());
       continue;
     }
     if (unmoved(block, i, j)) {
@@ -1523,6 +1530,19 @@ fn mixOfSet(block: u32) -> vec2f {
   }
   let mine = min(u32(bodies[owner].row), MATERIALS - 1u);
   return materials.pairs[mine * MATERIALS + min(row, MATERIALS - 1u)].xy;
+}
+
+/** Whether the ground was given other heights for this step, and moves to them (decision 110). */
+fn groundMoving() -> bool {
+  return (params.grounds & 0x200u) != 0u;
+}
+
+/**
+ * How far the wall or the ground of a set goes in a substep: nothing, but for a ground with hills
+ * that moves, which goes its `lift` over the step, as much in each substep.
+ */
+fn groundMoved(held: Set) -> vec3f {
+  return held.normal * (held.lift * params.h / params.step);
 }
 
 /** How many sets of contacts with a ground with hills a body has: GROUNDS, or 0 with none. */
@@ -1721,6 +1741,9 @@ fn solve(@builtin(global_invocation_id) id: vec3u) {
       startOther = starts[which.y].turn;
     }
     let held = sets[block];
+    if (which.y == NONE) {
+      movedOther = groundMoved(held);
+    }
     let along = directions(held.normal);
     let friction = held.mix.x;
     for (var k = 0u; k < held.count; k++) {
@@ -1790,6 +1813,9 @@ fn learn(@builtin(global_invocation_id) id: vec3u) {
       startOther = starts[which.y].turn;
     }
     let held = sets[which.x];
+    if (which.y == NONE) {
+      movedOther = groundMoved(held);
+    }
     let along = directions(held.normal);
     let friction = held.mix.x;
     for (var k = 0u; k < held.count; k++) {
@@ -1921,10 +1947,17 @@ fn finish(@builtin(global_invocation_id) id: vec3u) {
       movedOther = movedOf(which.y);
       turnedOther = turnedOf(which.y);
       startOther = starts[which.y].turn;
+    } else {
+      movedOther = groundMoved(held);
     }
     for (var k = 0u; k < held.count; k++) {
       let at = held.first + k;
       let contact = contacts[at];
+      // A ground that moves has gone on by a part of its way in this substep: its point of the
+      // contact goes with it, so that the next substep finds it where the ground is then.
+      if (which.y == NONE && held.lift != 0) {
+        contacts[at].localB = contact.localB + movedOther;
+      }
       if (contact.goalNormal > TOUCHING || contact.force.x == 0) {
         continue;
       }
