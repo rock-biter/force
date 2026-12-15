@@ -11837,7 +11837,9 @@
         "docs/logbook/148-a-crate-on-a-ridge.md",
         "docs/logbook/149-a-ground-given-again.md",
         "docs/logbook/150-a-ground-that-waves.md",
-        "docs/logbook/151-a-ground-that-carries.md"
+        "docs/logbook/151-a-ground-that-carries.md",
+        "docs/logbook/152-passes-of-ones-own.md",
+        "docs/logbook/153-two-demos.md"
       ],
       "code": [
         "src/ground.ts",
@@ -13103,7 +13105,7 @@
       "id": "ghost-collision",
       "kind": "concept",
       "title": "Ghost collisions and active edges",
-      "summary": "A body that slides over the seam between two triangles lying flat meets the seam as a corner and is bumped; cured by letting an edge count only where the ground folds outward, by more than about 5 degrees",
+      "summary": "A body that slides over the seam between two triangles lying flat meets the seam as a corner and is bumped; cured by letting an edge count only where the ground folds outward, by more than about 5 degrees. The cure has its own fault: the plane of a triangle, carried past its edge, holds a body up over a pit",
       "area": "physics",
       "status": "seen",
       "since": {
@@ -13115,7 +13117,8 @@
         "docs/logbook/145-a-ground-with-hills.md",
         "docs/logbook/146-sand-on-hills.md",
         "docs/logbook/147-a-ball-down-a-hill.md",
-        "docs/logbook/148-a-crate-on-a-ridge.md"
+        "docs/logbook/148-a-crate-on-a-ridge.md",
+        "docs/logbook/154-a-ground-that-gives-way.md"
       ],
       "code": ["src/shaders/particles/ground.wgsl"]
     },
@@ -13135,7 +13138,8 @@
         "docs/logbook/146-sand-on-hills.md",
         "docs/guides/textures-in-compute.md",
         "docs/logbook/149-a-ground-given-again.md",
-        "docs/logbook/150-a-ground-that-waves.md"
+        "docs/logbook/150-a-ground-that-waves.md",
+        "docs/logbook/152-passes-of-ones-own.md"
       ],
       "code": [
         "src/shaders/particles/ground.wgsl",

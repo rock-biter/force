@@ -21,9 +21,10 @@ A capsule is a segment with a radius. Its two ends alone would miss a ridge that
 ## Consequences
 
 - Every body has 30 sets of contacts in place of 26, also in a world with no hills: 15% more memory for the sets, and nothing more read.
-- A body touching more than 4 slopes at once loses the others: not seen in a pile of 200 on hills.
+- A body touching more than 4 slopes at once loses the others. Seen later, in a bowl of faces smaller than the ball in it ([chapter 152](../logbook/152-passes-of-ones-own.md)): with the first four found a ball of 40 cm sank 12 cm into its sides; with the four it is deepest in, it rests where it should.
 - A capsule longer than 8 times its radius has points farther apart than it is wide: a ridge can come up between two.
 - A box uses the same sets ([chapter 148](../logbook/148-a-crate-on-a-ridge.md)): its corners as balls of no radius, and the ridges of the ground against its faces, the way out then being that of the face.
+- Corrected by [decision 112](./112-a-plane-only-where-it-is-the-ground.md): on a ground rough at the scale of its grid bodies floated over pits and fell through them ([chapter 154](../logbook/154-a-ground-that-gives-way.md)).
 
 ## Revisit if
 

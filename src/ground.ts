@@ -1,3 +1,4 @@
+import type { GroundWriter } from './ground-textures.js'
 import type { Material } from './material.js'
 import { Wall } from './wall.js'
 
@@ -26,6 +27,8 @@ export interface GroundOptions extends Partial<GroundHeights> {
 /** What a ground asks of the world it is in: to compile its shader, and to read its heights back. */
 interface GroundWorld {
   animate(code?: string): Promise<void>
+  compute(write?: GroundWriter): void
+  textures(): { heights: GPUTexture; previous: GPUTexture } | undefined
   read(): Promise<Float32Array>
 }
 
@@ -57,6 +60,10 @@ export class Ground {
   /** The shader that writes the heights, if any (decision 109), and how its world runs it. */
   private code: string | undefined
   private world: GroundWorld | undefined
+  /** Passes of one's own that write the heights, if any (decision 111). */
+  private passes: GroundWriter | undefined
+  /** Whether the texture of the heights was written from outside since the last steps. */
+  private written = false
   /**
    * Eight numbers for the shader that writes the heights, which reads them with `value(k)`:
    * change them at any time, they are sent before the next steps.
@@ -161,6 +168,72 @@ export class Ground {
     }
     await this.world?.animate(code) // first: code that does not compile changes nothing
     this.code = code
+    if (code !== undefined) this.passes = undefined
+  }
+
+  /**
+   * Has the heights written by compute passes of one's own, before every step of its world
+   * (decision 111): for what a function of a place and a time cannot say, as a ground that is
+   * dug where it was dug before, or that reads the bodies on it. `write` is called before each
+   * step with an encoder and the textures: it adds its passes, which write `heights` and may
+   * read `previous`, the heights of one step ago, and `base`, those given as numbers. The
+   * engine then works out what it derives from the heights, and the ground carries what lies on
+   * it from `previous` to `heights` (decision 110). With nothing, the passes are taken away.
+   *
+   * The textures are other ones after a change of grid: make bind groups for those given, each
+   * time they are not the ones of the last call.
+   *
+   * @throws {Error} For a level ground.
+   */
+  compute(write?: GroundWriter): void {
+    if (!this.grid) {
+      throw new Error(
+        'a level ground has no heights to write: make the world with a ground with hills',
+      )
+    }
+    this.passes = write
+    if (write) this.code = undefined
+    this.world?.compute(write)
+  }
+
+  /** The passes of one's own that write the heights, as they were given, if any. */
+  get writer(): GroundWriter | undefined {
+    return this.passes
+  }
+
+  /**
+   * The texture of the heights on the GPU, once the world has started: one 32-bit float a point
+   * (`r32float`), which a compute shader can write as a storage texture, at any time between
+   * two `update` of the world. After writing it, say so with `wrote`. Another texture after a
+   * change of grid.
+   */
+  get texture(): GPUTexture | undefined {
+    return this.world?.textures()?.heights
+  }
+
+  /** The heights as the last step left them: to read, for a shader that writes `texture`. */
+  get before(): GPUTexture | undefined {
+    return this.world?.textures()?.previous
+  }
+
+  /**
+   * Says that `texture` was written from outside: before its next steps the world works out
+   * what it derives from the heights, wakes the bodies, and carries what lies on the ground
+   * from where it was to where it is.
+   */
+  wrote(): void {
+    this.written = true
+  }
+
+  /**
+   * Whether the texture was written from outside since this was last asked. For `World`.
+   *
+   * @internal
+   */
+  takeWritten(): boolean {
+    const written = this.written
+    this.written = false
+    return written
   }
 
   /** The shader that writes the heights, as it was given, if any. */

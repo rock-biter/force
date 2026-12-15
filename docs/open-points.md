@@ -1,6 +1,6 @@
 # Open points
 
-*Updated December 15, 2026 · chapter 151*
+*Updated December 15, 2026 · chapter 153*
 
 Everything we left behind on the way: faults found and not understood, things asked for and not
 built, questions a decision left open. One list, so that nothing is lost between two sessions.
@@ -117,11 +117,16 @@ and never run.
   part of the grid given alone, to dig; the same function for the shader that draws.
 - **Particles on a ground that moves** follow it within 2 to 8 mm, with a speed 5% short: they
   are not given how far it goes. **A ground that moves sideways,** as a belt: not built.
-- **A pipeline of one's own for the ground,** as an option beside the function of `ground.animate`:
-  asked by the user accepting [decision 109](./decisions/109-a-ground-written-by-a-shader.md) (December 15, 2026), for behaviours a function of
-  place and time cannot say, and more control. What it takes: the texture of the heights given
-  out to be written, and a way to tell the engine it was.
-- **The panel of the demo of the hills** has nine settings and four buttons: the user wants few.
+- **Two ways to write the ground with passes of one's own,** `ground.compute` and `ground.texture`
+  with `wrote` ([decision 111](./decisions/111-passes-of-ones-own-for-the-ground.md), accepted; [chapter 152](./logbook/152-passes-of-ones-own.md)): both kept for now by the user, who does
+  not yet know which convinces more. To decide after using them. The second gives bodies the
+  wrong speed at two steps a frame.
+- **The ridges under a box** still take the places for slopes that its corners leave, in the
+  order found ([chapter 154](./logbook/154-a-ground-that-gives-way.md)).
+- **The cost of the ground for rigid bodies** after decision 112, one more read for each sphere
+  and the touches found before they are placed: not measured.
+- **The demo of the ground that gives way:** a crate presses as the cylinder around it; other
+  things "to be understood" with passes of one's own, as the user said, are still to find.
 - **A ball or a capsule wider than about two squares of the ground** is tried against 6 squares
   each way, a box against the ridges of 8: past that a bump can be missed, and nothing refuses
   it.
@@ -133,7 +138,7 @@ and never run.
 
 ## Around the engine
 
-- **Safari and a phone:** the ground with hills is checked on both: every scene of chapters 146 to 149 in Safari on the Mac, and the demo of the hills, with its image loaded as ground, on the user's iPhone (December 15, 2026: "it all runs"). Not timed there. The steps before those, 143 and 144, were not opened on a phone.
+- **Safari and a phone:** the ground with hills is checked on both: every scene of chapters 146 to 149 in Safari on the Mac, and the demo of the hills, with its image loaded as ground, on the user's iPhone (December 15, 2026: "it all runs"). Not timed there. The steps before those, 143 and 144, were not opened on a phone, nor the demos of the waves and of the ground that gives way.
 - **A new series of benchmarks,** with the limits of each device; one day, side by side with three-avbd on the same demos.
 - **The manual:** pages on drawing with Babylon.js, raw WebGPU, TypeGPU, PixiJS 3D.
 - **Renderers:** helpers for three.js, as a second package or as examples ([decision 072](./decisions/072-no-three-js-where-we-simulate.md)); a pull request to three.js for buffers it did not make ([decision 012](./decisions/012-renderers-read-the-gpu-buffer.md)).
@@ -142,6 +147,13 @@ and never run.
 
 ## Closed
 
+- **December 15, 2026, [chapter 154](./logbook/154-a-ground-that-gives-way.md).** The third demo of the ground, with passes of one's own: a
+  ground that gives way. The four slopes a body keeps, filled by depth for a capsule and the
+  corners of a box; bodies no longer float over narrow pits. [Decision 112](./decisions/112-a-plane-only-where-it-is-the-ground.md) accepted by the user.
+- **December 15, 2026, [chapter 153](./logbook/153-two-demos.md).** The demo of the hills made into two, a ground that stays and a
+  ground that waves, each with a small panel.
+- **December 15, 2026, [chapter 152](./logbook/152-passes-of-ones-own.md).** Passes of one's own for the ground; a ball that sank into
+  the sides of a bowl.
 - **December 15, 2026, [chapter 151](./logbook/151-a-ground-that-carries.md).** The speed of the ground: rigid bodies no longer sink into a
   ground that rises. [Decision 110](./decisions/110-a-ground-that-moves-carries.md) accepted by the user.
 - **December 15, 2026, [chapter 150](./logbook/150-a-ground-that-waves.md).** A ground written by a shader on the GPU, at every frame, and read

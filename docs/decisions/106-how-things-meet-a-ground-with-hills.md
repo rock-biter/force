@@ -28,6 +28,7 @@ A ground of triangles has no thickness, and a fast thing passes it between two s
 ## Still open
 
 The cap, and what a body does past it. How many triangles a particle tests: 8 if it is smaller than a square. Where the contacts with the ground are kept (settled by [decision 107](./107-the-slopes-of-the-ground-are-walls-to-a-body.md)), and how a contact that holds is known again when the triangle under it changes: three-avbd lost its friction there. The 5°.
+- Corrected by [decision 112](./112-a-plane-only-where-it-is-the-ground.md): on a ground rough at the scale of its grid bodies floated over pits and fell through them ([chapter 154](../logbook/154-a-ground-that-gives-way.md)).
 
 ## Revisit if
 

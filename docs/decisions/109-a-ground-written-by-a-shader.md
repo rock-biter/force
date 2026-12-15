@@ -32,7 +32,7 @@ A function that does not compile is refused when it is given, with the line and 
 
 ## Still open
 
-A pipeline of one's own that writes the heights, as an option, which the user asked for. The speed of the ground, for what lies on it: the next thing a moving ground needs. A shader that reads what it wrote. The same function for who draws.
+A pipeline of one's own that writes the heights, as an option, which the user asked for: built, [decision 111](./111-passes-of-ones-own-for-the-ground.md), proposed. The speed of the ground, for what lies on it: the next thing a moving ground needs. A shader that reads what it wrote. The same function for who draws.
 
 ## Revisit if
 

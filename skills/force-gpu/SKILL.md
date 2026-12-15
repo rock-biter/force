@@ -67,7 +67,11 @@ renderer.setAnimationLoop((now) => {
    `await ground.animate(wgsl)` with a function
    `fn height(place: vec2f, base: f32, time: f32) -> f32` (place in meters, base the height from
    the numbers, `value(0..7)` reads `ground.values`): it runs on the GPU before each step;
-   then `await ground.read()` before using `ground.heights` or `heightAt` on the CPU. A level ground is `new Ground()`, and has no `update`. A `Wall` is written as a
+   then `await ground.read()` before using `ground.heights` or `heightAt` on the CPU. For what
+   a function cannot say (digging, reading the bodies), `ground.compute((encoder, at) => ...)`
+   is called before each step: add compute passes in plain WebGPU that read `at.previous` and
+   write `at.heights` (`texture_storage_2d<r32float, write>`); a texel not written keeps its
+   height. A level ground is `new Ground()`, and has no `update`. A `Wall` is written as a
    three.js `Plane`: `normal · p + constant = 0`, the normal pointing to the side things stay on.
 8. **Held particles stay where they start** (`pin`, `pinStart`, `pinRow`, 1/mass of 0): give a
    rope, cloth or soft body its final shape at the start, do not plan to pull it into shape later.

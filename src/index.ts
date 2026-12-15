@@ -39,7 +39,9 @@ export {
 export { GROUND_POINTS, Ground, type GroundHeights, type GroundOptions } from './ground.js'
 export {
   type GroundOnGpu,
+  type GroundStep,
   type GroundTextures,
+  type GroundWriter,
   makeGroundTextures,
 } from './ground-textures.js'
 export {

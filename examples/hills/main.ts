@@ -12,26 +12,21 @@
 // where it is, and an image can be loaded as the ground, its light parts high. The image is
 // drawn again at the size of the grid, by the browser: the engine takes numbers.
 //
-// `ground.animate` has the heights written by a shader, on the GPU, before the steps of every
-// frame: the waves of the panel are a few lines of WGSL that add a swell to the heights given.
-// The heights are then on the GPU alone, and `ground.read` brings them back to draw the ground
-// and to keep the ball under the pointer on it.
-//
 // Made with the engine's `World` alone, as someone who installs force-gpu would write it. What is
 // not physics (the three.js scene, the ball under the pointer, the test with no screen) is in
 // ../kit.
 
 import { Body, type BodyShape, Ground, Particles, requestGPUDevice, Wall, World } from 'force-gpu'
-import { BufferAttribute, Color, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three/webgpu'
 import { Pane } from 'tweakpane'
 import { showError } from '../debug/viewer.js'
 import { bodiesView } from '../kit/bodies-view.js'
 import { checked } from '../kit/check.js'
+import { drawGround } from '../kit/ground-view.js'
 import { type Hand, makeHand } from '../kit/hand.js'
 import { drawParticles } from '../kit/particles-view.js'
 import { seeded } from '../kit/random.js'
 import { oneAtATime } from '../kit/serial.js'
-import { makeStage, type Stage } from '../kit/stage.js'
+import { makeStage } from '../kit/stage.js'
 
 const RADIUS = 0.1 // meters, of a particle
 const DENSITY = 400 // kg/m³, of the balls and the capsules: about a light wood
@@ -41,25 +36,8 @@ const settings = {
   size: 32, // meters: how wide the ground is, along x and along z
   points: 65, // heights along each side: with 65 over 32 m, a square of the grid is 50 cm wide
   height: 3, // meters: how high the highest hill is
-  waves: false, // a swell that moves, written by a shader at every frame
-  swell: 0.25, // meters: how high it is
-  pace: 0.8, // how fast it goes
   friction: 0.5,
 }
-
-/**
- * The waves, as the engine takes them: WGSL with a function that says how high a point of the
- * ground is. `place` is its x and z, in meters; `base`, the height it has from the numbers
- * given, the hills or the image; `time`, the seconds simulated so far. `value(0)` and `value(1)`
- * are the first two of `ground.values`: here, how high the swell is and how fast it goes.
- */
-const WAVES = /* wgsl */ `
-fn height(place: vec2f, base: f32, time: f32) -> f32 {
-  let along = sin(place.x * 0.45 + time * value(1));
-  let across = cos(place.y * 0.35 + time * value(1) * 0.7);
-  return base + value(0) * (1.0 + along * across);
-}
-`
 
 /**
  * How many heights a side the ground has: as the panel says, but never so many that a square is
@@ -144,52 +122,6 @@ function block(count: number, low: number): Float32Array {
     )
   }
   return positions
-}
-
-/**
- * The ground as three.js draws it: a plane with a vertex for each height, turned to lie flat,
- * each vertex lifted to its height. Its triangles are the ones the particles touch.
- */
-function drawGround(stage: Stage, ground: Ground): { clear(): void; lift(): void } {
-  const geometry = new PlaneGeometry(
-    ground.size[0],
-    ground.size[1],
-    ground.columns - 1,
-    ground.rows - 1,
-  ).rotateX(-Math.PI / 2)
-  const at = geometry.attributes.position
-  const colors = new BufferAttribute(new Float32Array(at.count * 3), 3)
-  geometry.setAttribute('color', colors)
-  const low = new Color(0x8a9a78)
-  const high = new Color(0xe8e2d0)
-  const mixed = new Color()
-  /** Each vertex at the height the ground has there now, and lighter the higher it is. */
-  const lift = () => {
-    const heights = ground.heights
-    if (!heights || heights.length !== at.count) return
-    const top = heights.reduce((most, h) => Math.max(most, h), 0.001)
-    for (let k = 0; k < at.count; k++) {
-      at.setY(k, heights[k])
-      mixed.lerpColors(low, high, Math.max(heights[k], 0) / top).toArray(colors.array, k * 3)
-    }
-    at.needsUpdate = true
-    colors.needsUpdate = true
-  }
-  lift()
-  const mesh = new Mesh(geometry, new MeshBasicMaterial({ vertexColors: true }))
-  // the same triangles again, as lines
-  const lines = new Mesh(
-    geometry,
-    new MeshBasicMaterial({ color: 0x6f7a62, wireframe: true, transparent: true, opacity: 0.35 }),
-  )
-  stage.view.add(mesh, lines)
-  return {
-    lift,
-    clear() {
-      stage.view.remove(mesh, lines)
-      geometry.dispose()
-    },
-  }
 }
 
 async function start(): Promise<void> {
@@ -320,15 +252,6 @@ async function start(): Promise<void> {
   pane
     .addBinding(settings, 'friction', { label: 'friction µ', min: 0, max: 1, step: 0.05 })
     .on('change', () => world.particles?.set({ friction: settings.friction }))
-  // The waves: a shader that writes the heights at every frame, or none, and the ground as the
-  // numbers say it again.
-  const wave = oneAtATime(async () => {
-    await ground.animate(settings.waves ? WAVES : undefined)
-    if (!settings.waves) reshape()
-  }, showError)
-  pane.addBinding(settings, 'waves', { label: 'waves' }).on('change', wave)
-  pane.addBinding(settings, 'swell', { label: 'swell (m)', min: 0, max: 1, step: 0.05 })
-  pane.addBinding(settings, 'pace', { label: 'pace', min: 0, max: 3, step: 0.1 })
   // An image as the ground: any size, drawn again at the size of the grid.
   const file = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*' })
   file.addEventListener('change', async () => {
@@ -358,38 +281,12 @@ async function start(): Promise<void> {
   pane
     .addButton({ title: 'an island, from an image' })
     .on('click', () => fetched('../heightmaps/island.png'))
-  const query = new URLSearchParams(location.search)
-  const asked = query.get('image')
+  const asked = new URLSearchParams(location.search).get('image')
   if (asked) await fetched(asked)
-  // ?waves in the address starts with the waves on
-  if (query.has('waves')) {
-    settings.waves = true
-    pane.refresh()
-    await wave()
-  }
-  pane.addButton({ title: 'hills again' }).on('click', () => {
-    picture = undefined
-    reshape()
-  })
-  pane.addButton({ title: 'restart' }).on('click', again)
 
   // The hand is told where to be, then the world spends the time of the frame in whole steps.
-  let reading = false
   stage.start((seconds) => {
     ball.move(seconds)
-    // what the shader of the waves reads, and the heights it wrote brought back from the GPU:
-    // one reading at a time, a frame or two late, for the drawing and for the hand
-    ground.values.set([settings.swell, settings.pace])
-    if (settings.waves && !reading) {
-      reading = true
-      ground
-        .read()
-        .then(() => drawn?.lift())
-        .catch(showError)
-        .finally(() => {
-          reading = false
-        })
-    }
     world.update(seconds)
     bodies.draw()
   })

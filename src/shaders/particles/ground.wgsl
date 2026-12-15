@@ -112,14 +112,15 @@ fn ridge(normal: vec3f, start: vec3f, end: vec3f, beyond: vec2i) -> bool {
 }
 
 // How a sphere at p meets the triangle a b c, whose corners beyond its edges ab, bc and ca are
-// at the columns and rows `beyond`. An overlap of 0 or less is no touch.
+// at the columns and rows `beyond`. `under` is the point of the ground right under p, with a w
+// of 0 if there is none. An overlap of 0 or less is no touch.
 //
 // By the nearest point of the triangle, and not by its plane: on a ridge the plane of the next
 // slope, carried on past the top, would push a sphere that lies on this one. But only where the
 // nearest point is on a ridge. On an edge where the ground is flat, or the bottom of a valley,
 // the way out is the normal of the face: or a sphere that slides over the seam of two triangles
 // lying flat would be pushed aside by it (a ghost collision, decision 106).
-fn touchTriangle(p: vec3f, radius: f32, a: vec3f, b: vec3f, c: vec3f, beyond: array<vec2i, 3>) -> Touch {
+fn touchTriangle(p: vec3f, radius: f32, a: vec3f, b: vec3f, c: vec3f, beyond: array<vec2i, 3>, under: vec4f) -> Touch {
   let near = nearestOn(p, a, b, c);
   let out = p - near.point;
   let far = length(out);
@@ -144,13 +145,22 @@ fn touchTriangle(p: vec3f, radius: f32, a: vec3f, b: vec3f, c: vec3f, beyond: ar
   if (sharp && second != first) {
     sharp = ridge(normal, corners[second], corners[second + 1u], across[second]);
   }
+  // No ridge at the edge: the plane of the face. But the sphere may be past the next triangle
+  // too, over a pit: there the plane, carried on, is above the ground, and would hold the sphere
+  // up over the pit. So the ground right under the sphere is asked: if it lies below this plane
+  // by more than a fold does, the plane is not the ground there, and the nearest point speaks.
+  if (!sharp && under.w > 0.0) {
+    let down = under.xyz - near.point;
+    let above = dot(down, normal);
+    sharp = -above > GROUND_FOLD * length(down - normal * above);
+  }
   if (sharp) {
     return Touch(out / far, radius - far);
   }
   return onFace;
 }
 
-/** Keeps a touch, unless it is none; of two that face the same way, the deeper. */
+/** Keeps a touch, unless it is none; of two that face the same way, the deeper; four in all, the deepest. */
 fn keepTouch(touches: ptr<function, Touches>, touch: Touch) {
   if (touch.overlap <= 0.0) {
     return;
@@ -166,6 +176,19 @@ fn keepTouch(touches: ptr<function, Touches>, touch: Touch) {
   if ((*touches).count < 4u) {
     (*touches).list[(*touches).count] = touch;
     (*touches).count += 1u;
+    return;
+  }
+  // No place left: it takes that of the shallowest, if it is deeper. In a bowl finer than a
+  // ball the ball is near many slopes, and those it is deepest in are the ones that hold it:
+  // with the first four found, a ball of 40 cm sank 12 cm into the sides of a bowl.
+  var least = 0u;
+  for (var k = 1u; k < 4u; k++) {
+    if ((*touches).list[k].overlap < (*touches).list[least].overlap) {
+      least = k;
+    }
+  }
+  if (touch.overlap > (*touches).list[least].overlap) {
+    (*touches).list[least] = touch;
   }
 }
 
@@ -233,6 +256,12 @@ fn groundTouchesIn(p: vec3f, radius: f32, span: i32) -> Touches {
   let home = vec2i(floor(at));
   let part = at - floor(at);
   let reach = vec2f(radius) / ground.cell;
+  // the point of the ground right under p, or over it: with a w of 0 where there is no ground
+  var under = vec4f(0.0);
+  let plane = groundUnder(p);
+  if (plane.y > 0.0) {
+    under = vec4f(p.x, (plane.w - plane.x * p.x - plane.z * p.z) / plane.y, p.z, 1.0);
+  }
   // the squares its shadow falls on; if they are more than `span`, those around the one it is over
   let low = max(max(vec2i(floor(at - reach)), home - (span - 1) / 2), vec2i(0));
   let high = min(min(vec2i(floor(at + reach)), vec2i(ground.size) - 2), low + span - 1);
@@ -263,10 +292,10 @@ fn groundTouchesIn(p: vec3f, radius: f32, span: i32) -> Touches {
       }
       // a b d: beyond ab the square to the left, beyond bd the corner c, beyond da the square above
       keepTouch(&touches, touchTriangle(p, radius, a, b, d, array<vec2i, 3>(
-        square + vec2i(-1, 1), square + vec2i(1, 1), square + vec2i(1, -1))));
+        square + vec2i(-1, 1), square + vec2i(1, 1), square + vec2i(1, -1)), under));
       // b c d: beyond bc the square below, beyond cd the square to the right, beyond db the corner a
       keepTouch(&touches, touchTriangle(p, radius, b, c, d, array<vec2i, 3>(
-        square + vec2i(0, 2), square + vec2i(2, 0), square)));
+        square + vec2i(0, 2), square + vec2i(2, 0), square), under));
     }
   }
   return touches;

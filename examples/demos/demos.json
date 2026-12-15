@@ -72,7 +72,17 @@
   {
     "id": "hills",
     "title": "Sand on hills",
-    "text": "Particles and rigid crates, balls and capsules fall on a ground with hills, a grid of heights: they run, roll and slide down the slopes and gather in the valleys. Set how high the hills are."
+    "text": "Particles and rigid crates, balls and capsules fall on a ground with hills, a grid of heights: they run, roll and slide down the slopes and gather in the valleys. Set how wide, how fine and how high it is, or load an image as the ground."
+  },
+  {
+    "id": "waves",
+    "title": "A ground that waves",
+    "text": "A ground written by a shader at every step: a swell, rings or a dome that breathes, a few lines of WGSL. It carries the sand and the rigid bodies that lie on it."
+  },
+  {
+    "id": "tracks",
+    "title": "A ground that gives way",
+    "text": "A soft ground, as snow: it gives way under what presses it. Balls, crates and capsules roll down a slope and leave their tracks, and the pointer digs. Written at every step by a compute shader of the page's own, which reads the bodies."
   },
   {
     "id": "mixed-sizes",

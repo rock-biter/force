@@ -22,7 +22,32 @@ export interface GroundOnGpu {
   cell: readonly [x: number, z: number]
 }
 
-/** The two textures of a ground, and how to give them heights. */
+/**
+ * What a pass of one's own that writes the ground is given, at each step (decision 111): the
+ * textures, all of one 32-bit float a point (`r32float`), and where and when.
+ */
+export interface GroundStep {
+  /** The heights to write: bind it as `texture_storage_2d<r32float, write>`. */
+  heights: GPUTexture
+  /** The heights as they were one step ago: to read, as `texture_2d<f32>`. */
+  previous: GPUTexture
+  /** The heights given as numbers, with `new Ground` or `update`: to read. */
+  base: GPUTexture
+  columns: number
+  rows: number
+  /** The x and the z of the first height, in meters. */
+  origin: readonly [x: number, z: number]
+  /** Meters between two heights, along x and along z. */
+  cell: readonly [x: number, z: number]
+  /** The seconds of simulated time at the step that follows, and how long a step lasts. */
+  time: number
+  step: number
+}
+
+/** A pass of one's own that writes the heights: it adds its compute passes to the encoder. */
+export type GroundWriter = (encoder: GPUCommandEncoder, at: GroundStep) => void
+
+/** The textures of a ground, and how to give them heights. */
 export interface GroundTextures {
   heights: GPUTexture
   tops: GPUTexture
@@ -44,8 +69,23 @@ export interface GroundTextures {
    * @throws {Error} If the code does not compile: with what the compiler says, and where.
    */
   animate(code?: string): Promise<void>
-  /** Whether a shader writes the heights. */
+  /**
+   * Has the heights written by passes of one's own from now on (decision 111), in the place of
+   * a shader given with `animate`; with nothing, by none.
+   */
+  compute(writer?: GroundWriter): void
+  /** Whether a shader, or passes of one's own, write the heights before each step. */
   readonly animated: boolean
+  /**
+   * The heights were written from outside, by someone who holds the texture (decision 111): the
+   * tops are worked out again.
+   */
+  refresh(): void
+  /**
+   * After a step in which the ground moved: the heights there are become those of before, for
+   * the next time it moves.
+   */
+  settle(): void
   /**
    * Runs the shader that writes the heights, if there is one, and works out the tops again:
    * with where the grid is, the seconds of simulated time, and the eight numbers of the user.
@@ -55,6 +95,7 @@ export interface GroundTextures {
     origin: readonly [number, number]
     cell: readonly [number, number]
     time: number
+    step: number
     values: ArrayLike<number>
   }): boolean
   /** Reads the heights back from the GPU, row after row: as they are now. */
@@ -88,9 +129,6 @@ export function makeGroundTextures(
   const tops = texture()
   const previous = texture()
   let filled = false // whether the heights were ever given: before that, nothing was there
-  /** Keeps the heights there are as those of before, ahead of what writes new ones. */
-  const keep = (encoder: GPUCommandEncoder) =>
-    encoder.copyTextureToTexture({ texture: heights }, { texture: previous }, [columns, rows])
   let pipeline = pipelines.get(device)
   if (!pipeline) {
     pipeline = device.createComputePipeline({
@@ -127,6 +165,8 @@ export function makeGroundTextures(
   let base: GPUTexture | undefined
   let given: Float32Array | undefined
   let writer: { pipeline: GPUComputePipeline; group: GPUBindGroup; frame: GPUBuffer } | undefined
+  // or passes of one's own in the place of that shader
+  let custom: GroundWriter | undefined
   return {
     heights,
     tops,
@@ -140,16 +180,15 @@ export function makeGroundTextures(
       given = data
       // with a shader, the numbers are what it starts from, and it writes the heights itself
       if (base) upload(base, data)
-      if (writer) return
-      // those of before, kept; or, for another ground, the same as the new
-      if (moved && filled) {
-        const before = device.createCommandEncoder()
-        keep(before)
-        device.queue.submit([before.finish()])
-      } else {
-        upload(previous, data)
-      }
+      // Those of before are the heights as the last step left them (`settle`); for another
+      // ground, or the first heights, they are the same as the new.
+      const first = !moved || !filled
+      if (first) upload(previous, data)
       filled = true
+      // With a shader or passes of one's own the numbers are only what those start from: they
+      // write the heights. But the first heights are written here too, for passes that read
+      // the heights of before.
+      if ((writer || custom) && !first) return
       upload(heights, data)
       const encoder = device.createCommandEncoder()
       encodeTops(encoder)
@@ -186,6 +225,7 @@ export function makeGroundTextures(
         usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
       })
       writer?.frame.destroy()
+      custom = undefined
       writer = {
         pipeline: made,
         frame,
@@ -199,17 +239,46 @@ export function makeGroundTextures(
         }),
       }
     },
-    get animated() {
-      return writer !== undefined
+    compute(passes) {
+      custom = passes
+      if (!passes) return
+      writer?.frame.destroy()
+      writer = undefined
+      if (!base) {
+        base = texture()
+        if (given) upload(base, given)
+      }
     },
-    drive({ origin, cell, time, values }) {
+    get animated() {
+      return writer !== undefined || custom !== undefined
+    },
+    refresh() {
+      const encoder = device.createCommandEncoder()
+      encodeTops(encoder)
+      device.queue.submit([encoder.finish()])
+      filled = true
+    },
+    settle() {
+      const encoder = device.createCommandEncoder()
+      encoder.copyTextureToTexture({ texture: heights }, { texture: previous }, [columns, rows])
+      device.queue.submit([encoder.finish()])
+    },
+    drive({ origin, cell, time, step, values }) {
+      if (custom && base) {
+        // passes of one's own: they write the heights, then the tops are worked out
+        const encoder = device.createCommandEncoder()
+        custom(encoder, { heights, previous, base, columns, rows, origin, cell, time, step })
+        encodeTops(encoder)
+        device.queue.submit([encoder.finish()])
+        filled = true
+        return true
+      }
       if (!writer) return false
       const data = new Float32Array(16)
       data.set([...origin, ...cell, time])
       for (let k = 0; k < 8; k++) data[8 + k] = values[k] ?? 0
       device.queue.writeBuffer(writer.frame, 0, data)
       const encoder = device.createCommandEncoder()
-      keep(encoder)
       filled = true
       const pass = encoder.beginComputePass()
       pass.setPipeline(writer.pipeline)

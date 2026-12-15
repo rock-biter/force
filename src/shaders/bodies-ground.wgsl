@@ -61,6 +61,52 @@ fn slopePlace(normals: array<vec3f, GROUNDS>, counts: array<u32, GROUNDS>, norma
   return place;
 }
 
+/** The touch a point is deepest in, of those it has: one of no overlap if it has none. */
+fn deepestOf(touches: Touches) -> Touch {
+  var those = touches;
+  var best = Touch(vec3f(0.0), 0.0);
+  for (var m = 0u; m < those.count; m++) {
+    if (those.list[m].overlap > best.overlap) {
+      best = those.list[m];
+    }
+  }
+  return best;
+}
+
+// The slopes of the ground a body keeps contacts with, GROUNDS at most, of all those its points
+// touch. First the slope each point is deepest in, the deepest of them: so that every point
+// that touches the ground is held by it, as far as there are places. Then the others, while
+// there is room. In a pit a capsule, or the corners of a box, are near more slopes than a body
+// has places for: with the first ones found, in the order they came, some points were held by
+// several slopes and others by none, and the body went through the ground.
+fn slopesKept(found: ptr<function, array<Touches, 8>>, points: u32) -> Touches {
+  var kept: Touches;
+  kept.count = 0u;
+  for (var k = 0u; k < points; k++) {
+    keepTouch(&kept, deepestOf((*found)[k]));
+  }
+  for (var k = 0u; k < points; k++) {
+    for (var m = 0u; m < (*found)[k].count; m++) {
+      if (kept.count < 4u) {
+        keepTouch(&kept, (*found)[k].list[m]);
+      }
+    }
+  }
+  return kept;
+}
+
+// Which of the slopes kept a touch with this way out belongs to: the first within 5° of it, or
+// 4 if it is of none of them.
+fn slopeOf(kept: Touches, normal: vec3f) -> u32 {
+  var those = kept;
+  for (var k = 0u; k < those.count; k++) {
+    if (dot(those.list[k].normal, normal) > GROUND_SAME) {
+      return k;
+    }
+  }
+  return 4u;
+}
+
 /** The sets of contacts of a body with the ground, written anew: GROUNDS of them, some empty. */
 fn findGround(i: u32) {
   let body = bodies[i];
@@ -101,22 +147,49 @@ fn findGround(i: u32) {
     if (core > 0.0) {
       points = clamp(u32(ceil(core / radius)) + 1u, 2u, CORE_POINTS);
     }
+    // What each point of the core touches, first; then the slopes that are kept (`slopesKept`).
+    var found: array<Touches, 8>;
+    for (var k = 0u; k < points; k++) {
+      var along = 0.0;
+      if (points > 1u) {
+        along = core * (2.0 * f32(k) / f32(points - 1u) - 1.0);
+      }
+      // a body can be wider than a square of the ground: more squares, and no short way out
+      found[k] = groundTouchesIn(body.position + axis * along, radius + reach, GROUND_SPAN_WIDE);
+    }
+    let deepest = slopesKept(&found, points);
+    // A place for each slope kept, once: the one it had a step ago, or a free one. Its touches
+    // all go there, with its normal: given a place each as they came, touches a few degrees
+    // apart took all the places, and the last point of a capsule, under the ground, had none.
+    var places: array<u32, 5>;
+    var marks: array<u32, GROUNDS>;
+    places[4] = GROUNDS;
+    for (var j = 0u; j < 4u; j++) {
+      places[j] = GROUNDS;
+      if (j < deepest.count) {
+        places[j] = slopePlace(normals, marks, deepest.list[j].normal);
+        if (places[j] != GROUNDS) {
+          normals[places[j]] = deepest.list[j].normal;
+          marks[places[j]] = 1u;
+        }
+      }
+    }
     for (var k = 0u; k < points; k++) {
       var along = 0.0;
       if (points > 1u) {
         along = core * (2.0 * f32(k) / f32(points - 1u) - 1.0);
       }
       let point = body.position + axis * along;
-      // a body can be wider than a square of the ground: more squares, and no short way out
-      var touches = groundTouchesIn(point, radius + reach, GROUND_SPAN_WIDE);
-      for (var m = 0u; m < touches.count; m++) {
-        let touch = touches.list[m];
-        let place = slopePlace(normals, counts, touch.normal);
+      for (var m = 0u; m < found[k].count; m++) {
+        let touch = found[k].list[m];
+        let place = places[slopeOf(deepest, touch.normal)];
         if (place == GROUNDS || counts[place] >= POINTS) {
           continue;
         }
         let n = counts[place];
-        normals[place] = touch.normal;
+        if (n > 0u && setKeys[place][n - 1u] == k) {
+          continue; // this point is on that slope already, by a touch a few degrees from this one
+        }
         if (n == 0u) {
           lifts[place] = groundRise(point) * touch.normal.y;
         }
@@ -133,19 +206,39 @@ fn findGround(i: u32) {
   if (body.shape == BOX && body.kinematic == 0) {
     let axes = axesOf(body.turn);
     let reach = MARGIN + length(body.velocity) * params.step;
-    // Its corners, each a sphere of no radius: within `reach` of the ground, or under it.
+    // Its corners, each a sphere of no radius: within `reach` of the ground, or under it. As for
+    // a capsule: what each touches first, then the slopes that are kept.
+    var found: array<Touches, 8>;
+    for (var k = 0u; k < 8u; k++) {
+      found[k] = groundTouches(body.position + rotate(body.turn, cornerOf(k, body.half)), reach);
+    }
+    let deepest = slopesKept(&found, 8u);
+    var places: array<u32, 5>;
+    var marks: array<u32, GROUNDS>;
+    places[4] = GROUNDS;
+    for (var j = 0u; j < 4u; j++) {
+      places[j] = GROUNDS;
+      if (j < deepest.count) {
+        places[j] = slopePlace(normals, marks, deepest.list[j].normal);
+        if (places[j] != GROUNDS) {
+          normals[places[j]] = deepest.list[j].normal;
+          marks[places[j]] = 1u;
+        }
+      }
+    }
     for (var k = 0u; k < 8u; k++) {
       let local = cornerOf(k, body.half);
       let corner = body.position + rotate(body.turn, local);
-      var touches = groundTouches(corner, reach);
-      for (var m = 0u; m < touches.count; m++) {
-        let touch = touches.list[m];
-        let place = slopePlace(normals, counts, touch.normal);
+      for (var m = 0u; m < found[k].count; m++) {
+        let touch = found[k].list[m];
+        let place = places[slopeOf(deepest, touch.normal)];
         if (place == GROUNDS || counts[place] >= POINTS) {
           continue;
         }
         let n = counts[place];
-        normals[place] = touch.normal;
+        if (n > 0u && setKeys[place][n - 1u] == k) {
+          continue; // this corner is on that slope already, by a touch a few degrees from this one
+        }
         if (n == 0u) {
           lifts[place] = groundRise(corner) * touch.normal.y;
         }

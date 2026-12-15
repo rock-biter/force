@@ -130,6 +130,26 @@ describe('Ground', () => {
     await expect(new Ground().animate(code)).rejects.toThrow(Error)
   })
 
+  it("takes passes of one's own in the place of a shader, and one in the place of the other", async () => {
+    const ground = new Ground({ heights: [0, 0, 0, 0], rows: 2, columns: 2, size: [4, 4] })
+    const write = () => {}
+    ground.compute(write)
+    expect(ground.writer).toBe(write)
+    await ground.animate('fn height(place: vec2f, base: f32, time: f32) -> f32 { return base; }')
+    expect(ground.writer).toBeUndefined()
+    ground.compute(write)
+    expect(ground.shader).toBeUndefined()
+    ground.compute()
+    expect(ground.writer).toBeUndefined()
+    // before a world has it on the GPU there is no texture to write
+    expect(ground.texture).toBeUndefined()
+    expect(ground.takeWritten()).toBe(false)
+    ground.wrote()
+    expect(ground.takeWritten()).toBe(true)
+    expect(ground.takeWritten()).toBe(false)
+    expect(() => new Ground().compute(write)).toThrow(Error)
+  })
+
   it('goes in a world, and takes none of its 6 walls', () => {
     const hills = new Ground({ heights: [0, 0, 0, 0], rows: 2, columns: 2, size: [4, 4] })
     const world = new World({ ground: hills, particles: { radius: 0.1 } })

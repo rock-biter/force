@@ -113,6 +113,9 @@ are given with no heights.
 | `values` | `Float32Array` | Eight numbers for that shader, which reads them with `value(k)`. Change them at any time. |
 | `shader` | `string \| undefined` | The code given to `animate`, if any. |
 | `read()` | `() => Promise<void>` | Brings the heights back from the GPU, where a shader wrote them: `heights` and `heightAt` then say the ground as it is now. |
+| `compute(write?)` | `(write?: GroundWriter) => void` | After 0.2.2. Has the heights written by compute passes of your own, before every step. See [below](#passes-of-your-own). |
+| `texture`, `before` | `GPUTexture \| undefined` | The texture of the heights, and that of the heights of one step ago, once the world has started. |
+| `wrote()` | `() => void` | Says that you wrote `texture` yourself. |
 | `heightAt(x, z)` | `number \| undefined` | How high the ground is there, in meters, on the triangle the engine has there; nothing where the ground does not reach. Worked out on the CPU: nothing is read from the GPU. |
 
 Without a ground a world has no floor at all, and what nothing holds falls for ever: a scene in
@@ -267,6 +270,57 @@ What to know of it:
 - **Nothing checks what the function gives.** A number that is not one, or a cliff, is the ground.
 - Throws `Error` for a level ground.
 
+### Passes of your own
+
+A function of a place and a time cannot dig where it dug before, or read the bodies on the
+ground. For that, write the heights with compute passes of your own, in plain WebGPU on the
+world's device ([decision 111](../decisions/111-passes-of-ones-own-for-the-ground.md)). The ground
+calls you before each step, with an encoder and its textures:
+
+[A ground that gives way](../../examples/tracks/ "demo")
+
+```ts
+ground.compute((encoder, at) => {
+  // at.heights: to write, as texture_storage_2d<r32float, write>
+  // at.previous: the heights of one step ago, to read; at.base: those given as numbers
+  // at.columns, at.rows, at.origin, at.cell, at.time, at.step
+  const pass = encoder.beginComputePass()
+  pass.setPipeline(pipeline)
+  pass.setBindGroup(0, groupFor(at))
+  pass.dispatchWorkgroups(Math.ceil(at.columns / 8), Math.ceil(at.rows / 8))
+  pass.end()
+})
+```
+
+```wgsl
+@group(0) @binding(0) var before: texture_2d<f32>;
+@group(0) @binding(1) var written: texture_storage_2d<r32float, write>;
+
+@compute @workgroup_size(8, 8)
+fn main(@builtin(global_invocation_id) id: vec3u) {
+  let size = textureDimensions(before);
+  if (id.x >= size.x || id.y >= size.y) { return; }
+  let at = vec2i(id.xy);
+  // the ground as it was, a little lower: it sinks 10 cm a second
+  textureStore(written, at, vec4f(textureLoad(before, at, 0).r - 0.1 / 60.0, 0.0, 0.0, 0.0));
+}
+```
+
+- **A point you do not write keeps the height it had:** a pass can write only the part of the
+  ground it changes.
+- **Read `previous`, write `heights`:** a shader cannot read the texture it writes.
+- **The textures are other ones after a change of grid.** Make your bind group for those given,
+  and again when `at.heights` is not the one of the last call.
+- **The ground carries what lies on it** from `previous` to `heights`, as with `animate`.
+- **Numbers given with `update` reach you as `base`:** they are no longer the ground.
+- `ground.compute()` takes the passes away. `animate` and `compute` take each other's place.
+
+There is a second way, for a change now and then, a crater at one moment: write `ground.texture`
+whenever you like, reading `ground.before`, send your commands, and call `ground.wrote()` before
+the next `world.update`. For a ground that moves at every frame use `compute`: written once for
+an update that runs two steps, as at 30 frames a second, the ground makes its whole way in the
+first, and bodies on it were read at 0.13 and 0 m/s where the ground rose 0.3.
+
 ### How a particle meets it
 
 A particle is tried against the triangles of the squares its shadow falls on
@@ -302,7 +356,8 @@ astride a ridge, its four lower corners in the air, rests on the ridge.
 
 To a body each slope it touches is one more wall: the same friction and bounce by the two
 materials, the same sleep, the same rolling resistance. A body touches 4 slopes at most at once
-(`GROUNDS`). One that is under the ground is pushed back up over a few steps, as a body made
+(`GROUNDS`): where it is near more, as a ball in a bowl of many small faces, the 4 it is deepest
+in. One that is under the ground is pushed back up over a few steps, as a body made
 inside another is.
 
 Measured on the GPU, a body at a time, in Chrome and in Safari: a ball rolling down a slope of
