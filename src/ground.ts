@@ -23,6 +23,12 @@ export interface GroundOptions extends Partial<GroundHeights> {
   material?: Material
 }
 
+/** What a ground asks of the world it is in: to compile its shader, and to read its heights back. */
+interface GroundWorld {
+  animate(code?: string): Promise<void>
+  read(): Promise<Float32Array>
+}
+
 /** The most points a ground with hills has along x or along z: as many as a texture is wide. */
 export const GROUND_POINTS = 8192
 
@@ -48,6 +54,14 @@ export class Ground {
   private given = 0
   /** How narrow a square may be, in meters: the radius of the particles of the world it is in. */
   private narrowest = 0
+  /** The shader that writes the heights, if any (decision 109), and how its world runs it. */
+  private code: string | undefined
+  private world: GroundWorld | undefined
+  /**
+   * Eight numbers for the shader that writes the heights, which reads them with `value(k)`:
+   * change them at any time, they are sent before the next steps.
+   */
+  readonly values = new Float32Array(8)
 
   /**
    * @throws {RangeError} If the heights are not `rows × columns` numbers, the grid has fewer than
@@ -116,6 +130,64 @@ export class Ground {
     }
     this.grid = checked({ ...grid, ...change }, this.narrowest)
     this.given++
+  }
+
+  /**
+   * Has the heights written by a shader, on the GPU, before the steps of every `update` or `run`
+   * of its world (decision 109): for a ground that moves at every frame. `code` is WGSL with a
+   * function that says how high a point is:
+   *
+   *     fn height(place: vec2f, base: f32, time: f32) -> f32
+   *
+   * `place` is the x and the z of the point, in meters; `base`, the height it has from the
+   * numbers given with `new Ground` or `update`; `time`, the seconds of simulated time. The code
+   * can read `ground.values` with `value(k)`, k from 0 to 7, and have functions of its own. With
+   * no code the shader is taken away, and the ground stays as it last was.
+   *
+   * The heights are then on the GPU alone: `heights` and `heightAt` go on saying those last
+   * given as numbers, until `read`. And the ground still carries nothing: it gives no speed to
+   * what lies on it.
+   *
+   * Resolves when the shader is compiled: at once, before `init`, which compiles it.
+   *
+   * @throws {Error} For a level ground, or if the code does not compile: with what the compiler says.
+   */
+  async animate(code?: string): Promise<void> {
+    if (!this.grid) {
+      throw new Error(
+        'a level ground has no heights to write: make the world with a ground with hills',
+      )
+    }
+    await this.world?.animate(code) // first: code that does not compile changes nothing
+    this.code = code
+  }
+
+  /** The shader that writes the heights, as it was given, if any. */
+  get shader(): string | undefined {
+    return this.code
+  }
+
+  /**
+   * Reads the heights back from the GPU, where a shader wrote them: `heights` and `heightAt`
+   * then say the ground as it is now. Async: a frame or two. Before `init`, nothing to read.
+   */
+  async read(): Promise<void> {
+    const { grid, world } = this
+    if (!grid || !world) return
+    const { columns, rows } = grid
+    const heights = await world.read()
+    // the grid may have changed while the answer was on its way: then it is of another ground
+    if (this.grid === grid && heights.length === columns * rows) this.grid = { ...grid, heights }
+  }
+
+  /**
+   * Ties the ground to the world it is in, which runs its shader and reads its heights. For
+   * `World`, when it starts.
+   *
+   * @internal
+   */
+  attach(world: GroundWorld | undefined): void {
+    this.world = world
   }
 
   /**

@@ -1,6 +1,6 @@
 # Open points
 
-*Updated December 15, 2026 · chapter 149*
+*Updated December 15, 2026 · chapter 150*
 
 Everything we left behind on the way: faults found and not understood, things asked for and not
 built, questions a decision left open. One list, so that nothing is lost between two sessions.
@@ -111,10 +111,16 @@ and never run.
 - **What the user wants of a ground with hills, later** (December 15, 2026; "only ideas"): a
   ground changed in real time, with bulges and digs, also by the bodies that move on it; a ground
   moved at every frame by a noise; very large places, as a ground in chunks, or one that moves
-  with what is looked at, its texture written again. What each needs
-  ([decision 108](./decisions/108-a-ground-given-other-heights.md), [chapter 149](./logbook/149-a-ground-given-again.md)): a shader of the user's that writes the heights, and how
-  the CPU (`heightAt`) and three.js then know them; the speed of the ground, for what lies on
-  it; giving only a part of the grid.
+  with what is looked at, its texture written again. A shader
+  that writes the heights is built ([chapter 150](./logbook/150-a-ground-that-waves.md)). What is still missing: the speed of the
+  ground, for what lies on it, which comes next: rigid bodies sink a few centimeters into a
+  ground that rises 0.3 m/s; a shader that reads what it wrote, or a part of the grid given
+  alone, to dig; the same function for the shader that draws.
+- **A pipeline of one's own for the ground,** as an option beside the function of `ground.animate`:
+  asked by the user accepting [decision 109](./decisions/109-a-ground-written-by-a-shader.md) (December 15, 2026), for behaviours a function of
+  place and time cannot say, and more control. What it takes: the texture of the heights given
+  out to be written, and a way to tell the engine it was.
+- **The panel of the demo of the hills** has nine settings and four buttons: the user wants few.
 - **A ball or a capsule wider than about two squares of the ground** is tried against 6 squares
   each way, a box against the ridges of 8: past that a bump can be missed, and nothing refuses
   it.
@@ -135,6 +141,8 @@ and never run.
 
 ## Closed
 
+- **December 15, 2026, [chapter 150](./logbook/150-a-ground-that-waves.md).** A ground written by a shader on the GPU, at every frame, and read
+  back; waves in the demo. [Decision 109](./decisions/109-a-ground-written-by-a-shader.md) accepted by the user.
 - **December 15, 2026.** [Decision 107](./decisions/107-the-slopes-of-the-ground-are-walls-to-a-body.md) accepted by the user: the slopes of the ground are walls to a body,
   4 sets of contacts, a capsule tried at points along its core.
 - **December 15, 2026, [chapter 149](./logbook/149-a-ground-given-again.md).** A ground whose size and fineness are set freely and whose

@@ -557,7 +557,19 @@ export class World {
     // No square of it narrower than the radius of the particles: a particle is tried against
     // three squares along each way. Said to the ground, which then refuses heights that break it.
     if (hills && grains) hills.atLeast(grains.radius)
-    if (hills) this.writeGround(device, hills)
+    if (hills) {
+      this.writeGround(device, hills)
+      // its shader, if it has one (decision 109), compiled now; and from here on the ground
+      // asks this world to compile another, or to read its heights back
+      await this.groundTextures?.animate(hills.shader)
+      still()
+      hills.attach({
+        animate: async (code) => {
+          await this.groundTextures?.animate(code)
+        },
+        read: async () => (await this.groundTextures?.read()) ?? new Float32Array(0),
+      })
+    }
     if (!this.bodyPasses || room > this.bodyPasses.capacity) {
       this.bodyPasses?.destroy()
       this.bodyPasses = undefined
@@ -969,13 +981,26 @@ export class World {
     // A ground with hills that was given other heights (decision 108): they are written, and
     // for these steps every body finds its contacts with the ground again, awake.
     const hills = this.options.ground
-    const reshaped = hills?.heights !== undefined && hills.version !== this.groundWritten
+    let reshaped = hills?.heights !== undefined && hills.version !== this.groundWritten
     if (hills && reshaped) {
       if (this.writeGround(this.device, hills)) {
         // another grid, or another size: the passes are told
         bodyPasses.setGround(this.groundOnGpu, this.rowOf(hills.material))
         if (this.groundOnGpu) this.particlePasses?.setGround(this.groundOnGpu)
       }
+    }
+    // And one whose heights a shader writes (decision 109): it runs now, on the GPU, with the
+    // time these steps begin at.
+    if (hills && this.groundTextures?.animated) {
+      reshaped =
+        this.groundTextures.drive({
+          origin: hills.origin,
+          cell: hills.cell,
+          time: this.time,
+          values: hills.values,
+        }) || reshaped
+    }
+    if (reshaped) {
       bodyPasses.groundChanged(true)
       bodyPasses.wake()
     }
@@ -1172,6 +1197,11 @@ export class World {
     if (!this.groundTextures || before?.columns !== columns || before?.rows !== rows) {
       this.groundTextures?.destroy()
       this.groundTextures = makeGroundTextures(device, columns, rows)
+      // Its shader, for the new textures: compiled once already, so it will not fail, and until
+      // it is ready, a moment, the ground is as its numbers say.
+      if (hills.shader !== undefined) {
+        this.groundTextures.animate(hills.shader).catch(() => {})
+      }
     }
     this.groundTextures.write(heights)
     this.groundWritten = hills.version

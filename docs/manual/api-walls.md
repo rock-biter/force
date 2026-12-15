@@ -109,6 +109,10 @@ are given with no heights.
 | `size` | `[x, z]` | As given, in meters. |
 | `cell` | `[x, z]` | Meters between two points of the grid, along x and along z. |
 | `update(change)` | `(change: Partial<GroundHeights>) => void` | After 0.2.2. Gives a ground with hills other heights, and another grid or size if they are said. See [below](#a-ground-given-other-heights). |
+| `animate(code?)` | `(code?: string) => Promise<void>` | After 0.2.2. Has the heights written by a shader at every frame, or by none. See [below](#a-ground-written-by-a-shader). |
+| `values` | `Float32Array` | Eight numbers for that shader, which reads them with `value(k)`. Change them at any time. |
+| `shader` | `string \| undefined` | The code given to `animate`, if any. |
+| `read()` | `() => Promise<void>` | Brings the heights back from the GPU, where a shader wrote them: `heights` and `heightAt` then say the ground as it is now. |
 | `heightAt(x, z)` | `number \| undefined` | How high the ground is there, in meters, on the triangle the engine has there; nothing where the ground does not reach. Worked out on the CPU: nothing is read from the GPU. |
 
 Without a ground a world has no floor at all, and what nothing holds falls for ever: a scene in
@@ -206,6 +210,58 @@ What to know of it:
   heights, all 0 if it must start level.
 - Throws `RangeError`, and changes nothing, if the grid cannot be, or its squares would be
   narrower than the radius of the world's particles.
+
+### A ground written by a shader
+
+For a ground that moves at every frame, numbers from JavaScript are too slow on a large grid.
+`animate` takes a piece of WGSL instead, with a function that says how high a point is, and the
+engine runs it on the GPU before the steps of every `update` or `run`
+([decision 109](../decisions/109-a-ground-written-by-a-shader.md)). It is a fragment shader for
+heights: given a place, a height.
+
+```ts
+await ground.animate(/* wgsl */ `
+  fn height(place: vec2f, base: f32, time: f32) -> f32 {
+    return base + value(0) * sin(place.x * 0.5 + time * value(1));
+  }
+`)
+ground.values.set([0.3, 1]) // value(0): how high, in meters; value(1): how fast
+```
+
+| | |
+| --- | --- |
+| `place` | The x and the z of the point, in meters. |
+| `base` | The height the point has from the numbers given with `new Ground` or `update`: the shader can add to hills, or to an image. |
+| `time` | The seconds of simulated time, at the start of this `update` or `run`. |
+| `value(k)` | Number k of `ground.values`, from 0 to 7: what a slider changes, with no new shader. |
+
+The code can have other functions of its own, a noise for one. `await ground.animate()` takes the
+shader away: the ground stays as it last wrote it, until an `update`.
+
+What to know of it:
+
+- **The heights are on the GPU alone.** `ground.heights` and `ground.heightAt` go on saying the
+  numbers last given. `await ground.read()` brings back what the shader wrote, a frame or two
+  late: enough to draw the ground, or to put a thing on it.
+
+  ```ts
+  await ground.read()
+  for (let k = 0; k < ground.heights.length; k++) position.setY(k, ground.heights[k])
+  position.needsUpdate = true
+  ```
+
+- **Code that does not compile** makes `animate` reject with an `Error` that says the line and
+  what the compiler found, and the ground stays as it was. Before `init`, the code is kept and
+  `init` compiles it.
+- **It carries nothing,** as with `update`: under a swell that rose at 0.3 m/s, sand stayed on
+  the ground, and 4 rigid bodies of 60 had their center a few centimeters under it. Keep a
+  ground with bodies on it slow.
+- **No body sleeps** while a shader writes the ground.
+- **What it costs.** With 20 000 particles on the ground, a step with the shader took 0.7 ms more
+  than one without at 257 × 257 points, and 3 ms more at 1025 × 1025, on a Mac M1: a fifth of
+  what the same ground costs from numbers.
+- **Nothing checks what the function gives.** A number that is not one, or a cliff, is the ground.
+- Throws `Error` for a level ground.
 
 ### How a particle meets it
 

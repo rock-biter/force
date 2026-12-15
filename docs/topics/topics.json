@@ -11834,7 +11834,8 @@
         "docs/logbook/146-sand-on-hills.md",
         "docs/logbook/147-a-ball-down-a-hill.md",
         "docs/logbook/148-a-crate-on-a-ridge.md",
-        "docs/logbook/149-a-ground-given-again.md"
+        "docs/logbook/149-a-ground-given-again.md",
+        "docs/logbook/150-a-ground-that-waves.md"
       ],
       "code": [
         "src/ground.ts",
@@ -13131,13 +13132,15 @@
         "docs/logbook/145-a-ground-with-hills.md",
         "docs/logbook/146-sand-on-hills.md",
         "docs/guides/textures-in-compute.md",
-        "docs/logbook/149-a-ground-given-again.md"
+        "docs/logbook/149-a-ground-given-again.md",
+        "docs/logbook/150-a-ground-that-waves.md"
       ],
       "code": [
         "src/shaders/particles/ground.wgsl",
         "src/particle-passes.ts",
         "src/shaders/particles/ground-tops.wgsl",
-        "src/ground-textures.ts"
+        "src/ground-textures.ts",
+        "src/shaders/particles/ground-animate.wgsl"
       ]
     },
     {

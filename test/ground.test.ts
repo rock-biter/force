@@ -116,6 +116,20 @@ describe('Ground', () => {
     ground.update({ size: [0.5, 1] })
   })
 
+  it('keeps a shader for its heights until its world starts, and eight numbers for it', async () => {
+    const ground = new Ground({ heights: [0, 0, 0, 0], rows: 2, columns: 2, size: [4, 4] })
+    const code = 'fn height(place: vec2f, base: f32, time: f32) -> f32 { return base + value(0); }'
+    await ground.animate(code)
+    expect(ground.shader).toBe(code)
+    ground.values[0] = 2
+    expect(ground.values.length).toBe(8)
+    await ground.read() // nothing to read before a world has it on the GPU
+    expect(ground.heightAt(0, 0)).toBe(0)
+    await ground.animate()
+    expect(ground.shader).toBeUndefined()
+    await expect(new Ground().animate(code)).rejects.toThrow(Error)
+  })
+
   it('goes in a world, and takes none of its 6 walls', () => {
     const hills = new Ground({ heights: [0, 0, 0, 0], rows: 2, columns: 2, size: [4, 4] })
     const world = new World({ ground: hills, particles: { radius: 0.1 } })
