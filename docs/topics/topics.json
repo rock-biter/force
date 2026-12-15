@@ -2897,7 +2897,8 @@
         "docs/logbook/105-a-hand-that-is-a-body.md",
         "docs/logbook/131-the-shapes-of-other-engines.md",
         "docs/topics/collider-shape.md",
-        "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md"
+        "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md",
+        "docs/logbook/145-a-ground-with-hills.md"
       ],
       "url": "https://github.com/dimforge/rapier"
     },
@@ -3845,7 +3846,8 @@
         "docs/logbook/004-the-detour.md",
         "docs/logbook/072-read-to-the-end.md",
         "docs/logbook/119-ropes-and-cloths-in-other-engines.md",
-        "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md"
+        "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md",
+        "docs/logbook/145-a-ground-with-hills.md"
       ],
       "url": "https://godotengine.org/"
     },
@@ -4471,7 +4473,8 @@
       "citedIn": [
         "docs/decisions/010-device-from-outside.md",
         "docs/logbook/009-the-first-picture.md",
-        "docs/logbook/119-ropes-and-cloths-in-other-engines.md"
+        "docs/logbook/119-ropes-and-cloths-in-other-engines.md",
+        "docs/logbook/145-a-ground-with-hills.md"
       ],
       "url": "https://github.com/mrdoob/three.js",
       "claudeRead": "parts"
@@ -11027,7 +11030,8 @@
         "docs/logbook/088-crates-on-the-gpu.md",
         "docs/logbook/089-crates-that-hold.md",
         "docs/logbook/131-the-shapes-of-other-engines.md",
-        "docs/topics/collider-shape.md"
+        "docs/topics/collider-shape.md",
+        "docs/logbook/145-a-ground-with-hills.md"
       ],
       "code": ["src/shaders/bodies.wgsl"]
     },
@@ -12341,7 +12345,8 @@
       },
       "citedIn": [
         "docs/logbook/131-the-shapes-of-other-engines.md",
-        "docs/topics/collider-shape.md"
+        "docs/topics/collider-shape.md",
+        "docs/logbook/145-a-ground-with-hills.md"
       ],
       "related": [
         "convex-hull",
@@ -13058,6 +13063,146 @@
       "url": "https://github.com/NVIDIA-Omniverse/PhysX/blob/main/physx/source/simulationcontroller/src/ScParticleSystemSim.cpp",
       "authors": "NVIDIA",
       "claudeRead": "parts"
+    },
+    {
+      "id": "closest-point-on-triangle",
+      "kind": "concept",
+      "title": "Closest point on a triangle",
+      "summary": "The point of a triangle nearest to another point: on its face, on an edge or at a corner; how a sphere meets a ground of triangles on a ridge as in a valley",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-15"
+      },
+      "partOf": "narrow-phase",
+      "related": ["heightfield"],
+      "citedIn": ["docs/logbook/145-a-ground-with-hills.md"]
+    },
+    {
+      "id": "ghost-collision",
+      "kind": "concept",
+      "title": "Ghost collisions and active edges",
+      "summary": "A body that slides over the seam between two triangles lying flat meets the seam as a corner and is bumped; cured by letting an edge count only where the ground folds outward, by more than about 5 degrees",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-15"
+      },
+      "partOf": "narrow-phase",
+      "related": ["heightfield"],
+      "citedIn": ["docs/logbook/145-a-ground-with-hills.md"]
+    },
+    {
+      "id": "texture-load",
+      "kind": "concept",
+      "title": "Reading a texture in a compute shader",
+      "summary": "textureLoad reads one texel by whole coordinates, with no filter, as texelFetch in GLSL; textures are counted apart from storage buffers",
+      "area": "gpu",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-15"
+      },
+      "related": ["heightfield"],
+      "citedIn": ["docs/logbook/145-a-ground-with-hills.md"]
+    },
+    {
+      "id": "jolt-heightfield-shape",
+      "kind": "code",
+      "title": "Jolt: HeightFieldShape.h and .cpp",
+      "summary": "Heights packed in blocks of 1 to 16 bits, a fixed diagonal, a tree of blocks to find triangles, 3 bits of active edges a square",
+      "area": "engine",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-15"
+      },
+      "about": ["heightfield", "ghost-collision"],
+      "citedIn": ["docs/logbook/145-a-ground-with-hills.md"],
+      "url": "https://github.com/jrouwe/JoltPhysics/blob/master/Jolt/Physics/Collision/Shape/HeightFieldShape.h",
+      "claudeRead": "parts",
+      "partOf": "jolt",
+      "authors": "Jorrit Rouwe"
+    },
+    {
+      "id": "godot-heightmap-code",
+      "kind": "code",
+      "title": "Godot Physics: godot_shape_3d.cpp",
+      "summary": "GodotHeightMapShape3D: floats a unit apart, every square under the body's box, each triangle as a face shape to the solver by separating axes",
+      "area": "engine",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-15"
+      },
+      "about": ["heightfield", "separating-axis"],
+      "citedIn": ["docs/logbook/145-a-ground-with-hills.md"],
+      "url": "https://github.com/godotengine/godot/blob/master/modules/godot_physics_3d/godot_shape_3d.cpp",
+      "claudeRead": "parts",
+      "partOf": "godot"
+    },
+    {
+      "id": "bullet-heightfield-terrain",
+      "kind": "code",
+      "title": "Bullet: btHeightfieldTerrainShape.cpp",
+      "summary": "The user's array of heights, a diagonal that can flip by a pattern, the squares under a box given as triangles to the convex test",
+      "area": "engine",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-15"
+      },
+      "about": ["heightfield", "ghost-collision"],
+      "citedIn": ["docs/logbook/145-a-ground-with-hills.md"],
+      "url": "https://github.com/bulletphysics/bullet3/blob/master/src/BulletCollision/CollisionShapes/btHeightfieldTerrainShape.cpp",
+      "claudeRead": "parts",
+      "partOf": "bullet"
+    },
+    {
+      "id": "parry-heightfield",
+      "kind": "code",
+      "title": "parry: heightfield3.rs",
+      "summary": "Rapier's heightfield: floats, a byte of flags for each square (which diagonal, which triangle removed), pseudo normals against internal edges",
+      "area": "engine",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-15"
+      },
+      "about": ["heightfield", "ghost-collision"],
+      "citedIn": ["docs/logbook/145-a-ground-with-hills.md"],
+      "url": "https://github.com/dimforge/parry/blob/master/src/shape/heightfield3.rs",
+      "claudeRead": "parts",
+      "partOf": "rapier",
+      "authors": "Dimforge"
+    },
+    {
+      "id": "physx-heightfield-gpu",
+      "kind": "code",
+      "title": "PhysX 5: heightfields on the GPU",
+      "summary": "Samples of 16 bits with two materials copied flat to the GPU; squares under a body tested 32 at a time into a shared list; particles test up to 12 triangles each",
+      "area": "engine",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-15"
+      },
+      "about": ["heightfield", "ghost-collision", "gpu-parallelism"],
+      "citedIn": ["docs/logbook/145-a-ground-with-hills.md"],
+      "url": "https://github.com/NVIDIA-Omniverse/PhysX/blob/main/physx/source/gpunarrowphase/src/CUDA/convexHFMidphase.cu",
+      "claudeRead": "parts",
+      "partOf": "physx",
+      "authors": "NVIDIA"
+    },
+    {
+      "id": "three-avbd-heightfield",
+      "kind": "code",
+      "title": "three-avbd: wgsl-heightfield.ts",
+      "summary": "A heightfield on WebGPU: heights in the shared geometry storage buffer, a fixed diagonal, 256 squares and 64 triangles at most for a pair, active edges at 5 degrees, an option that pushes up what is under the ground",
+      "area": "engine",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-15"
+      },
+      "about": ["heightfield", "ghost-collision", "closest-point-on-triangle"],
+      "citedIn": ["docs/logbook/145-a-ground-with-hills.md"],
+      "url": "https://github.com/sbobyn/three-avbd/blob/main/src/avbd3d/gpu/wgsl-heightfield.ts",
+      "claudeRead": "parts",
+      "partOf": "three-avbd"
     }
   ]
 }

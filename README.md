@@ -91,16 +91,9 @@ served from HTTPS or localhost. On TypeScript 5, also install
 
 *December 15, 2026.* Version 0.2.2: rigid boxes, balls and capsules, particles, walls, ropes,
 cloths and soft bodies, each made of a [material](./docs/logbook/137-rubber-wood-and-ice.md) with
-its own friction and bounce. Rigid bodies [bounce](./docs/logbook/136-a-heap-that-would-not-rest.md),
-and so do [particles](./docs/logbook/140-a-marble-on-a-floor.md) off walls and bodies;
-[two demos](./docs/logbook/141-eight-cubes-eight-balls.md) show friction and bounce side by side.
-Since then, [nine odd things](./docs/logbook/143-ten-oddities.md) the manual had found are
-cured: a body asleep that was moved now wakes, and a wrong number is refused at the line that
-gives it. A [study](./docs/logbook/144-asleep-in-name-only.md) of how engines let particles at rest
-sleep found that they only freeze them, and what a real sleep would save here; trying it is put
-off. Next, a cloth that slides too well and a crate that stops too
-soon on particles, or large rigid bodies: all that is open is in [one list](./docs/open-points.md).
-The whole story is in the [logbook](./docs/README.md).
+its own friction and bounce. The last step [studied a ground with hills](./docs/logbook/145-a-ground-with-hills.md):
+a grid of heights, as six engines build it. Next, building it, particles first. What else is
+open is in [one list](./docs/open-points.md), and the whole story in the [logbook](./docs/README.md).
 
 ## Development
 
