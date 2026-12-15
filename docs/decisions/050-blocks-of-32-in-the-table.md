@@ -1,6 +1,6 @@
 # 050 · Blocks of 32 cells in the table
 
-*Accepted · December 3, 2026 · The user, after reading the rules of chapter 042 against 43 devices ([chapter 082](../logbook/082-forty-three-devices.md))*
+*Accepted, not confirmed in the engine · December 3, 2026 · The user, after reading the rules of chapter 042 against 43 devices ([chapter 082](../logbook/082-forty-three-devices.md)). Not confirmed since December 15, 2026, by the user: built in the engine it was slower ([chapter 143](../logbook/143-ten-oddities.md)), and the engine stays on the hash of [decision 024](./024-cells-in-a-hashed-table.md)*
 
 **Decision:** we will file the cells in the table with the hash that keeps blocks of 32 × 32 × 32 cells together, and scatters the blocks over the slots, in place of the hash that keeps the cells of a row along x together. This supersedes the hash of [decision 024](./024-cells-in-a-hashed-table.md); the rest of it stays.
 
@@ -30,7 +30,7 @@ Rows together lose on Apple GPUs, the largest group, and are level or a little a
 
 ## Still open
 
-- **In the engine it was slower** (December 15, 2026, [chapter 143](../logbook/143-ten-oddities.md)): built as written here, a step of the demo of a cloth, 9800 particles, took 53% longer on our Mac M1, and that of a heap of 20 000 spread on a floor 30%; a compact heap was level at 100 000 particles and 10% slower at 300 000. A block takes 32 768 slots, as many as the whole table of a world of 16 000 particles, so the blocks of a wide scene land on each other. The engine stays on the hash of decision 024 until the user decides what becomes of this decision.
+- **In the engine it was slower** (December 15, 2026, [chapter 143](../logbook/143-ten-oddities.md)): built as written here, a step of the demo of a cloth, 9800 particles, took 53% longer on our Mac M1, and that of a heap of 20 000 spread on a floor 30%; a compact heap was level at 100 000 particles and 10% slower at 300 000. A block takes 32 768 slots, as many as the whole table of a world of 16 000 particles, so the blocks of a wide scene land on each other. The user marked this decision as not confirmed in the engine, which stays on the hash of decision 024, until we know why the benchmark and the engine disagree.
 - **A block sized by the table** (the same day): the side of a block chosen so that the table holds 8, 64 or 512 blocks, from 2 to 32 cells a side. Milliseconds a step of the engine on our Mac M1, the middle two of four runs of 90 steps, twice over with the same numbers to within 3%:
 
   | Scene | Rows (024) | Blocks of 32 | 8 blocks | 64 blocks | 512 blocks |

@@ -29,7 +29,7 @@ and never run.
   ([chapter 143](./logbook/143-ten-oddities.md)). A block sized by the table, tried the same day
   on six scenes, is better than blocks of 32 everywhere and still loses to the rows of decision
   024 on four of six: the numbers are in [decision 050](./decisions/050-blocks-of-32-in-the-table.md).
-  To decide: what becomes of decision 050. Not known: why the benchmark page had the blocks
+  The user marked decision 050 as not confirmed in the engine. Not known: why the benchmark page had the blocks
   ahead on this same Mac, and what other devices would say of the engine's own step.
 - **Sized blocks for small worlds, rows for large ones:** the user's idea. On the Mac the gain is
   where a step is already short, 2.4 to 1.8 ms on a heap of 10 000, and a cloth of 9800 is faster
