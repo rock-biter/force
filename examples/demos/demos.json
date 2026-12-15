@@ -70,6 +70,11 @@
     "text": "Up to a million particles pushed apart on the GPU, and pushed away by the pointer."
   },
   {
+    "id": "hills",
+    "title": "Sand on hills",
+    "text": "Particles fall on a ground with hills, a grid of heights: they run down the slopes and gather in the valleys. Set how high the hills are."
+  },
+  {
     "id": "mixed-sizes",
     "title": "Different sizes",
     "text": "Particles of different sizes, the largest up to four times the smallest."

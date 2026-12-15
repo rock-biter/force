@@ -16,6 +16,10 @@
 // how far gravity alone moves a particle from rest in a substep: one that moved less is held by
 // something. `still` is a part of it, 0 for none; the page sets it from the friction.
 //
+// A ground with hills (decisions 104 to 106) is met in the rounds, as the walls are. Here it is
+// one more wall to bounce off, and what was under it and was pushed back up loses the speed
+// that push would read as.
+//
 // And the bounce off the floor and the walls (decision 103). The rounds leave a particle that hit
 // a wall lying on it: nothing bounces. So a particle that in this substep would have gone into a
 // wall, and was coming at it faster than a threshold, leaves with the speed it came with, turned
@@ -76,15 +80,24 @@ fn bounced(i: u32, x: vec3f, came: vec3f, left: vec3f) -> vec3f {
   let threshold = 2.0 * params.step * length(pull);
   var v = came;
   var any = false;
-  for (var k = 0u; k < params.planeCount; k++) {
-    let plane = planes[k];
+  // A ground with hills is one wall more: the plane of the triangle the particle was over when
+  // the substep began (decision 106), where it was over the ground.
+  let under = groundUnder(x);
+  let slopes = u32(dot(under.xyz, under.xyz) > 0.0);
+  for (var k = 0u; k < params.planeCount + slopes; k++) {
+    var plane = under;
+    var wallRow = groundRow();
+    if (k < params.planeCount) {
+      plane = planes[k];
+      wallRow = (finish.wallRows >> (5u * k)) & 31u;
+    }
     let coming = dot(v, plane.xyz);
     // how far from the wall it was when the substep began
     let gap = max(dot(x, plane.xyz) - plane.w - radius, 0.0);
     if (coming >= 0.0 || gap + coming * params.step > 0.0) {
       continue; // it would not have reached this wall
     }
-    let pair = materials.pairs[material * MATERIALS + ((finish.wallRows >> (5u * k)) & 31u)];
+    let pair = materials.pairs[material * MATERIALS + wallRow];
     // How fast it met the wall: the speed it began with, and what gravity adds over the gap.
     let began = min(coming - dot(pull, plane.xyz) * params.step, 0.0);
     let meeting = sqrt(began * began + 2.0 * max(-dot(pull, plane.xyz), 0.0) * gap);
@@ -146,6 +159,14 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
   if (finish.bounce > 0.0) {
     v = bounced(i, x.xyz, velocities[i].xyz, v);
   }
+  // A particle that began the substep under a ground with hills was put back on it (decision
+  // 106): that is a place given, not a way travelled, and the speed it would read as is not kept.
+  if (!groundClear(x.xyz, 0.0)) {
+    let sunk = groundDepth(x.xyz);
+    if (sunk.w > 0.0) {
+      v -= sunk.xyz * max(dot(v, sunk.xyz), 0.0);
+    }
+  }
   // the brake for the length of a substep, in the form that cannot turn a speed around
   v /= 1.0 + finish.drag * params.step;
   let speed = length(v);
@@ -153,6 +174,21 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
     v *= finish.speedLimit / speed;
   }
   velocities[i] = vec4f(v, 0.0);
+  // Last, nothing ends inside a ground with hills. The rounds share a push among all that
+  // touch a particle, so one under a heap is left a little in the ground: here it is put out of
+  // each slope it is in, whole, as the level floor does for a particle under a body
+  // (meeting.wgsl). After the speed is read: this is a place, not a way travelled.
+  var radius = params.radius;
+  if (finish.material < 0) {
+    radius = properties[i].x;
+  }
+  var touches = groundTouches(place, radius);
+  let reached = place;
+  for (var k = 0u; k < touches.count; k++) {
+    let touch = touches.list[k];
+    // less what the slopes before this one already moved it along this way out
+    place += touch.normal * max(touch.overlap - dot(place - reached, touch.normal), 0.0);
+  }
   // its own mass again: a tether may have marked it as one that never moves (tethers.wgsl)
   positions[i] = vec4f(place, x.w);
 }

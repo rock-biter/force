@@ -16,6 +16,8 @@ import comingsCode from './shaders/particles/comings.wgsl?raw'
 import commonCode from './shaders/particles/common.wgsl?raw'
 import finishLimitCode from './shaders/particles/finish-limit.wgsl?raw'
 import grabCode from './shaders/particles/grab.wgsl?raw'
+import groundCode from './shaders/particles/ground.wgsl?raw'
+import groundNoneCode from './shaders/particles/ground-none.wgsl?raw'
 import levelsCellsCode from './shaders/particles/levels-cells.wgsl?raw'
 import levelsCellsSizedCode from './shaders/particles/levels-cells-sized.wgsl?raw'
 import normalsCode from './shaders/particles/normals.wgsl?raw'
@@ -50,6 +52,11 @@ export interface ParticlePipelinesOptions {
   drift?: boolean
   /** Rigid bodies among the particles: the two passes where they push each other (meeting.wgsl). */
   meeting?: boolean
+  /**
+   * A ground with hills (decision 104): the rounds, the levels and finish read its heights from
+   * a texture (ground.wgsl), and a scene must then give them. Default: none, and nothing is read.
+   */
+  hills?: boolean
 }
 
 /** The compute pipelines of the particles, made once: every restart uses them again. */
@@ -63,6 +70,7 @@ export async function makeParticlePipelines(
     cloth: CLOTH = false,
     surface: SURFACE = false,
     drift: DRIFT = false,
+    hills: HILLS = false,
   } = options
   const tableCode = cellsTableCode
   const make = (code: string) =>
@@ -70,8 +78,9 @@ export async function makeParticlePipelines(
       layout: 'auto',
       compute: {
         module: device.createShaderModule({
-          // common.wgsl has the params, and gravity.wgsl how gravity is worked out from them
-          code: commonCode + gravityCode + code,
+          // common.wgsl has the params, gravity.wgsl how gravity is worked out from them, and
+          // the ground how a particle meets one with hills: nothing, in a world that has none
+          code: commonCode + gravityCode + (HILLS ? groundCode : groundNoneCode) + code,
         }),
       },
     })
@@ -221,6 +230,8 @@ fn repeated(home: vec3i, offset: vec3i, slots: u32) -> bool {
     /** Whether `predict` reads a drift, and the rounds read the surface of the cloths. */
     drift: DRIFT,
     surface: SURFACE,
+    /** Whether the rounds, the levels and finish read the heights of a ground with hills. */
+    hills: HILLS,
     grab,
     meeting,
     normals,

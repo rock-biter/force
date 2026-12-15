@@ -1,6 +1,6 @@
 # Open points
 
-*Updated December 15, 2026 · chapter 145*
+*Updated December 15, 2026 · chapter 146*
 
 Everything we left behind on the way: faults found and not understood, things asked for and not
 built, questions a decision left open. One list, so that nothing is lost between two sessions.
@@ -90,9 +90,13 @@ and never run.
 
 - **A ground with hills:** asked by the user, December 15, 2026, ahead of the order of
   [decision 091](./decisions/091-the-order-of-new-shapes.md). Studied in [chapter 145](./logbook/145-a-ground-with-hills.md), decided in [104](./decisions/104-a-ground-with-hills-as-a-grid-of-heights.md), [105](./decisions/105-heights-in-a-texture.md) and
-  [106](./decisions/106-how-things-meet-a-ground-with-hills.md). To build, in this order: particles, balls and capsules, boxes. The texture of
-  floats is read by a compute shader on Chrome, on Safari on the Mac and on the iPhone, also
-  beside 8 storage buffers (December 15, 2026, `examples/texture-probe/`). Left open by the
+  [106](./decisions/106-how-things-meet-a-ground-with-hills.md). Built for particles, ropes, cloths and soft bodies ([chapter 146](./logbook/146-sand-on-hills.md)). To build
+  next: balls and capsules, then boxes: until then rigid bodies fall through it.
+- **What a ground with hills costs:** 5 to 15% more a step under a deep heap, 30 to 50% under one
+  layer, measured on a busy Mac. To measure on a quiet one and on a phone, and to find where it
+  goes ([chapter 146](./logbook/146-sand-on-hills.md)).
+- **A ground finer than a particle** is refused: a particle is tried against 3 squares each way.
+  **Where the ground ends** things fall: walls of its own? **The demo on a phone:** not yet seen. Left open by the
   three: the names of the options, holes, a material for each square, the cap on triangles for
   a body, where the contacts with the ground are kept.
 - **A ground** not at y = 0, not level; changed while the world runs ([decision 079](./decisions/079-a-ground-one-adds.md)).
@@ -111,6 +115,8 @@ and never run.
 
 ## Closed
 
+- **December 15, 2026, [chapter 146](./logbook/146-sand-on-hills.md).** Particles on a ground with hills, the first of the
+  three steps of decisions 104 to 106; the texture of heights read on the iPhone.
 - **December 15, 2026, [chapter 143](./logbook/143-ten-oddities.md).** Nine of the ten oddities
   found writing the manual: `reshape` that jumped back; errors that came late; a body moved or
   added asleep; substeps of bodies after particles; the second grid after `clear`; rounds said 1

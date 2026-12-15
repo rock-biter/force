@@ -75,6 +75,18 @@ export interface ParticlePassesOptions {
   /** The floor and the walls, as planes: a normal and an offset each, 6 at most. */
   walls: readonly (readonly number[])[]
   /**
+   * A ground with hills (decision 104), for pipelines made with `hills`: its heights, row after
+   * row, each row along x; where the first is, and how far apart two are, along x and along z,
+   * in meters. They go in a texture of one float a point (decision 105).
+   */
+  ground?: {
+    heights: Float32Array
+    columns: number
+    rows: number
+    origin: readonly [x: number, z: number]
+    cell: readonly [x: number, z: number]
+  }
+  /**
    * The corner the cells are counted from, in meters. They are kept in a table with no border
    * (spatial hashing), so it is only where cell 0 is. Default: the origin.
    */
@@ -122,6 +134,38 @@ export interface ParticlePassesOptions {
 }
 
 /**
+ * For each point of a grid of heights, the highest of the points two rows and two columns
+ * around it: what ground.wgsl reads to tell a particle that it is above everything near it.
+ * Two passes, along the rows and then along the columns.
+ */
+export function topsOf(heights: Float32Array, columns: number, rows: number): Float32Array {
+  const REACH = 2
+  const along = new Float32Array(heights.length)
+  const tops = new Float32Array(heights.length)
+  for (let row = 0; row < rows; row++) {
+    for (let column = 0; column < columns; column++) {
+      let top = Number.NEGATIVE_INFINITY
+      const last = Math.min(column + REACH, columns - 1)
+      for (let c = Math.max(column - REACH, 0); c <= last; c++) {
+        top = Math.max(top, heights[c + row * columns])
+      }
+      along[column + row * columns] = top
+    }
+  }
+  for (let row = 0; row < rows; row++) {
+    const last = Math.min(row + REACH, rows - 1)
+    for (let column = 0; column < columns; column++) {
+      let top = Number.NEGATIVE_INFINITY
+      for (let r = Math.max(row - REACH, 0); r <= last; r++) {
+        top = Math.max(top, along[column + r * columns])
+      }
+      tops[column + row * columns] = top
+    }
+  }
+  return tops
+}
+
+/**
  * The particles on the GPU and how to encode one step of them.
  */
 export function makeParticlePasses(
@@ -142,6 +186,7 @@ export function makeParticlePasses(
     links,
     nets = [],
     walls,
+    ground,
     origin = [0, 0, 0],
     cell,
     margin,
@@ -254,6 +299,60 @@ export function makeParticlePasses(
       layout: p.getBindGroupLayout(0),
       entries: entries.map((buffer, binding) => ({ binding, resource: { buffer } })),
     })
+  // A ground with hills: the struct Ground of ground.wgsl, and the texture of its heights. The
+  // shaders that meet it have them in a group of their own, the second, so that their first
+  // stays as it is in a world with no hills.
+  if (kit.hills !== (ground !== undefined)) {
+    throw new Error('a ground with hills goes with pipelines made with `hills`, and only with them')
+  }
+  let groundValues: GPUBuffer | undefined
+  let groundHeights: GPUTexture | undefined
+  let groundTops: GPUTexture | undefined
+  if (ground) {
+    const { heights, columns, rows } = ground
+    if (heights.length !== columns * rows) {
+      throw new RangeError(
+        `a ground of ${columns} × ${rows} has ${columns * rows} heights, got ${heights.length}`,
+      )
+    }
+    groundValues = device.createBuffer({
+      size: 32,
+      usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+    })
+    buffers.push(groundValues)
+    const values = new ArrayBuffer(32)
+    new Float32Array(values, 0, 4).set([...ground.origin, ...ground.cell])
+    new Uint32Array(values, 16, 2).set([columns, rows])
+    device.queue.writeBuffer(groundValues, 0, values)
+    const texture = (data: Float32Array) => {
+      const made = device.createTexture({
+        size: [columns, rows],
+        format: 'r32float',
+        usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
+      })
+      device.queue.writeTexture(
+        { texture: made },
+        data as Float32Array<ArrayBuffer>,
+        { bytesPerRow: columns * 4 },
+        [columns, rows],
+      )
+      return made
+    }
+    groundHeights = texture(heights)
+    groundTops = texture(topsOf(heights, columns, rows))
+  }
+  /** The group of the ground for a pipeline that meets it: nothing, in a world with no hills. */
+  const groundGroup = (p: GPUComputePipeline) =>
+    groundValues && groundHeights && groundTops
+      ? device.createBindGroup({
+          layout: p.getBindGroupLayout(1),
+          entries: [
+            { binding: 0, resource: { buffer: groundValues } },
+            { binding: 1, resource: groundHeights.createView() },
+            { binding: 2, resource: groundTops.createView() },
+          ],
+        })
+      : undefined
   // The drift of predict-drift.wgsl: the time, how strong it is and how wide its currents.
   const drift = device.createBuffer({
     size: 16,
@@ -494,6 +593,11 @@ export function makeParticlePasses(
       table as GPUBuffer, // the one given, or its own
     ]),
   )
+  const groundOf = {
+    levels: groundGroup(levelsKit),
+    round: groundGroup(roundKit),
+    finish: groundGroup(kit.finish),
+  }
   // Where the particles meet the crates (grains.wgsl): on the positions the rounds leave.
   let meetingGroups: GPUBindGroup[] | undefined
   let grainsBuffer: GPUBuffer | undefined
@@ -614,7 +718,13 @@ export function makeParticlePasses(
         let whole = profile
           ? undefined
           : encoder.beginComputePass(timed(first, last && !cratePasses))
-        const dispatch = (name: string, p: GPUComputePipeline, g: GPUBindGroup, n = workgroups) => {
+        const dispatch = (
+          name: string,
+          p: GPUComputePipeline,
+          g: GPUBindGroup,
+          n = workgroups,
+          second?: GPUBindGroup, // the ground, for the passes that meet one with hills
+        ) => {
           const k = profile?.names.push(name) ?? 0
           const pass =
             whole ??
@@ -627,6 +737,7 @@ export function makeParticlePasses(
             })
           pass.setPipeline(p)
           pass.setBindGroup(0, g)
+          if (second) pass.setBindGroup(1, second)
           pass.dispatchWorkgroups(n)
           if (!whole) pass.end()
         }
@@ -657,8 +768,12 @@ export function makeParticlePasses(
         // The tethers of a net, before the rounds, on the buffer the first round reads: after
         // them, a net pulled back up went through the loose particles lying on it.
         if (tetherGroups && kit.tethers) dispatch('tethers', kit.tethers, tetherGroups[0])
-        if (levelsOn) dispatch('levels', levelsKit, levelGroups[parity])
-        for (let r = 0; r < rounds; r++) dispatch('rounds', roundKit, roundGroups[parity][r % 2])
+        if (levelsOn) {
+          dispatch('levels', levelsKit, levelGroups[parity], workgroups, groundOf.levels)
+        }
+        for (let r = 0; r < rounds; r++) {
+          dispatch('rounds', roundKit, roundGroups[parity][r % 2], workgroups, groundOf.round)
+        }
         const end = rounds % 2 // the buffer the last round wrote
         // Then the particles and the crates push each other, and the crates are solved, holding
         // to where the particles left them (decision 053). The particles finish after.
@@ -671,7 +786,7 @@ export function makeParticlePasses(
           cratePasses.pause()
           if (!profile) whole = encoder.beginComputePass(timed(false, last))
         }
-        dispatch('finish', kit.finish, finishGroups[end])
+        dispatch('finish', kit.finish, finishGroups[end], workgroups, groundOf.finish)
         whole?.end()
         parity = 1 - parity
         this.substepCount++
@@ -851,6 +966,19 @@ export function makeParticlePasses(
     },
 
     /**
+     * The friction against a ground with hills: the row of its material in the table of pairs,
+     * and µ between it and the one material of the particles, for the rounds that read no
+     * material for each.
+     */
+    setGroundFriction(row: number, mu: number) {
+      if (!groundValues) return
+      const data = new ArrayBuffer(8)
+      new Float32Array(data, 0, 1).set([mu])
+      new Uint32Array(data, 4, 1).set([row])
+      device.queue.writeBuffer(groundValues, 24, data)
+    },
+
+    /**
      * The friction against each wall (decision 101): the row of its material in the table of
      * pairs, for the rounds with sizes, and µ between it and the one material of the particles,
      * for the others. In the order of the walls.
@@ -949,6 +1077,8 @@ export function makeParticlePasses(
 
     destroy() {
       for (const b of buffers) b.destroy()
+      groundHeights?.destroy()
+      groundTops?.destroy()
     },
   }
 }

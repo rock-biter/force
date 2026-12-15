@@ -53,7 +53,14 @@ renderer.setAnimationLoop((now) => {
 6. **Particle data:** positions are 4 numbers a particle, x, y, z and 1 / mass (0 = held still);
    velocities, when given, 3 numbers a particle. With `sizes: true`, the world's `radius` is that
    of its largest particle: a set with a larger one is refused.
-7. **Walls never move**, and a world has 6 at most, the ground included. A `Wall` is written as a
+7. **Walls never move**, and a world has 6 at most, a level ground included. After 0.2.2 a ground
+   can have hills: `new Ground({ heights, rows, columns, size: [x, z] })`, a height in meters for
+   each point of a grid, laid out and cut into triangles as
+   `new PlaneGeometry(size[0], size[1], columns - 1, rows - 1).rotateX(-Math.PI / 2)` (height k
+   is the y of vertex k: draw that mesh). Only particles, ropes, cloths and soft bodies meet it:
+   **rigid bodies fall through a ground with hills**. Its squares must be at least a particle's
+   radius wide, and things fall off its rim: add walls around it. `ground.heightAt(x, z)` gives
+   its height. A level ground is `new Ground()`. A `Wall` is written as a
    three.js `Plane`: `normal · p + constant = 0`, the normal pointing to the side things stay on.
 8. **Held particles stay where they start** (`pin`, `pinStart`, `pinRow`, 1/mass of 0): give a
    rope, cloth or soft body its final shape at the start, do not plan to pull it into shape later.

@@ -56,7 +56,8 @@ export interface WorldOptions {
   gravity?: Gravity
   /**
    * The ground (decision 079): bodies and particles rest on it. A level ground is a wall, one of
-   * the 6 a world can have (decision 084). Default: none, and what nothing holds falls for ever.
+   * the 6 a world can have (decision 084); one with hills is a grid of heights (decision 104),
+   * which only particles meet in this version. Default: none, and what nothing holds falls for ever.
    */
   ground?: Ground
   /**
@@ -339,7 +340,7 @@ export class World {
     this.material = new Material({ friction: options.friction, restitution: options.restitution })
     this.materials = [this.material]
     this.mix = options.mix ?? {}
-    this.rowOf(options.ground?.wall.material)
+    this.rowOf(options.ground?.material)
     this.substeps = options.substeps ?? 2
     this.substepsSaid = options.substeps !== undefined
     this.solver = {
@@ -568,10 +569,9 @@ export class World {
       still()
     }
     const bodyPasses = this.bodyPasses
-    const ground = options.ground ? [options.ground.wall] : []
     bodyPasses.setWalls(
       walls,
-      [...ground, ...this.walls].map((wall) => this.rowOf(wall.material)),
+      this.everyWall().map((wall) => this.rowOf(wall.material)),
     )
     this.table = new Bodies(bodyPasses.capacity)
     for (const body of bodies) {
@@ -615,7 +615,16 @@ export class World {
         throw new RangeError(`the cloths of a world have one thickness, got ${thick.join(', ')}`)
       }
       const surfaced = thick.length > 0
-      const key = `${sized}:${springing}:${surfaced}`
+      // A ground with hills (decision 104): the shaders that read its heights. A particle is
+      // tried against the squares its shadow falls on, three along each way at most: enough
+      // while a square is no narrower than the radius.
+      const hills = options.ground?.heights ? options.ground : undefined
+      if (hills && Math.min(...hills.cell) < radius) {
+        throw new RangeError(
+          `the squares of the ground, ${hills.cell.join(' × ')} m, must be as wide as the radius of the particles at least, ${radius} m`,
+        )
+      }
+      const key = `${sized}:${springing}:${surfaced}:${hills !== undefined}`
       if (!this.kit || this.kitKey !== key) {
         this.kit = await makeParticlePipelines(device, {
           sizes: sized,
@@ -624,6 +633,7 @@ export class World {
           cloth: springing,
           surface: surfaced,
           meeting: true,
+          hills: hills !== undefined,
         })
         this.kitKey = key
         still()
@@ -718,6 +728,13 @@ export class World {
           links.reduce((most, link) => Math.max(most, link[2] + 1), 0),
         ),
         walls: particleWalls(walls),
+        ground: hills?.heights && {
+          heights: hills.heights,
+          columns: hills.columns,
+          rows: hills.rows,
+          origin: hills.origin,
+          cell: hills.cell,
+        },
         cell: 2 * radius + margin,
         margin,
         radius,
@@ -729,7 +746,7 @@ export class World {
         // A height below 0 says there is no floor (meeting.wgsl). That floor keeps a particle
         // under a body from going through the ground, at the height of the largest radius: so
         // not with sizes, where a small particle lies lower than that.
-        meeting: { crates: bodyPasses, box: [1e6, options.ground && !sizes ? 1e6 : -1e6] },
+        meeting: { crates: bodyPasses, box: [1e6, options.ground?.wall && !sizes ? 1e6 : -1e6] },
       })
       // each spring with the give and the damping of its rope or cloth
       if (springing) this.particlePasses.setSprings(this.springRounds(), 0, 0, 0)
@@ -767,7 +784,7 @@ export class World {
     this.walls = []
     // The materials are counted again from what is given next; the pairs told stay told.
     this.materials = [this.material]
-    this.rowOf(this.options.ground?.wall.material)
+    this.rowOf(this.options.ground?.material)
     this.rowOf(this.particles?.material)
     this.pairChanges++
     this.prepared.clear()
@@ -1136,7 +1153,7 @@ export class World {
   private check(thing: Thing): void {
     if (thing instanceof Wall) {
       if (this.walls.includes(thing)) throw new Error('this wall was already given to this world')
-      const room = WALLS - (this.options.ground ? 1 : 0) - this.walls.length
+      const room = WALLS - (this.options.ground?.wall ? 1 : 0) - this.walls.length
       if (room < 1) {
         throw new RangeError(`a world has room for ${WALLS} walls, the ground among them`)
       }
@@ -1248,8 +1265,13 @@ export class World {
 
   /** The walls as the shaders read them, the ground first: four numbers each, as three.js says a plane. */
   private planes(): [number, number, number, number][] {
-    const ground = this.options.ground ? [this.options.ground.wall] : []
-    return [...ground, ...this.walls].map((wall) => wall.plane())
+    return this.everyWall().map((wall) => wall.plane())
+  }
+
+  /** The walls of the world, a level ground first: one with hills is no wall (decision 104). */
+  private everyWall(): Wall[] {
+    const level = this.options.ground?.wall
+    return level ? [level, ...this.walls] : [...this.walls]
   }
 
   /** Passes over the springs in a substep: as `particles.set` said, or 4 with a cloth, 3 without. */
@@ -1275,8 +1297,10 @@ export class World {
     // of each wall, for the rounds that read a material for each particle.
     const pairs = pairTable(this.materials, this.mix, this.pairs)
     const own = this.rowOf(this.particles?.material)
-    const ground = this.options.ground ? [this.options.ground.wall] : []
-    const wallRows = [...ground, ...this.walls].map((wall) => this.rowOf(wall.material))
+    const wallRows = this.everyWall().map((wall) => this.rowOf(wall.material))
+    // a ground with hills: its material, and µ between it and the particles' own
+    const groundRow = this.rowOf(this.options.ground?.material)
+    passes.setGroundFriction(groundRow, pairs[(own * MATERIALS + groundRow) * 4])
     let most = 0
     for (let at = 0; at < pairs.length; at += 4) most = Math.max(most, pairs[at])
     solver.friction = this.particles?.material.friction ?? solver.friction

@@ -17,6 +17,7 @@ Short guides, one concept each, built from the code of FORCE. They are written f
 | [How do you get the results back?](./readback.md) | Readback and buffer mapping |
 | [How do threads share a counter?](./atomics.md) | Atomics and clearing a buffer |
 | [How do you give every thread the same values?](./uniform-buffers.md) | Uniform buffers, and when not to use a storage buffer |
+| [How does a compute shader read a texture?](./textures-in-compute.md) | Textures as data: `textureLoad`, and a place outside the 8 storage buffers |
 
 ## Planned
 
@@ -33,5 +34,6 @@ The first series comes from [`examples/hello-compute`](../../examples/hello-comp
 - [ ] When does the GPU actually run? (commands and queue)
 - [x] How do you get the results back? (readback, with the times from [`examples/round-trip`](../../examples/round-trip/main.ts))
 - [x] How do you give every thread the same values? (uniform buffers, from [`examples/net-surface`](../../src/shaders/particles/round-cells-surface.wgsl))
+- [x] How does a compute shader read a texture? (textures as data, from [`ground.wgsl`](../../src/shaders/particles/ground.wgsl))
 - [ ] Why does a vec3f take 16 bytes? (memory alignment)
 - [ ] How do two libraries share GPU data? (one device, one buffer, from [`examples/debug`](../../examples/debug/viewer.ts))

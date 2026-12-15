@@ -174,6 +174,16 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
       }
     }
   }
+  // A ground with hills (decision 106): each slope it touches, as a wall.
+  var touches = groundTouches(p, radius);
+  for (var k = 0u; k < touches.count; k++) {
+    let touch = touches.list[k];
+    sum += touch.normal * touch.overlap;
+    n += 1.0;
+    if (rubbing) {
+      back += rub(slid, touch.normal, touch.overlap, frictionOf(material, groundRow()));
+    }
+  }
   // half and half: half the sum plus half the average
   var moved = p;
   if (n > 0.0) {

@@ -119,7 +119,7 @@ describe('Wall', () => {
   it('is a plane as three.js says it, with its normal made of length 1', () => {
     expect(new Wall({ normal: [1, 0, 0], constant: 12 }).plane()).toEqual([1, 0, 0, 12])
     expect(new Wall({ normal: [0, 2, 0], constant: 4 }).plane()).toEqual([0, 1, 0, 2])
-    expect(new Ground().wall.plane()).toEqual([0, 1, 0, 0])
+    expect(new Ground().wall?.plane()).toEqual([0, 1, 0, 0])
   })
 
   it('refuses a normal with no length, and a constant that is not a number', () => {

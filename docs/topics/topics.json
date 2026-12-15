@@ -4474,7 +4474,8 @@
         "docs/decisions/010-device-from-outside.md",
         "docs/logbook/009-the-first-picture.md",
         "docs/logbook/119-ropes-and-cloths-in-other-engines.md",
-        "docs/logbook/145-a-ground-with-hills.md"
+        "docs/logbook/145-a-ground-with-hills.md",
+        "docs/logbook/146-sand-on-hills.md"
       ],
       "url": "https://github.com/mrdoob/three.js",
       "claudeRead": "parts"
@@ -8930,9 +8931,10 @@
         "broad-phase",
         "hierarchical-grid",
         "octree",
-        "sweep-and-prune"
+        "sweep-and-prune",
+        "closest-point-on-triangle"
       ],
-      "citedIn": ["ogarko-luding-contact-detection"],
+      "citedIn": ["ogarko-luding-contact-detection", "docs/logbook/146-sand-on-hills.md"],
       "url": "https://doi.org/10.1201/b14581",
       "authors": "Christer Ericson",
       "year": 2004
@@ -11826,8 +11828,10 @@
         "docs/logbook/117-more-than-one-gravity.md",
         "docs/decisions/079-a-ground-one-adds.md",
         "docs/logbook/131-the-shapes-of-other-engines.md",
-        "docs/topics/collider-shape.md"
-      ]
+        "docs/topics/collider-shape.md",
+        "docs/logbook/146-sand-on-hills.md"
+      ],
+      "code": ["src/ground.ts", "src/shaders/particles/ground.wgsl"]
     },
     {
       "id": "triangle-mesh-collider",
@@ -13076,7 +13080,8 @@
       },
       "partOf": "narrow-phase",
       "related": ["heightfield"],
-      "citedIn": ["docs/logbook/145-a-ground-with-hills.md"]
+      "citedIn": ["docs/logbook/145-a-ground-with-hills.md", "docs/logbook/146-sand-on-hills.md"],
+      "code": ["src/shaders/particles/ground.wgsl"]
     },
     {
       "id": "ghost-collision",
@@ -13090,7 +13095,8 @@
       },
       "partOf": "narrow-phase",
       "related": ["heightfield"],
-      "citedIn": ["docs/logbook/145-a-ground-with-hills.md"]
+      "citedIn": ["docs/logbook/145-a-ground-with-hills.md", "docs/logbook/146-sand-on-hills.md"],
+      "code": ["src/shaders/particles/ground.wgsl"]
     },
     {
       "id": "texture-load",
@@ -13103,7 +13109,12 @@
         "seen": "2026-12-15"
       },
       "related": ["heightfield"],
-      "citedIn": ["docs/logbook/145-a-ground-with-hills.md"]
+      "citedIn": [
+        "docs/logbook/145-a-ground-with-hills.md",
+        "docs/logbook/146-sand-on-hills.md",
+        "docs/guides/textures-in-compute.md"
+      ],
+      "code": ["src/shaders/particles/ground.wgsl", "src/particle-passes.ts"]
     },
     {
       "id": "jolt-heightfield-shape",
