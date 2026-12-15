@@ -74,6 +74,12 @@ export class Cloth {
     ) {
       throw new RangeError('the give and the damping of a cloth must be 0 or more')
     }
+    // a mass for each particle, given as a function, is asked when the world starts
+    if (typeof options.mass === 'number' && !(options.mass > 0)) {
+      throw new RangeError(
+        `the mass of a particle of a cloth must be more than 0, got ${options.mass}`,
+      )
+    }
     const { thickness } = options
     if (thickness !== undefined && !(thickness > 0 && Number.isFinite(thickness))) {
       throw new RangeError(`the thickness of a cloth must be more than 0 meters, got ${thickness}`)

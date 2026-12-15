@@ -34,9 +34,10 @@ instead of falling further and further behind. Both numbers are options of the w
 Each step is cut into equal *substeps*, and every substep is a small step of its own. Things move
 less in 1/120 s than in 1/60 s, so fewer contacts are missed and fewer overlaps grow deep. How many:
 
-- 2 in a world with particles ([decision 029](../decisions/029-three-rounds-two-substeps.md));
-  a world made with `particles` that starts with none has no particle passes, and its bodies keep
-  3;
+- 2 in a world made with `particles` ([decision 029](../decisions/029-three-rounds-two-substeps.md)),
+  for its bodies too, and also while it holds no particle. Up to 0.2.2 its bodies kept 3 then,
+  and after a filling with particles they ran 3 substeps of the length the particles had asked:
+  time went one and a half times too fast for them;
 - 3 when it has a cloth ([decision 043](../decisions/043-three-substeps-for-cloths.md));
 - 3 in a world of rigid bodies alone ([decision 059](../decisions/059-blocks-are-solved-three-times-in-each-substep.md)).
 

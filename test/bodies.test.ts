@@ -122,6 +122,59 @@ describe('Bodies', () => {
     expect(grown.row[16]).toBe(2)
   })
 
+  it('changes the shape of a dynamic body by its sizes and its mass alone', () => {
+    const bodies = new Bodies(1)
+    const crate = bodies.add(new Body({ shape: { box: [1, 1, 1] }, position: [0, 5, 0] }))
+    const [added] = bodies.changes(1)
+    expect(added.anew).toBe(true)
+    crate.reshape({ box: [2, 2, 2] })
+    // where it is and how fast it goes are not written: the GPU has moved it since
+    const parts = bodies.changes(1)
+    expect(parts.map((change) => change.part)).toEqual([
+      { offset: 3, length: 1 },
+      { offset: 16, length: 3 },
+      { offset: 20, length: 1 },
+    ])
+    expect(parts.map((change) => change.anew)).toEqual([true, undefined, undefined])
+    expect(parts[0].row[3]).toBe(8000) // the mass of its new volume
+    expect(Array.from(parts[0].row.slice(16, 19))).toEqual([1, 1, 1])
+    expect(bodies.changes(1)).toEqual([])
+    // a body made with a mass keeps it, and one placed in the same turn is written whole
+    const ball = new Body({ shape: { ball: 1 }, mass: 5 })
+    const other = new Bodies(1)
+    other.add(ball)
+    other.changes(1)
+    ball.place([0, 2, 0])
+    ball.reshape({ ball: 2 })
+    const [whole] = other.changes(1)
+    expect(whole.part).toBeUndefined()
+    expect(whole.row[3]).toBe(5)
+    expect(whole.row[16]).toBe(2)
+  })
+
+  it('refuses at once a shape or a mass that cannot be, and stays as it was', () => {
+    const bodies = new Bodies(1)
+    const ball = bodies.add(new Body({ shape: { ball: 1 } }))
+    bodies.changes(1)
+    expect(() => ball.reshape({ ball: 0 })).toThrow(RangeError)
+    expect(() => ball.reset({ shape: { box: [1, 0, 1] } })).toThrow(RangeError)
+    expect(() => ball.reset({ mass: -1 })).toThrow(RangeError)
+    expect(() => ball.reset({ turn: [0, 0, 0, 0] })).toThrow(RangeError)
+    expect(bodies.changes(1)).toEqual([]) // nothing to write: nothing changed
+  })
+
+  it('says a body placed or made again is another to its sleep, and one that travels is not', () => {
+    const bodies = new Bodies(2)
+    const crate = bodies.add(new Body({ shape: { box: [1, 1, 1] } }))
+    const hand = bodies.add(new Body({ type: 'kinematic', shape: { ball: 1 } }))
+    bodies.changes(1)
+    crate.place([0, 5, 0])
+    hand.moveTo([1, 0, 0])
+    const [placed, moving] = bodies.changes(1)
+    expect(placed.anew).toBe(true)
+    expect(moving.anew).toBeUndefined()
+  })
+
   it('makes a body again, with a speed, and as one that already moved so', () => {
     const bodies = new Bodies(1)
     const ball = bodies.add(new Body({ shape: { ball: 1 }, mass: 5, spin: [1, 0, 0] }))

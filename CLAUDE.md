@@ -18,6 +18,7 @@ Knows JavaScript, three.js and GLSL well. Starts from zero on WebGPU and physics
 - **Tell the story.** Every step ends up in the logbook (`logbook` skill).
 - **Turn code into guides.** Each WebGPU concept we use in code for the first time gets a mini guide (`guide` skill). Guides are for learning, for looking things up, and for becoming articles and YouTube videos.
 - **Map what we meet.** Every concept and every source we touch goes on the topic map, with where we met it and how far we went: mentioned, seen, or studied with its own page (`topic` skill).
+- **Keep the list of what is open.** At the end of every step, `docs/open-points.md` loses what the step closed, with a line under "Closed" that links its chapter, and gains what it opened: a fault found, a thing asked for and not built, a question a decision left open.
 - **Keep the manual true.** A change to what the package offers changes its page in `docs/manual/`, and the skill in `skills/force-gpu/` when it touches what the skill says.
 - **Record decisions.** Every choice about how the engine works gets a decision record (`decision` skill). Claude proposes, the user decides.
 - **Verify.** Cite only sources you have opened, and separate what is proven from what is a guess.
@@ -32,6 +33,7 @@ Everything in the repo is in English: code, comments, docs and skills. Chat in I
 
 - `docs/README.md`: index and study route. Start here to see where we are.
 - `docs/logbook/`: the story of the project, one chapter per step.
+- `docs/open-points.md`: everything left open on the way, in one list.
 - `docs/guides/`: WebGPU mini guides, one concept each.
 - `docs/decisions/`: the decisions that shape the engine, and why.
 - `docs/manual/`: the manual of the package for who uses it, one markdown file a page (`FORMAT.md` says how), shown at `/docs/` on the website (`examples/docs/`), with small live examples in `examples/docs/live/<name>/`. The website also writes `llms.txt` and `llms-full.txt` from it.

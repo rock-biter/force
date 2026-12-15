@@ -148,7 +148,8 @@ than 30 cm/s is within 7 neighbours of it, or one that creeps is next to it
 skips it, and to its neighbours it is like the ground. It wakes when a neighbour stirs, when a
 particle that moves touches it ([decision 062](../decisions/062-a-particle-that-moves-wakes-a-crate.md)),
 when fewer than half the particles that held it up still touch it, when the world's gravity
-changes, or when its own `gravityScale` does. `sleepAfter: 0` turns sleep off.
+changes, when its own `gravityScale` does, or when it is placed, made again or given another
+shape. `sleepAfter: 0` turns sleep off.
 
 [Crates and balls dropped on the ground: friction, rolling, substeps](../../examples/docs/live/bodies/ "live")
 

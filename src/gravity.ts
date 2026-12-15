@@ -31,18 +31,76 @@ export interface PointGravityOptions {
  * before the next steps, and wakes the bodies that sleep.
  */
 export class PointGravity {
-  position: Vec3
-  strength: number
-  range: number
-  falloff: Falloff
-  radius: number
+  #position: Vec3 = [0, 0, 0]
+  #strength = 9.81
+  #range = Number.POSITIVE_INFINITY
+  #falloff: Falloff = 'none'
+  #radius = 0
 
+  /**
+   * @throws {RangeError} If a number cannot be, or the falloff lacks the range or the radius it
+   * needs.
+   */
   constructor(options: PointGravityOptions) {
     this.position = options.position
-    this.strength = options.strength ?? 9.81
-    this.range = options.range ?? Number.POSITIVE_INFINITY
-    this.falloff = options.falloff ?? 'none'
-    this.radius = options.radius ?? 0
+    if (options.strength !== undefined) this.strength = options.strength
+    if (options.range !== undefined) this.range = options.range
+    if (options.radius !== undefined) this.radius = options.radius
+    if (options.falloff !== undefined) this.falloff = options.falloff
+    gravityTable([this]) // what one field alone cannot say: a falloff with no range or radius
+  }
+
+  // Each field refuses at once a value that cannot be. What two fields say together, a falloff
+  // and the range or the radius it needs, is checked when the source is made and before each step.
+
+  get position(): Vec3 {
+    return this.#position
+  }
+  set position(position: Vec3) {
+    if (!(position?.length === 3 && position.every(Number.isFinite))) {
+      throw new RangeError(`the position of a gravity must be three numbers, got ${position}`)
+    }
+    this.#position = position
+  }
+
+  get strength(): number {
+    return this.#strength
+  }
+  set strength(strength: number) {
+    if (!Number.isFinite(strength)) {
+      throw new RangeError(`the strength of a gravity must be a number, got ${strength}`)
+    }
+    this.#strength = strength
+  }
+
+  get range(): number {
+    return this.#range
+  }
+  set range(range: number) {
+    if (!(range > 0)) {
+      throw new RangeError(`the range of a gravity must be more than 0 meters, got ${range}`)
+    }
+    this.#range = range
+  }
+
+  get falloff(): Falloff {
+    return this.#falloff
+  }
+  set falloff(falloff: Falloff) {
+    if (!(falloff in FALLOFFS)) {
+      throw new RangeError(`a gravity falls as none, linear or inverse-square, got ${falloff}`)
+    }
+    this.#falloff = falloff
+  }
+
+  get radius(): number {
+    return this.#radius
+  }
+  set radius(radius: number) {
+    if (!(radius >= 0 && Number.isFinite(radius))) {
+      throw new RangeError(`the radius of a gravity must be 0 meters or more, got ${radius}`)
+    }
+    this.#radius = radius
   }
 }
 

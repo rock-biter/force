@@ -42,7 +42,9 @@ new Particles(options: ParticlesOptions)
 
 With `sizes`, the world's `radius` is the radius of the largest particle: no particle of a set may
 be larger, and the largest should be no more than 4 times the smallest
-([decision 035](../decisions/035-sizes-up-to-four-to-one.md)). The engine does not check either.
+([decision 035](../decisions/035-sizes-up-to-four-to-one.md)). `world.add` and `world.prepare`
+refuse a set with a particle larger than the world's radius, since the cells are sized for it; the
+4 to 1 is advice, and is not checked.
 
 ### Throws
 
@@ -51,7 +53,8 @@ number for each particle or has one that is not more than 0, or `velocities` is 
 for each particle or has one that is not a number.
 
 `world.add` throws `Error` for a set given to a world made without `particles`, and for a set with
-`sizes` in a world made without `sizes: true`.
+`sizes` in a world made without `sizes: true`; and `RangeError` for a set with a radius larger than
+the world's.
 
 ## Properties
 

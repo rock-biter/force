@@ -74,6 +74,25 @@ describe('World', () => {
     expect(() => new World({ particles: { radius: 0.1, sizes: true } }).add(sized)).not.toThrow()
   })
 
+  it('refuses a particle larger than the radius of the world, which is that of the largest', () => {
+    const sizes = (...radii: number[]) =>
+      new Particles({
+        positions: new Float32Array(radii.length * 4).fill(1),
+        sizes: new Float32Array(radii),
+      })
+    const world = () => new World({ particles: { radius: 0.1, sizes: true } })
+    expect(() => world().add(sizes(0.05, 0.1))).not.toThrow() // 0.1 as a float is a hair more
+    expect(() => world().add(sizes(0.05, 0.12))).toThrow(RangeError)
+    expect(() => world().prepare(sizes(0.2))).toThrow(RangeError)
+    expect(() => world().add(sizes(Number.NaN))).toThrow(RangeError)
+  })
+
+  it('refuses at once a gravity that cannot be, and keeps the one it had', () => {
+    const world = new World()
+    expect(() => world.set({ gravity: [0, Number.NaN, 0] })).toThrow(RangeError)
+    expect(() => world.set({ gravity: [0, -1.62, 0] })).not.toThrow()
+  })
+
   it('prepares particles, and takes back before the start what it was given', () => {
     const world = new World({ particles: { radius: 0.1 } })
     const a = two()

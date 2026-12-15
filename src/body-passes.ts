@@ -85,7 +85,7 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
   const { capacity: bodies, friction = 0.5, sleepAfter = 45 } = options
   let restitution = options.restitution ?? 0
   const STEP = options.step ?? 1 / 60
-  const SUBSTEPS = options.substeps ?? 3
+  let substeps = options.substeps ?? 3 // `setSubsteps` changes it
   const ITERATIONS = options.iterations ?? 3
   const POOL = options.pool ?? 16
   const COLORS = options.colors ?? 10
@@ -171,7 +171,7 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
     device.queue.writeBuffer(params, 416, wallRows)
   }
   const values = new ArrayBuffer(64)
-  new Float32Array(values, 0, 1).set([STEP / SUBSTEPS])
+  new Float32Array(values, 0, 1).set([STEP / substeps])
   new Uint32Array(values, 8, 2).set([bodies, tableCells])
   new Float32Array(values, 20, 1).set([STEP])
   new Uint32Array(values, 24, 2).set([COLORS, sleepAfter])
@@ -199,7 +199,12 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
     device.queue.writeBuffer(anchors, 0, new Float32Array(bodies * 8))
     for (const buffer of rest) device.queue.writeBuffer(buffer, 0, new Uint32Array(bodies))
     device.queue.writeBuffer(pushes, 0, new Int32Array(bodies * 8))
+    covered = false
   }
+  // Whether the second grid holds the bodies there are now: not after `clear`, when it still has
+  // those of before. The first step then fills it before anything else, so that the particles of
+  // that step find the bodies that are there, and none that is gone.
+  let covered = false
   clear()
   // On how many bodies the passes run: all there is room for, until `setCount` says fewer.
   let threads = bodies
@@ -405,6 +410,12 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
         const before = latest
         latest = 1 - latest
         set(0, worlds[before])
+        if (options.grain && !covered) {
+          set(1, covering)
+          launch(pipelines.uncover, coverCells)
+          launch(pipelines.cover)
+          covered = true
+        }
         set(1, marking)
         launch(pipelines.mark)
         // Who is near whom, before who sleeps: a body that comes fast is the neighbour of what
@@ -484,7 +495,7 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
     const passes = record(encoder, timed)
     for (let step = 0; step < steps; step++) {
       passes.stepStart()
-      for (let substep = 0; substep < SUBSTEPS; substep++) {
+      for (let substep = 0; substep < substeps; substep++) {
         passes.substepBegin()
         passes.substepSolve()
       }
@@ -516,9 +527,13 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
     record,
     /** What the particles push each crate by: grains.wgsl adds to it. */
     pushes,
-    /** Into how many substeps a step is cut, when the page that runs the crates decides it. */
-    setSubsteps(substeps: number) {
-      device.queue.writeBuffer(params, 0, new Float32Array([STEP / substeps]))
+    /**
+     * Into how many substeps a step is cut, from the next step on: for `run`, and for the page
+     * that runs the passes itself, which must then run as many.
+     */
+    setSubsteps(count: number) {
+      substeps = count
+      device.queue.writeBuffer(params, 0, new Float32Array([STEP / count]))
     },
     /** A trial: the push of the particles stops a crate, and does not send it back (`shove`). */
     setSoftLanding(on: boolean) {
@@ -548,6 +563,13 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
         if (index === undefined) device.queue.writeBuffer(buffer, 0, new Uint32Array(bodies))
         else device.queue.writeBuffer(buffer, index * 4, new Uint32Array(1))
       }
+    },
+    /**
+     * Has the contacts of a body found again at the next step, even if it has not moved: for one
+     * whose shape changed, or whose row another body took.
+     */
+    forget(index: number) {
+      device.queue.writeBuffer(anchors, index * 32, new Float32Array(8))
     },
     /** µ between two crates, and between a crate and the floor: one for every pair of materials. */
     setFriction(mu: number) {

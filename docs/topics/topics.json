@@ -1161,7 +1161,8 @@
         "docs/logbook/075-which-side-you-came-from.md",
         "forged-lab-squishies",
         "docs/logbook/099-their-fold-on-our-page.md",
-        "docs/logbook/101-their-pile-on-our-page.md"
+        "docs/logbook/101-their-pile-on-our-page.md",
+        "docs/logbook/143-ten-oddities.md"
       ],
       "page": "docs/topics/integration.md#substeps",
       "code": ["examples/first-world/world.ts"]
@@ -1465,7 +1466,8 @@
         "docs/logbook/088-crates-on-the-gpu.md",
         "docs/logbook/129-a-sack-of-ropes.md",
         "docs/decisions/090-the-grid-where-particles-find-bodies.md",
-        "docs/logbook/133-a-cloth-over-a-pile.md"
+        "docs/logbook/133-a-cloth-over-a-pile.md",
+        "docs/logbook/143-ten-oddities.md"
       ],
       "code": [
         "src/shaders/particles/cells-table.wgsl",
@@ -1911,7 +1913,8 @@
         "docs/logbook/104-a-wall-and-a-ball.md",
         "docs/logbook/105-a-hand-that-is-a-body.md",
         "docs/logbook/116-gravity-and-ground-in-other-engines.md",
-        "docs/logbook/117-more-than-one-gravity.md"
+        "docs/logbook/117-more-than-one-gravity.md",
+        "docs/logbook/143-ten-oddities.md"
       ],
       "code": ["src/shaders/bodies.wgsl", "src/shaders/particles/finish-limit.wgsl"]
     },
@@ -6289,7 +6292,8 @@
       "citedIn": [
         "iterative-dynamics-paper",
         "docs/logbook/014-the-mirror.md",
-        "docs/logbook/085-two-engines-on-webgpu.md"
+        "docs/logbook/085-two-engines-on-webgpu.md",
+        "docs/logbook/143-ten-oddities.md"
       ]
     },
     {
@@ -8725,7 +8729,8 @@
       "citedIn": [
         "ogarko-luding-contact-detection",
         "docs/logbook/051-read-once.md",
-        "docs/logbook/133-a-cloth-over-a-pile.md"
+        "docs/logbook/133-a-cloth-over-a-pile.md",
+        "docs/logbook/143-ten-oddities.md"
       ],
       "related": ["spatial-hashing"],
       "code": ["examples/heap-lab/main.ts"]

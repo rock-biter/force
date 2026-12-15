@@ -30,6 +30,8 @@ Rows together lose on Apple GPUs, the largest group, and are level or a little a
 
 ## Still open
 
+- **In the engine it was slower** (December 15, 2026, [chapter 143](../logbook/143-ten-oddities.md)): built as written here, a step of the demo of a cloth, 9800 particles, took 53% longer on our Mac M1, and that of a heap of 20 000 spread on a floor 30%; a compact heap was level at 100 000 particles and 10% slower at 300 000. A block takes 32 768 slots, as many as the whole table of a world of 16 000 particles, so the blocks of a wide scene land on each other. The engine stays on the hash of decision 024 until the user decides: a block sized by the table, this hash only for large worlds, or this decision again.
+
 - **A hash for each maker of GPU,** read from `adapter.info`, such as rows together on NVIDIA and Intel: on hold until more devices make the choice solid (the user, December 3, 2026). Today 4 NVIDIA and 3 Intel, and 4 of 43 devices give no name.
 - **Timing the ways on the device at start-up,** and keeping the faster: set aside for now, a possibility to weigh later.
 

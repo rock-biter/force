@@ -42,12 +42,30 @@ describe('gravityTable', () => {
     )
     expect(() => gravityTable(many)).toThrow(RangeError)
     expect(() => gravityTable([0, Number.NaN, 0])).toThrow(RangeError)
-    const fallsToNowhere = new PointGravity({ position: [0, 0, 0], falloff: 'linear' })
-    expect(() => gravityTable([fallsToNowhere])).toThrow(RangeError)
-    const noRadius = new PointGravity({ position: [0, 0, 0], falloff: 'inverse-square' })
-    expect(() => gravityTable([noRadius])).toThrow(RangeError)
-    expect(() => gravityTable([new PointGravity({ position: [0, 0, 0], range: 0 })])).toThrow(
+  })
+
+  it('refuses a point that cannot be when it is made, and a field when it is set', () => {
+    expect(() => new PointGravity({ position: [0, 0, 0], falloff: 'linear' })).toThrow(RangeError)
+    expect(() => new PointGravity({ position: [0, 0, 0], falloff: 'inverse-square' })).toThrow(
       RangeError,
     )
+    expect(() => new PointGravity({ position: [0, 0, 0], range: 0 })).toThrow(RangeError)
+    const point = new PointGravity({ position: [0, 0, 0], falloff: 'linear', range: 5 })
+    expect(() => {
+      point.strength = Number.NaN
+    }).toThrow(RangeError)
+    expect(() => {
+      point.range = -1
+    }).toThrow(RangeError)
+    expect(() => {
+      point.position = [0, Number.NaN, 0]
+    }).toThrow(RangeError)
+    expect(point.strength).toBe(9.81) // what was refused changed nothing
+    point.strength = 3
+    point.position = [1, 2, 3]
+    expect(Array.from(gravityTable([point]).sources.slice(0, 4))).toEqual([1, 2, 3, 3])
+    // what two fields say together is checked before the steps: a range with no end, here
+    point.range = Number.POSITIVE_INFINITY
+    expect(() => gravityTable([point])).toThrow(RangeError)
   })
 })

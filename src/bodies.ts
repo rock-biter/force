@@ -109,21 +109,34 @@ function measure(shape: BodyShape): { half: Vec3; code: number; volume: number }
 }
 
 /**
+ * The half sizes of a body, the number of its shape and its mass: 0 for a body nothing moves,
+ * which the shaders read as a mass with no end.
+ */
+function sized(options: BodyOptions): { half: Vec3; code: number; mass: number } {
+  const { half, code, volume } = measure(options.shape)
+  let mass = 0
+  if ((options.type ?? 'dynamic') === 'dynamic') {
+    mass = options.mass ?? (options.density ?? DENSITY) * volume
+    if (!(mass > 0 && Number.isFinite(mass))) {
+      throw new RangeError(`the mass of a dynamic body must be more than 0 kg, got ${mass}`)
+    }
+  }
+  return { half, code, mass }
+}
+
+/** A row to write a body in before it is taken as said: what cannot be is refused there. */
+const TRIAL = new Float32Array(BODY_FLOATS)
+
+/**
  * Writes a body in `row`, as the GPU holds it. What a step works out and keeps in the row (how it
  * fell, whether it moved, whether it sleeps) starts at 0.
  *
  * @throws {RangeError} If a size, the mass or the density is not a number more than 0.
  */
 export function writeBody(row: Float32Array, options: BodyOptions): void {
-  const { type = 'dynamic', position = [0, 0, 0], turn = [0, 0, 0, 1] } = options
-  const { half, code, volume } = measure(options.shape)
-  let mass = 0 // a body nothing moves: the shaders read a mass of 0 as one with no end
-  if (type === 'dynamic') {
-    mass = options.mass ?? (options.density ?? DENSITY) * volume
-    if (!(mass > 0 && Number.isFinite(mass))) {
-      throw new RangeError(`the mass of a dynamic body must be more than 0 kg, got ${mass}`)
-    }
-  }
+  const { position = [0, 0, 0], turn = [0, 0, 0, 1] } = options
+  const { type = 'dynamic' } = options
+  const { half, code, mass } = sized(options)
   const length = Math.hypot(...turn)
   if (!(length > 0)) {
     throw new RangeError('a turn of length 0 says no direction')
@@ -185,6 +198,11 @@ export class Body {
   private changed = true
   /** Whether its gravity scale changed, and nothing else: only that number is written. */
   private scaled = false
+  /**
+   * Whether the shape of a dynamic body changed, and nothing else: only its sizes, its shape and
+   * its mass are written, since where it is and how fast it goes are the GPU's to know.
+   */
+  private reshaped = false
   /** Its material, as the world it is in numbers it: a row of the table of pairs. */
   private materialRow = 0
   private readonly options: BodyOptions
@@ -231,6 +249,7 @@ export class Body {
     this.target = undefined
     this.moving = false
     this.scaled = false
+    this.reshaped = false
     this.changed = true
     writeBody(row, { ...this.options, position: this.at })
     row[ROW] = this.materialRow
@@ -291,13 +310,25 @@ export class Body {
   }
 
   /**
-   * Whether only the gravity scale changed since the last time, and so only that number of the
-   * row is to be written. For `Bodies.changes`, after `prepare`.
+   * The numbers of the row that changed by themselves since the last time, where the whole row
+   * is not to be written: the gravity scale, and for a dynamic body that changed shape its mass,
+   * its half sizes and its shape. For `Bodies.changes`, after `prepare`.
+   *
+   * @internal
    */
-  takeScaled(): boolean {
-    const scaled = this.scaled
+  takeParts(): { offset: number; length: number; reshaped?: true }[] {
+    const parts: { offset: number; length: number; reshaped?: true }[] = []
+    if (this.reshaped) {
+      parts.push(
+        { offset: MASS, length: 1, reshaped: true },
+        { offset: HALF, length: 3 },
+        { offset: SHAPE, length: 1 },
+      )
+    }
+    if (this.scaled) parts.push({ offset: GRAVITY_SCALE, length: 1 })
     this.scaled = false
-    return scaled
+    this.reshaped = false
+    return parts
   }
 
   /**
@@ -305,9 +336,14 @@ export class Body {
    * turned, its shape, its mass, its speed. At rest unless a velocity or a spin is given, and
    * where it was last put unless a position is. For a body that is used again, as a ball that is
    * shot a second time.
+   *
+   * @throws {RangeError} If a size, the mass, the density, the turn or the gravity scale cannot
+   * be: then the body stays as it was.
    */
   reset(options: Partial<Omit<BodyOptions, 'type' | 'material'>>): void {
-    Object.assign(this.options, { velocity: undefined, spin: undefined }, options)
+    const next = { ...this.options, velocity: undefined, spin: undefined, ...options }
+    writeBody(TRIAL, next) // refuses at once what cannot be
+    Object.assign(this.options, next)
     if (options.position) this.at = options.position
     this.target = undefined
     this.changed = true
@@ -315,20 +351,37 @@ export class Body {
 
   /**
    * Changes its shape. The contacts see a body that is larger or smaller at once, not a surface
-   * that comes at a speed.
+   * that comes at a speed. A dynamic body goes on from where it is, as fast as it went, with the
+   * mass of its new shape if it was made with a density, and wakes if it slept.
+   *
+   * @throws {RangeError} If a size cannot be: then the body keeps the shape it had.
    */
   reshape(shape: BodyShape): void {
+    const { half, code, mass } = sized({ ...this.options, shape }) // refuses at once what cannot be
     this.options.shape = shape
-    this.changed = true
+    if (this.type !== 'dynamic' || this.slot < 0 || this.changed) {
+      this.changed = true
+      return
+    }
+    // In a world, and moved by it: only what the shape decides is written.
+    this.row[MASS] = mass
+    this.row.set(half, HALF)
+    this.row[SHAPE] = code
+    this.reshaped = true
   }
 
   /**
    * Makes the row ready for steps that last `seconds`, and says whether it must be written on the
-   * GPU. For `Bodies.changes`.
+   * GPU: `anew` for a body added, placed or made again, which is then another body to its
+   * contacts and to its sleep, `moved` for a kinematic body on its way. For `Bodies.changes`.
+   *
+   * @internal
    */
-  prepare(seconds: number): boolean {
+  prepare(seconds: number): false | 'anew' | 'moved' {
+    const anew = this.changed
     const written = this.changed || this.target !== undefined || this.moving
     if (this.changed) {
+      this.reshaped = false // the whole row says the shape too
       writeBody(this.row, { ...this.options, position: this.at })
       this.row[ROW] = this.materialRow
       this.changed = false
@@ -346,8 +399,17 @@ export class Body {
       this.at = to
       this.target = undefined
     }
-    return written
+    if (!written) return false
+    return anew ? 'anew' : 'moved'
   }
+}
+
+/** A row of the table to write on the GPU, whole or in part: see `Bodies.changes`. */
+export interface BodyChange {
+  index: number
+  row: Float32Array
+  part?: { offset: number; length: number }
+  anew?: true
 }
 
 /**
@@ -433,29 +495,33 @@ export class Bodies {
    * The rows to write on the GPU before steps that last `seconds` in all: those of the bodies
    * added or changed since the last time, and of the kinematic bodies that move or have just
    * stopped. Each as its index and its part of `data`. With `part`, only those numbers of the row
-   * changed, and the rest is the GPU's to keep: where a dynamic body is, and how fast.
+   * changed, and the rest is the GPU's to keep: where a dynamic body is, and how fast. With
+   * `anew`, the row is another body from now on, or one of another shape: it must wake, and its
+   * contacts be found again.
    */
-  changes(
-    seconds: number,
-  ): { index: number; row: Float32Array; part?: { offset: number; length: number } }[] {
+  changes(seconds: number): BodyChange[] {
     if (!(seconds > 0)) {
       throw new RangeError(`seconds must be more than 0, got ${seconds}`)
     }
-    const rows: { index: number; row: Float32Array; part?: { offset: number; length: number } }[] =
-      this.holesToWrite.map((index) => ({
-        index,
-        row: this.data.subarray(index * BODY_FLOATS, (index + 1) * BODY_FLOATS),
-      }))
+    const rows: BodyChange[] = this.holesToWrite.map((index) => ({
+      index,
+      row: this.data.subarray(index * BODY_FLOATS, (index + 1) * BODY_FLOATS),
+    }))
     this.holesToWrite = []
     for (const body of this.bodies) {
       if (!body) continue
       const at = body.index * BODY_FLOATS
       const row = this.data.subarray(at, at + BODY_FLOATS)
       const whole = body.prepare(seconds)
-      const scaled = body.takeScaled()
-      if (whole) rows.push({ index: body.index, row })
-      else if (scaled)
-        rows.push({ index: body.index, row, part: { offset: GRAVITY_SCALE, length: 1 } })
+      const parts = body.takeParts()
+      if (whole === 'anew') rows.push({ index: body.index, row, anew: true })
+      else if (whole) rows.push({ index: body.index, row })
+      else
+        for (const { offset, length, reshaped } of parts) {
+          const change: BodyChange = { index: body.index, row, part: { offset, length } }
+          if (reshaped) change.anew = true
+          rows.push(change)
+        }
     }
     return rows
   }

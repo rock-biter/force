@@ -121,7 +121,7 @@ export interface ParticleSettings {
    * stops creeping. Default: on.
    */
   rest?: boolean
-  /** Rounds of pushes in a substep, 1 to 8. Default: 3. */
+  /** Rounds of pushes in a substep, 1 to 12: rounded, and kept between the two. Default: 3. */
   rounds?: number
   /** c, how much harder a particle with others above it pushes (decision 028); 0: no levels. Default: 0.5. */
   levels?: number
@@ -592,6 +592,11 @@ export class World {
     // Ropes, cloths and soft bodies, laid out now that the radius is known: first in the buffers,
     // always in.
     const woven = this.added.filter(isWoven)
+    // A cloth asks 3 substeps at least (decision 043), unless the substeps were said.
+    if (!this.substepsSaid) this.substeps = woven.some((thing) => thing instanceof Cloth) ? 3 : 2
+    // The bodies of a world with particles are cut as the particles are, also while it holds none:
+    // the passes may come from a filling that had some, and were told another number then.
+    bodyPasses.setSubsteps(grains ? this.substeps : (options.substeps ?? 3))
     if (grains && (sets.length > 0 || woven.length > 0)) {
       const { radius } = grains
       // A world with ropes or cloths uses the shaders with a radius for each particle: only they
@@ -675,8 +680,6 @@ export class World {
         }
         first += set.count
       }
-      // A cloth asks 3 substeps at least (decision 043), unless the substeps were said.
-      if (!this.substepsSaid) this.substeps = woven.some((thing) => thing instanceof Cloth) ? 3 : 2
       // A cell wider than the largest particle by half the radius of the smallest (decision
       // 034): the 27 cells around a particle then hold every other that can touch it.
       const smallest = sizes ? sizes.reduce((least, r) => Math.min(least, r), radius) : radius
@@ -862,7 +865,12 @@ export class World {
     this.pairChanges++
   }
 
-  /** Changes how the world behaves, from the next step on: only what is given. */
+  /**
+   * Changes how the world behaves, from the next step on: only what is given.
+   *
+   * @throws {RangeError} If a number cannot be: a friction, a bounce, a gravity, the substeps.
+   * @throws {Error} For substeps in a world made without particles: there they are fixed.
+   */
   set(settings: WorldSettings): void {
     if (settings.friction !== undefined) this.material.friction = settings.friction
     if (settings.rolling !== undefined) {
@@ -876,7 +884,10 @@ export class World {
       this.pairChanges++
     }
     // written before the next steps, with the sources that changed by themselves: see `run`
-    if (settings.gravity !== undefined) this.gravity = settings.gravity
+    if (settings.gravity !== undefined) {
+      gravityTable(settings.gravity) // refuses at once what cannot be
+      this.gravity = settings.gravity
+    }
     if (settings.substeps !== undefined) {
       if (!Number.isInteger(settings.substeps) || settings.substeps < 1) {
         throw new RangeError(
@@ -888,7 +899,9 @@ export class World {
       }
       this.substeps = settings.substeps
       this.substepsSaid = true
-      this.applyParticles()
+      // with particles in, their passes tell the bodies; with none, the bodies are told here
+      if (this.particlePasses) this.applyParticles()
+      else this.bodyPasses?.setSubsteps(settings.substeps)
     }
   }
 
@@ -937,12 +950,18 @@ export class World {
     }
     // What was added or commanded since the last steps, then the steps. A body of which only a
     // few numbers changed keeps the rest as the GPU has it, and wakes.
-    for (const { index, row, part } of this.table.changes(steps * this.clock.step)) {
+    for (const { index, row, part, anew } of this.table.changes(steps * this.clock.step)) {
       if (part) {
         bodyPasses.patch(index, part.offset, row.subarray(part.offset, part.offset + part.length))
         bodyPasses.wake(index)
       } else {
         bodyPasses.write(row, index)
+      }
+      // A body added, placed, made again or of another shape is not the one that slept in this
+      // row, nor the one its contacts were found for: it wakes, and they are found again.
+      if (anew) {
+        bodyPasses.wake(index)
+        bodyPasses.forget(index)
       }
     }
     if (this.told !== this.table.count) {
@@ -1150,6 +1169,15 @@ export class World {
       if (thing.sizes && !grains.sizes) {
         throw new Error(
           'these particles have sizes: make the world with particles: { sizes: true }',
+        )
+      }
+      // The cells are as wide as the world's radius asks: a larger particle would reach past
+      // those around its own, and not find what it touches. A hair more is a float's rounding.
+      const most = grains.radius * 1.000001
+      const large = thing.sizes?.find((r) => !(r <= most))
+      if (large !== undefined) {
+        throw new RangeError(
+          `the radius of the world, ${grains.radius} m, is that of its largest particle: got one of ${large} m`,
         )
       }
     }

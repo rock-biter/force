@@ -99,6 +99,15 @@ describe('Cloth', () => {
     expect(held(new Cloth({ columns: 4, rows: 4 }).pinCorners())).toEqual([0, 3, 12, 15])
     expect(() => new Cloth({ columns: 3, rows: 3 }).pin(3, 0)).toThrow(RangeError)
   })
+
+  it('refuses at once a mass of 0, and a pin past the end of a rope said by its particles', () => {
+    expect(() => new Cloth({ columns: 2, rows: 2, mass: 0 })).toThrow(RangeError)
+    expect(() => new Rope({ particles: 3, mass: -1 })).toThrow(RangeError)
+    expect(() => new Rope({ particles: 3 }).pin(3)).toThrow(RangeError)
+    // a rope said by its length has as many particles as the radius of its world decides
+    const long = new Rope({ length: 1 }).pin(40)
+    expect(() => long.weave(0.1)).toThrow(RangeError)
+  })
 })
 
 describe('A world with ropes and cloths', () => {

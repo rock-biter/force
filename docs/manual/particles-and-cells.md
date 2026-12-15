@@ -40,7 +40,10 @@ each particle and at least 1024, and space has no border: a particle can be anyw
 
 The hash scrambles the y and z of a cell and adds its x, so that the cells of a row along x get
 slots next to each other in memory. [Decision 050](../decisions/050-blocks-of-32-in-the-table.md)
-chose another hash, faster on most devices that sent benchmarks; the engine does not use it yet.
+chose another hash, faster on most devices that sent benchmarks, where 100 000 particles lie in
+a layer. Tried in the engine, it made a step of two demos with 10 000 to 20 000 particles spread
+wide 30% and 53% longer ([chapter 143](../logbook/143-ten-oddities.md)): the engine does not use
+it.
 
 Two cells far apart can land in the same slot. That does no harm: a particle of a far cell is too
 far to touch, and the distance says so. When two of the 27 cells around a particle share a slot,

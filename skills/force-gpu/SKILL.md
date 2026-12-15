@@ -51,7 +51,8 @@ renderer.setAnimationLoop((now) => {
    y axis, `{ capsule: [r, length] }`, as three.js's `CapsuleGeometry(radius, height)` (capsules:
    0.2.1 and later). Turns are quaternions `[x, y, z, w]`. Bodies default to 1000 kg/m³.
 6. **Particle data:** positions are 4 numbers a particle, x, y, z and 1 / mass (0 = held still);
-   velocities, when given, 3 numbers a particle.
+   velocities, when given, 3 numbers a particle. With `sizes: true`, the world's `radius` is that
+   of its largest particle: a set with a larger one is refused.
 7. **Walls never move**, and a world has 6 at most, the ground included. A `Wall` is written as a
    three.js `Plane`: `normal · p + constant = 0`, the normal pointing to the side things stay on.
 8. **Held particles stay where they start** (`pin`, `pinStart`, `pinRow`, 1/mass of 0): give a

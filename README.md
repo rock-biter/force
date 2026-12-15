@@ -89,13 +89,16 @@ served from HTTPS or localhost. On TypeScript 5, also install
 
 ## Where we are
 
-*December 14, 2026.* Version 0.2.2: rigid boxes, balls and capsules, particles, walls, ropes,
+*December 15, 2026.* Version 0.2.2: rigid boxes, balls and capsules, particles, walls, ropes,
 cloths and soft bodies, each made of a [material](./docs/logbook/137-rubber-wood-and-ice.md) with
 its own friction and bounce. Rigid bodies [bounce](./docs/logbook/136-a-heap-that-would-not-rest.md),
 and so do [particles](./docs/logbook/140-a-marble-on-a-floor.md) off walls and bodies;
 [two demos](./docs/logbook/141-eight-cubes-eight-balls.md) show friction and bounce side by side.
-Next, large rigid bodies, a cloth that slides too well and a crate that stops too soon on
-particles, or particles that sleep. The whole story is in the [logbook](./docs/README.md).
+Since then, [nine odd things](./docs/logbook/143-ten-oddities.md) the manual had found are
+cured: a body asleep that was moved now wakes, and a wrong number is refused at the line that
+gives it. Next, particles that sleep, a cloth that slides too well and a crate that stops too
+soon on particles, or large rigid bodies: all that is open is in [one list](./docs/open-points.md).
+The whole story is in the [logbook](./docs/README.md).
 
 ## Development
 

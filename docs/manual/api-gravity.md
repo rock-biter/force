@@ -89,8 +89,11 @@ world.set({ gravity: [0, 9.81, 0] }) // upside down
 
 ### Throws
 
-`new PointGravity` checks nothing. A source that cannot be is refused by `new World`, or, when it
-changed or came with `world.set`, by the next `world.update` or `world.run`, with a `RangeError`:
+A source that cannot be is refused at once, with a `RangeError`: by `new PointGravity`, by the
+field of a `PointGravity` when it is set, which then keeps the value it had, by `new World` and by
+`world.set`. Only what two fields say together waits for the next `world.update` or `world.run`:
+a `'linear'` falloff whose range you then set to no limit. Up to 0.2.2 `new PointGravity` and its
+fields checked nothing, and every error came at the next step. What is refused:
 
 - more than 8 sources;
 - a vector, a position or a strength with a number that is not a finite number;

@@ -63,8 +63,9 @@ threads and still soft to fold: 1 mm/N by default, more for a cloth that falls i
 ### Throws
 
 At once, `RangeError` if `columns` or `rows` is not a whole number of at least 2, `links` is not 4,
-8 or 12, or `give`, `bendGive` or `damping` is less than 0. At `world.init`, `RangeError` if a mass
-is not more than 0.
+8 or 12, `give`, `bendGive` or `damping` is less than 0, or `mass` is a number that is not more
+than 0. At `world.init`, `RangeError` if `mass` is a function that gives one that is not more than
+0: the world asks it then.
 
 ## The layout
 

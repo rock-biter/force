@@ -66,11 +66,13 @@ To stop a rope from swinging, give the particles some `drag` with `world.particl
 ### Throws
 
 At once, `RangeError` if the rope is said by none of the three ways or by more than one, `particles`
-is not a whole number of at least 2, `length` is not more than 0, or `give` or `damping` is less
-than 0.
+is not a whole number of at least 2, `length` is not more than 0, `give` or `damping` is less
+than 0, or `mass` is a number that is not more than 0.
 
-At `world.init`, `RangeError` if a pinned particle is past the end of the rope, or a mass is not
-more than 0.
+At `world.init`, `RangeError` if `mass` is a function that gives one that is not more than 0, or
+if a pinned particle is past the end of a rope said by its `length` or its two ends: how many
+particles such a rope has depends on the radius of its world. A rope said by `particles` refuses
+it in `pin`.
 
 ## Methods
 
@@ -79,7 +81,7 @@ Each returns the rope, so they chain: `new Rope({ … }).pinStart().pinEnd()`. C
 
 | Method | What it does |
 | --- | --- |
-| `pin(...particles: number[])` | Holds these particles where they start, as if their mass had no end. Particle 0 is the first. Throws `RangeError` for a number that is not a whole number of 0 or more. |
+| `pin(...particles: number[])` | Holds these particles where they start, as if their mass had no end. Particle 0 is the first. Throws `RangeError` for a number that is not a whole number of 0 or more, or past the end of a rope said by `particles`. |
 | `pinStart()` | Holds its first particle. |
 | `pinEnd()` | Holds its last particle. |
 

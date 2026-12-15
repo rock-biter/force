@@ -144,6 +144,12 @@ reshape(shape: BodyShape): void
 Changes its shape. The contacts see a larger or smaller body at once, not a surface that comes at a
 speed. The demos use it to grow and shrink the kinematic ball under the pointer.
 
+A dynamic body goes on from where it is, as fast as it went, and wakes if it slept; its mass
+follows its new volume if it was made with a `density`, and stays if it was made with a `mass`.
+What it now overlaps pushes it out over the next steps, as it does a body made inside another.
+
+Throws `RangeError` at once for a size that cannot be: the body keeps the shape it had.
+
 ## What the CPU knows of a body
 
 FORCE does not read back where the GPU has moved a body. So "where it was last put" is the last
@@ -152,20 +158,25 @@ This matters in two places:
 
 - `reset` with no `position`, and `world.add` of a body that was removed, put it back there, not
   where it was when it left.
-- On a dynamic body, `reshape` writes the whole body again: in 0.2.2 it goes back to the last
-  position you gave, with the velocity last given in `new Body` or `reset` (at rest after a
-  `place`). Change the shape of a dynamic body with `reset`, giving its new position too, or
-  before the start.
+- Up to 0.2.2, `reshape` on a dynamic body did the same: it went back to the last position you
+  gave, with the velocity last given. After 0.2.2 it changes the shape where the body is.
 
 To know where a body is now, read the body buffer: [Reading on the CPU](./drawing.md#reading-on-the-cpu).
 
-The errors of a `reset` or a `reshape`, a size of 0 for one, come only when the body is written:
-from the next `world.update` or `world.run`, or from the `world.add` or `init` that lets it in.
+A body that is placed, made again with `reset`, given another shape, or added to a world that runs
+wakes if the row it has was asleep, and its contacts are found again. Up to 0.2.2 a body asleep
+that was moved with `place` stayed asleep where it was put, in the air too, and so did a body
+added in the row of one that had left asleep.
+
+`reset` and `reshape` throw `RangeError` at once for what cannot be, a size of 0 or a mass below
+0, and the body stays as it was. Up to 0.2.2 the error came only when the body was written: from
+the next `world.update` or `world.run`.
 
 ## Methods for the engine
 
-`enter`, `leave`, `prepare` and `takeScaled` are public in the types but are the world's: calling
-them breaks the table of bodies. `body.prepare` has nothing to do with `world.prepare`.
+`madeOf`, `enter`, `leave`, `prepare` and `takeParts` are the world's: calling them breaks the
+table of bodies. After 0.2.2 they are no longer in the types of the package. `body.prepare` has
+nothing to do with `world.prepare`.
 
 ## Limits in 0.2.2
 

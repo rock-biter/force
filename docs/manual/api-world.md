@@ -56,8 +56,8 @@ Makes a world with nothing in it. It asks nothing of the GPU: `init` does.
 | `contactsPerBody` | `number` | | 16 | Places for contacts, for each body on average. A brick in a thick wall uses 18. |
 | `colors` | `number` | | 10 | The most groups (colors) the bodies are split into: the bodies of a group, which mostly touch none of each other, are solved at the same time, one group after the other ([rigid bodies](./rigid-bodies.md)). |
 
-The substeps of a world of bodies alone default to 3. In a world that starts with particles they
-default to 2, and to 3 if it has a cloth. Bodies among particles take the particles' substeps. What
+The substeps of a world of bodies alone default to 3. In a world made with `particles` they
+default to 2, and to 3 if it has a cloth, for its bodies too and also while it holds no particle. Bodies among particles take the particles' substeps. What
 substeps and iterations change is in [Stability](./stability.md).
 
 ### WorldParticlesOptions
@@ -276,7 +276,7 @@ Changes how the world behaves, from the next step on: only what is given. It can
 | `restitution` | `number` | how much the world's own material bounces, 0 to 1 |
 | `mix` | `Mix` | how the numbers of two materials that touch become one |
 | `gravity` | `Gravity` | the gravity, in place of the one the world had; bodies that sleep wake |
-| `substeps` | `number` | the substeps, in a world made with `particles` only; in one that started with no particle, rope, cloth or soft body it changes nothing |
+| `substeps` | `number` | the substeps, in a world made with `particles` only: of its particles and of its bodies, also while it holds no particle |
 
 ### pair
 
@@ -288,8 +288,9 @@ Gives two materials numbers of their own for when they touch, in place of what t
 theirs. See [Two materials that touch](./api-material.md#two-materials-that-touch).
 
 Throws `RangeError` if `substeps` is not a whole number of at least 1, and `Error` for `substeps` in
-a world made without `particles`: there they are fixed when it is made. A gravity that cannot be is
-refused only at the next `update` or `run`, which throws.
+a world made without `particles`: there they are fixed when it is made. `RangeError` at once for a
+gravity that cannot be: the world keeps the one it had. A [`PointGravity`](./api-gravity.md) whose
+fields you change afterwards refuses each bad value when it is set.
 
 ## Properties
 

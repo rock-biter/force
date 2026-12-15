@@ -1,0 +1,98 @@
+# Open points
+
+*Updated December 15, 2026 · chapter 143*
+
+Everything we left behind on the way: faults found and not understood, things asked for and not
+built, questions a decision left open. One list, so that nothing is lost between two sessions.
+
+How it is kept: at the end of every step, what the step closed leaves the list, with a line under
+**Closed** that links its chapter, and what the step opened enters it. A point says where it comes
+from, a chapter or a decision, where the whole story is. *(read)* marks what was read in the code
+and never run.
+
+## Faults found and not understood
+
+- **A cloth that slides too well.** On a floor it slides as with half its friction, and the rule
+  of rest can hold one that should slide ([chapter 138](./logbook/138-sand-and-silk.md), [decision 101](./decisions/101-materials-for-particles.md)).
+- **A crate on particles stops too soon,** about 30% sooner than its friction asks ([chapter 139](./logbook/139-sand-on-a-crate.md)).
+- **Large rigid bodies.** A board 12 m long did not work as a body: how large is too large is not
+  measured ([chapter 141](./logbook/141-eight-cubes-eight-balls.md)). Particles do not find a body past 9.6 m along an axis.
+- **A heap of 4096 crates with a bounce of 0.8** still moves after 25 to 60 s in some runs ([decision 099](./decisions/099-a-bounce-only-if-it-parts-fast-enough.md)).
+- **Crates that touch and share a color** are solved at once, each reading what the other writes;
+  nothing counts them. Proposed, not accepted: a counter first ([chapter 104](./logbook/104-a-wall-and-a-ball.md)).
+- **Towers.** One of 30 still rises 6 cm, one of 120 does not stand ([decision 061](./decisions/061-a-contact-that-parts-forgets-its-force.md)).
+- **A net with balls, crates and particles together:** "something breaks", never looked into.
+- **Half a millisecond in fifteen** with materials on a heap of 4096, not explained ([chapter 137](./logbook/137-rubber-wood-and-ice.md)).
+- **A pile of particles wanders,** and some still jump at 80 cm/s ([decision 064](./decisions/064-a-particle-that-hardly-moved-stays.md)).
+- **The hash of decision 050 is slower in the engine** on scenes spread wide with few particles:
+  a cloth of 9800 particles 53% longer a step, a heap of 20 000 on a floor 30%. Not built. To
+  decide: a block sized by the table, the hash only above so many particles, or decision 050
+  again ([chapter 143](./logbook/143-ten-oddities.md)).
+
+## Particles
+
+- **Sleep for particles:** first on the user's road ([decision 064](./decisions/064-a-particle-that-hardly-moved-stays.md)).
+- **Thresholds by size,** not absolute speeds ([decisions 060](./decisions/060-what-is-at-rest-sleeps.md), [062](./decisions/062-a-particle-that-moves-wakes-a-crate.md)).
+- **Friction, again:** particles do not roll; a rolling resistance for each material ([decisions 063](./decisions/063-friction-between-a-particle-and-a-block.md), [067](./decisions/067-a-ball-resists-rolling.md)).
+- **Bounce:** never between two particles; of ropes and cloths off walls, not measured; what share
+  the body that is hit takes ([decisions 096](./decisions/096-particles-bounce-off-walls-and-bodies-only.md), [103](./decisions/103-how-particles-bounce.md)).
+- **Costs never measured:** friction of a particle on a body, the bounce, reading the table of materials.
+- **Room and `world.tryAdd`,** step C of [decision 081](./decisions/081-a-world-is-filled-then-started.md): postponed. Many copies of one prepared set. The user's idea of *scenes*.
+- **The grid where particles find bodies:** the engine choosing the side of a cell, lists of no fixed length ([decision 090](./decisions/090-the-grid-where-particles-find-bodies.md)).
+- **The stale second grid** after `clear`: cured from the code, never seen in a scene *(read)* ([chapter 143](./logbook/143-ten-oddities.md)).
+
+## Cloths (paused by the user)
+
+- **Where cloths are solved,** with the particles or in AVBD: no decision, and no chapter for the
+  trials `?meet`, `?tether`, `?landing` ([decisions 065](./decisions/065-a-cloth-stays-in-the-particles.md), [073](./decisions/073-a-soft-landing-as-an-option.md)).
+- **Crates on a net:** of 20, 12 to 15 still leave it. The demos of cloths with crates wait.
+- **Cloth on cloth and on itself:** 12 thin cloths tangle, piles fail from 16 cloths, two cloths
+  with a thickness never measured ([chapters 078](./logbook/078-a-surface-for-each-cloth.md), [099](./logbook/099-their-fold-on-our-page.md)).
+- **The limits the T-shirt showed:** speeds too low, layers through each other, drift ([chapter 081](./logbook/081-a-t-shirt-shows-the-limits.md)).
+- **The comparison with three-avbd,** to do again with real fixed shapes.
+- **Demos still on `heap-lab`:** curtains, nets, piles of cloths, the floating cloth, the T-shirt.
+- **Not built:** a cloth from a 3D model, a particle tied to a moving body, a stiffness for each
+  spring, a rope that twists ([decisions 080](./decisions/080-ropes-and-cloths-as-one-description-with-builders.md), [082](./decisions/082-a-cloth-and-a-rope-placed-like-a-mesh.md)).
+- **Two tied things, one body or two:** to try on a carpet that falls on its fringes ([decision 089](./decisions/089-a-soft-body-of-ones-own-and-ties.md)).
+
+## Rigid bodies and shapes
+
+- **Convex hulls,** studied together in chat before they are built; then compounds, meshes that do
+  not move, grids of heights ([decision 091](./decisions/091-the-order-of-new-shapes.md)).
+- **Shapes as classes:** `Box`, `Sphere`, `Capsule`, asked by the user.
+- **Joints:** ragdolls, bodies of several parts. Last on the road.
+- **The hand that grabs:** several hands, a hand on rigid bodies ([decision 093](./decisions/093-a-hand-that-grabs-a-cloth.md)).
+- **Kinematic bodies** among particles, and that turn ([decision 069](./decisions/069-three-kinds-of-bodies.md)).
+- **A body that grows is another body to its contacts:** they start again soft, as for a body made
+  inside another. A growth that is felt as a speed is still open ([decision 069](./decisions/069-three-kinds-of-bodies.md), [chapter 143](./logbook/143-ten-oddities.md)).
+- **A body added in the row of one that left in the same turn** takes its neighbours for a step *(read)*.
+- **`reset` with no position** puts a body back where it was last told to be, not where it is: by
+  design, since nothing is read back from the GPU. Reading where a dynamic body is ([decision 070](./decisions/070-a-body-as-who-uses-the-engine-says-it.md)).
+- **How the bounce sits** with sleep, kinematic bodies and a soft landing ([decision 095](./decisions/095-bodies-bounce-in-a-pass-on-speeds.md)).
+- **The order of `add`** decides who holds a contact: a large body under many is added last ([decision 071](./decisions/071-a-world-for-the-bodies.md)).
+
+## World, walls, gravity
+
+- **A ground** not at y = 0, not level, with hills; changed while the world runs ([decision 079](./decisions/079-a-ground-one-adds.md)).
+- **Walls:** more than 6, that move, that carry what lies on them ([decisions 084](./decisions/084-walls-as-things-met-by-bodies-and-particles.md), [085](./decisions/085-a-wall-travels-where-it-is-told.md)).
+- **Gravity:** toward a plane, by other rules; sleep when it changes ([decision 078](./decisions/078-gravity-as-sources-that-add-up.md)). The user has an idea of how a scene says its gravity, not yet told.
+- **Whether the low-level exports stay public** ([decisions 071](./decisions/071-a-world-for-the-bodies.md), [076](./decisions/076-one-world.md)).
+
+## Around the engine
+
+- **Safari and a phone:** a check of the last steps.
+- **A new series of benchmarks,** with the limits of each device; one day, side by side with three-avbd on the same demos.
+- **The manual:** pages on drawing with Babylon.js, raw WebGPU, TypeGPU, PixiJS 3D.
+- **Renderers:** helpers for three.js, as a second package or as examples ([decision 072](./decisions/072-no-three-js-where-we-simulate.md)); a pull request to three.js for buffers it did not make ([decision 012](./decisions/012-renderers-read-the-gpu-buffer.md)).
+- **The destruction library** of the author of three-avbd: to look at when it is out.
+- **Two notes of the linter** that are not ours to this step: `docs/topics/friction-mixing.mjs`, `examples/bounce/measure-particles.ts`.
+
+## Closed
+
+- **December 15, 2026, [chapter 143](./logbook/143-ten-oddities.md).** Nine of the ten oddities
+  found writing the manual: `reshape` that jumped back; errors that came late; a body moved or
+  added asleep; substeps of bodies after particles; the second grid after `clear`; rounds said 1
+  to 8; `WovenThing` and the internal methods in the types; a particle larger than the world's
+  radius; two comments in `bodies.wgsl`. The tenth, the hash of decision 050, moved up to the faults.
+  And sizes beyond 4 to 1 ([decision 035](./decisions/035-sizes-up-to-four-to-one.md)): the user
+  chose that they stay advice, not refused.

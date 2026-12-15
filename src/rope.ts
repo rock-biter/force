@@ -73,14 +73,27 @@ export class Rope {
     if (!((options.give ?? 0) >= 0) || !((options.damping ?? 0) >= 0)) {
       throw new RangeError('the give and the damping of a rope must be 0 or more')
     }
+    // a mass for each particle, given as a function, is asked when the world starts
+    if (typeof options.mass === 'number' && !(options.mass > 0)) {
+      throw new RangeError(
+        `the mass of a particle of a rope must be more than 0, got ${options.mass}`,
+      )
+    }
     this.options = { ...options }
     this.material = options.material
   }
 
-  /** Holds particles where they start, as if their mass had no end: k from 0, its first. */
+  /**
+   * Holds particles where they start, as if their mass had no end: k from 0, its first.
+   *
+   * @throws {RangeError} If the rope has no such particle. A rope said by its length, or by its
+   * two ends, knows how many it has only when the world starts: then `init` throws it.
+   */
   pin(...particles: number[]): this {
+    const count = this.options.particles ?? Number.POSITIVE_INFINITY
     for (const k of particles) {
       if (!(Number.isInteger(k) && k >= 0)) throw new RangeError(`no particle ${k} in a rope`)
+      if (k >= count) throw new RangeError(`a rope of ${count} particles has no particle ${k}`)
       this.held.add(k)
     }
     return this

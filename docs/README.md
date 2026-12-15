@@ -149,9 +149,11 @@ This is where we tell how FORCE gets built, one step at a time. If you are new h
 | 140 | [A Marble on a Floor](./logbook/140-a-marble-on-a-floor.md) | Particles bounce off walls, the ground and rigid bodies by the bounce of the two materials, never off each other (decision 103); off a wall in the pass that ends a substep, off a body as a place to be, with a mark for where the particle really is; a heap still rests, after a count that lied because the GPU sorts the particles; no cost measured |
 | 141 | [Eight Cubes, Eight Balls](./logbook/141-eight-cubes-eight-balls.md) | Two demos to see materials at a glance: eight cubes of eight frictions on a board that leans, eight balls of eight bounces let go from one height, each with the color of its material; a bounce slider in six demos; a board 12 m long could not be a rigid body, the limit of the grid met for the first time |
 | 142 | [A Crate at Ten Kilometers a Second](./logbook/142-a-crate-at-ten-kilometers-a-second.md) | A crate that came into a world after its start could fly off at its first step: the second half of the bodies' list of neighbours began at the number of bodies, and moved over the rows of those still to come; now it begins at a fixed place; found by tracing a demo step by step; version 0.2.2 named in the README, the manual and the skill |
+| 143 | [Ten Oddities](./logbook/143-ten-oddities.md) | The ten odd things found writing the manual, one by one: a crate asleep that was moved and slept in the air, bodies whose time ran fast after a world with particles, a shape that jumped back, errors that came late; nine closed, three of them seen on the GPU before and after, and one more found on the way; the hash of decision 050 built, found 30 to 53% slower on two demos, and taken out; a list of all that is open |
 
 ## For reference
 
+- [Open points](./open-points.md): what we left behind on the way, kept at every step
 - [Decisions](./decisions/README.md): the choices that shape the engine, and why we made them
 - [Topic map](./topics/README.md): every concept and source we have met, and how far we went with each one
 - [WebGPU mini guides](./guides/README.md): one concept each, built from our code

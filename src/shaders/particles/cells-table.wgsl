@@ -7,6 +7,10 @@
 // after: the cells of a row along x get slots next to each other in memory, and a particle that
 // reads the cells around it jumps less (chapter 039, decision 024). With a number of slots that
 // is a power of two, as ours, this holds across x = 0 too.
+// Decision 050 asks for another hash, which keeps blocks of 32 × 32 × 32 cells together. Tried
+// here in chapter 143: a block takes 32 768 slots in a row, as many as the whole table of a world
+// of 16 000 particles, so in a scene wider than a block the blocks land on each other. A cloth of
+// 9800 particles took 53% longer a step, a heap of 20 000 spread on a floor 30%. Not built.
 
 fn cellOf(p: vec3f) -> vec3i {
   return vec3i(floor((p - params.origin) / params.cell));

@@ -1,5 +1,5 @@
 // Rigid bodies that fall on walls and on each other, solved by AVBD (Augmented Vertex Block
-// Descent) on the GPU, as docs/topics/coupling-trial.mjs does on the CPU (chapter 086). A trial.
+// Descent) on the GPU, as docs/topics/coupling-trial.mjs does on the CPU (chapter 086).
 //
 // A body is a block of 6 numbers to find, 3 to move and 3 to turn. At each substep it starts from
 // where it would go by its speed and gravity alone; then, a few times over, it sums what pulls it
@@ -8,9 +8,11 @@
 // (lambda) and how stiff it has become.
 //
 // A contact is three rules, as in AVBD's own demo (avbd-demo3d, manifold.cpp). Along its normal,
-// the two must not overlap. Along the two directions across it, they must not slide: each is held
-// with a force of at most the friction times the push along the normal, and beyond that it slides.
-// While it holds, the contact keeps the two points that stuck together (static friction).
+// the two must not overlap. Along the two directions across it, they must not slide: the two are
+// held together, with a force that, taken as one vector across the contact, is at most the
+// friction times the push along the normal (a cone, not a limit for each direction: see
+// `contactForce`), and beyond that it slides. While it holds, the contact keeps the two points
+// that stuck together (static friction).
 //
 // Two bodies that touch cannot be solved at the same moment: each would move as if the other
 // stood still. So every body has a color, different from those of the bodies near it, and each
@@ -18,15 +20,16 @@
 // moves. A step is these passes, each a launch over all bodies. Once a step:
 //
 //   mark      says which bodies have moved, by more than 2 mm, since their contacts were found
+//   clear     empties the grid of cells; this one is a launch over the cells
+//   fill      writes the body in its cell
+//   link      finds the bodies near it, in its cell and the 26 around: LINKS at most, each kept in
+//             its place from step to step. Before who sleeps is decided: a body that comes fast
+//             is then a neighbour of what it will reach in this step, and wakes it in time
 //   tire      counts for how many steps each body has been calm, slow enough to be at rest
 //   spread    a few times: how many neighbours away the nearest body not at rest is, so that
 //             one body that moves keeps awake, or wakes, those around it
 //   doze      a body at rest with none such near sleeps: it stays where it is, as if it were
 //             the ground, and the passes of the substeps leave it alone
-//   clear     empties the grid of cells; this one is a launch over the cells
-//   fill      writes the body in its cell
-//   link      finds the bodies near it, in its cell and the 26 around: LINKS at most, each kept in
-//             its place from step to step
 //   color     twice: the smallest color no neighbour of a lower number has. There are only so
 //             many colors: a body that finds none free takes the last, and is then solved at
 //             the same moment as a neighbour, each from where the other was (as webphysics does)
@@ -61,8 +64,12 @@
 // Neighbours and points of contact were found at every substep at first: once a step is a third
 // of that work, and a pair that will meet within the step is found by its speed.
 //
-// Still simple: a cell holds PLACES bodies and no more, a body LINKS neighbours, and one
-// friction serves all. With 8 neighbours a body in a pile had no place left for some it
+// With particles, the first step after the bodies are written anew begins with `uncover` and
+// `cover`, and every step ends with them: the second grid, where a particle finds the bodies near
+// it, as they are now.
+//
+// Still simple: a cell holds PLACES bodies and no more, and a body LINKS neighbours. With 8
+// neighbours a body in a pile had no place left for some it
 // touched, and sank into them: almost every deep overlap was such a pair.
 
 struct Params {
@@ -114,7 +121,7 @@ struct Body {
   velocity: vec3f, // in m/s
   fall: f32, // its velocity upward, against the way things fall, one substep ago
   spin: vec3f, // how fast it turns, in radians a second, around the direction of the vector
-  moved: f32, // 1 if it has moved since its contacts were last found: see mark
+  moved: f32, // 1 if it has moved since its contacts were last found, 2 if it is another body since: see mark
   half: vec3f, // its half sizes, in meters; for a ball, its radius three times; for a capsule, those of the box around it
   asleep: f32, // 0 awake; 1 asleep next to a body that is awake; 2 asleep among the asleep
   shape: f32, // BOX, BALL or CAPSULE
@@ -631,12 +638,15 @@ fn mark(@builtin(global_invocation_id) id: vec3u) {
   }
   let body = bodies[i];
   let was = anchors[i];
-  var moved = dot(was.turn, was.turn) < 0.5; // nothing kept yet
+  // Nothing kept: the row was written anew, by a body added, placed or made again, or its shape
+  // changed (`forget` in body-passes.ts). It is then another body to the contacts the row had.
+  let anew = dot(was.turn, was.turn) < 0.5;
+  var moved = anew;
   if (!moved) {
     let swept = length(turned(body.turn, was.turn)) * length(body.half);
     moved = distance(body.position, was.position) + swept > SAME;
   }
-  bodies[i].moved = f32(moved);
+  bodies[i].moved = select(f32(moved), 2.0, anew);
   if (moved) {
     anchors[i] = Anchor(body.position, body.turn);
   }
@@ -932,6 +942,19 @@ fn keepSet(
     }
   }
   let old = oldSets[block];
+  // What the set held one step ago is of no use if either body is another since, or of another
+  // shape (`mark`): a contact that kept its two points would hold the corners of the shape of
+  // before, and a box that grew into the ground would stay in it.
+  let i = block / SLOTS;
+  let place = block % SLOTS;
+  var anew = bodies[i].moved > 1;
+  if (place < LINKS) {
+    let j = links[i * LINKS + place];
+    if (j != NONE) {
+      anew = anew || bodies[j].moved > 1;
+    }
+  }
+  let olds = select(old.count, 0u, anew);
   for (var k = 0u; k < count; k++) {
     var contact: Contact;
     contact.key = (*keys)[k];
@@ -942,7 +965,7 @@ fn keepSet(
     contact.stiffness.x = max(STIFFNESS_MIN, lighter / (params.h * params.h) * START);
     contact.localA = (*pointsA)[k];
     contact.localB = (*pointsB)[k];
-    for (var o = 0u; o < old.count; o++) {
+    for (var o = 0u; o < olds; o++) {
       if ((oldContacts[old.first + o].key & ~(HELD | LIVE)) != (*keys)[k]) {
         continue;
       }
