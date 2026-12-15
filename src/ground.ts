@@ -28,8 +28,7 @@ export const GROUND_POINTS = 8192
  * rest on it. With no numbers it is flat and level, at y = 0: a wall that faces up (decision
  * 084), one of the 6 a world can have. With `heights` it has hills (decision 104): a grid of
  * heights that never moves, each square of it two triangles, cut as three.js cuts a plane.
- * Particles, ropes, cloths, soft bodies, rigid balls and capsules meet a ground with hills; a
- * rigid box does not yet, and falls through it.
+ * Particles, ropes, cloths, soft bodies and rigid bodies meet a ground with hills.
  */
 export class Ground {
   /** How high a level ground is, in meters: 0, the only height there is for one. */

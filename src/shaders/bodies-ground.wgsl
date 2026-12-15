@@ -9,9 +9,42 @@
 //
 // A ball is a point with its radius around it, a capsule a segment: the point, or so many
 // points along the segment that two of them are never farther apart than the capsule is wide,
-// each met as a sphere (`groundTouches`). A box is not met yet, and falls through.
+// each met as a sphere (`groundTouches`).
+//
+// A box touches the ground in two ways. With its corners: each of the 8 is met as a sphere of no
+// radius, which is all a box needs on a level ground, on a slope, in a valley. And with its
+// faces, where the ground comes up into one between its corners, as a box astride a ridge:
+// every edge of the ground that is a ridge is cut to the part of it inside the box, and the two
+// ends of that part push the face of the box they are nearest to.
 
 const CORE_POINTS = 5u; // points along the core of a capsule that are tried, at most
+const BOX_SPAN = 8;     // squares along x and along z under a box whose ridges are tried, at most
+const RIDGE_KEYS = 16u; // the keys of a box's contacts with ridges begin here, after its corners
+
+// The place, among the sets a body has for the ground, of a slope with this way out: the one
+// that has it already; or one never used; or one whose slope is touched no more. GROUNDS if
+// there is none.
+fn slopePlace(normals: array<vec3f, GROUNDS>, counts: array<u32, GROUNDS>, normal: vec3f) -> u32 {
+  var ways = normals;
+  var taken = counts;
+  var place = GROUNDS;
+  for (var t = 0u; t < GROUNDS; t++) {
+    if (place == GROUNDS && dot(ways[t], normal) > GROUND_SAME) {
+      place = t;
+    }
+  }
+  for (var t = 0u; t < GROUNDS; t++) {
+    if (place == GROUNDS && dot(ways[t], ways[t]) < 0.5) {
+      place = t;
+    }
+  }
+  for (var t = 0u; t < GROUNDS; t++) {
+    if (place == GROUNDS && taken[t] == 0u) {
+      place = t;
+    }
+  }
+  return place;
+}
 
 /** The sets of contacts of a body with the ground, written anew: GROUNDS of them, some empty. */
 fn findGround(i: u32) {
@@ -58,24 +91,7 @@ fn findGround(i: u32) {
       var touches = groundTouches(point, radius + reach);
       for (var m = 0u; m < touches.count; m++) {
         let touch = touches.list[m];
-        // the place of this slope: the one with its normal; or one never used; or one whose
-        // slope is touched no more
-        var place = GROUNDS;
-        for (var t = 0u; t < GROUNDS; t++) {
-          if (place == GROUNDS && dot(normals[t], touch.normal) > GROUND_SAME) {
-            place = t;
-          }
-        }
-        for (var t = 0u; t < GROUNDS; t++) {
-          if (place == GROUNDS && dot(normals[t], normals[t]) < 0.5) {
-            place = t;
-          }
-        }
-        for (var t = 0u; t < GROUNDS; t++) {
-          if (place == GROUNDS && counts[t] == 0u) {
-            place = t;
-          }
-        }
+        let place = slopePlace(normals, counts, touch.normal);
         if (place == GROUNDS || counts[place] >= POINTS) {
           continue;
         }
@@ -90,10 +106,130 @@ fn findGround(i: u32) {
       }
     }
   }
+  if (body.shape == BOX && body.kinematic == 0) {
+    let axes = axesOf(body.turn);
+    let reach = MARGIN + length(body.velocity) * params.step;
+    // Its corners, each a sphere of no radius: within `reach` of the ground, or under it.
+    for (var k = 0u; k < 8u; k++) {
+      let local = cornerOf(k, body.half);
+      let corner = body.position + rotate(body.turn, local);
+      var touches = groundTouches(corner, reach);
+      for (var m = 0u; m < touches.count; m++) {
+        let touch = touches.list[m];
+        let place = slopePlace(normals, counts, touch.normal);
+        if (place == GROUNDS || counts[place] >= POINTS) {
+          continue;
+        }
+        let n = counts[place];
+        normals[place] = touch.normal;
+        setKeys[place][n] = k;
+        setA[place][n] = local;
+        setB[place][n] = corner - touch.normal * (reach - touch.overlap);
+        counts[place] = n + 1u;
+      }
+    }
+    // The ridges of the ground under it. The squares its shadow falls on, and for each the three
+    // edges of its triangle a b d: with those of the squares around, every edge once.
+    let spread = abs(axes[0]) * body.half.x + abs(axes[1]) * body.half.y + abs(axes[2]) * body.half.z + reach;
+    let lowest = body.position.y - spread.y;
+    let low = max(vec2i(floor((body.position.xz - spread.xz - ground.origin) / ground.cell)), vec2i(0));
+    let far = vec2i(floor((body.position.xz + spread.xz - ground.origin) / ground.cell));
+    let high = min(min(far, vec2i(ground.size) - 2), low + BOX_SPAN - 1);
+    let room = body.half + reach;
+    for (var row = low.y; row <= high.y; row++) {
+      for (var column = low.x; column <= high.x; column++) {
+        let square = vec2i(column, row);
+        let a = groundPoint(square);
+        let b = groundPoint(square + vec2i(0, 1));
+        let d = groundPoint(square + vec2i(1, 0));
+        if (lowest > max(a.y, max(b.y, d.y))) {
+          continue; // the box is wholly above this triangle
+        }
+        let normal = normalize(cross(b - a, d - a));
+        var ends = array<vec3f, 4>(a, b, d, a);
+        var beyond = array<vec2i, 3>(square + vec2i(-1, 1), square + vec2i(1, 1), square + vec2i(1, -1));
+        for (var e = 0u; e < 3u; e++) {
+          if (!ridge(normal, ends[e], ends[e + 1u], beyond[e])) {
+            continue;
+          }
+          // The edge as the box sees it, and the part of it inside the box grown by `reach`:
+          // from s to t along it, cut by each pair of faces in turn.
+          let start = (ends[e] - body.position) * axes;
+          let along = (ends[e + 1u] - body.position) * axes - start;
+          var s = 0.0;
+          var t = 1.0;
+          for (var axis = 0u; axis < 3u; axis++) {
+            if (abs(along[axis]) < 0.000001) {
+              if (abs(start[axis]) > room[axis]) {
+                s = 2.0; // it runs beside the box, outside these two faces
+              }
+            } else {
+              let one = (-room[axis] - start[axis]) / along[axis];
+              let two = (room[axis] - start[axis]) / along[axis];
+              s = max(s, min(one, two));
+              t = min(t, max(one, two));
+            }
+          }
+          if (s > t) {
+            continue;
+          }
+          // The face of the box this part of the edge is under: the one its middle is least far
+          // inside, or farthest outside.
+          let middle = abs(start + along * ((s + t) / 2.0)) - body.half;
+          var axis = 2u;
+          if (middle.x >= middle.y && middle.x >= middle.z) {
+            axis = 0u;
+          } else if (middle.y >= middle.z) {
+            axis = 1u;
+          }
+          // Only what is right under that face touches it: the edge is cut again, to the face
+          // itself along its two sides, with no `reach`.
+          for (var other = 0u; other < 3u; other++) {
+            if (other == axis || abs(along[other]) < 0.000001) {
+              continue;
+            }
+            let one = (-body.half[other] - start[other]) / along[other];
+            let two = (body.half[other] - start[other]) / along[other];
+            s = max(s, min(one, two));
+            t = min(t, max(one, two));
+          }
+          if (s > t) {
+            continue;
+          }
+          var points = 2u;
+          if (t - s < 0.0001) {
+            points = 1u;
+          }
+          for (var end = 0u; end < points; end++) {
+            let q = start + along * select(s, t, end == 1u);
+            if (abs(q[axis]) - body.half[axis] > reach) {
+              continue;
+            }
+            let way = side(q[axis]);
+            let out = -axes[axis] * way; // from the ground to the box, through that face
+            let place = slopePlace(normals, counts, out);
+            if (place == GROUNDS || counts[place] >= POINTS) {
+              continue;
+            }
+            var onFace = q;
+            onFace[axis] = way * body.half[axis];
+            let n = counts[place];
+            normals[place] = out;
+            let edge = (u32(column) + u32(row) * ground.size.x) * 8u + e * 2u + end;
+            setKeys[place][n] = RIDGE_KEYS + (edge & 0x0fffffffu);
+            setA[place][n] = onFace;
+            setB[place][n] = body.position + axes * q;
+            counts[place] = n + 1u;
+          }
+        }
+      }
+    }
+  }
   for (var t = 0u; t < GROUNDS; t++) {
     var keys = setKeys[t];
     var pointsA = setA[t];
     var pointsB = setB[t];
-    keepSet(first + t, normals[t], counts[t], body.mass, true, &keys, &pointsA, &pointsB);
+    // a round body's contact keeps its force and never the two points that held, as with a wall
+    keepSet(first + t, normals[t], counts[t], body.mass, body.shape != BOX, &keys, &pointsA, &pointsB);
   }
 }

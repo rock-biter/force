@@ -11034,7 +11034,8 @@
         "docs/logbook/089-crates-that-hold.md",
         "docs/logbook/131-the-shapes-of-other-engines.md",
         "docs/topics/collider-shape.md",
-        "docs/logbook/145-a-ground-with-hills.md"
+        "docs/logbook/145-a-ground-with-hills.md",
+        "docs/logbook/148-a-crate-on-a-ridge.md"
       ],
       "code": ["src/shaders/bodies.wgsl"]
     },
@@ -11831,7 +11832,8 @@
         "docs/logbook/131-the-shapes-of-other-engines.md",
         "docs/topics/collider-shape.md",
         "docs/logbook/146-sand-on-hills.md",
-        "docs/logbook/147-a-ball-down-a-hill.md"
+        "docs/logbook/147-a-ball-down-a-hill.md",
+        "docs/logbook/148-a-crate-on-a-ridge.md"
       ],
       "code": [
         "src/ground.ts",
@@ -13108,7 +13110,8 @@
       "citedIn": [
         "docs/logbook/145-a-ground-with-hills.md",
         "docs/logbook/146-sand-on-hills.md",
-        "docs/logbook/147-a-ball-down-a-hill.md"
+        "docs/logbook/147-a-ball-down-a-hill.md",
+        "docs/logbook/148-a-crate-on-a-ridge.md"
       ],
       "code": ["src/shaders/particles/ground.wgsl"]
     },

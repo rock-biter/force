@@ -58,8 +58,8 @@ export interface WorldOptions {
   /**
    * The ground (decision 079): bodies and particles rest on it. A level ground is a wall, one of
    * the 6 a world can have (decision 084); one with hills is a grid of heights (decision 104),
-   * which particles, balls and capsules meet, and boxes not yet. Default: none, and what nothing
-   * holds falls for ever.
+   * which bodies and particles meet as well. Default: none, and what nothing holds falls for
+   * ever.
    */
   ground?: Ground
   /**

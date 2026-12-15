@@ -117,8 +117,8 @@ space, with [gravity](./api-gravity.md) toward a point, has none.
 
 After 0.2.2. A ground can be a grid of heights, a *heightfield*: the displacement map you know
 from three.js, as numbers ([decision 104](../decisions/104-a-ground-with-hills-as-a-grid-of-heights.md)).
-It never moves. Particles, ropes, cloths, soft bodies, rigid balls and rigid capsules meet it.
-**A rigid box does not yet: it falls through.**
+It never moves. Particles, ropes, cloths, soft bodies and rigid bodies, boxes, balls and capsules,
+all meet it.
 
 ```ts
 import { Ground, World } from 'force-gpu'
@@ -188,6 +188,12 @@ nearest point of each triangle under it. A capsule is a segment with a radius: i
 two ends and at points between them, 5 at most, never farther apart than the capsule is wide. So a
 capsule lying across a ridge, both its ends in the air, rests on the ridge.
 
+A box touches the ground in two ways. With its 8 corners, each met as a ball of no radius: all a
+box needs on a level ground, on a slope, in a valley. And with its faces, where the ground comes
+up into one between its corners: every edge of the ground that is a ridge is cut to the part of it
+that is under the box, and the two ends of that part push the face they are under. So a box
+astride a ridge, its four lower corners in the air, rests on the ridge.
+
 To a body each slope it touches is one more wall: the same friction and bounce by the two
 materials, the same sleep, the same rolling resistance. A body touches 4 slopes at most at once
 (`GROUNDS`). One that is under the ground is pushed back up over a few steps, as a body made
@@ -200,10 +206,20 @@ center 0.3535 m over the bottom for 0.3536; it bounces back to 0.62 m for 0.64 w
 0.8; a capsule across a roof rests on its top; of 200 balls and capsules let fall on hills none
 ended under the ground.
 
+And boxes: a tower of ten crates on a level ground given as heights ends where it ends on a level
+wall, to the last digit read; a crate sent across such a ground with no friction keeps its speed
+and does not hop on the seams; a crate astride a roof rests on its top, whether points of the grid
+are under it or not; it bounces back to 0.642 m for 0.64; of 240 crates, balls and capsules let
+fall on hills none ended under the ground, and 220 slept after 25 s. A crate sliding down a slope
+of 20° with a friction of 0.2 covers 3.20 m in 2 s where the formula gives 3.02: the same as on a
+wall that leans, so this is the engine's, not the ground's.
+
 ### What to know
 
-- **A box falls through.** Boxes need a test of their own against each triangle, which is not
-  built yet. Until then use balls and capsules on a ground with hills, or a level ground.
+- **A box is tried against the ridges of 8 squares each way at most.** A box wider than 8 squares
+  of the ground can have a ridge come up into it past those.
+- **A box whose edge lies across a ridge,** neither on a face nor on a corner, is pushed by the
+  face nearest to the ridge, not along the way between the two edges: it holds, and may rock.
 - **Squares no narrower than a particle's radius.** `init` throws `RangeError` otherwise: a
   particle is tried against 3 squares each way at most.
 - **Where the ground ends, things fall.** The grid has a rim, not walls: add walls around it, or

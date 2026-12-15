@@ -1,5 +1,6 @@
-// Sand on hills: particles, rigid balls and capsules fall on a ground that is a grid of heights,
-// run and roll down its slopes and gather in its valleys. A ball under the pointer pushes them.
+// Sand on hills: particles and rigid crates, balls and capsules fall on a ground that is a grid
+// of heights, run, roll and slide down its slopes and gather in its valleys. A ball under the
+// pointer pushes them.
 //
 // A ground with hills is `new Ground({ heights, rows, columns, size })`: a height for each point
 // of a grid, laid out as the vertices of a three.js PlaneGeometry turned to lie flat. So the same
@@ -10,7 +11,7 @@
 // not physics (the three.js scene, the ball under the pointer, the test with no screen) is in
 // ../kit.
 
-import { Body, Ground, Particles, requestGPUDevice, Wall, World } from 'force-gpu'
+import { Body, type BodyShape, Ground, Particles, requestGPUDevice, Wall, World } from 'force-gpu'
 import {
   BufferAttribute,
   Color,
@@ -37,7 +38,7 @@ const POINTS = 65 // heights along each side: a square of the grid is 50 cm wide
 const DENSITY = 400 // kg/m³, of the balls and the capsules: about a light wood
 const settings = {
   particles: 20000,
-  bodies: 60, // rigid balls and capsules that fall with the sand
+  bodies: 60, // rigid crates, balls and capsules that fall with the sand
   height: 3, // meters: how high the highest hill is
   friction: 0.5,
 }
@@ -157,8 +158,8 @@ async function start(): Promise<void> {
       new Wall({ normal: [0, 0, -1], constant: half }),
     )
     world.add(new Particles({ positions: block(settings.particles, settings.height + 1.5) }))
-    // Balls and capsules in a ring over the hill in the middle: they roll down its sides. A box
-    // would fall through: boxes do not meet a ground with hills yet.
+    // Crates, balls and capsules in a ring over the hill in the middle: they roll and slide down
+    // its sides.
     const random = seeded(2)
     for (let k = 0; k < settings.bodies; k++) {
       const turn = (k / settings.bodies) * Math.PI * 2
@@ -168,16 +169,19 @@ async function start(): Promise<void> {
         settings.height + 3 + random() * 3,
         Math.sin(turn) * far,
       ]
-      world.add(
+      const turned: [number, number, number, number] = [
+        random() - 0.5,
+        random() - 0.5,
+        random() - 0.5,
+        1,
+      ]
+      const shape: BodyShape =
         k % 3 === 0
-          ? new Body({
-              shape: { capsule: [0.18 + random() * 0.1, 0.4 + random() * 0.6] },
-              position,
-              turn: [random() - 0.5, random() - 0.5, random() - 0.5, 1],
-              density: DENSITY,
-            })
-          : new Body({ shape: { ball: 0.2 + random() * 0.2 }, position, density: DENSITY }),
-      )
+          ? { capsule: [0.18 + random() * 0.1, 0.4 + random() * 0.6] }
+          : k % 3 === 1
+            ? { ball: 0.2 + random() * 0.2 }
+            : { box: [0.4 + random() * 0.4, 0.3 + random() * 0.3, 0.4 + random() * 0.4] }
+      world.add(new Body({ shape, position, turn: turned, density: DENSITY }))
     }
     hand?.join(world)
     await world.init()
@@ -215,7 +219,7 @@ async function start(): Promise<void> {
       if (event.last) again()
     })
   pane
-    .addBinding(settings, 'bodies', { label: 'balls, capsules', min: 0, max: 300, step: 10 })
+    .addBinding(settings, 'bodies', { label: 'rigid bodies', min: 0, max: 300, step: 10 })
     .on('change', (event) => {
       if (event.last) again()
     })
