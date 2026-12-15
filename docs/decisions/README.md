@@ -119,6 +119,7 @@ The choices that shape FORCE, one per page: what we decided, why, what we left o
 | 104 | [A ground with hills, as a grid of heights](./104-a-ground-with-hills-as-a-grid-of-heights.md) | Accepted | December 15, 2026 |
 | 105 | [The heights of the ground in a texture](./105-heights-in-a-texture.md) | Accepted | December 15, 2026 |
 | 106 | [How things meet a ground with hills](./106-how-things-meet-a-ground-with-hills.md) | Accepted | December 15, 2026 |
+| 107 | [The slopes of the ground are walls to a body](./107-the-slopes-of-the-ground-are-walls-to-a-body.md) | Proposed | December 15, 2026 |
 
 ## Rules
 

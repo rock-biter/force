@@ -37,10 +37,11 @@ directly, with no world around them.
 | `WALLS` | 6 | Walls a world can have, the ground among them. |
 | `MATERIALS` | 32 | Materials a world can have, its own among them. |
 | `LINKS` | 20 | Neighbours a body can have. |
-| `SLOTS` | 26 | Sets of contacts of a body: one for each neighbour, and one for each wall. |
+| `SLOTS` | 30 | Sets of contacts of a body: one for each neighbour, one for each wall, and after 0.2.2 one for each slope of a ground with hills (`GROUNDS`); 26 up to 0.2.2. |
 | `SET_WORDS` | 8 | Numbers in a set of contacts: a normal, how many contacts, where the first is, and the friction and the bounce of the two things' materials. |
 | `CONTACT_FLOATS` | 16 | Numbers in one contact. |
 | `NONE` | `0xffffffff` | "Nothing" in a buffer of whole numbers: no neighbour, no set. |
+| `GROUNDS` | 4 | After 0.2.2. Slopes of a ground with hills a body can touch at once: a set of contacts each, after those of the walls. |
 | `MAX_ROUNDS` | 12 | The most rounds of pushes between particles in a substep. |
 
 ## Types

@@ -72,7 +72,7 @@
   {
     "id": "hills",
     "title": "Sand on hills",
-    "text": "Particles fall on a ground with hills, a grid of heights: they run down the slopes and gather in the valleys. Set how high the hills are."
+    "text": "Particles, rigid balls and capsules fall on a ground with hills, a grid of heights: they run and roll down the slopes and gather in the valleys. Set how high the hills are."
   },
   {
     "id": "mixed-sizes",

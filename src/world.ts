@@ -5,6 +5,7 @@ import { FixedTimestep } from './fixed-timestep.js'
 import { requestGPUDevice } from './gpu/device.js'
 import { EARTH, type Gravity, gravityTable } from './gravity.js'
 import type { Ground } from './ground.js'
+import { type GroundOnGpu, makeGroundTextures } from './ground-textures.js'
 import {
   checkFriction,
   checkRestitution,
@@ -57,7 +58,8 @@ export interface WorldOptions {
   /**
    * The ground (decision 079): bodies and particles rest on it. A level ground is a wall, one of
    * the 6 a world can have (decision 084); one with hills is a grid of heights (decision 104),
-   * which only particles meet in this version. Default: none, and what nothing holds falls for ever.
+   * which particles, balls and capsules meet, and boxes not yet. Default: none, and what nothing
+   * holds falls for ever.
    */
   ground?: Ground
   /**
@@ -308,6 +310,8 @@ export class World {
   private readonly solver: Required<ParticleSettings>
   /** The walls given: written on the GPU when the world starts, and never again (decision 086). */
   private walls: Wall[] = []
+  /** A ground with hills on the GPU, once the world has started: made once, since it never changes. */
+  private groundOnGpu: GroundOnGpu | undefined
   /** How many bodies the passes were last told there are. */
   private told = -1
   private steps = 0
@@ -544,6 +548,18 @@ export class World {
     const sets = [...added, ...waiting]
     // Room for every body given, those to come too: the passes are made again only when it grows.
     const room = Math.max(bodies.length + this.prepared.size - waiting.length, 1)
+    // A ground with hills (decision 104): its heights in two textures, which the passes of the
+    // bodies and those of the particles both read (decision 105).
+    const hills = options.ground?.heights ? options.ground : undefined
+    if (hills?.heights && !this.groundOnGpu) {
+      this.groundOnGpu = {
+        ...makeGroundTextures(device, hills.heights, hills.columns, hills.rows),
+        columns: hills.columns,
+        rows: hills.rows,
+        origin: hills.origin,
+        cell: hills.cell,
+      }
+    }
     if (!this.bodyPasses || room > this.bodyPasses.capacity) {
       this.bodyPasses?.destroy()
       this.bodyPasses = undefined
@@ -558,6 +574,7 @@ export class World {
         iterations: options.iterations,
         pool: options.contactsPerBody,
         colors: options.colors,
+        hills: hills !== undefined,
         // with particles, the bodies keep a second grid where a particle finds those near it
         ...(grains && {
           grain: 2 * grains.radius,
@@ -573,6 +590,7 @@ export class World {
       walls,
       this.everyWall().map((wall) => this.rowOf(wall.material)),
     )
+    bodyPasses.setGround(this.groundOnGpu, this.rowOf(options.ground?.material))
     this.table = new Bodies(bodyPasses.capacity)
     for (const body of bodies) {
       body.madeOf(this.rowOf(body.material))
@@ -615,10 +633,8 @@ export class World {
         throw new RangeError(`the cloths of a world have one thickness, got ${thick.join(', ')}`)
       }
       const surfaced = thick.length > 0
-      // A ground with hills (decision 104): the shaders that read its heights. A particle is
-      // tried against the squares its shadow falls on, three along each way at most: enough
-      // while a square is no narrower than the radius.
-      const hills = options.ground?.heights ? options.ground : undefined
+      // A particle is tried against the squares of a ground with hills its shadow falls on,
+      // three along each way at most: enough while a square is no narrower than the radius.
       if (hills && Math.min(...hills.cell) < radius) {
         throw new RangeError(
           `the squares of the ground, ${hills.cell.join(' × ')} m, must be as wide as the radius of the particles at least, ${radius} m`,
@@ -728,13 +744,7 @@ export class World {
           links.reduce((most, link) => Math.max(most, link[2] + 1), 0),
         ),
         walls: particleWalls(walls),
-        ground: hills?.heights && {
-          heights: hills.heights,
-          columns: hills.columns,
-          rows: hills.rows,
-          origin: hills.origin,
-          cell: hills.cell,
-        },
+        ground: this.groundOnGpu,
         cell: 2 * radius + margin,
         margin,
         radius,
@@ -1138,6 +1148,8 @@ export class World {
     this.particlePasses?.destroy()
     this.handPath?.destroy()
     this.bodyPasses?.destroy()
+    this.groundOnGpu?.heights.destroy()
+    this.groundOnGpu?.tops.destroy()
     this.started = false
     if (this.ownsDevice) {
       this.gpu?.destroy()

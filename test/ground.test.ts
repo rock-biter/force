@@ -1,7 +1,7 @@
 import { PlaneGeometry } from 'three'
 import { describe, expect, it } from 'vitest'
+import { topsOf } from '../src/ground-textures.js'
 import { Ground, Particles, World } from '../src/index.js'
-import { topsOf } from '../src/particle-passes.js'
 
 // Only what runs before the GPU is touched: how the ground is met is checked by the demo of the
 // hills, with no screen.

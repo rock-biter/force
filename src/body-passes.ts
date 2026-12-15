@@ -4,19 +4,37 @@
 
 import { BODY_FLOATS } from './bodies.js'
 import { EARTH, type Gravity, gravityTable } from './gravity.js'
+import type { GroundOnGpu } from './ground-textures.js'
 import { MATERIALS } from './material.js'
 import bodiesCode from './shaders/bodies.wgsl?raw'
+import bodiesGroundCode from './shaders/bodies-ground.wgsl?raw'
+import bodiesGroundNoneCode from './shaders/bodies-ground-none.wgsl?raw'
 import gravityCode from './shaders/gravity.wgsl?raw'
+import groundCode from './shaders/particles/ground.wgsl?raw'
 
 // The shader of the bodies, and after it how gravity is worked out at a point (decision 078).
-const code = bodiesCode + gravityCode
+// Then how a body meets a ground with hills (decision 106): the ground as the particles read it,
+// its uniform and its two textures moved to the third group, after the color a launch solves,
+// which the pass that finds the contacts does not read; or nothing, in a world with no hills.
+const plainCode = bodiesCode + gravityCode + bodiesGroundNoneCode
+const hillsCode =
+  bodiesCode +
+  gravityCode +
+  groundCode
+    .replace('@group(1) @binding(0)', '@group(2) @binding(1)')
+    .replace('@group(1) @binding(1)', '@group(2) @binding(2)')
+    .replace('@group(1) @binding(2)', '@group(2) @binding(3)') +
+  bodiesGroundCode
 
 const START_FLOATS = 16 // the struct Start
 export const CONTACT_FLOATS = 16 // the struct Contact
 export const LINKS = 20 // neighbours a body can have
 /** Walls a world can have, the ground among them (decision 084): as in bodies.wgsl. */
 export const WALLS = 6
-export const SLOTS = LINKS + WALLS // sets of contacts of a body: one for each neighbour, and the walls
+/** Slopes of a ground with hills a body can touch at once: a set of contacts each (decision 106). */
+export const GROUNDS = 4
+// sets of contacts of a body: one for each neighbour, the walls, and the slopes of the ground
+export const SLOTS = LINKS + WALLS + GROUNDS
 export const SET_WORDS = 8 // the struct Set: a normal, how many contacts, where the first is, the pair's friction and bounce
 export const NONE = 0xffffffff
 // Rounds of coloring in a substep: an even number, so the colors end in the buffer they began in.
@@ -78,6 +96,11 @@ export interface BodyPassesOptions {
   rolling?: number
   /** Gravity: a vector, or sources whose pulls add up. Default: 9.81 m/s² down the Y axis. */
   gravity?: Gravity
+  /**
+   * A ground with hills (decision 104): the shader that reads its heights is compiled, and
+   * `setGround` must then give them before the first step. Default: none.
+   */
+  hills?: boolean
 }
 
 /** The bodies on the GPU, and how to run steps of them. */
@@ -168,8 +191,10 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
     device.queue.writeBuffer(params, 320, planes)
     const wallRows = new Uint32Array(8)
     wallRows.set(rows.slice(0, WALLS))
+    wallRows[WALLS] = groundRow // after the walls, the material of a ground with hills
     device.queue.writeBuffer(params, 416, wallRows)
   }
+  let groundRow = 0 // the material of a ground with hills, as `setGround` gives it
   const values = new ArrayBuffer(64)
   new Float32Array(values, 0, 1).set([STEP / substeps])
   new Uint32Array(values, 8, 2).set([bodies, tableCells])
@@ -209,6 +234,7 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
   // On how many bodies the passes run: all there is room for, until `setCount` says fewer.
   let threads = bodies
 
+  const code = options.hills ? hillsCode : plainCode
   const module = device.createShaderModule({ code })
   // A shader that does not compile says why here; the pipeline's own error does not.
   const { messages } = await module.getCompilationInfo()
@@ -262,7 +288,31 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
       entries: [entry(1, 'storage'), entry(2, 'read-only-storage'), entry(3, 'read-only-storage')],
     }),
   ]
-  const toFind = device.createPipelineLayout({ bindGroupLayouts: findLayouts })
+  // With a ground with hills, a third group: what says its grid, and the two textures of its
+  // heights (decision 105). A texture of 32-bit floats is read whole, never filtered.
+  const groundLayout = options.hills
+    ? device.createBindGroupLayout({
+        entries: [
+          entry(1, 'uniform'),
+          ...[2, 3].map(
+            (binding): GPUBindGroupLayoutEntry => ({
+              binding,
+              visibility: GPUShaderStage.COMPUTE,
+              texture: { sampleType: 'unfilterable-float' },
+            }),
+          ),
+        ],
+      })
+    : undefined
+  const toFind = device.createPipelineLayout({
+    bindGroupLayouts: groundLayout ? [...findLayouts, groundLayout] : findLayouts,
+  })
+  const groundValues = device.createBuffer({
+    size: 32,
+    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+  })
+  owned.push(groundValues)
+  let groundGroup: GPUBindGroup | undefined
   // And the pass that marks what has moved: where each crate was, in the place of the colors.
   const markLayout = device.createBindGroupLayout({ entries: [entry(0, 'storage')] })
   const toMark = device.createPipelineLayout({ bindGroupLayouts: [layouts[0], markLayout] })
@@ -441,7 +491,10 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
         }
         set(0, finding[latest])
         set(1, remembered[before])
+        // the ground, in the place of the color a launch solves, for this pass alone
+        if (groundGroup) set(2, groundGroup)
         launch(pipelines.find)
+        if (groundGroup) set(2, picks[0])
         set(0, worlds[latest])
         set(1, coloring[0])
         launch(pipelines.gather)
@@ -550,6 +603,38 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
      * `clear`. The contacts kept from before would not follow walls that moved (decision 086).
      */
     setWalls,
+    /**
+     * Gives a ground with hills, for passes made with `hills`: its grid, the textures of its
+     * heights, which stay whose made them, and its material as a row of the table of pairs. From
+     * then on each body keeps GROUNDS sets of contacts with it. With nothing, there is no such
+     * ground any more.
+     */
+    setGround(ground?: GroundOnGpu, row = 0) {
+      if (!groundLayout) {
+        if (ground) throw new Error('a ground with hills goes with passes made with `hills`')
+        return
+      }
+      groundGroup = undefined
+      device.queue.writeBuffer(params, 16, new Uint32Array([ground ? GROUNDS : 0]))
+      if (!ground) return
+      const values = new ArrayBuffer(32)
+      new Float32Array(values, 0, 4).set([...ground.origin, ...ground.cell])
+      new Uint32Array(values, 16, 2).set([ground.columns, ground.rows])
+      device.queue.writeBuffer(groundValues, 0, values)
+      // its material, in the place after those of the walls
+      groundRow = row
+      device.queue.writeBuffer(params, 416 + WALLS * 4, new Uint32Array([row]))
+      groundGroup = device.createBindGroup({
+        layout: groundLayout,
+        entries: [
+          { binding: 1, resource: { buffer: groundValues } },
+          { binding: 2, resource: ground.heights.createView() },
+          { binding: 3, resource: ground.tops.createView() },
+        ],
+      })
+    },
+    /** Whether the passes were made for a ground with hills. */
+    hills: options.hills === true,
     /** Writes a few numbers of one body's row, from the number `offset` of the row on. */
     patch(index: number, offset: number, numbers: Float32Array) {
       device.queue.writeBuffer(crates, (index * BODY_FLOATS + offset) * 4, numbers)

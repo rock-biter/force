@@ -1,5 +1,5 @@
-// Sand on hills: particles fall on a ground that is a grid of heights, run down its slopes and
-// gather in its valleys. A ball under the pointer pushes them.
+// Sand on hills: particles, rigid balls and capsules fall on a ground that is a grid of heights,
+// run and roll down its slopes and gather in its valleys. A ball under the pointer pushes them.
 //
 // A ground with hills is `new Ground({ heights, rows, columns, size })`: a height for each point
 // of a grid, laid out as the vertices of a three.js PlaneGeometry turned to lie flat. So the same
@@ -10,7 +10,7 @@
 // not physics (the three.js scene, the ball under the pointer, the test with no screen) is in
 // ../kit.
 
-import { Ground, Particles, requestGPUDevice, Wall, World } from 'force-gpu'
+import { Body, Ground, Particles, requestGPUDevice, Wall, World } from 'force-gpu'
 import {
   BufferAttribute,
   Color,
@@ -23,6 +23,7 @@ import {
 } from 'three/webgpu'
 import { Pane } from 'tweakpane'
 import { showError } from '../debug/viewer.js'
+import { bodiesView } from '../kit/bodies-view.js'
 import { checked } from '../kit/check.js'
 import { type Hand, makeHand } from '../kit/hand.js'
 import { drawParticles } from '../kit/particles-view.js'
@@ -33,8 +34,10 @@ import { makeStage, type Stage } from '../kit/stage.js'
 const RADIUS = 0.1 // meters, of a particle
 const SIZE = 32 // meters: how wide the ground is, along x and along z
 const POINTS = 65 // heights along each side: a square of the grid is 50 cm wide
+const DENSITY = 400 // kg/m³, of the balls and the capsules: about a light wood
 const settings = {
   particles: 20000,
+  bodies: 60, // rigid balls and capsules that fall with the sand
   height: 3, // meters: how high the highest hill is
   friction: 0.5,
 }
@@ -154,6 +157,28 @@ async function start(): Promise<void> {
       new Wall({ normal: [0, 0, -1], constant: half }),
     )
     world.add(new Particles({ positions: block(settings.particles, settings.height + 1.5) }))
+    // Balls and capsules in a ring over the hill in the middle: they roll down its sides. A box
+    // would fall through: boxes do not meet a ground with hills yet.
+    const random = seeded(2)
+    for (let k = 0; k < settings.bodies; k++) {
+      const turn = (k / settings.bodies) * Math.PI * 2
+      const far = 1.5 + random() * 2.5
+      const position: [number, number, number] = [
+        Math.cos(turn) * far,
+        settings.height + 3 + random() * 3,
+        Math.sin(turn) * far,
+      ]
+      world.add(
+        k % 3 === 0
+          ? new Body({
+              shape: { capsule: [0.18 + random() * 0.1, 0.4 + random() * 0.6] },
+              position,
+              turn: [random() - 0.5, random() - 0.5, random() - 0.5, 1],
+              density: DENSITY,
+            })
+          : new Body({ shape: { ball: 0.2 + random() * 0.2 }, position, density: DENSITY }),
+      )
+    }
     hand?.join(world)
     await world.init()
   }
@@ -161,11 +186,13 @@ async function start(): Promise<void> {
   if (world && (await checked(world))) return
 
   const stage = await makeStage(device, { particles: true })
-  const ball = makeHand(stage, 1.5)
+  // the ball under the pointer keeps its center on the ground, wherever the ground is
+  const ball = makeHand(stage, 1.5, undefined, { on: (x, z) => ground?.heightAt(x, z) })
   hand = ball
   stage.look([0, 1.5, 0], [15, 12, 20])
   let redraw: ReturnType<typeof drawParticles> | undefined
   let clearGround: (() => void) | undefined
+  let bodies: ReturnType<typeof bodiesView> | undefined
   /** A new scene, and what draws it. */
   const again = oneAtATime(async () => {
     redraw?.(null)
@@ -174,12 +201,21 @@ async function start(): Promise<void> {
     if (!world || !ground) return
     clearGround = drawGround(stage, ground)
     redraw = drawParticles(stage, world, RADIUS)
+    // the bodies of the new world, in the place of those of the old
+    if (bodies) stage.view.remove(bodies.group)
+    bodies = bodiesView(stage.renderer, world, { hand: false })
+    stage.view.add(bodies.group)
   }, showError)
   await again()
 
   const pane = new Pane({ title: 'Sand on hills', expanded: window.innerWidth >= 600 })
   pane
     .addBinding(settings, 'particles', { label: 'particles', min: 1000, max: 200000, step: 1000 })
+    .on('change', (event) => {
+      if (event.last) again()
+    })
+  pane
+    .addBinding(settings, 'bodies', { label: 'balls, capsules', min: 0, max: 300, step: 10 })
     .on('change', (event) => {
       if (event.last) again()
     })
@@ -197,6 +233,7 @@ async function start(): Promise<void> {
   stage.start((seconds) => {
     ball.move(seconds)
     world?.update(seconds)
+    bodies?.draw()
   })
 }
 

@@ -1915,7 +1915,8 @@
         "docs/logbook/116-gravity-and-ground-in-other-engines.md",
         "docs/logbook/117-more-than-one-gravity.md",
         "docs/logbook/143-ten-oddities.md",
-        "docs/logbook/144-asleep-in-name-only.md"
+        "docs/logbook/144-asleep-in-name-only.md",
+        "docs/logbook/147-a-ball-down-a-hill.md"
       ],
       "code": ["src/shaders/bodies.wgsl", "src/shaders/particles/finish-limit.wgsl"]
     },
@@ -11829,9 +11830,14 @@
         "docs/decisions/079-a-ground-one-adds.md",
         "docs/logbook/131-the-shapes-of-other-engines.md",
         "docs/topics/collider-shape.md",
-        "docs/logbook/146-sand-on-hills.md"
+        "docs/logbook/146-sand-on-hills.md",
+        "docs/logbook/147-a-ball-down-a-hill.md"
       ],
-      "code": ["src/ground.ts", "src/shaders/particles/ground.wgsl"]
+      "code": [
+        "src/ground.ts",
+        "src/shaders/particles/ground.wgsl",
+        "src/shaders/bodies-ground.wgsl"
+      ]
     },
     {
       "id": "triangle-mesh-collider",
@@ -13080,7 +13086,11 @@
       },
       "partOf": "narrow-phase",
       "related": ["heightfield"],
-      "citedIn": ["docs/logbook/145-a-ground-with-hills.md", "docs/logbook/146-sand-on-hills.md"],
+      "citedIn": [
+        "docs/logbook/145-a-ground-with-hills.md",
+        "docs/logbook/146-sand-on-hills.md",
+        "docs/logbook/147-a-ball-down-a-hill.md"
+      ],
       "code": ["src/shaders/particles/ground.wgsl"]
     },
     {
@@ -13095,7 +13105,11 @@
       },
       "partOf": "narrow-phase",
       "related": ["heightfield"],
-      "citedIn": ["docs/logbook/145-a-ground-with-hills.md", "docs/logbook/146-sand-on-hills.md"],
+      "citedIn": [
+        "docs/logbook/145-a-ground-with-hills.md",
+        "docs/logbook/146-sand-on-hills.md",
+        "docs/logbook/147-a-ball-down-a-hill.md"
+      ],
       "code": ["src/shaders/particles/ground.wgsl"]
     },
     {

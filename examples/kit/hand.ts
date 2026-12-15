@@ -50,7 +50,10 @@ export interface Hand {
  * the plane that faces the camera through that point, and is drawn whole. `follow` and `speed`:
  * the part of the way to the pointer the ball covers in a step, and how fast it goes at most, in
  * m/s, for a scene where the pointer covers more ground. `height`: the ball follows the pointer on
- * a level plane that high, to reach what hangs, and is drawn whole. `color`: its color.
+ * a level plane that high, to reach what hangs, and is drawn whole. `color`: its color. `on`:
+ * for a ground with hills, how high it is at x and z, in meters, and nothing where it does not
+ * reach: the ball then follows the pointer over the ground, its center always on it, and is
+ * drawn whole.
  */
 export function makeHand(
   stage: Stage,
@@ -61,7 +64,14 @@ export function makeHand(
     speed = SPEED,
     height = 0,
     color = 0xf2c200,
-  }: { follow?: number; speed?: number; height?: number; color?: number } = {},
+    on: heightAt,
+  }: {
+    follow?: number
+    speed?: number
+    height?: number
+    color?: number
+    on?: (x: number, z: number) => number | undefined
+  } = {},
 ): Hand {
   const { renderer, camera, view } = stage
   const aim = new Vector2()
@@ -92,13 +102,40 @@ export function makeHand(
   look.colorNode = vec3(tint.r, tint.g, tint.b).mul(shade(normalView).diffuse)
   // its upper half, on a floor; the whole of it, in the air
   const mesh = new Mesh(
-    through || height > 0
+    through || height > 0 || heightAt
       ? new SphereGeometry(1, 48, 24)
       : new SphereGeometry(1, 48, 12, 0, 2 * Math.PI, 0, Math.PI / 2),
     look,
   )
   mesh.visible = false
   view.add(mesh)
+
+  /**
+   * Where the pointer's ray meets a ground with hills: it is walked a quarter of a meter at a
+   * time until it is under the ground, then the last stretch is halved a few times. As a ray
+   * marched over a height map in a fragment shader.
+   */
+  const meetGround = (heightOf: (x: number, z: number) => number | undefined): boolean => {
+    const { origin, direction } = raycaster.ray
+    const under = (t: number) => {
+      const h = heightOf(origin.x + direction.x * t, origin.z + direction.z * t)
+      return h !== undefined && origin.y + direction.y * t < h
+    }
+    const STRIDE = 0.25 // meters
+    for (let t = STRIDE; t < 400; t += STRIDE) {
+      if (!under(t)) continue
+      let above = t - STRIDE
+      let below = t
+      for (let k = 0; k < 10; k++) {
+        const middle = (above + below) / 2
+        if (under(middle)) below = middle
+        else above = middle
+      }
+      hit.copy(direction).multiplyScalar(below).add(origin)
+      return true
+    }
+    return false
+  }
 
   const ball = { x: 0, y: 0, z: 0, radius: 0 }
   let body: Body | undefined
@@ -115,7 +152,9 @@ export function makeHand(
       raycaster.setFromCamera(aim, camera)
       // the plane the ball moves on: the floor, or the one that faces the camera through the point
       if (center) floor.setFromNormalAndCoplanarPoint(camera.getWorldDirection(facing), center)
-      const on = pointing && raycaster.ray.intersectPlane(floor, hit) !== null
+      const on =
+        pointing &&
+        (heightAt ? meetGround(heightAt) : raycaster.ray.intersectPlane(floor, hit) !== null)
       if (on && ball.radius === 0) {
         ball.x = hit.x
         ball.y = hit.y
@@ -130,6 +169,9 @@ export function makeHand(
           ball.y += (hit.y - ball.y) * part
           ball.z += (hit.z - ball.z) * part
         }
+        // over a ground with hills the center stays on it all the way, not on the straight line
+        // to where the pointer is
+        if (heightAt) ball.y = heightAt(ball.x, ball.z) ?? ball.y
         const change = (on ? this.radius : 0) - ball.radius
         ball.radius += Math.min(Math.max(change, -GROWTH * STEP), GROWTH * STEP)
       }

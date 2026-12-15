@@ -92,8 +92,9 @@ served from HTTPS or localhost. On TypeScript 5, also install
 *December 15, 2026.* Version 0.2.2: rigid boxes, balls and capsules, particles, walls, ropes,
 cloths and soft bodies, each made of a [material](./docs/logbook/137-rubber-wood-and-ice.md) with
 its own friction and bounce. Since then, a [ground with hills](./docs/logbook/146-sand-on-hills.md):
-a grid of heights that particles, ropes and cloths rest on, cut into the triangles three.js
-draws. Next, rigid balls and capsules on it. What else is open is in
+a grid of heights, cut into the triangles three.js draws, that particles, ropes and cloths rest
+on, and rigid [balls and capsules](./docs/logbook/147-a-ball-down-a-hill.md) roll down. Next,
+boxes on it. What else is open is in
 [one list](./docs/open-points.md), and the whole story in the [logbook](./docs/README.md).
 
 ## Development

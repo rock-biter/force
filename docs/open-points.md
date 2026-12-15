@@ -1,6 +1,6 @@
 # Open points
 
-*Updated December 15, 2026 · chapter 146*
+*Updated December 15, 2026 · chapter 147*
 
 Everything we left behind on the way: faults found and not understood, things asked for and not
 built, questions a decision left open. One list, so that nothing is lost between two sessions.
@@ -90,8 +90,14 @@ and never run.
 
 - **A ground with hills:** asked by the user, December 15, 2026, ahead of the order of
   [decision 091](./decisions/091-the-order-of-new-shapes.md). Studied in [chapter 145](./logbook/145-a-ground-with-hills.md), decided in [104](./decisions/104-a-ground-with-hills-as-a-grid-of-heights.md), [105](./decisions/105-heights-in-a-texture.md) and
-  [106](./decisions/106-how-things-meet-a-ground-with-hills.md). Built for particles, ropes, cloths and soft bodies ([chapter 146](./logbook/146-sand-on-hills.md)). To build
-  next: balls and capsules, then boxes: until then rigid bodies fall through it.
+  [106](./decisions/106-how-things-meet-a-ground-with-hills.md). Built for particles, ropes, cloths and soft bodies ([chapter 146](./logbook/146-sand-on-hills.md)), and for
+  rigid balls and capsules ([chapter 147](./logbook/147-a-ball-down-a-hill.md)). To build next: boxes, which fall through it until then.
+- **[Decision 107](./decisions/107-the-slopes-of-the-ground-are-walls-to-a-body.md) is proposed, not accepted:** the slopes of the ground as walls to a body, 4 sets of
+  contacts, a capsule tried at points along its core. The user, December 15, 2026: to wait; it
+  is one way. To weigh after the boxes, together with how large a ground can be and the rest.
+- **A long capsule on rough ground:** its points are farther apart than it is wide past 8 radii of
+  length. **A body pushed up from under the ground** ends 9 mm low. **What the ground costs for
+  bodies:** not measured.
 - **What a ground with hills costs:** 5 to 15% more a step under a deep heap, 30 to 50% under one
   layer, measured on a busy Mac. To measure on a quiet one and on a phone, and to find where it
   goes ([chapter 146](./logbook/146-sand-on-hills.md)).
@@ -115,6 +121,8 @@ and never run.
 
 ## Closed
 
+- **December 15, 2026, [chapter 147](./logbook/147-a-ball-down-a-hill.md).** Rigid balls and capsules on a ground with hills, the second
+  of the three steps.
 - **December 15, 2026, [chapter 146](./logbook/146-sand-on-hills.md).** Particles on a ground with hills, the first of the
   three steps of decisions 104 to 106; the texture of heights read on the iPhone.
 - **December 15, 2026, [chapter 143](./logbook/143-ten-oddities.md).** Nine of the ten oddities

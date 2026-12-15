@@ -117,8 +117,8 @@ space, with [gravity](./api-gravity.md) toward a point, has none.
 
 After 0.2.2. A ground can be a grid of heights, a *heightfield*: the displacement map you know
 from three.js, as numbers ([decision 104](../decisions/104-a-ground-with-hills-as-a-grid-of-heights.md)).
-It never moves. In this version **only particles, ropes, cloths and soft bodies meet it: rigid
-bodies fall through it.** Balls and capsules come next, then boxes.
+It never moves. Particles, ropes, cloths, soft bodies, rigid balls and rigid capsules meet it.
+**A rigid box does not yet: it falls through.**
 
 ```ts
 import { Ground, World } from 'force-gpu'
@@ -181,8 +181,29 @@ Measured on the GPU, a particle at a time: at rest on a slope of 20° with µ 1,
 from it; in a valley of 45°, where touching both slopes puts it, to a tenth of a millimeter; sent
 across a level ground of small squares with no friction, its speed sideways unchanged after 6 m.
 
+### How a rigid body meets it
+
+A ball is a point with its radius around it, and meets the ground as a particle does, by the
+nearest point of each triangle under it. A capsule is a segment with a radius: it is tried at its
+two ends and at points between them, 5 at most, never farther apart than the capsule is wide. So a
+capsule lying across a ridge, both its ends in the air, rests on the ridge.
+
+To a body each slope it touches is one more wall: the same friction and bounce by the two
+materials, the same sleep, the same rolling resistance. A body touches 4 slopes at most at once
+(`GROUNDS`). One that is under the ground is pushed back up over a few steps, as a body made
+inside another is.
+
+Measured on the GPU, a body at a time, in Chrome and in Safari: a ball rolling down a slope of
+20° covers 4.79 m in 2 s, where a ball that rolls without slipping covers 4.79 m, and one with no
+friction 6.71 m, where sliding gives 6.71; in a valley of 45° it stops touching both slopes, its
+center 0.3535 m over the bottom for 0.3536; it bounces back to 0.62 m for 0.64 with a bounce of
+0.8; a capsule across a roof rests on its top; of 200 balls and capsules let fall on hills none
+ended under the ground.
+
 ### What to know
 
+- **A box falls through.** Boxes need a test of their own against each triangle, which is not
+  built yet. Until then use balls and capsules on a ground with hills, or a level ground.
 - **Squares no narrower than a particle's radius.** `init` throws `RangeError` otherwise: a
   particle is tried against 3 squares each way at most.
 - **Where the ground ends, things fall.** The grid has a rim, not walls: add walls around it, or

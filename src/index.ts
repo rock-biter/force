@@ -17,6 +17,7 @@ export {
   type BodyPasses,
   type BodyPassesOptions,
   CONTACT_FLOATS,
+  GROUNDS,
   LINKS,
   makeBodyPasses,
   NONE,
@@ -36,6 +37,7 @@ export {
   type PointGravityOptions,
 } from './gravity.js'
 export { GROUND_POINTS, Ground, type GroundOptions } from './ground.js'
+export { type GroundOnGpu, makeGroundTextures } from './ground-textures.js'
 export {
   MATERIALS,
   Material,

@@ -1,0 +1,30 @@
+# 107 · The slopes of the ground are walls to a body
+
+*Proposed · December 15, 2026 · Claude, building round bodies on a ground with hills ([chapter 147](../logbook/147-a-ball-down-a-hill.md)); it would settle what [decision 106](./106-how-things-meet-a-ground-with-hills.md) left open, where the contacts with the ground are kept. The user, the same day: to wait. It is one way it can be done; first the rigid bodies are finished, then this is weighed with the size of the ground and the rest. The code follows it meanwhile*
+
+**Decision:** we will keep the contacts of a rigid body with a ground with hills as its contacts with a wall are kept: a set for each slope it touches, 4 at most, after its sets with the walls; and try a capsule at points along its core, 5 at most, no farther apart than it is wide.
+
+## Why
+
+A body has a set of contacts for each neighbour and for each wall, and a set has one normal. The passes of a substep, which solve, give friction and bounce, and let a body sleep, read sets and know nothing of what made them. A ball on a ground with hills touches slopes, each with its normal: so a slope is a wall that the pass which finds the contacts makes up once a step, from the triangles under the body. Nothing else changes: the friction and the bounce of the two materials, the rolling resistance and the sleep came with no new code, and a ball rolled down a slope of 20° as far as the formula says, to 5 mm in 4.8 m.
+
+Four slopes: a ball in a corner where three folds meet touches three. A slope keeps the place it had one step ago, known by its normal, so that its contacts keep what they remember.
+
+A capsule is a segment with a radius. Its two ends alone would miss a ridge that comes up between them. Points along the segment, each met as a ball, find it: lying across a roof with both ends in the air, a capsule rested on the top.
+
+## Not chosen
+
+- **Contacts by triangle,** a set for each, as Rapier keeps them: a ball on a flat ground crosses a triangle every few steps, and what a contact remembers would be lost at each. three-avbd met this and matches by normal too.
+- **The wall slots a world does not use:** a world with 6 walls would have none left for the ground.
+- **A capsule by the nearest points of its segment and each triangle's edges:** exact, and one contact where a capsule lying flat needs two to stand still. Points are simpler and gave the right rest.
+
+## Consequences
+
+- Every body has 30 sets of contacts in place of 26, also in a world with no hills: 15% more memory for the sets, and nothing more read.
+- A body touching more than 4 slopes at once loses the others: not seen in a pile of 200 on hills.
+- A capsule longer than 8 times its radius has points farther apart than it is wide: a ridge can come up between two.
+- A box is still to do: its contacts will go in the same sets.
+
+## Revisit if
+
+A long capsule sinks on rough ground, or a body in a pit of many slopes is not held.

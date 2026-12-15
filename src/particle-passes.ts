@@ -5,6 +5,7 @@
 import type { Quat } from './bodies.js'
 import type { BodyPasses } from './body-passes.js'
 import { EARTH, type Gravity, gravityTable } from './gravity.js'
+import type { GroundOnGpu } from './ground-textures.js'
 import { MATERIALS } from './material.js'
 import type { ParticlePipelines } from './particle-pipelines.js'
 
@@ -75,17 +76,10 @@ export interface ParticlePassesOptions {
   /** The floor and the walls, as planes: a normal and an offset each, 6 at most. */
   walls: readonly (readonly number[])[]
   /**
-   * A ground with hills (decision 104), for pipelines made with `hills`: its heights, row after
-   * row, each row along x; where the first is, and how far apart two are, along x and along z,
-   * in meters. They go in a texture of one float a point (decision 105).
+   * A ground with hills (decision 104), for pipelines made with `hills`: its grid, and the two
+   * textures of its heights (decision 105), which stay whose made them.
    */
-  ground?: {
-    heights: Float32Array
-    columns: number
-    rows: number
-    origin: readonly [x: number, z: number]
-    cell: readonly [x: number, z: number]
-  }
+  ground?: GroundOnGpu
   /**
    * The corner the cells are counted from, in meters. They are kept in a table with no border
    * (spatial hashing), so it is only where cell 0 is. Default: the origin.
@@ -131,38 +125,6 @@ export interface ParticlePassesOptions {
      */
     friction?: number
   }
-}
-
-/**
- * For each point of a grid of heights, the highest of the points two rows and two columns
- * around it: what ground.wgsl reads to tell a particle that it is above everything near it.
- * Two passes, along the rows and then along the columns.
- */
-export function topsOf(heights: Float32Array, columns: number, rows: number): Float32Array {
-  const REACH = 2
-  const along = new Float32Array(heights.length)
-  const tops = new Float32Array(heights.length)
-  for (let row = 0; row < rows; row++) {
-    for (let column = 0; column < columns; column++) {
-      let top = Number.NEGATIVE_INFINITY
-      const last = Math.min(column + REACH, columns - 1)
-      for (let c = Math.max(column - REACH, 0); c <= last; c++) {
-        top = Math.max(top, heights[c + row * columns])
-      }
-      along[column + row * columns] = top
-    }
-  }
-  for (let row = 0; row < rows; row++) {
-    const last = Math.min(row + REACH, rows - 1)
-    for (let column = 0; column < columns; column++) {
-      let top = Number.NEGATIVE_INFINITY
-      for (let r = Math.max(row - REACH, 0); r <= last; r++) {
-        top = Math.max(top, along[column + r * columns])
-      }
-      tops[column + row * columns] = top
-    }
-  }
-  return tops
 }
 
 /**
@@ -306,15 +268,7 @@ export function makeParticlePasses(
     throw new Error('a ground with hills goes with pipelines made with `hills`, and only with them')
   }
   let groundValues: GPUBuffer | undefined
-  let groundHeights: GPUTexture | undefined
-  let groundTops: GPUTexture | undefined
   if (ground) {
-    const { heights, columns, rows } = ground
-    if (heights.length !== columns * rows) {
-      throw new RangeError(
-        `a ground of ${columns} × ${rows} has ${columns * rows} heights, got ${heights.length}`,
-      )
-    }
     groundValues = device.createBuffer({
       size: 32,
       usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
@@ -322,34 +276,18 @@ export function makeParticlePasses(
     buffers.push(groundValues)
     const values = new ArrayBuffer(32)
     new Float32Array(values, 0, 4).set([...ground.origin, ...ground.cell])
-    new Uint32Array(values, 16, 2).set([columns, rows])
+    new Uint32Array(values, 16, 2).set([ground.columns, ground.rows])
     device.queue.writeBuffer(groundValues, 0, values)
-    const texture = (data: Float32Array) => {
-      const made = device.createTexture({
-        size: [columns, rows],
-        format: 'r32float',
-        usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
-      })
-      device.queue.writeTexture(
-        { texture: made },
-        data as Float32Array<ArrayBuffer>,
-        { bytesPerRow: columns * 4 },
-        [columns, rows],
-      )
-      return made
-    }
-    groundHeights = texture(heights)
-    groundTops = texture(topsOf(heights, columns, rows))
   }
   /** The group of the ground for a pipeline that meets it: nothing, in a world with no hills. */
   const groundGroup = (p: GPUComputePipeline) =>
-    groundValues && groundHeights && groundTops
+    groundValues && ground
       ? device.createBindGroup({
           layout: p.getBindGroupLayout(1),
           entries: [
             { binding: 0, resource: { buffer: groundValues } },
-            { binding: 1, resource: groundHeights.createView() },
-            { binding: 2, resource: groundTops.createView() },
+            { binding: 1, resource: ground.heights.createView() },
+            { binding: 2, resource: ground.tops.createView() },
           ],
         })
       : undefined
@@ -1077,8 +1015,6 @@ export function makeParticlePasses(
 
     destroy() {
       for (const b of buffers) b.destroy()
-      groundHeights?.destroy()
-      groundTops?.destroy()
     },
   }
 }
