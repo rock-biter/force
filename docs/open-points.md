@@ -25,9 +25,17 @@ and never run.
 - **Half a millisecond in fifteen** with materials on a heap of 4096, not explained ([chapter 137](./logbook/137-rubber-wood-and-ice.md)).
 - **A pile of particles wanders,** and some still jump at 80 cm/s ([decision 064](./decisions/064-a-particle-that-hardly-moved-stays.md)).
 - **The hash of decision 050 is slower in the engine** on scenes spread wide with few particles:
-  a cloth of 9800 particles 53% longer a step, a heap of 20 000 on a floor 30%. Not built. To
-  decide: a block sized by the table, the hash only above so many particles, or decision 050
-  again ([chapter 143](./logbook/143-ten-oddities.md)).
+  a cloth of 9800 particles 53% longer a step, a heap of 20 000 on a floor 30%. Not built
+  ([chapter 143](./logbook/143-ten-oddities.md)). A block sized by the table, tried the same day
+  on six scenes, is better than blocks of 32 everywhere and still loses to the rows of decision
+  024 on four of six: the numbers are in [decision 050](./decisions/050-blocks-of-32-in-the-table.md).
+  To decide: what becomes of decision 050. Not known: why the benchmark page had the blocks
+  ahead on this same Mac, and what other devices would say of the engine's own step.
+- **Sized blocks for small worlds, rows for large ones:** the user's idea. On the Mac the gain is
+  where a step is already short, 2.4 to 1.8 ms on a heap of 10 000, and a cloth of 9800 is faster
+  with rows: so rows alone for now. To measure on the iPhone, where 10 000 particles can be the
+  whole budget: the heap of 10 000 and the cloth. If sized blocks win there, the engine chooses
+  the hash at `init`, when it knows the size of the table.
 
 ## Particles
 

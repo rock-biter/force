@@ -30,7 +30,19 @@ Rows together lose on Apple GPUs, the largest group, and are level or a little a
 
 ## Still open
 
-- **In the engine it was slower** (December 15, 2026, [chapter 143](../logbook/143-ten-oddities.md)): built as written here, a step of the demo of a cloth, 9800 particles, took 53% longer on our Mac M1, and that of a heap of 20 000 spread on a floor 30%; a compact heap was level at 100 000 particles and 10% slower at 300 000. A block takes 32 768 slots, as many as the whole table of a world of 16 000 particles, so the blocks of a wide scene land on each other. The engine stays on the hash of decision 024 until the user decides: a block sized by the table, this hash only for large worlds, or this decision again.
+- **In the engine it was slower** (December 15, 2026, [chapter 143](../logbook/143-ten-oddities.md)): built as written here, a step of the demo of a cloth, 9800 particles, took 53% longer on our Mac M1, and that of a heap of 20 000 spread on a floor 30%; a compact heap was level at 100 000 particles and 10% slower at 300 000. A block takes 32 768 slots, as many as the whole table of a world of 16 000 particles, so the blocks of a wide scene land on each other. The engine stays on the hash of decision 024 until the user decides what becomes of this decision.
+- **A block sized by the table** (the same day): the side of a block chosen so that the table holds 8, 64 or 512 blocks, from 2 to 32 cells a side. Milliseconds a step of the engine on our Mac M1, the middle two of four runs of 90 steps, twice over with the same numbers to within 3%:
+
+  | Scene | Rows (024) | Blocks of 32 | 8 blocks | 64 blocks | 512 blocks |
+  | --- | --- | --- | --- | --- | --- |
+  | a cloth of 70 × 140 particles, hanging | 3.0 | 3.9 | 3.4 | 3.5 | 3.2 |
+  | 20 000 particles in one layer, 34 m wide | 2.2 | 2.7 | 2.1 | 2.1 | 2.0 |
+  | a heap of 10 000 | 2.4 | 2.0 | 1.8 | 1.8 | 2.0 |
+  | a heap of 100 000 | 10.9 | 12.2 | 11.0 | 11.4 | 12.1 |
+  | 100 000 particles in one layer, 66 m wide | 6.7 | 11.0 | 10.0 | 9.0 | 9.0 |
+  | a heap of 300 000 | 29.6 | 36.0 | 31.9 | 32.8 | 34.6 |
+
+  Sized blocks beat blocks of 32 in every scene, and beat rows only on the two smallest that are not a cloth. On a layer of 100 000, the scene of the benchmark, rows are ahead by a third or more: the opposite of what the benchmark page found on this Mac. Why, we do not know: the page timed its own passes, not a step of the engine as it is now.
 
 - **A hash for each maker of GPU,** read from `adapter.info`, such as rows together on NVIDIA and Intel: on hold until more devices make the choice solid (the user, December 3, 2026). Today 4 NVIDIA and 3 Intel, and 4 of 43 devices give no name.
 - **Timing the ways on the device at start-up,** and keeping the faster: set aside for now, a possibility to weigh later.
