@@ -80,6 +80,7 @@ The format and `write` are part of the type. The texture needs the usage `STORAG
 - **A wrong `bytesPerRow`.** It is in bytes, not in texels: `columns * 4` for `r32float`, 4 bytes for each float.
 - **A name the language keeps.** `target` reads well for the texture a shader writes, and is a reserved word of WGSL: Chrome says "'target' is a reserved keyword", Safari "Expected a Identifier, but got a ReservedWord". So are `filter`, `from`, `move`, `set` and many more.
 - **A format the device does not have.** `r16unorm`, 16 bits read as a number from 0 to 1, needs a feature: without it `createTexture` throws. Chrome and Safari on our devices both refused it. `r32float` is always there.
+- **More than one number a texel.** `rgba32float` holds four floats and `rgba32uint` four whole numbers, read as `texture_2d<f32>` and `texture_2d<u32>`; a row of `columns` texels is `columns * 16` bytes. Chrome and Safari on the Mac and Safari on an iPhone read both, also in a shader with 8 storage buffers and three more textures ([chapter 157](../logbook/157-four-numbers-a-texel.md)).
 - **Reading outside.** `textureLoad` with a column or a row the texture does not have does not crash. The specification lets it give back some texel that is inside, or zeros: nothing you can count on. Check the bounds yourself before the read, as `groundHas` does in the same file.
 
 ## Where FORCE uses it
@@ -88,7 +89,7 @@ The heights of a ground with hills, and for each point the highest height near i
 
 ## Try it
 
-Open [the texture probe](../../examples/texture-probe/main.ts) in a browser. It makes textures of four formats, reads two texels of each from a compute shader, and writes what came back. Change `vec2i(1, 2)` to `vec2i(9, 9)`, outside a texture of 4 × 4, and see what your browser gives.
+Open [the texture probe](../../examples/texture-probe/main.ts) in a browser. It makes textures of several formats, reads texels of each from a compute shader, and writes what came back. Change `vec2i(1, 2)` to `vec2i(9, 9)`, outside a texture of 4 × 4, and see what your browser gives.
 
 ## Sources
 

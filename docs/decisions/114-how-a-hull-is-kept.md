@@ -30,7 +30,7 @@ With no buffer more, hull pairs need no pass of their own. Their code is compile
 
 ## Still open
 
-Whether a texture of four 32-bit floats a texel is read by a compute shader on the iPhone: to probe first. Skipping pairs of edges, as Gregorius does: to study when the pairs are built. `Hull` beside the shapes as classes the user asked for. A scale for each body.
+Whether a texture of four 32-bit floats a texel is read by a compute shader on the iPhone: probed, it is ([chapter 157](../logbook/157-four-numbers-a-texel.md)). Skipping pairs of edges, as Gregorius does: to study when the pairs are built. `Hull` beside the shapes as classes the user asked for. A scale for each body.
 
 ## Revisit if
 

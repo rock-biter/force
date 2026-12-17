@@ -12409,7 +12409,8 @@
         "docs/topics/collider-shape.md",
         "docs/logbook/156-a-film-around-points.md",
         "docs/topics/convex-hull.md",
-        "docs/decisions/114-how-a-hull-is-kept.md"
+        "docs/decisions/114-how-a-hull-is-kept.md",
+        "docs/logbook/157-four-numbers-a-texel.md"
       ],
       "related": ["collider-shape", "support-function", "separating-axis", "polygon-clipping"],
       "page": "docs/topics/convex-hull.md"
@@ -13164,14 +13165,16 @@
         "docs/guides/textures-in-compute.md",
         "docs/logbook/149-a-ground-given-again.md",
         "docs/logbook/150-a-ground-that-waves.md",
-        "docs/logbook/152-passes-of-ones-own.md"
+        "docs/logbook/152-passes-of-ones-own.md",
+        "docs/logbook/157-four-numbers-a-texel.md"
       ],
       "code": [
         "src/shaders/particles/ground.wgsl",
         "src/particle-passes.ts",
         "src/shaders/particles/ground-tops.wgsl",
         "src/ground-textures.ts",
-        "src/shaders/particles/ground-animate.wgsl"
+        "src/shaders/particles/ground-animate.wgsl",
+        "examples/texture-probe/main.ts"
       ]
     },
     {

@@ -104,8 +104,9 @@ on it, which showed and cured two faults on rough ground. Of the two ways of wri
 passes [one stays](./docs/logbook/155-one-way-to-write-the-ground.md), and a pass can say it
 wrote nothing, so that what lies on the ground can rest. Then a study, with no code: the
 [convex hull](./docs/logbook/156-a-film-around-points.md), the shape a film takes around a set of
-points, which will stand for cylinders, cones and stones. Next, to build it: first a hull
-against walls, boxes and other hulls. What else is open is in
+points, which will stand for cylinders, cones and stones, and a
+[check on a phone](./docs/logbook/157-four-numbers-a-texel.md) of the texture it will be kept in.
+Next, to build it: first a hull against walls, boxes and other hulls. What else is open is in
 [one list](./docs/open-points.md), and the whole story in the [logbook](./docs/README.md).
 
 ## Development
