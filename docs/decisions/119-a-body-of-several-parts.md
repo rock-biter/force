@@ -24,8 +24,8 @@ A set of contacts has one direction. A ball in the corner of a cup has three, th
 - **Of the points a direction gathers, 24 at most, 8 are kept:** the deepest first, then spread, as for a hull. Keeping the first 8 let a table tip over on a table.
 - **A contact of a compound keeps its force, not the two points that held,** as a ball's does.
 - **A particle meets the part it is deepest in.**
-- **On a ground with hills a compound is the box around it,** for now.
+- **On a ground with hills a compound gives 8 points of its parts,** chosen as for a hull, and a compound that rolls is braked about each of its axes as a ball is ([chapter 170](../logbook/170-a-dumbbell-that-stops.md)).
 
 ## Still open
 
-A compound on a ground with hills. Rolling resistance for a compound that rolls. What a compound costs: not timed. More than 4 directions. Not run on a phone.
+The ridges of a ground with hills under a compound, and a round part on a steep slope. What a compound costs: not timed. More than 4 directions. Not run on a phone.

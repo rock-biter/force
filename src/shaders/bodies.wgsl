@@ -2259,6 +2259,15 @@ fn finish(@builtin(global_invocation_id) id: vec3u) {
       bodies[i].spin = body.spin + axis * (side(along) * max(abs(along) - slower, 0) - along);
     }
   }
+  // A body made of several parts can roll too, a dumbbell on its two balls. It is braked about
+  // each of its own axes, against how hard it is to turn about that axis, with the smallest of
+  // its half sizes as the radius it rolls on: for a dumbbell, that of its balls.
+  if (COMPOUNDS && body.shape < 0 && params.rolling > 0 && pressed > 0) {
+    let radius = min(body.half.x, min(body.half.y, body.half.z));
+    let own = rotate(conjugate(body.turn), body.spin);
+    let slower = params.rolling * pressed * radius / momentsOf(body) * params.h;
+    bodies[i].spin = rotate(body.turn, sign(own) * max(abs(own) - slower, vec3f(0)));
+  }
 }
 
 // ---- bounce (decision 095) ------------------------------------------------------------------

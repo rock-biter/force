@@ -83,13 +83,16 @@ one geometry from `compound.parts`, and show an instance only where the row says
 
 ## Limits
 
-- **On a ground with hills a compound is still met as the box around it.** On walls and on a
-  level ground it is itself.
+- **On a ground with hills a compound touches with 8 points of its parts,** and does not feel a
+  ridge of the ground between them. A ball or a capsule part touches with the point straight
+  under it: on a slope of 20 degrees it sinks by 6% of its radius.
 - **A world started with no compound cannot take one later:** add or `prepare` a body with one
   before `init`.
 - A contact of a compound remembers its force from step to step, not the two points that held,
   as a ball's: a compound at rest on a slope may creep.
-- A compound that rolls, a dumbbell, is not braked by `rolling`.
+- A compound that rolls, a dumbbell, is braked by `rolling` as a ball is, with the smallest of
+  its half sizes as its radius: one that rolls on something larger is braked less than it
+  should be.
 - More than 4 directions between two bodies, or more than 24 points along one, are left out.
 - A particle of a cloth with a thickness leaves a compound along the part's face, not along the
   cloth's normal.

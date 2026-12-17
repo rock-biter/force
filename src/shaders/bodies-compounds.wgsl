@@ -339,3 +339,61 @@ fn compoundWall(
   }
   return total;
 }
+
+/**
+ * For a ground with hills: 8 points of a compound to try against the ground, as a box gives its
+ * 8 corners. Of all the points of its parts, the lowest, then of those about as low the
+ * farthest out along five directions on the level, then two more of any height; a ball or a
+ * capsule part gives the point of its surface straight under each end of its core. Each as the
+ * body sees it, with a number to know it by; one taken twice has NONE the second time.
+ */
+fn compoundLowest(
+  i: u32,
+  locals: ptr<function, array<vec3f, 8>>,
+  names: ptr<function, array<u32, 8>>,
+) {
+  let start = compoundOf(bodies[i].shape);
+  let parts = u32(hullTexel(start).x);
+  var chosen: array<u32, 8>;
+  var most: array<f32, 8>;
+  var ways: array<vec3f, 8>;
+  for (var s = 0u; s < 8u; s++) {
+    chosen[s] = 0u;
+    most[s] = -1e30;
+    let angle = 0.3 + f32(s) * 1.2566371 + select(0.0, 0.6, s >= 6);
+    ways[s] = vec3f(cos(angle), 0.0, sin(angle));
+  }
+  for (var a = 0u; a < parts; a++) {
+    let part = partOf(start, a);
+    for (var k = 0u; k < wallPoints(part); k++) {
+      let height = wallPoint(i, part, k, UP).y;
+      if (-height > most[0]) {
+        most[0] = -height;
+        chosen[0] = a * 64 + k;
+      }
+    }
+  }
+  for (var a = 0u; a < parts; a++) {
+    let part = partOf(start, a);
+    for (var k = 0u; k < wallPoints(part); k++) {
+      let point = wallPoint(i, part, k, UP);
+      let level = point.y < -most[0] + HULL_LEVEL;
+      for (var s = 1u; s < 8u; s++) {
+        let out = dot(point, ways[s]);
+        if (out > most[s] && (level || s >= 6)) {
+          most[s] = out;
+          chosen[s] = a * 64 + k;
+        }
+      }
+    }
+  }
+  for (var s = 0u; s < 8u; s++) {
+    var twice = false;
+    for (var o = 0u; o < s; o++) {
+      twice = twice || chosen[o] == chosen[s];
+    }
+    let point = wallPoint(i, partOf(start, chosen[s] / 64), chosen[s] % 64, UP);
+    (*names)[s] = select(chosen[s], NONE, twice);
+    (*locals)[s] = rotate(conjugate(bodies[i].turn), point - bodies[i].position);
+  }
+}

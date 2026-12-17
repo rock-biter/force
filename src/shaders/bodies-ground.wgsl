@@ -260,6 +260,11 @@ fn findGround(i: u32) {
         locals[k] = hullTexel(start + HULL_HEAD + chosen[k]).xyz;
       }
     }
+    // A body made of several parts: 8 points of its parts (bodies-compounds.wgsl), and no ridges.
+    let parted = COMPOUNDS && body.shape < 0;
+    if (parted) {
+      compoundLowest(i, &locals, &names);
+    }
     var found: array<Touches, 8>;
     for (var k = 0u; k < 8u; k++) {
       found[k] = groundTouches(body.position + rotate(body.turn, locals[k]), reach);
@@ -312,7 +317,7 @@ fn findGround(i: u32) {
     let high = min(min(far, vec2i(ground.size) - 2), low + BOX_SPAN - 1);
     let room = body.half + reach;
     // no rows at all for a hull: its faces are not those of the box around it
-    let rows = select(high.y, low.y - 1, hulled);
+    let rows = select(high.y, low.y - 1, hulled || parted);
     for (var row = low.y; row <= rows; row++) {
       for (var column = low.x; column <= high.x; column++) {
         let square = vec2i(column, row);

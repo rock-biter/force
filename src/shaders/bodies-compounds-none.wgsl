@@ -12,3 +12,10 @@ fn compoundWall(
 ) -> u32 {
   return 0u;
 }
+
+fn compoundLowest(
+  i: u32,
+  locals: ptr<function, array<vec3f, 8>>,
+  names: ptr<function, array<u32, 8>>,
+) {
+}
