@@ -1,6 +1,6 @@
 # Open points
 
-*Updated December 17, 2026 · chapter 170*
+*Updated December 17, 2026 · chapter 171*
 
 Everything we left behind on the way: faults found and not understood, things asked for and not
 built, questions a decision left open. One list, so that nothing is lost between two sessions.
@@ -24,8 +24,10 @@ and never run.
   places, by chance; run in Safari with 32, not with more; the 10 colors with many neighbours.
 - **A body of several parts** is built ([chapters 168](./logbook/168-a-body-of-several-parts.md) and [169](./logbook/169-parts-that-touch.md), [decision 119](./decisions/119-a-body-of-several-parts.md)): against walls, every other
   body and particles. Its choices made on the way are for the user to keep or change. On a ground with hills it stands on 8 points of its parts, and one that rolls is braked
-  ([chapter 170](./logbook/170-a-dumbbell-that-stops.md)). Not done: the ridges of the ground under it; a round part on a steep slope,
-  which sinks 6% of its radius at 20°; why a dumbbell rolls 13.9 m where a ball rolls 9.5; what it costs; more than 4 directions a pair, or 24 points a direction; a contact
+  ([chapter 170](./logbook/170-a-dumbbell-that-stops.md)). A compound that rolled sped up by itself: cured, a round part keeps a point of its core
+  ([chapter 171](./logbook/171-a-lever-under-a-ball.md)). It costs two to three times boxes, mostly in solving. Not done: the ridges of
+  the ground under it; places for a compound neighbour only when needed, not four each time;
+  its cost with 16 parts; more than 4 directions a pair, or 24 points a direction; a contact
   that keeps the points that held; a phone.
 - **A heap of 4096 crates with a bounce of 0.8** still moves after 25 to 60 s in some runs ([decision 099](./decisions/099-a-bounce-only-if-it-parts-fast-enough.md)).
 - **Crates that touch and share a color** are solved at once, each reading what the other writes;
@@ -176,6 +178,7 @@ and never run.
 
 ## Around the engine
 
+- **Hulls and bodies of several parts on a phone:** the user opened the website as put online after chapter 170 on the phone, December 17, 2026: "it works". Not timed there, and the cure of chapter 171 is not yet online.
 - **Safari and a phone:** the ground with hills is checked on both: every scene of chapters 146 to 149 in Safari on the Mac, and the demo of the hills, with its image loaded as ground, on the user's iPhone (December 15, 2026: "it all runs"). The demos of the waves and of the ground that gives way too, after the site was published with chapters 150 to 154 (December 15, 2026: "it all runs"). Not timed there. The steps before those, 143 and 144, were not opened on a phone.
 - **A new series of benchmarks,** with the limits of each device; one day, side by side with three-avbd on the same demos.
 - **The manual:** pages on drawing with Babylon.js, raw WebGPU, TypeGPU, PixiJS 3D.
@@ -185,6 +188,8 @@ and never run.
 
 ## Closed
 
+- **December 17, 2026, [chapter 171](./logbook/171-a-lever-under-a-ball.md).** Why a dumbbell rolled farther than a ball, and what a body
+  of several parts costs.
 - **December 17, 2026, [chapters 168](./logbook/168-a-body-of-several-parts.md) and [169](./logbook/169-parts-that-touch.md).** Bodies made of several parts, the next shape of
   [decision 091](./decisions/091-the-order-of-new-shapes.md), with a demo.
 - **December 17, 2026, [chapter 167](./logbook/167-how-many-neighbours.md).** How many neighbours a body can have is set when a world is

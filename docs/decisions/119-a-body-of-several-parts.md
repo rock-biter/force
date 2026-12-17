@@ -23,9 +23,10 @@ A set of contacts has one direction. A ball in the corner of a cup has three, th
 - **A part is tried as a body:** written, where it is in the world, in a row after those of the bodies, two rows a thread, so every pair we have serves parts with no change.
 - **Of the points a direction gathers, 24 at most, 8 are kept:** the deepest first, then spread, as for a hull. Keeping the first 8 let a table tip over on a table.
 - **A contact of a compound keeps its force, not the two points that held,** as a ball's does.
+- **A round part keeps a point of its core,** and its radius is counted from there, as for a ball: the key of the contact says which part, and whether it is round. Kept on its surface, the point turned with the body and a compound that rolled sped up ([chapter 171](../logbook/171-a-lever-under-a-ball.md)).
 - **A particle meets the part it is deepest in.**
 - **On a ground with hills a compound gives 8 points of its parts,** chosen as for a hull, and a compound that rolls is braked about each of its axes as a ball is ([chapter 170](../logbook/170-a-dumbbell-that-stops.md)).
 
 ## Still open
 
-The ridges of a ground with hills under a compound, and a round part on a steep slope. What a compound costs: not timed. More than 4 directions. Not run on a phone.
+The ridges of a ground with hills under a compound. Places for a compound neighbour kept only when needed. More than 4 directions. Not run on a phone.

@@ -262,12 +262,15 @@ fn findGround(i: u32) {
     }
     // A body made of several parts: 8 points of its parts (bodies-compounds.wgsl), and no ridges.
     let parted = COMPOUNDS && body.shape < 0;
+    // A point of a part that is a ball or a capsule is of its core, with the part's radius
+    // around it, as a round body's is: 0 for a corner.
+    var radii: array<f32, 8>;
     if (parted) {
-      compoundLowest(i, &locals, &names);
+      compoundLowest(i, &locals, &names, &radii);
     }
     var found: array<Touches, 8>;
     for (var k = 0u; k < 8u; k++) {
-      found[k] = groundTouches(body.position + rotate(body.turn, locals[k]), reach);
+      found[k] = groundTouches(body.position + rotate(body.turn, locals[k]), radii[k] + reach);
     }
     let deepest = slopesKept(&found, 8u);
     var places: array<u32, 5>;
@@ -304,7 +307,7 @@ fn findGround(i: u32) {
         }
         setKeys[place][n] = names[k];
         setA[place][n] = local;
-        setB[place][n] = corner - touch.normal * (reach - touch.overlap + lifts[place]);
+        setB[place][n] = corner - touch.normal * (radii[k] + reach - touch.overlap + lifts[place]);
         counts[place] = n + 1u;
       }
     }

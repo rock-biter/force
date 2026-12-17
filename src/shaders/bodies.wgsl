@@ -469,10 +469,23 @@ fn momentsOf(body: Body) -> vec3f {
  * a ball or a capsule that rolls is always held at the point under it, and not at one that has
  * turned away. NONE is a wall.
  */
-fn armOf(j: u32, turn: vec4f, local: vec3f, toOther: vec3f) -> vec3f {
+fn armOf(j: u32, turn: vec4f, local: vec3f, toOther: vec3f, key: u32, isA: bool) -> vec3f {
   if (j != NONE) {
     if (isRound(bodies[j].shape)) {
       return rotate(turn, local) + toOther * bodies[j].half.x;
+    }
+    // A body made of several parts, touched at a part that is a ball or a capsule: the point it
+    // keeps is of that part's core, and the arm goes a radius on toward the other, as for a
+    // ball. Kept at a point of its surface, which turns with the body, the push of what is
+    // under a ball that rolls would turn it faster. The key of the contact says which part,
+    // and whether it is round (bodies-compounds.wgsl).
+    if (COMPOUNDS && bodies[j].shape < 0) {
+      let rounded = (key >> select(21u, 20u, isA)) & 1u;
+      if (rounded == 1u) {
+        let part = (key >> select(26u, 22u, isA)) & 15u;
+        let radius = hullTexel(compoundOf(bodies[j].shape) + HULL_HEAD + 3u * part + 2u).x;
+        return rotate(turn, local) + toOther * radius;
+      }
     }
   }
   return rotate(turn, local);
@@ -1925,8 +1938,8 @@ fn prepare(@builtin(global_invocation_id) id: vec3u) {
     for (var k = 0u; k < held.count; k++) {
       let at = held.first + k;
       let contact = contacts[at];
-      let armA = armOf(i, qa, contact.localA, -held.normal);
-      let armB = armOf(which.y, qb, contact.localB, held.normal);
+      let armA = armOf(i, qa, contact.localA, -held.normal, contact.key, true);
+      let armB = armOf(which.y, qb, contact.localB, held.normal, contact.key, false);
       // What it remembers, a little less at every substep. We once cut the force to what the
       // stiffness takes back in 1 mm, then 1 cm, of the two moving apart, against bodies thrown
       // off by a force learned in an impact: since contacts begin stiff it is not needed, and
@@ -2005,11 +2018,11 @@ fn solve(@builtin(global_invocation_id) id: vec3u) {
       var arm: vec3f;
       var side = 1.0;
       if (isA) {
-        arm = armOf(i, q0, contact.localA, -held.normal);
-        wrong = wrongBy(contact, along, arm, armOf(which.y, startOther, contact.localB, held.normal), moved, turnedBy, movedOther, turnedOther);
+        arm = armOf(i, q0, contact.localA, -held.normal, contact.key, true);
+        wrong = wrongBy(contact, along, arm, armOf(which.y, startOther, contact.localB, held.normal, contact.key, false), moved, turnedBy, movedOther, turnedOther);
       } else {
-        arm = armOf(i, q0, contact.localB, held.normal);
-        wrong = wrongBy(contact, along, armOf(which.y, startOther, contact.localA, -held.normal), arm, movedOther, turnedOther, moved, turnedBy);
+        arm = armOf(i, q0, contact.localB, held.normal, contact.key, false);
+        wrong = wrongBy(contact, along, armOf(which.y, startOther, contact.localA, -held.normal, contact.key, true), arm, movedOther, turnedOther, moved, turnedBy);
         side = -1.0;
       }
       let push = contactForce(contact.stiffness, wrong, contact.force, friction);
@@ -2075,8 +2088,8 @@ fn learn(@builtin(global_invocation_id) id: vec3u) {
       let at = held.first + k;
       let contact = contacts[at];
       // Its force, and more stiffness where a rule is still wrong.
-      let armA = armOf(i, starts[i].turn, contact.localA, -held.normal);
-      let armB = armOf(which.y, startOther, contact.localB, held.normal);
+      let armA = armOf(i, starts[i].turn, contact.localA, -held.normal, contact.key, true);
+      let armB = armOf(which.y, startOther, contact.localB, held.normal, contact.key, false);
       let wrong = wrongBy(contact, along, armA, armB, moved, turnedBy, movedOther, turnedOther);
       let push = contactForce(contact.stiffness, wrong, contact.force, friction);
       var stiffness = contact.stiffness;
@@ -2169,8 +2182,8 @@ fn finish(@builtin(global_invocation_id) id: vec3u) {
         var armA = vec3f();
         var armB = vec3f();
         if (contacts[at].force.x < 0) {
-          armA = armOf(a, starts[a].turn, contacts[at].localA, -held.normal);
-          armB = armOf(b, turnB, contacts[at].localB, held.normal);
+          armA = armOf(a, starts[a].turn, contacts[at].localA, -held.normal, contacts[at].key, true);
+          armB = armOf(b, turnB, contacts[at].localB, held.normal, contacts[at].key, false);
           // Its force is not touched below when it was meeting fast, so both bodies read the same.
           live = meetingOf(pair, held.normal, armA, armB, max(contacts[at].goalNormal, 0)).y > 0;
         }
@@ -2219,7 +2232,7 @@ fn finish(@builtin(global_invocation_id) id: vec3u) {
         continue;
       }
       // How far this body's point went from the other's along the normal, in this substep.
-      let gained = moved + cross(turnedBy, armOf(i, q0, contact.localA, -held.normal)) - movedOther - cross(turnedOther, armOf(which.y, startOther, contact.localB, held.normal));
+      let gained = moved + cross(turnedBy, armOf(i, q0, contact.localA, -held.normal, contact.key, true)) - movedOther - cross(turnedOther, armOf(which.y, startOther, contact.localB, held.normal, contact.key, false));
       let parted = dot(held.normal, gained);
       if (parted > 0) {
         // How far its force would push the two apart, were nothing else to hold them: parting
@@ -2454,8 +2467,8 @@ fn bounce(@builtin(global_invocation_id) id: vec3u) {
         continue;
       }
       if (moves) {
-        let armA = armOf(a, starts[a].turn, contacts[at].localA, -normal);
-        let armB = armOf(b, turnB, contacts[at].localB, normal);
+        let armA = armOf(a, starts[a].turn, contacts[at].localA, -normal, contacts[at].key, true);
+        let armB = armOf(b, turnB, contacts[at].localB, normal, contacts[at].key, false);
         let meeting = meetingOf(pair, normal, armA, armB, max(contacts[at].goalNormal, 0)).x;
         // The speeds the kicks start from: a body that was hit, those from before; one that
         // was not, those the solver gave it, which nothing changes in this pass.

@@ -91,18 +91,21 @@ fn partsMeet(
 
 /**
  * A point of contact a part found, as the body the part belongs to sees it. A part that is a
- * ball or a capsule gives a point of its core, and its body is not round: so the point is moved
- * a radius along `out`, to the surface. A body that is not a compound keeps the point as it is.
+ * ball or a capsule gives a point of its core, and it is kept so: the key of the contact says
+ * that the part is round, and `armOf` goes a radius on from it, as for a ball. A body that is
+ * not a compound keeps the point as it is.
  */
-fn onBody(i: u32, row: u32, local: vec3f, out: vec3f) -> vec3f {
+fn onBody(i: u32, row: u32, local: vec3f) -> vec3f {
   if (row == i) {
     return local;
   }
-  var world = bodies[row].position + rotate(bodies[row].turn, local);
-  if (isRound(bodies[row].shape)) {
-    world += out * bodies[row].half.x;
-  }
+  let world = bodies[row].position + rotate(bodies[row].turn, local);
   return rotate(conjugate(bodies[i].turn), world - bodies[i].position);
+}
+
+/** The radius to count from a point a part keeps: that of a round part of a compound, or 0. */
+fn roundPart(i: u32, row: u32) -> f32 {
+  return select(0.0, bodies[row].half.x, row != i && isRound(bodies[row].shape));
 }
 
 /**
@@ -166,16 +169,19 @@ fn compoundPair(i: u32, j: u32, reach: f32) {
           break;
         }
         let at = g * COMPOUND_TRIED + counts[g];
-        // known again at the next step by which two parts it is between, and by what it was
-        // to them
-        allKeys[at] = ((keys[p] & 0x0fffffffu) ^ ((a * 16 + b + 1) * 0x9e3779b1u)) & 0x3fffffffu;
-        allA[at] = onBody(i, rowA, pointsA[p], -found.normal);
-        allB[at] = onBody(j, rowB, pointsB[p], found.normal);
+        // The key: what the point was to the two parts, in its low 20 bits; whether A's part is
+        // round, and B's; which part of A, and of B. Known again by it at the next step, and
+        // read by `armOf`.
+        let radiusA = roundPart(i, rowA);
+        let radiusB = roundPart(j, rowB);
+        allKeys[at] = ((keys[p] ^ (keys[p] >> 20)) & 0xfffffu) | (u32(radiusA > 0) << 20) | (u32(radiusB > 0) << 21) | ((a & 15u) << 22) | ((b & 15u) << 26);
+        allA[at] = onBody(i, rowA, pointsA[p]);
+        allB[at] = onBody(j, rowB, pointsB[p]);
         // how far apart the two points are along the direction: below 0, one in the other
         let worldA = bodies[i].position + rotate(bodies[i].turn, allA[at]);
         let worldB = bodies[j].position + rotate(bodies[j].turn, allB[at]);
-        var apart = dot(found.normal, worldA - worldB);
-        // a body that is a ball or a capsule keeps a point of its core: its surface is a radius nearer
+        var apart = dot(found.normal, worldA - worldB) - radiusA - radiusB;
+        // a body that is a ball or a capsule keeps a point of its core too: its surface is a radius nearer
         apart -= select(0.0, bodies[i].half.x, isRound(bodies[i].shape)) + select(0.0, bodies[j].half.x, isRound(bodies[j].shape));
         allGaps[at] = apart;
         counts[g]++;
@@ -331,8 +337,12 @@ fn compoundWall(
     if (again) {
       continue;
     }
-    let point = wallPoint(i, partOf(start, chosen[s] / 64), chosen[s] % 64, plane.xyz);
-    (*keys)[total] = chosen[s];
+    let part = partOf(start, chosen[s] / 64);
+    var point = wallPoint(i, part, chosen[s] % 64, plane.xyz);
+    // a round part keeps the end of its core, a radius from the wall, and its key says so
+    let radius = select(0.0, part.half.x, isRound(part.shape));
+    point += plane.xyz * radius;
+    (*keys)[total] = (chosen[s] % 64) | (u32(radius > 0) << 20) | ((chosen[s] / 64) << 22);
     (*pointsA)[total] = rotate(conjugate(bodies[i].turn), point - bodies[i].position);
     (*pointsB)[total] = point - (dot(plane.xyz, point) + plane.w) * plane.xyz;
     total++;
@@ -344,13 +354,15 @@ fn compoundWall(
  * For a ground with hills: 8 points of a compound to try against the ground, as a box gives its
  * 8 corners. Of all the points of its parts, the lowest, then of those about as low the
  * farthest out along five directions on the level, then two more of any height; a ball or a
- * capsule part gives the point of its surface straight under each end of its core. Each as the
- * body sees it, with a number to know it by; one taken twice has NONE the second time.
+ * capsule part is chosen by the point of its surface under each end of its core, and gives
+ * that end with its radius. Each as the body sees it, with a number to know it by; one taken
+ * twice has NONE the second time.
  */
 fn compoundLowest(
   i: u32,
   locals: ptr<function, array<vec3f, 8>>,
   names: ptr<function, array<u32, 8>>,
+  radii: ptr<function, array<f32, 8>>,
 ) {
   let start = compoundOf(bodies[i].shape);
   let parts = u32(hullTexel(start).x);
@@ -392,8 +404,14 @@ fn compoundLowest(
     for (var o = 0u; o < s; o++) {
       twice = twice || chosen[o] == chosen[s];
     }
-    let point = wallPoint(i, partOf(start, chosen[s] / 64), chosen[s] % 64, UP);
-    (*names)[s] = select(chosen[s], NONE, twice);
+    let part = partOf(start, chosen[s] / 64);
+    var point = wallPoint(i, part, chosen[s] % 64, UP);
+    // a round part gives the end of its core and its radius: its key says so, for `armOf`
+    let radius = select(0.0, part.half.x, isRound(part.shape));
+    point += UP * radius;
+    let key = (chosen[s] % 64) | (u32(radius > 0) << 20) | ((chosen[s] / 64) << 22);
+    (*names)[s] = select(key, NONE, twice);
+    (*radii)[s] = radius;
     (*locals)[s] = rotate(conjugate(bodies[i].turn), point - bodies[i].position);
   }
 }

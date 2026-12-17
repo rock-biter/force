@@ -17,5 +17,6 @@ fn compoundLowest(
   i: u32,
   locals: ptr<function, array<vec3f, 8>>,
   names: ptr<function, array<u32, 8>>,
+  radii: ptr<function, array<f32, 8>>,
 ) {
 }

@@ -68,6 +68,16 @@ table on a floor are one direction.
 For that, a body keeps four places of its list of neighbours for a neighbour that is a compound:
 give the world more than the default 20 where compounds are close together,
 `new World({ neighbours: 48 })`: see [how many neighbours](./rigid-bodies.md#how-many-neighbours).
+In a heap of 120 dumbbells, 94 had no place free with 24, 13 with 48, none with 96.
+
+## What it costs
+
+A compound costs more than a box and less than its parts would as bodies of their own: what is
+paid for is the directions it touches along, each a set of contacts to solve. In a heap of 120 bodies falling together, on an
+Apple M1 in Chrome, a step took 5.5 ms with boxes, 7 ms with boxes made as compounds of one
+part, 11 ms with dumbbells of three parts and 15.5 ms with tables of five; with 1920 bodies,
+10 ms with boxes and 28 ms with tables ([chapter 171](../logbook/171-a-lever-under-a-ball.md)).
+One run each, with no window: they say which is more, not what your scene will take.
 
 In the tests of [chapter 169](../logbook/169-parts-that-touch.md): a table set on the floor
 rested with its center where arithmetic puts it, 0.5822 m; a ball rolled under it and a crate
@@ -84,16 +94,16 @@ one geometry from `compound.parts`, and show an instance only where the row says
 ## Limits
 
 - **On a ground with hills a compound touches with 8 points of its parts,** and does not feel a
-  ridge of the ground between them. A ball or a capsule part touches with the point straight
-  under it: on a slope of 20 degrees it sinks by 6% of its radius.
+  ridge of the ground between them.
 - **A world started with no compound cannot take one later:** add or `prepare` a body with one
   before `init`.
 - A contact of a compound remembers its force from step to step, not the two points that held,
   as a ball's: a compound at rest on a slope may creep.
 - A compound that rolls, a dumbbell, is braked by `rolling` as a ball is, with the smallest of
   its half sizes as its radius: one that rolls on something larger is braked less than it
-  should be.
+  should be. A dumbbell with balls of 0.3 m, set rolling at 2 m/s, stops after 9.22 m, for 9.26
+  worked out by hand.
 - More than 4 directions between two bodies, or more than 24 points along one, are left out.
 - A particle of a cloth with a thickness leaves a compound along the part's face, not along the
   cloth's normal.
-- Not timed against other shapes, and not run on a phone.
+- Not run on a phone.
