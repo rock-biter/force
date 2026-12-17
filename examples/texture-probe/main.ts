@@ -5,7 +5,9 @@
 // on a Mac read it. A phone has no console, so this page tries by itself and writes on itself
 // what it got: the formats one by one on a small texture, then the real case, a shader that
 // already uses 8 storage buffers and reads a ground of 1025 × 1025 points; and last, a shader
-// that writes such a texture, and one that works out a second texture from it. With
+// that writes such a texture, and one that works out a second texture from it. Then what a
+// convex hull needs (decision 114): its vertices, faces and edges in a texture of four 32-bit
+// floats a texel, read whole and in a loop from a place the shader works out. With
 // ?report=<address> it also sends there what it wrote, for a browser that cannot be read from
 // outside.
 
@@ -314,6 +316,152 @@ async function main() {
     const expected = [700 * 0.5 + 0.003, 702 * 0.5 + 0.005, 1024 * 0.5 + 1.024]
     const ms = Math.round(performance.now() - started)
     return `${near(read, expected) ? 'ok    ' : 'WRONG '}  read ${read.join(', ')} in ${ms} ms`
+  })
+  say('')
+
+  // A hull's lists (decision 114): four numbers a texel, floats or whole numbers, each read with
+  // its four channels.
+  for (const { format, type } of [
+    { format: 'rgba32float', type: 'f32' },
+    { format: 'rgba32uint', type: 'u32' },
+  ] as const) {
+    await attempt(device, format, async () => {
+      const texture = device.createTexture({
+        size: [4, 4],
+        format,
+        usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
+      })
+      // texel k holds 4k, 4k + 1, 4k + 2, 4k + 3: as floats, a quarter of each
+      const data =
+        type === 'f32'
+          ? new Float32Array(64).map((_, i) => i * 0.25)
+          : new Uint32Array(64).map((_, i) => i)
+      device.queue.writeTexture({ texture }, data, { bytesPerRow: 64 }, [4, 4])
+      const result = storage(device)
+      const numbers = await run(
+        device,
+        `
+        @group(0) @binding(0) var lists: texture_2d<${type}>;
+        @group(0) @binding(1) var<storage, read_write> result: array<f32>;
+        @compute @workgroup_size(1) fn main() {
+          let texel = textureLoad(lists, vec2i(1, 2), 0);
+          result[0] = f32(texel.r);
+          result[1] = f32(texel.g);
+          result[2] = f32(texel.b);
+          result[3] = f32(texel.a);
+        }`,
+        [texture.createView(), { buffer: result }],
+        result,
+      )
+      const scale = type === 'f32' ? 0.25 : 1
+      const expected = [36, 37, 38, 39].map((v) => v * scale)
+      return `${near(numbers, expected) ? 'ok    ' : 'WRONG '}  read ${numbers.join(', ')}`
+    })
+  }
+  say('')
+
+  // The real case for a hull: the pass that finds contacts, with 7 storage buffers to read and
+  // one to write, the three textures of a ground with hills, and the texture of the hulls, 256
+  // texels wide. The shader reads where a hull starts from a buffer, then its 32 vertices in a
+  // loop, each at a place worked out from its number: the farthest along a direction, as the
+  // test along an axis asks.
+  await attempt(device, '8 buffers, ground, hulls', async () => {
+    const ground = Array.from({ length: 3 }, (_, k) => {
+      const texture = device.createTexture({
+        size: [64, 64],
+        format: 'r32float',
+        usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
+      })
+      device.queue.writeTexture(
+        { texture },
+        new Float32Array(64 * 64).fill(k + 1),
+        { bytesPerRow: 256 },
+        [64, 64],
+      )
+      return texture
+    })
+    const wide = 256
+    const rows = 64
+    const hulls = device.createTexture({
+      size: [wide, rows],
+      format: 'rgba32float',
+      usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
+    })
+    // a hull that starts at texel 5000, across the end of a row: a header with how many
+    // vertices, then vertex v at (cos v, sin v, v / 100), with its number in the fourth place
+    const first = 5000
+    const texels = new Float32Array(wide * rows * 4)
+    texels.set([32, 0, 0, 0], first * 4)
+    for (let v = 0; v < 32; v++) {
+      texels.set([Math.cos(v), Math.sin(v), v / 100, v], (first + 1 + v) * 4)
+    }
+    device.queue.writeTexture({ texture: hulls }, texels, { bytesPerRow: wide * 16 }, [wide, rows])
+    const buffers = Array.from({ length: 8 }, (_, k) => {
+      const buffer = storage(device)
+      device.queue.writeBuffer(buffer, 0, new Float32Array(16).fill(k === 0 ? first : k + 1))
+      return buffer
+    })
+    const reads = [0, 1, 2, 3, 4, 5, 6]
+    const started = performance.now()
+    const numbers = await run(
+      device,
+      `
+      ${reads.map((k) => `@group(0) @binding(${k}) var<storage, read> b${k}: array<f32>;`).join('\n')}
+      @group(0) @binding(7) var<storage, read_write> result: array<f32>;
+      @group(0) @binding(8) var heights: texture_2d<f32>;
+      @group(0) @binding(9) var tops: texture_2d<f32>;
+      @group(0) @binding(10) var before: texture_2d<f32>;
+      @group(0) @binding(11) var hulls: texture_2d<f32>;
+      fn texel(k: u32) -> vec4f {
+        return textureLoad(hulls, vec2u(k % ${wide}u, k / ${wide}u), 0);
+      }
+      @compute @workgroup_size(1) fn main() {
+        let start = u32(b0[0]);
+        let count = u32(texel(start).x);
+        let axis = normalize(vec3f(0.3, -0.8, 0.5));
+        var most = -1e30;
+        var which = 0.0;
+        for (var v = 0u; v < count; v++) {
+          let vertex = texel(start + 1 + v);
+          let along = dot(vertex.xyz, axis);
+          if (along > most) {
+            most = along;
+            which = vertex.w;
+          }
+        }
+        result[0] = ${reads
+          .slice(1)
+          .map((k) => `b${k}[0]`)
+          .join(' + ')};
+        result[1] = textureLoad(heights, vec2i(3, 3), 0).r + textureLoad(tops, vec2i(3, 3), 0).r + textureLoad(before, vec2i(3, 3), 0).r;
+        result[2] = most;
+        result[3] = which;
+      }`,
+      [
+        ...buffers.map((buffer) => ({ buffer })),
+        ...ground.map((texture) => texture.createView()),
+        hulls.createView(),
+      ],
+      buffers[7],
+    )
+    // the same search here, with the numbers as the texture holds them: 32-bit floats
+    const length = Math.hypot(0.3, -0.8, 0.5)
+    let most = -1e30
+    let which = 0
+    for (let v = 0; v < 32; v++) {
+      const along =
+        (Math.fround(Math.cos(v)) * 0.3 +
+          Math.fround(Math.sin(v)) * -0.8 +
+          Math.fround(v / 100) * 0.5) /
+        length
+      if (along > most) {
+        most = along
+        which = v
+      }
+    }
+    const expected = [2 + 3 + 4 + 5 + 6 + 7, 6, most, which]
+    const ms = Math.round(performance.now() - started)
+    return `${near(numbers, expected) ? 'ok    ' : 'WRONG '}  read ${numbers.join(', ')} in ${ms} ms`
   })
   say('')
   say('Done. Select all the text above and send it.')
