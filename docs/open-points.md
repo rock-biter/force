@@ -1,6 +1,6 @@
 # Open points
 
-*Updated December 17, 2026 · chapter 157*
+*Updated December 17, 2026 · chapter 158*
 
 Everything we left behind on the way: faults found and not understood, things asked for and not
 built, questions a decision left open. One list, so that nothing is lost between two sessions.
@@ -72,8 +72,11 @@ and never run.
 
 ## Rigid bodies and shapes
 
-- **Convex hulls,** studied and decided ([chapter 156](./logbook/156-a-film-around-points.md), [decision 114](./decisions/114-how-a-hull-is-kept.md)), not built. To build in
-  four steps: walls, boxes and hulls; balls and capsules; particles; a ground with hills. The texture
+- **Convex hulls,** studied and decided ([chapter 156](./logbook/156-a-film-around-points.md), [decision 114](./decisions/114-how-a-hull-is-kept.md)), the shape built on the CPU ([chapter 158](./logbook/158-a-hull-from-points.md), [decision 115](./decisions/115-a-hull-from-points.md)), no body has one yet. Next:
+  the hull in a texture and a body with a hull on walls, with its page of the manual; then hull
+  against hull and box; then balls and capsules; particles; a ground with hills. Not tried: a
+  hull thin as a splinter. A shape made simpler loses up to a fifth of its volume: a way that
+  loses less. `Hull.cylinder`, `Hull.cone`. The texture
   of four numbers a texel is read on the iPhone ([chapter 157](./logbook/157-four-numbers-a-texel.md)); what reading a hull from it costs
   against a buffer is not measured, and one iPhone is the only phone tried. To
   study when the pairs are built: skipping pairs of edges (Gregorius, not opened). Not measured:
@@ -152,6 +155,8 @@ and never run.
 
 ## Closed
 
+- **December 17, 2026, [chapter 158](./logbook/158-a-hull-from-points.md).** How a hull is written by who uses the engine: [decision 115](./decisions/115-a-hull-from-points.md)
+  accepted by the user.
 - **December 17, 2026, [chapter 157](./logbook/157-four-numbers-a-texel.md).** Whether a compute shader reads a texture of four 32-bit
   numbers a texel beside 8 storage buffers, on the iPhone too: it does.
 - **December 17, 2026, [chapter 156](./logbook/156-a-film-around-points.md).** Convex hulls studied together in chat, and how a hull is

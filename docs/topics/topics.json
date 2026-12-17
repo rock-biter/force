@@ -1286,12 +1286,19 @@
       "title": "Center of mass",
       "summary": "The balance point of an object: a rigid body's position, and the point it spins around when free",
       "area": "physics",
-      "status": "mentioned",
+      "status": "seen",
       "since": {
-        "mentioned": "2026-11-08"
+        "mentioned": "2026-11-08",
+        "seen": "2026-12-17"
       },
       "partOf": "rigid-body",
-      "citedIn": ["docs/logbook/004-the-detour.md", "docs/decisions/114-how-a-hull-is-kept.md"]
+      "citedIn": [
+        "docs/logbook/004-the-detour.md",
+        "docs/decisions/114-how-a-hull-is-kept.md",
+        "docs/logbook/158-a-hull-from-points.md",
+        "docs/decisions/115-a-hull-from-points.md"
+      ],
+      "code": ["src/hull.ts"]
     },
     {
       "id": "torque",
@@ -1334,7 +1341,8 @@
       "citedIn": [
         "docs/logbook/004-the-detour.md",
         "iterative-dynamics-paper",
-        "docs/logbook/088-crates-on-the-gpu.md"
+        "docs/logbook/088-crates-on-the-gpu.md",
+        "docs/logbook/158-a-hull-from-points.md"
       ]
     },
     {
@@ -12410,10 +12418,44 @@
         "docs/logbook/156-a-film-around-points.md",
         "docs/topics/convex-hull.md",
         "docs/decisions/114-how-a-hull-is-kept.md",
-        "docs/logbook/157-four-numbers-a-texel.md"
+        "docs/logbook/157-four-numbers-a-texel.md",
+        "docs/logbook/158-a-hull-from-points.md",
+        "docs/decisions/115-a-hull-from-points.md"
       ],
       "related": ["collider-shape", "support-function", "separating-axis", "polygon-clipping"],
-      "page": "docs/topics/convex-hull.md"
+      "page": "docs/topics/convex-hull.md",
+      "code": ["src/hull.ts"]
+    },
+    {
+      "id": "quickhull",
+      "kind": "concept",
+      "title": "Quickhull",
+      "summary": "Building the hull of a set of points from a first pyramid, a point at a time, the farthest first: the triangles the point sees go, and new ones join the rim of the hole to it",
+      "area": "math",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-17"
+      },
+      "partOf": "convex-hull",
+      "citedIn": ["docs/logbook/158-a-hull-from-points.md"],
+      "code": ["src/hull.ts"]
+    },
+    {
+      "id": "principal-axes",
+      "kind": "concept",
+      "title": "Principal axes of inertia",
+      "summary": "The three axes of a body along which its resistance to turning is three numbers and not a table of nine; found by turning a pair of axes at a time until the table is diagonal, the method of Jacobi",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-17"
+      },
+      "related": ["inertia-tensor", "center-of-mass"],
+      "citedIn": [
+        "docs/logbook/158-a-hull-from-points.md",
+        "docs/decisions/115-a-hull-from-points.md"
+      ],
+      "code": ["src/hull.ts"]
     },
     {
       "id": "convex-radius",

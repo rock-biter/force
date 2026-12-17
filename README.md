@@ -106,7 +106,8 @@ wrote nothing, so that what lies on the ground can rest. Then a study, with no c
 [convex hull](./docs/logbook/156-a-film-around-points.md), the shape a film takes around a set of
 points, which will stand for cylinders, cones and stones, and a
 [check on a phone](./docs/logbook/157-four-numbers-a-texel.md) of the texture it will be kept in.
-Next, to build it: first a hull against walls, boxes and other hulls. What else is open is in
+The first piece is built: [a hull made from points](./docs/logbook/158-a-hull-from-points.md),
+on the CPU. Next, a body with a hull that falls on a floor. What else is open is in
 [one list](./docs/open-points.md), and the whole story in the [logbook](./docs/README.md).
 
 ## Development

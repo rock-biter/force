@@ -5,7 +5,7 @@
 Everything we have met while building FORCE, concepts and sources, and how far we went with each
 one. Use it to look up a term, to find what to read, or to pick what to explore next.
 
-- **426 concepts:** ● 36 studied · ◐ 239 seen · ○ 151 mentioned
+- **428 concepts:** ● 36 studied · ◐ 242 seen · ○ 150 mentioned
 - **276 sources:** ● 15 studied · ◐ 32 seen · ○ 229 mentioned · read by Claude: 157 parts, 51 in full
 
 | | Status | What it means |
@@ -52,7 +52,7 @@ How things move, collide and stay together.
 | ○ | Bulk modulus | How hard a material resists a change of volume, written κ and measured in pascals | Stiffness | [[LAB] Squishies](https://casestudies.forged.build/lab-squishies/) |
 | ◐ | Capsule | A cylinder with round caps, every point within a radius of a segment: a cheap collision shape for limbs and characters, and FORCE's third rigid shape |  | [Advanced Character Physics](https://edelkas.github.io/n/files/bib/jakobsen.pdf) |
 | ○ | Cells along the path | A fast object also searches the cells of the grid its path crosses in the step, a narrow tube of them, and not only the cells around where it is | Uniform grid | [098](../logbook/098-a-contact-made-in-advance.md) |
-| ○ | Center of mass | The balance point of an object: a rigid body's position, and the point it spins around when free | Rigid body | [004](../logbook/004-the-detour.md) |
+| ◐ | Center of mass | The balance point of an object: a rigid body's position, and the point it spins around when free | Rigid body | [004](../logbook/004-the-detour.md) |
 | ○ | Circular orbit | Going around a point that pulls with the inverse square at just the speed whose pull bends the path into a circle, slower farther out: faster and it flies off, slower and it falls in | Gravity toward a point | [124](../logbook/124-a-solar-system.md) |
 | ◐ | Closest point on a triangle | The point of a triangle nearest to another point: on its face, on an edge or at a corner; how a sphere meets a ground of triangles on a ridge as in a valley | Narrow phase | [145](../logbook/145-a-ground-with-hills.md) |
 | ◐ | Cloth | A sheet that bends and folds, like a flag or a curtain |  | [docs index](../README.md) |
@@ -201,6 +201,7 @@ How things move, collide and stay together.
 | ◐ | Pre-stabilization | Moving the starting positions out of their overlaps before the rounds, so that the move does not turn into speed and particles do not pop out | Position based dynamics (PBD) | [Unified Particle Physics for Real-Time Applications](https://doi.org/10.1145/2601097.2601152) |
 | ◐ | Predictive contact | A contact made before two things meet, as a plane between them: each must stay on the side it started on, however far it is pushed | Self-collision | [071](../logbook/071-the-gate.md) |
 | ○ | Primal and dual solvers | Two ways to pose the same problem: dual solvers look for the constraint forces and suffer with large mass ratios, primal ones look for the positions and suffer with large stiffness ratios | Solver | [Augmented Vertex Block Descent](https://graphics.cs.utah.edu/research/projects/avbd/) |
+| ◐ | Principal axes of inertia | The three axes of a body along which its resistance to turning is three numbers and not a table of nine; found by turning a pair of axes at a time until the table is diagonal, the method of Jacobi |  | [158](../logbook/158-a-hull-from-points.md) |
 | ○ | Prismatic joint | A joint that lets two bodies slide along one line, like a drawer | Joint | [Iterative Dynamics with Temporal Coherence](https://box2d.org/files/ErinCatto_IterativeDynamics_GDC2005.pdf) |
 | ◐ | Projected Gauss-Seidel | Gauss-Seidel with a clamp: fix one rule at a time, keep its push inside its limits, and go round again | Gauss-Seidel | [Iterative Dynamics with Temporal Coherence](https://box2d.org/files/ErinCatto_IterativeDynamics_GDC2005.pdf) |
 | ◐ | Projection | Moving a point as little as possible until it obeys a rule again, such as straight out of an obstacle | Collision response | [Advanced Character Physics](https://edelkas.github.io/n/files/bib/jakobsen.pdf) |
@@ -470,6 +471,7 @@ The math behind motion: change over time, rotations, numbers on a computer.
 | ◐ | Nearest points of two segments | Where two segments pass nearest each other: the line between the two points is at right angles to both, and a point past an end is brought back to it; the contact of two capsules |  | [132](../logbook/132-capsules.md) |
 | ◐ | Newton-Raphson method | Improving a guess step by step: for a square root, average the guess with the number divided by the guess |  | [Advanced Character Physics](https://edelkas.github.io/n/files/bib/jakobsen.pdf) |
 | ○ | Parallel transport (Bishop frame) | Carrying a sideways direction along a line, turning it only as much as the line's bends force: what gives a shape drawn around a rope no twist of its own. Names from memory, no source opened yet |  | [070](../logbook/070-a-shape-around-a-rope.md) |
+| ◐ | Quickhull | Building the hull of a set of points from a first pyramid, a point at a time, the farthest first: the triangles the point sees go, and new ones join the rim of the hole to it | Convex hull | [158](../logbook/158-a-hull-from-points.md) |
 | ○ | Robust geometric tests | Tests such as "which side of this triangle is the point on" that rounding errors can answer wrongly, and the exact or interval arithmetic used to trust them |  | [Data structures and algorithms for contact detection in numerical simulation of discrete particle systems](https://www2.msm.ctw.utwente.nl/sluding/PAPERS/OgarkoWCPT2010.pdf) |
 | ○ | Rodrigues' rotation | A vector turned around an axis by an angle, with cross and dot products only; here, the smallest turn that brings one direction onto another. Name from memory, no source opened yet |  | [070](../logbook/070-a-shape-around-a-rope.md) |
 | ◐ | Rotation invariance | Turning the whole scene must give the same motion, only turned: a rule that treats x, y and z one by one breaks it, like a Box3 that changes size when the mesh turns |  | [026](../logbook/026-the-marble-in-the-pocket.md) |

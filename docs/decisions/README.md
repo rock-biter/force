@@ -127,6 +127,7 @@ The choices that shape FORCE, one per page: what we decided, why, what we left o
 | 112 | [A plane only where it is the ground, and a place for each slope](./112-a-plane-only-where-it-is-the-ground.md) | Accepted | December 15, 2026 |
 | 113 | [One way to write the ground with passes](./113-one-way-to-write-the-ground-with-passes.md) | Accepted | December 17, 2026 |
 | 114 | [How a hull is kept](./114-how-a-hull-is-kept.md) | Accepted | December 17, 2026 |
+| 115 | [A hull from points](./115-a-hull-from-points.md) | Accepted | December 17, 2026 |
 
 ## Rules
 
