@@ -79,6 +79,11 @@ renderer.setAnimationLoop((now) => {
    height. Return `false` from it in a step that writes nothing (a crater now and then): the
    ground stays and bodies can sleep; a step that writes wakes them all. A level ground is `new Ground()`, and has no `update`. A `Wall` is written as a
    three.js `Plane`: `normal · p + constant = 0`, the normal pointing to the side things stay on.
+   **Neighbours:** a body keeps 20 neighbours unless the world says more: `new World({
+   neighbours })`, 4 to 256 (after 0.2.2). Keep 20 for bodies of about one size; 32 for cones,
+   logs and long capsules in heaps; for one body much larger than those around it (a tray, a
+   slab with crates on it) as many as can touch it at once, or it floats and never rests. Each
+   costs 72 bytes a body and little time.
 8. **Held particles stay where they start** (`pin`, `pinStart`, `pinRow`, 1/mass of 0): give a
    rope, cloth or soft body its final shape at the start, do not plan to pull it into shape later.
 9. **Springs:** `give` is in millimeters per newton, 0 is a rod; `damping` is a ratio from 0 to 1

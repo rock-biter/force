@@ -1,6 +1,6 @@
 # Open points
 
-*Updated December 17, 2026 · chapter 166*
+*Updated December 17, 2026 · chapter 167*
 
 Everything we left behind on the way: faults found and not understood, things asked for and not
 built, questions a decision left open. One list, so that nothing is lost between two sessions.
@@ -15,8 +15,16 @@ and never run.
 - **A cloth that slides too well.** On a floor it slides as with half its friction, and the rule
   of rest can hold one that should slide ([chapter 138](./logbook/138-sand-and-silk.md), [decision 101](./decisions/101-materials-for-particles.md)).
 - **A crate on particles stops too soon,** about 30% sooner than its friction asks ([chapter 139](./logbook/139-sand-on-a-crate.md)).
-- **Large rigid bodies.** A board 12 m long did not work as a body: how large is too large is not
-  measured ([chapter 141](./logbook/141-eight-cubes-eight-balls.md)). Particles do not find a body past 9.6 m along an axis.
+- **Large rigid bodies.** A board 12 m long did not work as a body ([chapter 141](./logbook/141-eight-cubes-eight-balls.md)). One cause is
+  found: a body that touches more bodies than it has places for neighbours, 20 unless the
+  world says more ([chapter 167](./logbook/167-how-many-neighbours.md)). The other stands: a body looks for neighbours only 6.6 m
+  around its center. Particles do not find a body past 9.6 m along an axis.
+- **Neighbours a body can have** ([decision 118](./decisions/118-how-many-neighbours-a-body-has.md)): whether the default goes from 20 to 32; nothing says
+  when a body has no place left; with 48 and 64 the slab rested right while still short of
+  places, by chance; not run in Safari with more than 20; the 10 colors with many neighbours.
+- **A body made of several parts:** explained in chat, to build. Proposed and not yet accepted:
+  parts of any shape, 16 at most; up to 4 directions a pair of bodies, parts that push the same
+  way in one set. Accepted: the same neighbour in several places of the list.
 - **A heap of 4096 crates with a bounce of 0.8** still moves after 25 to 60 s in some runs ([decision 099](./decisions/099-a-bounce-only-if-it-parts-fast-enough.md)).
 - **Crates that touch and share a color** are solved at once, each reading what the other writes;
   nothing counts them. Proposed, not accepted: a counter first ([chapter 104](./logbook/104-a-wall-and-a-ball.md)).
@@ -175,6 +183,8 @@ and never run.
 
 ## Closed
 
+- **December 17, 2026, [chapter 167](./logbook/167-how-many-neighbours.md).** How many neighbours a body can have is set when a world is
+  made.
 - **December 17, 2026, [chapter 163](./logbook/163-where-the-time-of-a-hull-goes.md).** Where the time of a hull goes, measured; a capsule against a
   hull no longer the costliest pair.
 - **December 17, 2026, [chapter 162](./logbook/162-all-together.md).** A demo with every rigid body and loose particles in one world, asked by the user.

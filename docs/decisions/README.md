@@ -130,6 +130,7 @@ The choices that shape FORCE, one per page: what we decided, why, what we left o
 | 115 | [A hull from points](./115-a-hull-from-points.md) | Accepted | December 17, 2026 |
 | 116 | [How a hull meets things](./116-how-a-hull-meets-things.md) | Accepted | December 17, 2026 |
 | 117 | [A hull against the rest](./117-a-hull-against-the-rest.md) | Accepted | December 17, 2026 |
+| 118 | [How many neighbours a body has](./118-how-many-neighbours-a-body-has.md) | Accepted | December 17, 2026 |
 
 ## Rules
 

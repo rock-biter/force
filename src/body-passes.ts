@@ -31,12 +31,14 @@ const hillsCode =
 
 const START_FLOATS = 16 // the struct Start
 export const CONTACT_FLOATS = 16 // the struct Contact
-export const LINKS = 20 // neighbours a body can have
+/** Neighbours a body can have, unless the passes are made with another number (decision 118). */
+export const LINKS = 20
 /** Walls a world can have, the ground among them (decision 084): as in bodies.wgsl. */
 export const WALLS = 6
 /** Slopes of a ground with hills a body can touch at once: a set of contacts each (decision 106). */
 export const GROUNDS = 4
 // sets of contacts of a body: one for each neighbour, the walls, and the slopes of the ground
+// with the default number of neighbours: passes made with another number say theirs in `slots`
 export const SLOTS = LINKS + WALLS + GROUNDS
 export const SET_WORDS = 8 // the struct Set: a normal, how many contacts, where the first is, the pair's friction and bounce
 export const NONE = 0xffffffff
@@ -72,6 +74,12 @@ export interface BodyPassesOptions {
   pool?: number
   /** How many colors there are: a body that finds none free shares the last. Default: 10. */
   colors?: number
+  /**
+   * Neighbours a body can have (decision 118): the bodies near it it can touch, a set of contacts
+   * for each. A whole number from 4 to 256. More cost memory and a little time for every body, fewer leave
+   * contacts out where bodies are many and close. Default: 20.
+   */
+  neighbours?: number
   /** Steps of calm after which a body sleeps, 0 for never. Default: 45. */
   sleepAfter?: number
   /**
@@ -120,6 +128,12 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
   const ITERATIONS = options.iterations ?? 3
   const POOL = options.pool ?? 16
   const COLORS = options.colors ?? 10
+  // neighbours a body can have, and with them how many sets of contacts
+  const NEIGHBOURS = options.neighbours ?? LINKS
+  if (!(Number.isInteger(NEIGHBOURS) && NEIGHBOURS >= 4 && NEIGHBOURS <= 256)) {
+    throw new RangeError(`a body can have from 4 to 256 neighbours, got ${NEIGHBOURS}`)
+  }
+  const SETS = NEIGHBOURS + WALLS + GROUNDS
   const owned: GPUBuffer[] = [] // every buffer made here, to give back with destroy()
   const storage = (floats: number) => {
     const buffer = device.createBuffer({
@@ -131,7 +145,7 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
   }
   const crates = storage(bodies * BODY_FLOATS)
   const starts = storage(bodies * START_FLOATS)
-  const links = storage(bodies * LINKS * 2) // the neighbours, then the sets of contacts with them
+  const links = storage(bodies * NEIGHBOURS * 2) // the neighbours, then the sets of contacts with them
   // The sets and the list of contacts, twice: at each step one pair is written anew and the
   // other, last step's, is read for what each contact remembered.
   const places = bodies * POOL
@@ -140,7 +154,7 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
       `${bodies} bodies with ${POOL} contacts each do not fit in a buffer of this device: try fewer, or a smaller ?pool`,
     )
   }
-  const sets = [storage(bodies * SLOTS * SET_WORDS), storage(bodies * SLOTS * SET_WORDS)]
+  const sets = [storage(bodies * SETS * SET_WORDS), storage(bodies * SETS * SET_WORDS)]
   const contacts = [storage(places * CONTACT_FLOATS), storage(places * CONTACT_FLOATS)]
   const used = storage(4) // how many places of the list are taken
   const anchors = storage(bodies * 8) // where each crate was when its contacts were last found
@@ -225,9 +239,9 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
 
   /** Forgets who is near whom and every contact: for bodies written anew. */
   const clear = () => {
-    device.queue.writeBuffer(links, 0, new Uint32Array(bodies * LINKS * 2).fill(NONE))
+    device.queue.writeBuffer(links, 0, new Uint32Array(bodies * NEIGHBOURS * 2).fill(NONE))
     for (const buffer of sets) {
-      device.queue.writeBuffer(buffer, 0, new Float32Array(bodies * SLOTS * SET_WORDS))
+      device.queue.writeBuffer(buffer, 0, new Float32Array(bodies * SETS * SET_WORDS))
     }
     for (const buffer of colors) device.queue.writeBuffer(buffer, 0, new Uint32Array(bodies))
     device.queue.writeBuffer(anchors, 0, new Float32Array(bodies * 8))
@@ -246,10 +260,12 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
   // With hulls, the constant that says so in the shader and the code that meets them
   // (decision 114); without, neither.
   const code =
-    (options.hills ? hillsCode : plainCode).replace(
-      'const HULLS = false;',
-      `const HULLS = ${options.hulls ? 'true' : 'false'};`,
-    ) + (options.hulls ? bodiesHullsCode : bodiesHullsNoneCode)
+    (options.hills ? hillsCode : plainCode)
+      .replace('const HULLS = false;', `const HULLS = ${options.hulls ? 'true' : 'false'};`)
+      // how many neighbours a body has, and so how many sets of contacts
+      .replace('const LINKS = 20u;', `const LINKS = ${NEIGHBOURS}u;`)
+      .replace('const SLOTS = 30u;', `const SLOTS = ${SETS}u;`) +
+    (options.hulls ? bodiesHullsCode : bodiesHullsNoneCode)
   const module = device.createShaderModule({ code })
   // A shader that does not compile says why here; the pipeline's own error does not.
   const { messages } = await module.getCompilationInfo()
@@ -613,6 +629,9 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
   return {
     /** How many bodies there is room for. */
     capacity: bodies,
+    /** Neighbours a body can have, and sets of contacts: one for each, for each wall and slope. */
+    neighbours: NEIGHBOURS,
+    slots: SETS,
     /** The bodies, a row each: see the struct Body in bodies.wgsl. A renderer draws from it. */
     buffer: crates,
     /** Writes rows of bodies, as `Bodies` makes them, from the row `first` on. */

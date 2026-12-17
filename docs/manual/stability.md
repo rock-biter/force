@@ -95,7 +95,7 @@ looked into.
 ## Known limits
 
 - **Places that run out, with no warning:** 16 bodies in a cell of the grid where particles find
-  bodies; 63 bodies in a cell of the bodies' own grid, and 20 neighbours for a body; 8 points of
+  bodies; 63 bodies in a cell of the bodies' own grid, and 20 neighbours for a body, unless the world is made with more (`neighbours`); 8 points of
   contact for a pair of bodies, and a list of contacts with 16 places for each body on average
   (`contactsPerBody`). Past these, contacts are lost.
 - **Long ropes stretch** with a few passes, as above.

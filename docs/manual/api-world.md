@@ -54,6 +54,7 @@ Makes a world with nothing in it. It asks nothing of the GPU: `init` does.
 | `substeps` | `number` | | 3, or 2 with particles, or 3 with a cloth | Equal parts each step is split into: more is steadier and slower. |
 | `iterations` | `number` | | 3 | Times every body is solved in a substep. |
 | `contactsPerBody` | `number` | | 16 | Places for contacts, for each body on average. A brick in a thick wall uses 18. |
+| `neighbours` | `number` | | 20 | After 0.2.2. Neighbours a rigid body can have: the bodies near it it can touch at once. A whole number from 4 to 256. See [how many neighbours](./rigid-bodies.md#how-many-neighbours). |
 | `colors` | `number` | | 10 | The most groups (colors) the bodies are split into: the bodies of a group, which mostly touch none of each other, are solved at the same time, one group after the other ([rigid bodies](./rigid-bodies.md)). |
 
 The substeps of a world of bodies alone default to 3. In a world made with `particles` they

@@ -94,13 +94,40 @@ with particles the bodies take the substeps of the particles, 2 by default. A wo
 
 Finding contacts is costly, so it happens once a step, at its start. A grid of cells 2.2 m wide
 says which bodies are near each other: a body looks in its cell and the 26 around, and keeps up to
-20 neighbours. Two bodies are near when they are within 10 cm, plus how far they will close in by
+20 neighbours, or as many as the world was made for: see [below](#how-many-neighbours). Two bodies are near when they are within 10 cm, plus how far they will close in by
 their speeds within the step: so a pair that will meet during the step is found now. How two
 bodies meet depends on their shapes: two boxes by separating axes, with up to 8 points of contact;
 a ball or a capsule at the point of its core nearest the other, with one point or two. The pages of
 the [shapes](./shape-box.md) tell each pair. Two bodies that have not moved by more than 2 mm since their contacts were found keep them as
 they were: in a pile at rest, that is almost every pair. The points are kept as each body sees
 them, so they follow the bodies through the substeps.
+
+## How many neighbours
+
+A body keeps a list of the bodies near it that it can touch, and a set of contacts for each. The
+list is as long for every body, 20 places unless you say otherwise when you make the world, after
+0.2.2 ([decision 118](../decisions/118-how-many-neighbours-a-body-has.md)):
+
+```js
+const world = new World({ neighbours: 64 })
+```
+
+A body that touches more bodies than it has places loses contacts, and nothing says so. What to
+give:
+
+| The scene | `neighbours` |
+| --- | --- |
+| Bodies of about one size: crates, balls, stones | 20, the default. Crates in a heap use 10 to 15. |
+| Long or pointed bodies in a heap: cones, logs, capsules several times longer than wide | 32 |
+| One body much larger than those around it: a tray, a raft, a slab with crates on it | As many as can touch it at once, up to 256 |
+
+A slab 6 m wide on 144 small crates, with 100 more on it, rested 30 cm too high with 20 or 32
+places, and at 0.549 m, where it should, with 48 or more. A crate has room for the slab in its
+list; the slab has not room for every crate.
+
+Each place costs 72 bytes a body, and little time: a step of 120 crates took 4.4 ms with 20 places
+and 5.1 ms with 256 ([chapter 167](../logbook/167-how-many-neighbours.md)). Past 256, make the
+large thing a `Wall` or the ground, not a body.
 
 ## Friction and rolling
 
@@ -155,8 +182,8 @@ shape. `sleepAfter: 0` turns sleep off.
 
 ## Limits, from the code
 
-- A cell of the grid holds 63 bodies, and a body keeps 20 neighbours: past that, a body is not
-  seen.
+- A cell of the grid holds 63 bodies, and a body keeps 20 neighbours unless the world was made
+  with another number: past that, a body is not seen.
 - The grid looks only at the 27 cells around a body's center. Two bodies whose centers are farther
   apart than a cell, 2.2 m, along one axis may then not find each other even when they touch: large
   bodies are at risk. A fixed board 12 m long let the cubes on it fall through

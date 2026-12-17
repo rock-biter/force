@@ -161,4 +161,11 @@ describe('Particles', () => {
     ).toThrow(RangeError)
     expect(new Particles({ positions, velocities: new Float32Array(6) }).velocities).toHaveLength(6)
   })
+
+  it('takes how many neighbours a body can have, and refuses what cannot be', () => {
+    expect(() => new World({ neighbours: 32 })).not.toThrow()
+    expect(() => new World({ neighbours: 3 })).toThrow(RangeError)
+    expect(() => new World({ neighbours: 257 })).toThrow(RangeError)
+    expect(() => new World({ neighbours: 20.5 })).toThrow(RangeError)
+  })
 })

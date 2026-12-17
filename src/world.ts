@@ -98,6 +98,14 @@ export interface WorldOptions {
   contactsPerBody?: number
   /** Groups of bodies solved at once, at most (the colors). Default: 10. */
   colors?: number
+  /**
+   * Neighbours a rigid body can have (decision 118): the bodies near it it can touch at once, a
+   * set of contacts for each. A whole number from 4 to 256. A body that touches more than this
+   * loses contacts: give at least as many as the bodies that can touch the largest one, a slab
+   * on many crates. More cost 72 bytes a body each and a little time. Default: 20, enough for
+   * bodies of about one size.
+   */
+  neighbours?: number
 }
 
 /** What `World.set` changes while the world runs. */
@@ -343,6 +351,10 @@ export class World {
    */
   constructor(options: WorldOptions = {}) {
     // The clock and the gravity first: they refuse numbers that cannot be.
+    const neighbours = options.neighbours ?? 20
+    if (!(Number.isInteger(neighbours) && neighbours >= 4 && neighbours <= 256)) {
+      throw new RangeError(`a body can have from 4 to 256 neighbours, got ${neighbours}`)
+    }
     this.clock = new FixedTimestep(options.step, options.maxStepsPerFrame)
     this.gravity = options.gravity ?? EARTH
     gravityTable(this.gravity)
@@ -604,6 +616,7 @@ export class World {
         iterations: options.iterations,
         pool: options.contactsPerBody,
         colors: options.colors,
+        neighbours: options.neighbours,
         hills: hills !== undefined,
         hulls: hulled,
         // with particles, the bodies keep a second grid where a particle finds those near it
