@@ -5,7 +5,7 @@
 Everything we have met while building FORCE, concepts and sources, and how far we went with each
 one. Use it to look up a term, to find what to read, or to pick what to explore next.
 
-- **426 concepts:** ● 34 studied · ◐ 240 seen · ○ 152 mentioned
+- **426 concepts:** ● 36 studied · ◐ 239 seen · ○ 151 mentioned
 - **276 sources:** ● 15 studied · ◐ 32 seen · ○ 229 mentioned · read by Claude: 157 parts, 51 in full
 
 | | Status | What it means |
@@ -84,7 +84,7 @@ How things move, collide and stay together.
 | ◐ | Contact with the surface of a cloth | A particle that touches a cloth of spheres is pushed along the cloth's normal, not between two centers, so it slides on it as on a sheet and not on an egg tray | Cloth | [077](../logbook/077-the-surface-of-a-cloth.md) |
 | ◐ | Continuous collision detection | Checking the whole path between two steps, so fast objects cannot tunnel through walls | Collision detection | [004](../logbook/004-the-detour.md) |
 | ○ | Convex decomposition | Splitting a concave mesh by itself into a few convex pieces, to make a compound of it; V-HACD is the known tool |  | [131](../logbook/131-the-shapes-of-other-engines.md) |
-| ◐ | Convex hull | The convex shape that wraps a set of points, as plastic shrunk around them: the general convex collider of most engines |  | [131](../logbook/131-the-shapes-of-other-engines.md) |
+| ● | **[Convex hull](convex-hull.md)** | The convex shape that wraps a set of points, as plastic shrunk around them: the general convex collider of most engines |  | [131](../logbook/131-the-shapes-of-other-engines.md) |
 | ◐ | Convex radius | A shape made as a smaller shape grown by a radius: rounded edges, faster and steadier contacts, a little less exact |  | [131](../logbook/131-the-shapes-of-other-engines.md) |
 | ○ | Convexity | A shape with no dents: the segment between any two of its points stays inside. Many collision shortcuts only work for these | Collision detection | [Advanced Character Physics](https://edelkas.github.io/n/files/bib/jakobsen.pdf) |
 | ○ | Cosserat rod | A hair or a rope as a chain of short pieces that each know where they are and which way they are turned, so it can stretch, bend and twist like a real strand |  | [079](../logbook/079-engines-made-by-one-person.md) |
@@ -226,7 +226,7 @@ How things move, collide and stay together.
 | ● | **[Self-collision](self-collision.md)** | Cloth or a soft body hitting itself: with spheres on the vertices, a wall with thin spots and no side | Cloth | [004](../logbook/004-the-detour.md) |
 | ◐ | Semi-fixed timestep | Splitting long frames into steps no longer than a maximum: safer, but steps still differ in length | Fixed timestep | [Fix Your Timestep!](https://gafferongames.com/post/fix_your_timestep/) |
 | ● | **[Semi-implicit Euler](integration.md#semi-implicit-euler)** | Update the velocity first, then move with the new one: a small swap that keeps a spring's energy bounded when the step is small enough | Integration | [004](../logbook/004-the-detour.md) |
-| ◐ | Separating axes | Testing two boxes or other convex shapes along a few directions, such as the axes of their faces: along one where they do not overlap they do not touch, and the one where they overlap least gives the normal of the contact | Narrow phase | [086](../logbook/086-who-moves-whom.md) |
+| ● | **[Separating axes](convex-hull.md#how-it-works)** | Testing two boxes or other convex shapes along a few directions, such as the axes of their faces: along one where they do not overlap they do not touch, and the one where they overlap least gives the normal of the contact | Narrow phase | [086](../logbook/086-who-moves-whom.md) |
 | ◐ | Sequential impulses (PGS) | Applying impulses to one contact or joint at a time, over several rounds: the classic rigid body solver | Iterative solver | [004](../logbook/004-the-detour.md) |
 | ○ | Sewing pattern | The flat pieces a garment is cut from and sewn together: they give its true rest shape, while its 3D shape may be stretched over a body | Rest shape | [080](../logbook/080-from-a-model-to-a-cloth.md) |
 | ◐ | Shape matching | Pulling a group of particles back toward the best rigid fit of their original shape |  | [004](../logbook/004-the-detour.md) |
@@ -456,7 +456,7 @@ The math behind motion: change over time, rotations, numbers on a computer.
 | --- | --- | --- | --- | --- |
 | ○ | Barycentric coordinates | A point described as a mix of the corners around it, with weights that sum to 1, like the interpolation of varyings in a fragment shader |  | [Advanced Character Physics](https://edelkas.github.io/n/files/bib/jakobsen.pdf) |
 | ◐ | Blended normal | The normals of the nearby points of a surface mixed by distance, so that a surface of flat pieces looks, or pushes, as a smooth one |  | [077](../logbook/077-the-surface-of-a-cloth.md) |
-| ○ | Clipping a polygon | Trimming an outline to one side of a line: going round it, corners inside are kept and a new corner is made where a side crosses. Used to find where a face of one box lies over a face of another |  | [089](../logbook/089-crates-that-hold.md) |
+| ◐ | Clipping a polygon | Trimming an outline to one side of a line: going round it, corners inside are kept and a new corner is made where a side crosses. Used to find where a face of one box lies over a face of another |  | [089](../logbook/089-crates-that-hold.md) |
 | ○ | Complexity, O(N) | How the work grows with the number of objects: O(N) doubles when they double, O(N²) becomes four times |  | [Data structures and algorithms for contact detection in numerical simulation of discrete particle systems](https://www2.msm.ctw.utwente.nl/sluding/PAPERS/OgarkoWCPT2010.pdf) |
 | ○ | Conjugate gradient | A way to solve a big system of equations in rounds, where each round avoids undoing the ones before |  | [Advanced Character Physics](https://edelkas.github.io/n/files/bib/jakobsen.pdf) |
 | ○ | Deformation gradient | A 3×3 matrix, written F, that says how a small piece of a solid is stretched, sheared and turned from its rest shape; its determinant is how much the volume changed |  | [[LAB] Squishies](https://casestudies.forged.build/lab-squishies/) |

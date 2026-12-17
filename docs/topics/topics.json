@@ -301,7 +301,9 @@
         "docs/logbook/072-read-to-the-end.md",
         "docs/logbook/098-a-contact-made-in-advance.md",
         "docs/logbook/099-their-fold-on-our-page.md",
-        "docs/logbook/104-a-wall-and-a-ball.md"
+        "docs/logbook/104-a-wall-and-a-ball.md",
+        "docs/logbook/156-a-film-around-points.md",
+        "docs/topics/convex-hull.md"
       ]
     },
     {
@@ -1289,7 +1291,7 @@
         "mentioned": "2026-11-08"
       },
       "partOf": "rigid-body",
-      "citedIn": ["docs/logbook/004-the-detour.md"]
+      "citedIn": ["docs/logbook/004-the-detour.md", "docs/decisions/114-how-a-hull-is-kept.md"]
     },
     {
       "id": "torque",
@@ -1629,7 +1631,9 @@
         "docs/logbook/088-crates-on-the-gpu.md",
         "docs/logbook/089-crates-that-hold.md",
         "docs/logbook/131-the-shapes-of-other-engines.md",
-        "docs/topics/collider-shape.md"
+        "docs/topics/collider-shape.md",
+        "docs/logbook/156-a-film-around-points.md",
+        "docs/topics/convex-hull.md"
       ]
     },
     {
@@ -11024,9 +11028,10 @@
       "title": "Separating axes",
       "summary": "Testing two boxes or other convex shapes along a few directions, such as the axes of their faces: along one where they do not overlap they do not touch, and the one where they overlap least gives the normal of the contact",
       "area": "physics",
-      "status": "seen",
+      "status": "studied",
       "since": {
-        "seen": "2026-12-04"
+        "seen": "2026-12-04",
+        "studied": "2026-12-17"
       },
       "partOf": "narrow-phase",
       "citedIn": [
@@ -11036,9 +11041,12 @@
         "docs/logbook/131-the-shapes-of-other-engines.md",
         "docs/topics/collider-shape.md",
         "docs/logbook/145-a-ground-with-hills.md",
-        "docs/logbook/148-a-crate-on-a-ridge.md"
+        "docs/logbook/148-a-crate-on-a-ridge.md",
+        "docs/logbook/156-a-film-around-points.md",
+        "docs/topics/convex-hull.md"
       ],
-      "code": ["src/shaders/bodies.wgsl"]
+      "code": ["src/shaders/bodies.wgsl"],
+      "page": "docs/topics/convex-hull.md#how-it-works"
     },
     {
       "id": "material-table",
@@ -11221,12 +11229,18 @@
       "title": "Clipping a polygon",
       "summary": "Trimming an outline to one side of a line: going round it, corners inside are kept and a new corner is made where a side crosses. Used to find where a face of one box lies over a face of another",
       "area": "math",
-      "status": "mentioned",
+      "status": "seen",
       "since": {
-        "mentioned": "2026-12-04"
+        "mentioned": "2026-12-04",
+        "seen": "2026-12-17"
       },
       "related": ["contact-manifold"],
-      "citedIn": ["docs/logbook/089-crates-that-hold.md", "avbd-demo3d"],
+      "citedIn": [
+        "docs/logbook/089-crates-that-hold.md",
+        "avbd-demo3d",
+        "docs/logbook/156-a-film-around-points.md",
+        "docs/topics/convex-hull.md"
+      ],
       "code": ["src/shaders/bodies.wgsl"]
     },
     {
@@ -12385,15 +12399,20 @@
       "title": "Convex hull",
       "summary": "The convex shape that wraps a set of points, as plastic shrunk around them: the general convex collider of most engines",
       "area": "physics",
-      "status": "seen",
+      "status": "studied",
       "since": {
-        "seen": "2026-12-07"
+        "seen": "2026-12-07",
+        "studied": "2026-12-17"
       },
       "citedIn": [
         "docs/logbook/131-the-shapes-of-other-engines.md",
-        "docs/topics/collider-shape.md"
+        "docs/topics/collider-shape.md",
+        "docs/logbook/156-a-film-around-points.md",
+        "docs/topics/convex-hull.md",
+        "docs/decisions/114-how-a-hull-is-kept.md"
       ],
-      "related": ["collider-shape", "support-function"]
+      "related": ["collider-shape", "support-function", "separating-axis", "polygon-clipping"],
+      "page": "docs/topics/convex-hull.md"
     },
     {
       "id": "convex-radius",
@@ -12660,7 +12679,9 @@
       "about": ["convex-hull", "separating-axis"],
       "citedIn": [
         "docs/logbook/131-the-shapes-of-other-engines.md",
-        "docs/topics/collider-shape.md"
+        "docs/topics/collider-shape.md",
+        "docs/logbook/156-a-film-around-points.md",
+        "docs/topics/convex-hull.md"
       ],
       "url": "https://github.com/sbobyn/three-avbd/blob/615bfc6/src/avbd3d/hull.ts",
       "claudeRead": "parts"
@@ -12722,7 +12743,9 @@
       "citedIn": [
         "docs/logbook/131-the-shapes-of-other-engines.md",
         "docs/topics/collider-shape.md",
-        "three-avbd-hull-code"
+        "three-avbd-hull-code",
+        "docs/logbook/156-a-film-around-points.md",
+        "docs/topics/convex-hull.md"
       ],
       "url": "https://gdcvault.com/play/1017646/"
     },

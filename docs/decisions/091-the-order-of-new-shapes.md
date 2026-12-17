@@ -24,7 +24,7 @@ Capsules are in every engine but one, and a capsule is a segment with a radius: 
 
 ## Still open
 
-How a hull is stored and how many corners it keeps; whether its pairs and those of meshes get a pass of their own, as in three-avbd; how a mesh finds the triangles near a body. These come after we study convex hulls and meshes together, as the user asked.
+How a hull is stored and how many corners it keeps, and whether its pairs get a pass of their own: settled by [decision 114](./114-how-a-hull-is-kept.md). Whether the pairs of meshes get one, as in three-avbd; how a mesh finds the triangles near a body. These come after we study convex hulls and meshes together, as the user asked.
 
 ## Revisit if
 

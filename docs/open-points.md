@@ -1,6 +1,6 @@
 # Open points
 
-*Updated December 17, 2026 · chapter 155*
+*Updated December 17, 2026 · chapter 156*
 
 Everything we left behind on the way: faults found and not understood, things asked for and not
 built, questions a decision left open. One list, so that nothing is lost between two sessions.
@@ -72,8 +72,12 @@ and never run.
 
 ## Rigid bodies and shapes
 
-- **Convex hulls,** studied together in chat before they are built; then compounds, meshes that do
-  not move, grids of heights ([decision 091](./decisions/091-the-order-of-new-shapes.md)).
+- **Convex hulls,** studied and decided ([chapter 156](./logbook/156-a-film-around-points.md), [decision 114](./decisions/114-how-a-hull-is-kept.md)), not built. To build in
+  four steps: walls, boxes and hulls; balls and capsules; particles; a ground with hills. Before
+  the first: whether a compute shader reads a texture of four floats a texel on the iPhone. To
+  study when the pairs are built: skipping pairs of edges (Gregorius, not opened). Not measured:
+  what a hull costs here. Left open: a scale for each body, `Hull` as a class beside the others.
+  Then compounds and meshes that do not move ([decision 091](./decisions/091-the-order-of-new-shapes.md)); meshes to study together first.
 - **Shapes as classes:** `Box`, `Sphere`, `Capsule`, asked by the user.
 - **Joints:** ragdolls, bodies of several parts. Last on the road.
 - **The hand that grabs:** several hands, a hand on rigid bodies ([decision 093](./decisions/093-a-hand-that-grabs-a-cloth.md)).
@@ -147,6 +151,8 @@ and never run.
 
 ## Closed
 
+- **December 17, 2026, [chapter 156](./logbook/156-a-film-around-points.md).** Convex hulls studied together in chat, and how a hull is
+  kept: [decision 114](./decisions/114-how-a-hull-is-kept.md) accepted by the user.
 - **December 17, 2026, [chapter 155](./logbook/155-one-way-to-write-the-ground.md).** Which of the two ways to write the ground with passes
   of one's own to keep: `ground.compute`, whose function may say it wrote nothing; `ground.texture`
   and `wrote` taken away. [Decision 113](./decisions/113-one-way-to-write-the-ground-with-passes.md) accepted by the user.

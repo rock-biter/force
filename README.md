@@ -102,8 +102,10 @@ ground, or [waves written by a shader](./docs/logbook/150-a-ground-that-waves.md
 [gives way like snow](./docs/logbook/154-a-ground-that-gives-way.md) under the bodies that roll
 on it, which showed and cured two faults on rough ground. Of the two ways of writing such
 passes [one stays](./docs/logbook/155-one-way-to-write-the-ground.md), and a pass can say it
-wrote nothing, so that what lies on the ground can rest. Next, more for the ground, or the next
-shape after capsules. What else is open is in
+wrote nothing, so that what lies on the ground can rest. Then a study, with no code: the
+[convex hull](./docs/logbook/156-a-film-around-points.md), the shape a film takes around a set of
+points, which will stand for cylinders, cones and stones. Next, to build it: first a hull
+against walls, boxes and other hulls. What else is open is in
 [one list](./docs/open-points.md), and the whole story in the [logbook](./docs/README.md).
 
 ## Development
