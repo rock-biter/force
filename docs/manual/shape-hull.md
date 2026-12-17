@@ -84,12 +84,12 @@ heights as one of six boxes, to a tenth of a millimeter; two bars crossed edge o
 
 A hull costs much more than a box, and the more edges it has the more it costs. Nearly all of
 it is in finding the contacts. In a heap of 120 bodies falling together, on an Apple M1 in
-Chrome, that took 0.4 ms a step with boxes, 1.3 ms with cubes made as hulls, 3.3 ms with
-cylinders of 8 sides, 7 ms with cones of 16 sides and 10 ms with cylinders of 16 sides; the rest
-of a step took 4 to 6 ms for all of them
-([chapter 163](../logbook/163-where-the-time-of-a-hull-goes.md)). One run each, with no window:
+Chrome, that took 0.4 ms a step with boxes, 1 ms with cubes made as hulls, 2.4 ms with
+cylinders of 8 sides, 4 ms with cones of 16 sides and 5.5 ms with cylinders of 16 sides; the
+rest of a step took 4 to 6 ms for all of them
+([chapters 163](../logbook/163-where-the-time-of-a-hull-goes.md) to [165](../logbook/165-only-the-edges-that-are-near.md)). One run each, with no window:
 they say which is more, not what your scene will take. Fewer sides cost less: a wheel of 8 sides
-rolls worse and collides three times faster.
+rolls worse and collides twice as fast.
 
 ## Drawing
 

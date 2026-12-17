@@ -12,7 +12,7 @@
 
 **A box as a hull.** The texture of the hulls begins with a cube of half side 1, which a box that meets a hull is taken for, stretched to its half sizes: one code for hull with hull and hull with box. Two boxes keep their own.
 
-**Fewer edges tried.** A pair of edges is tried only if the arcs of their faces cross (Gregorius), which never changes the answer: 0 of 3057 overlapping poses. And only edges with a face that looks at the other solid, which does: 38 of 4096, all more than 10 cm in, by 3.8 cm at most; none of 453 less deep. It tries 42% of the pairs.
+**Fewer edges tried.** A pair of edges is tried only if the arcs of their faces cross (Gregorius), which never changes the answer: 0 of 3057 overlapping poses. And only edges with a face that looks at the other solid, which does: 38 of 4096, all more than 10 cm in, by 3.8 cm at most; none of 453 less deep. It tries 42% of the pairs. Since [chapter 165](../logbook/165-only-the-edges-that-are-near.md), also only edges within the reach of the other solid, a quarter of those: no answer changed in 418 poses under 10 cm, 124 of 3632 deeper, by 5.8 cm at most.
 
 **A tight box for neighbours.** A body has 20 places for neighbours. The box around a cone from its center of mass is 3 m high for a cone of 2: in a heap 95 of 120 had all 20 full. A hull keeps the box that holds it tightly, and a neighbour that lies past one of its faces is left out: then none had more than 18.
 

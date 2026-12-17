@@ -17,6 +17,7 @@ const HULL_VERTICES = 32u; // the most a hull has, as in hull.ts
 const HULL_FACES = 60u; // the most faces 32 vertices can make
 const HULL_EDGES = 90u; // and the most edges
 const HULL_CUT = 64u; // corners an outline can have while it is cut
+const HULL_PAST = 64u; // two numbers a vertex: a bit for each face of the other solid
 
 // The lists of a pair are spread over three functions, hullPair, edgesMeet and facesMeet: a
 // function may hold 8192 bytes of variables and no more, by the rules of the language, and
@@ -92,9 +93,12 @@ fn edgesMeet(
   vb: ptr<function, array<vec3f, HULL_VERTICES>>,
   pa: ptr<function, array<vec4f, HULL_FACES>>,
   pb: ptr<function, array<vec4f, HULL_FACES>>,
+  pastA: ptr<function, array<u32, HULL_PAST>>,
+  pastB: ptr<function, array<u32, HULL_PAST>>,
 ) -> EdgesMet {
-  // Only the edges that look at the other solid are tried: one whose two faces both look away
-  // from where the other is cannot be what touches it. Each solid's edges are sifted into a
+  // Only the edges that look at the other solid and are near it are tried: one whose two faces
+  // both look away from where the other is cannot be what touches it, nor one that is farther
+  // from it than two things that touch within the step can be. Each solid's edges are sifted into a
   // short list first, since what a pair costs is how many times the loops below go round:
   // leaving a round early saves nothing on a GPU, where the threads of a group go together.
   let toB = normalize(offset + vec3f(0, 1e-9, 0));
@@ -104,7 +108,10 @@ fn edgesMeet(
   var edgesA = 0u;
   for (var e = 0u; e < a.edges; e++) {
     let edge = vec4u(hullTexel(a.sides + e));
-    if (max(dot((*pa)[edge.z].xyz, toB), dot((*pa)[edge.w].xyz, toB)) > 0) {
+    // not an edge whose two ends are both past one face of B by more than the reach: the whole
+    // edge is then that far from B, and cannot be what touches it
+    let far = ((*pastA)[2 * edge.x] & (*pastA)[2 * edge.y]) | ((*pastA)[2 * edge.x + 1] & (*pastA)[2 * edge.y + 1]);
+    if (far == 0 && max(dot((*pa)[edge.z].xyz, toB), dot((*pa)[edge.w].xyz, toB)) > 0) {
       ea[edgesA] = packEdge(edge);
       edgesA++;
     }
@@ -112,7 +119,8 @@ fn edgesMeet(
   var edgesB = 0u;
   for (var e = 0u; e < b.edges; e++) {
     let edge = vec4u(hullTexel(b.sides + e));
-    if (min(dot((*pb)[edge.z].xyz, toB), dot((*pb)[edge.w].xyz, toB)) < 0) {
+    let far = ((*pastB)[2 * edge.x] & (*pastB)[2 * edge.y]) | ((*pastB)[2 * edge.x + 1] & (*pastB)[2 * edge.y + 1]);
+    if (far == 0 && min(dot((*pb)[edge.z].xyz, toB), dot((*pb)[edge.w].xyz, toB)) < 0) {
       eb[edgesB] = packEdge(edge);
       // B's two faces are taken turned about, as they are on what is left of A when B is taken
       // away: the direction that turns one into the other is then the same as for B itself
@@ -393,15 +401,22 @@ fn hullPair(
   }
 
   // The faces of A: how far B's nearest vertex is over each. Then those of B over A's vertices.
+  // On the way, for each vertex, the faces of the other solid it is past by more than `reach`,
+  // a bit for each face in two numbers: what `edgesMeet` needs to leave out the edges that are
+  // far from the other solid.
+  var pastA: array<u32, HULL_PAST>;
+  var pastB: array<u32, HULL_PAST>;
   var apartA = -1e30;
   var faceA = 0u;
   for (var f = 0u; f < a.faces; f++) {
     var lowest = 1e30;
     for (var v = 0u; v < b.vertices; v++) {
-      lowest = min(lowest, dot(pa[f].xyz, vb[v]));
+      let high = dot(pa[f].xyz, vb[v]) - pa[f].w;
+      lowest = min(lowest, high);
+      pastB[2 * v + (f >> 5)] |= u32(high > reach) << (f & 31);
     }
-    if (lowest - pa[f].w > apartA) {
-      apartA = lowest - pa[f].w;
+    if (lowest > apartA) {
+      apartA = lowest;
       faceA = f;
     }
   }
@@ -410,10 +425,12 @@ fn hullPair(
   for (var f = 0u; f < b.faces; f++) {
     var lowest = 1e30;
     for (var v = 0u; v < a.vertices; v++) {
-      lowest = min(lowest, dot(pb[f].xyz, va[v]));
+      let high = dot(pb[f].xyz, va[v]) - pb[f].w;
+      lowest = min(lowest, high);
+      pastA[2 * v + (f >> 5)] |= u32(high > reach) << (f & 31);
     }
-    if (lowest - pb[f].w > apartB) {
-      apartB = lowest - pb[f].w;
+    if (lowest > apartB) {
+      apartB = lowest;
       faceB = f;
     }
   }
@@ -422,7 +439,7 @@ fn hullPair(
     return found; // a face has them too far apart to touch within the step
   }
   // The edges: one of A against one of B.
-  let edges = edgesMeet(a, b, offset, &va, &vb, &pa, &pb);
+  let edges = edgesMeet(a, b, offset, &va, &vb, &pa, &pb, &pastA, &pastB);
   if (edges.apart > reach) {
     return found;
   }

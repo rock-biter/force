@@ -111,7 +111,7 @@ It is built: [a hull made from points](./docs/logbook/158-a-hull-from-points.md)
 [meets other hulls and boxes](./docs/logbook/160-hull-against-hull.md), with a
 [demo](./examples/hulls/main.ts). It meets [balls, capsules, particles and hills](./docs/logbook/161-a-hull-against-the-rest.md)
 too, and [one demo](./docs/logbook/162-all-together.md) has every rigid shape and loose particles in one world. A hull of 16 sides still costs much more than a box:
-[where the time goes](./docs/logbook/163-where-the-time-of-a-hull-goes.md) is measured, and two cures are in. What else is open is in
+[where the time goes](./docs/logbook/163-where-the-time-of-a-hull-goes.md) is measured, and three cures are in: its contacts cost a third of what they did. What else is open is in
 [one list](./docs/open-points.md), and the whole story in the [logbook](./docs/README.md).
 
 ## Development
