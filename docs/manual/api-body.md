@@ -180,7 +180,7 @@ nothing to do with `world.prepare`.
 
 ## Limits in 0.2.2
 
-- Three shapes: boxes, balls and capsules, the last from 0.2.1. After 0.2.2, convex hulls, which still meet balls, capsules, particles and a ground with hills as the box around them ([convex hulls](./shape-hull.md#limits)). No joints yet.
+- Three shapes: boxes, balls and capsules, the last from 0.2.1. After 0.2.2, [convex hulls](./shape-hull.md#limits). No joints yet.
 - A body finds 20 neighbours at most (`LINKS`), the bodies near it it can touch.
 - A body keeps the [material](./api-material.md) it was made with: `reset` does not change it.
 - Bodies meet particles in a world made with `particles`: see [Particles meet bodies](./particles-meet-bodies.md).

@@ -1,6 +1,6 @@
 # Open points
 
-*Updated December 17, 2026 · chapter 160*
+*Updated December 17, 2026 · chapter 161*
 
 Everything we left behind on the way: faults found and not understood, things asked for and not
 built, questions a decision left open. One list, so that nothing is lost between two sessions.
@@ -79,13 +79,20 @@ and never run.
 - **What a hull costs:** 14 to 17 ms a step for 120 cones or cylinders falling, 4 for boxes, one
   run each on the Mac. A pass of their own for pairs with a hull, one thread a pair: for the user
   to decide. Reading from a texture against a buffer: not measured.
-- **A hull is still the box around it** against a ball, a capsule, a particle and a ground with
-  hills: three steps to come. Its inertia as the particles see it is that box's too.
+- **[Decision 117](./decisions/117-a-hull-against-the-rest.md), accepted:** a hull against balls and capsules by the nearest
+  point, against particles by its planes, on a ground with hills by 8 vertices ([chapter 161](./logbook/161-a-hull-against-the-rest.md)).
+  A capsule against a hull is the costliest pair: 31 ms a step for a heap of 120 with capsules.
+  The ridges of the ground are not tried against a hull. A particle of a cloth with a thickness
+  leaves a hull along the hull's face.
 - **Hulls, not done or not tried:** a phone; a hull thin as a splinter; a scale for each body;
   `Hull.cylinder`, `Hull.cone`; a simplification that loses less than a fifth of a ball; a hull
   given to a world started with none; a live example in the manual; the sifting of edges, which
   changes the answer in deep overlaps; the names of points made by a cut, which change from step
-  to step; one pyramid of 200 asleep 2 mm in the floor.
+  to step; one pyramid of 200 asleep 2 mm in the floor, one 4 mm in a ground of heights.
+- **A check that should change nothing made crates fall through a ground that moves,** in the
+  code boxes and hulls share on a ground with hills: found by the user in the demos, cured by
+  moving it, not understood ([chapter 161](./logbook/161-a-hull-against-the-rest.md)). After a change to a shader that old shapes run,
+  the old demos are run again with no screen and their bodies counted under the ground.
 - **Deep heaps of round things creep and do not sleep:** 120 capsules, cones or cylinders still
   move at a few cm/s after 20 s; up to 32 cylinders sleep ([chapter 160](./logbook/160-hull-against-hull.md)).
 - **Chrome lets a function hold more than 8192 bytes of variables, Safari does not:** a shader
@@ -164,6 +171,8 @@ and never run.
 
 ## Closed
 
+- **December 17, 2026, [chapter 161](./logbook/161-a-hull-against-the-rest.md).** A hull against balls, capsules, particles and a ground
+  with hills: no longer the box around it.
 - **December 17, 2026, [chapters 159](./logbook/159-a-hull-on-the-floor.md) and [160](./logbook/160-hull-against-hull.md).** A body with a convex hull, against walls, boxes and
   other hulls; a demo of hulls.
 - **December 17, 2026, [chapter 158](./logbook/158-a-hull-from-points.md).** How a hull is written by who uses the engine: [decision 115](./decisions/115-a-hull-from-points.md)

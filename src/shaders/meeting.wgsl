@@ -96,6 +96,44 @@ const PUSH_UNITS = 100000.0; // as in bodies.wgsl
 const BOX = 0.0;
 const BALL = 1.0;
 const CAPSULE = 2.0;
+// A convex hull (decision 114): this plus the texel where it starts in the texture `hulls`.
+const HULL = 3.0;
+// Whether the world has a hull: particle-pipelines.ts writes `true` here for one that has. In a
+// world with none nothing below reads the texture, which is then one row of nothing.
+const HULLS = false;
+const HULL_WIDE = 256u; // texels across the texture of the hulls, as in bodies.wgsl
+const HULL_HEAD = 4u; // texels a hull starts with before its vertices
+// The hulls, as bodies.wgsl has them: a hull that starts at texel s has in s how many vertices
+// and faces it has, in s + 1 its moments for 1 kg, and after its vertices the planes of its
+// faces.
+@group(1) @binding(0) var hulls: texture_2d<f32>;
+
+/** A texel of the texture of the hulls, by its number. */
+fn hullTexel(k: u32) -> vec4f {
+  return textureLoad(hulls, vec2u(k % HULL_WIDE, k / HULL_WIDE), 0);
+}
+
+/**
+ * How a point stands to a hull, as the hull sees it: in xyz the way out, in w how far out the
+ * point is, below 0 inside. By the planes of its faces alone: the face the point is farthest
+ * over, or least deep under. Right over a face; near an edge or a corner the hull is taken as
+ * what its planes enclose a hair wider, sharp where a true distance would be round, which for
+ * a particle is a few parts of its radius. One read a face: a particle meets many bodies.
+ */
+fn outOfHull(shape: f32, local: vec3f) -> vec4f {
+  let start = u32(shape - HULL);
+  let head = vec4u(hullTexel(start));
+  let planes = start + HULL_HEAD + head.x;
+  var best = vec4f(0, 1, 0, -1e30);
+  for (var f = 0u; f < head.y; f++) {
+    let plane = hullTexel(planes + f);
+    let high = dot(plane.xyz, local) - plane.w;
+    if (high > best.w) {
+      best = vec4f(plane.xyz, high);
+    }
+  }
+  return best;
+}
 
 /** How hard a capsule is to turn about its own axes: as capsuleMoments in bodies.wgsl. */
 fn capsuleMoments(mass: f32, radius: f32, length: f32) -> vec3f {
@@ -111,6 +149,9 @@ fn capsuleMoments(mass: f32, radius: f32, length: f32) -> vec3f {
 
 /** How hard a body is to turn about each of its own axes: as momentsOf in bodies.wgsl. */
 fn momentsOf(body: Body) -> vec3f {
+  if (HULLS && body.shape >= HULL) {
+    return body.mass * hullTexel(u32(body.shape - HULL) + 1).xyz;
+  }
   if (body.shape == BALL) {
     return vec3f(0.4 * body.mass * body.half.x * body.half.x);
   }
@@ -172,6 +213,9 @@ fn count(@builtin(global_invocation_id) id: vec3u) {
     if (bodies[j].shape == BALL || bodies[j].shape == CAPSULE) {
       far = length(local - coreNear(local, bodies[j])) - half.x;
     }
+    if (HULLS && bodies[j].shape >= HULL) {
+      far = outOfHull(bodies[j].shape, local).w;
+    }
     if (far < radius) {
       atomicAdd(&pushes[j * 8 + 7], 1);
       // A body asleep is held up by the particles under it, and hit by those that fall on it:
@@ -230,7 +274,17 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
     if (rounded && fromCenter >= both) {
       continue; // clear of the ball
     }
-    if (!rounded && ((!ofCloth && far >= radius) || (ofCloth && any(abs(local) >= reach)))) {
+    // A hull: by the planes of its faces, for a particle of a cloth too.
+    let hulled = HULLS && body.shape >= HULL;
+    var fromHull = vec4f();
+    if (hulled) {
+      fromHull = outOfHull(body.shape, local);
+      if (fromHull.w >= radius) {
+        continue; // clear of the hull
+      }
+    }
+    let boxed = !rounded && !hulled;
+    if (boxed && ((!ofCloth && far >= radius) || (ofCloth && any(abs(local) >= reach)))) {
       continue; // clear of the body
     }
     // The way out, as the body sees it, and how far the particle is in.
@@ -249,6 +303,11 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
         overlap = -along + sqrt(max(along * along - fromCenter * fromCenter + both * both, 0));
       }
       nearest = core + out * body.half.x;
+    } else if (hulled) {
+      // out along the face it is farthest over, or least deep under
+      out = fromHull.xyz;
+      overlap = radius - fromHull.w;
+      nearest = local - out * fromHull.w;
     } else if (ofCloth) {
       // Along the cloth's normal, away from the body's center: as far as it takes to leave the
       // body's box, grown by the particle's radius.

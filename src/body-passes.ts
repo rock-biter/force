@@ -666,6 +666,8 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
     },
     /** Whether the passes were made for hulls. */
     hulls: options.hulls === true,
+    /** The texture of the hulls, as it is now: another after `setHulls` needed more room. */
+    hullsTexture: () => hulls,
     /** How much a ball resists rolling: 0 is not at all. */
     setRolling(rolling: number) {
       device.queue.writeBuffer(params, 44, new Float32Array([rolling]))

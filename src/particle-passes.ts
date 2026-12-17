@@ -115,7 +115,7 @@ export interface ParticlePassesOptions {
   meeting?: {
     crates: Pick<
       BodyPasses,
-      'coverCells' | 'buffer' | 'cover' | 'pushes' | 'record' | 'setSubsteps'
+      'coverCells' | 'buffer' | 'cover' | 'pushes' | 'record' | 'setSubsteps' | 'hullsTexture'
     >
     /** Half the side and the height of the box meeting.wgsl keeps a particle in, in meters. */
     box: readonly [half: number, height: number]
@@ -588,6 +588,25 @@ export function makeParticlePasses(
       ]),
     )
   }
+  // The second group of the two passes that meet the bodies: the texture of the hulls, made
+  // again when the bodies have another. In a world with no hull too, where it is one row of
+  // nothing: the shader names the texture, so the layout of its passes asks for it.
+  let hullsBound: GPUTexture | undefined
+  let hullGroups: { counting: GPUBindGroup; meeting: GPUBindGroup } | undefined
+  const hullsNow = () => {
+    if (!meeting || !meetingKit) return undefined
+    const texture = meeting.crates.hullsTexture()
+    if (texture !== hullsBound || !hullGroups) {
+      hullsBound = texture
+      const of = (p: GPUComputePipeline) =>
+        device.createBindGroup({
+          layout: p.getBindGroupLayout(1),
+          entries: [{ binding: 0, resource: texture.createView() }],
+        })
+      hullGroups = { counting: of(meetingKit.counting), meeting: of(meetingKit.pipeline) }
+    }
+    return hullGroups
+  }
   // The passes run over the particles in the world (decision 087); predict and the book over
   // `rows`, all of them in the steps after some came or left.
   let workgroups = Math.ceil(present / 64)
@@ -723,8 +742,21 @@ export function makeParticlePasses(
         // Then the particles and the crates push each other, and the crates are solved, holding
         // to where the particles left them (decision 053). The particles finish after.
         if (meetingKit && meetingGroups && countingGroups && cratePasses) {
-          dispatch('crates', meetingKit.counting, countingGroups[end])
-          dispatch('crates', meetingKit.pipeline, meetingGroups[end])
+          const withHulls = hullsNow()
+          dispatch(
+            'crates',
+            meetingKit.counting,
+            countingGroups[end],
+            workgroups,
+            withHulls?.counting,
+          )
+          dispatch(
+            'crates',
+            meetingKit.pipeline,
+            meetingGroups[end],
+            workgroups,
+            withHulls?.meeting,
+          )
           whole?.end()
           cratePasses.substepSolve()
           if (last) cratePasses.stepEnd()

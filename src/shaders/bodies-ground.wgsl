@@ -208,9 +208,61 @@ fn findGround(i: u32) {
     let reach = MARGIN + length(body.velocity) * params.step;
     // Its corners, each a sphere of no radius: within `reach` of the ground, or under it. As for
     // a capsule: what each touches first, then the slopes that are kept.
+    // A hull (decision 114): in the place of the corners, 8 of its vertices, each known by its
+    // number. The ridges of the ground are not tried against it.
+    let hulled = HULLS && body.shape >= HULL;
+    var locals: array<vec3f, 8>;
+    var names: array<u32, 8>;
+    for (var k = 0u; k < 8u; k++) {
+      locals[k] = cornerOf(k, body.half);
+      names[k] = k;
+    }
+    if (hulled) {
+      // As on a wall: the lowest vertex; then, of those about as low, the farthest out along
+      // five directions on the level, which are what it stands on; then two more of any height.
+      // By how high they are, not by how near the ground: a ground with hills is found after.
+      let start = hullOf(body.shape);
+      let vertices = u32(hullTexel(start).x);
+      var chosen: array<u32, 8>;
+      var most: array<f32, 8>;
+      var ways: array<vec3f, 8>;
+      for (var k = 0u; k < 8u; k++) {
+        chosen[k] = 0u;
+        most[k] = -1e30;
+        let angle = 0.3 + f32(k) * 1.2566371 + select(0.0, 0.6, k >= 6);
+        ways[k] = vec3f(cos(angle), 0.0, sin(angle));
+      }
+      for (var v = 0u; v < vertices; v++) {
+        let height = rotate(body.turn, hullTexel(start + HULL_HEAD + v).xyz).y;
+        if (-height > most[0]) {
+          most[0] = -height;
+          chosen[0] = v;
+        }
+      }
+      for (var v = 0u; v < vertices; v++) {
+        let turned = rotate(body.turn, hullTexel(start + HULL_HEAD + v).xyz);
+        let level = turned.y < -most[0] + HULL_LEVEL;
+        for (var k = 1u; k < 8u; k++) {
+          let out = dot(turned, ways[k]);
+          if (out > most[k] && (level || k >= 6)) {
+            most[k] = out;
+            chosen[k] = v;
+          }
+        }
+      }
+      for (var k = 0u; k < 8u; k++) {
+        // a vertex taken twice counts once: the second time it has no name, and gives no contact
+        var twice = false;
+        for (var o = 0u; o < k; o++) {
+          twice = twice || chosen[o] == chosen[k];
+        }
+        names[k] = select(chosen[k], NONE, twice);
+        locals[k] = hullTexel(start + HULL_HEAD + chosen[k]).xyz;
+      }
+    }
     var found: array<Touches, 8>;
     for (var k = 0u; k < 8u; k++) {
-      found[k] = groundTouches(body.position + rotate(body.turn, cornerOf(k, body.half)), reach);
+      found[k] = groundTouches(body.position + rotate(body.turn, locals[k]), reach);
     }
     let deepest = slopesKept(&found, 8u);
     var places: array<u32, 5>;
@@ -227,7 +279,10 @@ fn findGround(i: u32) {
       }
     }
     for (var k = 0u; k < 8u; k++) {
-      let local = cornerOf(k, body.half);
+      if (names[k] == NONE) {
+        continue; // a vertex of a hull taken twice
+      }
+      let local = locals[k];
       let corner = body.position + rotate(body.turn, local);
       for (var m = 0u; m < found[k].count; m++) {
         let touch = found[k].list[m];
@@ -236,13 +291,13 @@ fn findGround(i: u32) {
           continue;
         }
         let n = counts[place];
-        if (n > 0u && setKeys[place][n - 1u] == k) {
+        if (n > 0u && setKeys[place][n - 1u] == names[k]) {
           continue; // this corner is on that slope already, by a touch a few degrees from this one
         }
         if (n == 0u) {
           lifts[place] = groundRise(corner) * touch.normal.y;
         }
-        setKeys[place][n] = k;
+        setKeys[place][n] = names[k];
         setA[place][n] = local;
         setB[place][n] = corner - touch.normal * (reach - touch.overlap + lifts[place]);
         counts[place] = n + 1u;
@@ -256,7 +311,9 @@ fn findGround(i: u32) {
     let far = vec2i(floor((body.position.xz + spread.xz - ground.origin) / ground.cell));
     let high = min(min(far, vec2i(ground.size) - 2), low + BOX_SPAN - 1);
     let room = body.half + reach;
-    for (var row = low.y; row <= high.y; row++) {
+    // no rows at all for a hull: its faces are not those of the box around it
+    let rows = select(high.y, low.y - 1, hulled);
+    for (var row = low.y; row <= rows; row++) {
       for (var column = low.x; column <= high.x; column++) {
         let square = vec2i(column, row);
         let a = groundPoint(square);

@@ -462,3 +462,188 @@ fn hullPair(
   }
   return found;
 }
+
+const HULL_CORNERS = 192u; // corners the faces of a hull have in all, at most: 60 faces of 3
+
+// The point of a hull nearest a point: where it is, how far, the way out of the hull there,
+// and the face it is on or under.
+struct NearHull {
+  point: vec3f,
+  gap: f32, // below 0 for a point inside the hull
+  out: vec3f,
+  face: u32,
+}
+
+/**
+ * The point of a hull nearest `p`, all as the hull sees it. Outside, it lies on a face that
+ * looks at the point: straight under it, or on the rim of the face if that is past a side.
+ * Inside, the point is brought out through the face it is least deep under.
+ */
+fn nearHull(
+  p: vec3f,
+  faces: u32,
+  verts: ptr<function, array<vec3f, HULL_VERTICES>>,
+  planes: ptr<function, array<vec4f, HULL_FACES>>,
+  rings: ptr<function, array<vec2u, HULL_FACES>>,
+  corners: ptr<function, array<u32, HULL_CORNERS>>,
+) -> NearHull {
+  var inside: NearHull;
+  inside.gap = -1e30;
+  var outside: NearHull;
+  outside.gap = 1e30;
+  for (var f = 0u; f < faces; f++) {
+    let plane = (*planes)[f];
+    let high = dot(plane.xyz, p) - plane.w;
+    if (high > inside.gap) {
+      inside = NearHull(p - plane.xyz * high, high, plane.xyz, f);
+    }
+    // The point straight under p on the face; or, past a side of it, the nearest on its rim.
+    var best = p - plane.xyz * high;
+    var least = 1e30;
+    var past = false;
+    let ring = (*rings)[f];
+    for (var k = 0u; k < ring.y; k++) {
+      let here = (*verts)[(*corners)[ring.x + k]];
+      let along = (*verts)[(*corners)[ring.x + (k + 1) % ring.y]] - here;
+      if (dot(cross(along, plane.xyz), p - here) > 0) {
+        past = true;
+        let on = here + along * clamp(dot(p - here, along) / dot(along, along), 0.0, 1.0);
+        let far = distance(p, on);
+        if (far < least) {
+          least = far;
+          best = on;
+        }
+      }
+    }
+    let far = select(high, least, past);
+    if (high > 0 && far < outside.gap) {
+      outside = NearHull(best, far, plane.xyz, f);
+    }
+  }
+  if (inside.gap <= 0) {
+    return inside;
+  }
+  if (outside.gap > 0.000001) {
+    outside.out = (p - outside.point) / outside.gap;
+  }
+  return outside;
+}
+
+/**
+ * How a ball or a capsule meets a hull: the point of its core nearest the hull, or deepest in
+ * it, found by narrowing a range along the core as against a box, since the distance from a
+ * convex shape along a straight line falls and then rises. A capsule that lies along a face of
+ * the hull gets a contact at each end of the stretch of its core over that face. Gives the
+ * normal of the set, from B to A, and how many points.
+ */
+fn roundHull(
+  rounded: u32,
+  hulled: u32,
+  roundIsA: bool,
+  reach: f32,
+  keys: ptr<function, array<u32, POINTS>>,
+  pointsA: ptr<function, array<vec3f, POINTS>>,
+  pointsB: ptr<function, array<vec3f, POINTS>>,
+) -> Found {
+  let solid = solidOf(hulled);
+  var verts: array<vec3f, HULL_VERTICES>;
+  var planes: array<vec4f, HULL_FACES>;
+  var rings: array<vec2u, HULL_FACES>;
+  var corners: array<u32, HULL_CORNERS>;
+  for (var v = 0u; v < solid.vertices; v++) {
+    verts[v] = hullTexel(solid.start + HULL_HEAD + v).xyz;
+  }
+  var all = 0u;
+  for (var f = 0u; f < solid.faces; f++) {
+    planes[f] = hullTexel(solid.planes + f);
+    let ring = vec4u(hullTexel(solid.loops + f));
+    rings[f] = vec2u(ring.x, min(ring.y, HULL_VERTICES));
+    all = max(all, ring.x + ring.y);
+  }
+  all = min(all, HULL_CORNERS);
+  for (var k = 0u; k < all; k += 4) {
+    let four = vec4u(hullTexel(solid.corners + k / 4));
+    corners[k] = four.x;
+    corners[min(k + 1, HULL_CORNERS - 1)] = four.y;
+    corners[min(k + 2, HULL_CORNERS - 1)] = four.z;
+    corners[min(k + 3, HULL_CORNERS - 1)] = four.w;
+  }
+
+  let core = coreOf(rounded);
+  let radius = bodies[rounded].half.x;
+  let turn = bodies[hulled].turn;
+  let back = conjugate(turn);
+  let center = rotate(back, bodies[rounded].position - bodies[hulled].position);
+  let axis = rotate(back, rotate(bodies[rounded].turn, UP));
+  let p = center - axis * core;
+  let d = axis * (2 * core);
+  var low = 0.0;
+  var high = 1.0;
+  for (var k = 0u; k < select(STEPS, 0u, core == 0); k++) {
+    let one = high - (high - low) * GOLDEN;
+    let two = low + (high - low) * GOLDEN;
+    let gapOne = nearHull(p + d * one, solid.faces, &verts, &planes, &rings, &corners).gap;
+    let gapTwo = nearHull(p + d * two, solid.faces, &verts, &planes, &rings, &corners).gap;
+    if (gapOne < gapTwo) {
+      high = two;
+    } else {
+      low = one;
+    }
+  }
+  let t = (low + high) / 2;
+  let near = nearHull(p + d * t, solid.faces, &verts, &planes, &rings, &corners);
+  var out = near.out;
+
+  // A capsule along a face that looks almost straight at it: the stretch of its core over the
+  // face, between the sides of the face, gives a contact at each end.
+  let facing = planes[near.face];
+  var ts = vec2f(t);
+  var count = 1u;
+  if (core > 0 && dot(out, facing.xyz) > FACING) {
+    var first = 0.0;
+    var last = 1.0;
+    let ring = rings[near.face];
+    for (var k = 0u; k < ring.y; k++) {
+      let here = verts[corners[ring.x + k]];
+      let side = cross(verts[corners[ring.x + (k + 1) % ring.y]] - here, facing.xyz);
+      // how far past this side the core is at its start, and how fast it goes past it
+      let start = dot(side, p - here);
+      let speed = dot(side, d);
+      if (abs(speed) < 0.000000001) {
+        if (start > 0) {
+          last = -1.0; // the core runs beside the face, never over it
+        }
+      } else if (speed > 0) {
+        last = min(last, -start / speed);
+      } else {
+        first = max(first, -start / speed);
+      }
+    }
+    if (last - first > 0.001 && t > first - 0.01 && t < last + 0.01) {
+      ts = vec2f(first, last);
+      count = 2u;
+      out = facing.xyz;
+    }
+  }
+  var total = 0u;
+  for (var k = 0u; k < count; k++) {
+    let at = p + d * ts[k];
+    var onHull = near.point;
+    var apart = near.gap - radius;
+    if (count == 2u) {
+      // straight under the point of the core, on the face
+      let height = dot(at, facing.xyz) - facing.w;
+      onHull = at - facing.xyz * height;
+      apart = height - radius;
+    }
+    if (apart <= reach) {
+      let ofCore = vec3f(0, ts[k] * 2 * core - core, 0);
+      (*keys)[total] = BALL_KEY + k;
+      (*pointsA)[total] = select(onHull, ofCore, roundIsA);
+      (*pointsB)[total] = select(ofCore, onHull, roundIsA);
+      total++;
+    }
+  }
+  let normal = rotate(turn, out); // out of the hull, toward the rounded body
+  return Found(select(-normal, normal, roundIsA), total);
+}

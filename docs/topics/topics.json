@@ -11869,7 +11869,8 @@
         "docs/logbook/151-a-ground-that-carries.md",
         "docs/logbook/152-passes-of-ones-own.md",
         "docs/logbook/153-two-demos.md",
-        "docs/logbook/155-one-way-to-write-the-ground.md"
+        "docs/logbook/155-one-way-to-write-the-ground.md",
+        "docs/logbook/161-a-hull-against-the-rest.md"
       ],
       "code": [
         "src/ground.ts",
@@ -12429,11 +12430,18 @@
         "docs/decisions/115-a-hull-from-points.md",
         "docs/logbook/159-a-hull-on-the-floor.md",
         "docs/logbook/160-hull-against-hull.md",
-        "docs/decisions/116-how-a-hull-meets-things.md"
+        "docs/decisions/116-how-a-hull-meets-things.md",
+        "docs/logbook/161-a-hull-against-the-rest.md",
+        "docs/decisions/117-a-hull-against-the-rest.md"
       ],
       "related": ["collider-shape", "support-function", "separating-axis", "polygon-clipping"],
       "page": "docs/topics/convex-hull.md",
-      "code": ["src/hull.ts", "src/shaders/bodies-hulls.wgsl"]
+      "code": [
+        "src/hull.ts",
+        "src/shaders/bodies-hulls.wgsl",
+        "src/shaders/meeting.wgsl",
+        "src/shaders/bodies-ground.wgsl"
+      ]
     },
     {
       "id": "gauss-map-edge-pruning",

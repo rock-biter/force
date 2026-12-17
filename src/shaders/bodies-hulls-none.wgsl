@@ -10,3 +10,15 @@ fn hullPair(
 ) -> Found {
   return Found(vec3f(), 0u);
 }
+
+fn roundHull(
+  rounded: u32,
+  hulled: u32,
+  roundIsA: bool,
+  reach: f32,
+  keys: ptr<function, array<u32, POINTS>>,
+  pointsA: ptr<function, array<vec3f, POINTS>>,
+  pointsB: ptr<function, array<vec3f, POINTS>>,
+) -> Found {
+  return Found(vec3f(), 0u);
+}

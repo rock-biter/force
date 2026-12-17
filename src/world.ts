@@ -667,7 +667,7 @@ export class World {
         throw new RangeError(`the cloths of a world have one thickness, got ${thick.join(', ')}`)
       }
       const surfaced = thick.length > 0
-      const key = `${sized}:${springing}:${surfaced}:${hills !== undefined}`
+      const key = `${sized}:${springing}:${surfaced}:${hills !== undefined}:${hulled}`
       if (!this.kit || this.kitKey !== key) {
         this.kit = await makeParticlePipelines(device, {
           sizes: sized,
@@ -677,6 +677,7 @@ export class World {
           surface: surfaced,
           meeting: true,
           hills: hills !== undefined,
+          hulls: hulled,
         })
         this.kitKey = key
         still()

@@ -70,6 +70,10 @@ apart. Then a face of one is cut along the outline of a face of the other, and t
 are the points of contact, 8 at most; or two edges give the one point where they pass nearest.
 On a wall or the floor, a hull touches with its vertices.
 
+A ball or a capsule meets a hull at the point of the hull nearest its core, on a face, an edge
+or a corner: a ball set on the ridge of a roof rests a radius above the ridge. A capsule lying
+along a face gets a contact at each end, as on a [box](./shape-capsule.md#one-contact-or-two).
+
 In the tests of [chapters 159](../logbook/159-a-hull-on-the-floor.md) and
 [160](../logbook/160-hull-against-hull.md): a cylinder lying on the floor rested at 0.4904 m, as
 a prism of 16 sides of radius 0.5 m must; a tower of six cubes made as hulls stood at the same
@@ -94,8 +98,12 @@ in the row are those of the box around the hull, measured from its center of mas
 
 ## Limits
 
-- **Against a ball, a capsule, particles and a ground with hills, a hull is still met as the box
-  around it.** A ball rests on the air beside a cone. These pairs are to come.
+- **A particle meets a hull by the planes of its faces:** right over a face, and near an edge or
+  a corner as if the hull were sharp there and a hair wider, by a part of the particle's radius.
+- **On a ground with hills a hull touches with 8 of its vertices,** and does not feel a ridge of
+  the ground between them: on a ground rough at the scale of the hull it can sink onto a ridge.
+- **A capsule against a hull is the costliest pair:** a heap of 120 balls, capsules and hulls
+  took 31 ms a step on an Apple M1.
 - **A world started with no hull cannot take one later:** add or `prepare` a body with a hull
   before `init`, or `reshape` throws.
 - All the bodies that share a hull are the same size: no scale for each body yet.

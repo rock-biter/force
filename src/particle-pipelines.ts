@@ -52,6 +52,8 @@ export interface ParticlePipelinesOptions {
   drift?: boolean
   /** Rigid bodies among the particles: the two passes where they push each other (meeting.wgsl). */
   meeting?: boolean
+  /** Convex hulls among those bodies (decision 114): the passes of `meeting` read their texture. */
+  hulls?: boolean
   /**
    * A ground with hills (decision 104): the rounds, the levels and finish read its heights from
    * a texture (ground.wgsl), and a scene must then give them. Default: none, and nothing is read.
@@ -184,7 +186,10 @@ fn repeated(home: vec3i, offset: vec3i, slots: u32) -> bool {
   // With cloths: the hand that drags them. It stands alone too.
   const grab = CLOTH ? await alone(grabCode) : undefined
   // Where the particles and the rigid bodies push each other: one shader, two passes.
-  const meetCode = meetingCode
+  const meetCode = meetingCode.replace(
+    'const HULLS = false;',
+    `const HULLS = ${options.hulls ? 'true' : 'false'};`,
+  )
   const entry = (entryPoint: string) =>
     device.createComputePipelineAsync({
       layout: 'auto',
@@ -232,6 +237,8 @@ fn repeated(home: vec3i, offset: vec3i, slots: u32) -> bool {
     surface: SURFACE,
     /** Whether the rounds, the levels and finish read the heights of a ground with hills. */
     hills: HILLS,
+    /** Whether the passes that meet rigid bodies read the texture of the hulls. */
+    hulls: options.hulls === true,
     grab,
     meeting,
     normals,

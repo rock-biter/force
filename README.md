@@ -109,8 +109,8 @@ points, which will stand for cylinders, cones and stones, and a
 It is built: [a hull made from points](./docs/logbook/158-a-hull-from-points.md), which
 [falls on a floor](./docs/logbook/159-a-hull-on-the-floor.md) and
 [meets other hulls and boxes](./docs/logbook/160-hull-against-hull.md), with a
-[demo](./examples/hulls/main.ts). A hull of 16 sides costs up to 4 times a box. Next, to lower that cost, and
-hulls against balls, capsules and particles. What else is open is in
+[demo](./examples/hulls/main.ts). It meets [balls, capsules, particles and hills](./docs/logbook/161-a-hull-against-the-rest.md)
+too. A hull of 16 sides costs up to 4 times a box: next, to measure where that goes and lower it. What else is open is in
 [one list](./docs/open-points.md), and the whole story in the [logbook](./docs/README.md).
 
 ## Development

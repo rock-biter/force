@@ -1527,9 +1527,17 @@ fn find(@builtin(global_invocation_id) id: vec3u) {
       if (roundA && roundB) {
         found = roundPair(i, j, reach, &keys, &pointsA, &pointsB);
       } else if (roundA) {
-        found = roundBox(i, j, true, reach, &keys, &pointsA, &pointsB);
+        if (HULLS && bodies[j].shape >= HULL) {
+          found = roundHull(i, j, true, reach, &keys, &pointsA, &pointsB);
+        } else {
+          found = roundBox(i, j, true, reach, &keys, &pointsA, &pointsB);
+        }
       } else {
-        found = roundBox(j, i, false, reach, &keys, &pointsA, &pointsB);
+        if (hullA) {
+          found = roundHull(j, i, false, reach, &keys, &pointsA, &pointsB);
+        } else {
+          found = roundBox(j, i, false, reach, &keys, &pointsA, &pointsB);
+        }
       }
       keepSet(block, found.normal, found.total, lighterOf(bodies[i].mass, bodies[j].mass), true, &keys, &pointsA, &pointsB);
       continue;
