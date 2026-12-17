@@ -60,6 +60,11 @@
     "text": "Cylinders, cones, stones and solids of twelve faces fall with crates in a heap: each is a convex hull, the shape a film takes around a set of points. Push them with a ball."
   },
   {
+    "id": "all-together",
+    "title": "All together",
+    "text": "Every rigid body the engine has and loose particles in one world: crates, balls, capsules and convex hulls fall on a heap of particles, all pushing each other."
+  },
+  {
     "id": "cloth-cover",
     "title": "A cloth over a pile",
     "text": "Rigid crates, capsules and balls fall in a pile, then a cloth falls on it and covers it. Push them with a ball, and change the cloth's size, weight and stiffness."

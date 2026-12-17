@@ -110,7 +110,7 @@ It is built: [a hull made from points](./docs/logbook/158-a-hull-from-points.md)
 [falls on a floor](./docs/logbook/159-a-hull-on-the-floor.md) and
 [meets other hulls and boxes](./docs/logbook/160-hull-against-hull.md), with a
 [demo](./examples/hulls/main.ts). It meets [balls, capsules, particles and hills](./docs/logbook/161-a-hull-against-the-rest.md)
-too. A hull of 16 sides costs up to 4 times a box: next, to measure where that goes and lower it. What else is open is in
+too, and [one demo](./docs/logbook/162-all-together.md) has every rigid shape and loose particles in one world. A hull of 16 sides costs up to 4 times a box: next, to measure where that goes and lower it. What else is open is in
 [one list](./docs/open-points.md), and the whole story in the [logbook](./docs/README.md).
 
 ## Development

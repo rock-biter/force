@@ -1,6 +1,6 @@
 # Open points
 
-*Updated December 17, 2026 · chapter 161*
+*Updated December 17, 2026 · chapter 162*
 
 Everything we left behind on the way: faults found and not understood, things asked for and not
 built, questions a decision left open. One list, so that nothing is lost between two sessions.
@@ -23,6 +23,7 @@ and never run.
 - **Towers.** One of 30 still rises 6 cm, one of 120 does not stand ([decision 061](./decisions/061-a-contact-that-parts-forgets-its-force.md)).
 - **A net with balls, crates and particles together:** "something breaks", never looked into.
 - **Half a millisecond in fifteen** with materials on a heap of 4096, not explained ([chapter 137](./logbook/137-rubber-wood-and-ice.md)).
+- **Ropes, a cloth and a soft cube with loose particles in one world:** some particle still moved at about 2 m/s after 40 s, whichever one of them was left out; with none of the three, nothing does. Not looked into ([chapter 162](./logbook/162-all-together.md)).
 - **A pile of particles wanders,** and some still jump at 80 cm/s ([decision 064](./decisions/064-a-particle-that-hardly-moved-stays.md)).
 - **The hash of decision 050 is slower in the engine** on scenes spread wide with few particles:
   a cloth of 9800 particles 53% longer a step, a heap of 20 000 on a floor 30%. Not built
@@ -171,6 +172,7 @@ and never run.
 
 ## Closed
 
+- **December 17, 2026, [chapter 162](./logbook/162-all-together.md).** A demo with every rigid body and loose particles in one world, asked by the user.
 - **December 17, 2026, [chapter 161](./logbook/161-a-hull-against-the-rest.md).** A hull against balls, capsules, particles and a ground
   with hills: no longer the box around it.
 - **December 17, 2026, [chapters 159](./logbook/159-a-hull-on-the-floor.md) and [160](./logbook/160-hull-against-hull.md).** A body with a convex hull, against walls, boxes and
