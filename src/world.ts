@@ -569,7 +569,6 @@ export class World {
           await this.groundTextures?.animate(code)
         },
         compute: (write) => this.groundTextures?.compute(write),
-        textures: () => this.groundTextures,
         read: async () => (await this.groundTextures?.read()) ?? new Float32Array(0),
       })
     }
@@ -1052,29 +1051,33 @@ export class World {
     // A ground with hills that changes is another at each step, so each such step is sent alone:
     // the ground is written, the bodies are told that it moves and all wake, the step runs.
     const textures = this.groundTextures
-    // whether its texture was written from outside (decision 111): asked once, then forgotten
-    const wrote = hills?.takeWritten() === true
     if (hills && textures?.animated) {
       // a shader, or passes of one's own, write its heights (decisions 109 and 111): before
       // each step, with the time of that step
       for (let s = 0; s < steps; s++) {
-        textures.drive({
+        const wrote = textures.drive({
           origin: hills.origin,
           cell: hills.cell,
           time: this.time + s * this.clock.step,
           step: this.clock.step,
           values: hills.values,
         })
-        bodyPasses.groundChanged(true, !another)
-        bodyPasses.wake()
-        send(s, s + 1)
-        textures.settle()
+        // Passes of one's own may say they wrote nothing in this step: the ground then stays,
+        // and the step runs as on a ground nobody writes, with the bodies free to sleep. But
+        // not the first step after heights were given again.
+        if (wrote || (s === 0 && reshaped)) {
+          bodyPasses.groundChanged(true, !another)
+          bodyPasses.wake()
+          send(s, s + 1)
+          textures.settle()
+          bodyPasses.groundChanged(false)
+        } else {
+          send(s, s + 1)
+        }
       }
-      bodyPasses.groundChanged(false)
-    } else if (hills && textures && (reshaped || wrote)) {
-      // It was given other heights, as numbers (decision 108) or written in its texture from
-      // outside: it goes to them in the first step.
-      if (wrote && !reshaped) textures.refresh()
+    } else if (hills && textures && reshaped) {
+      // It was given other heights, as numbers (decision 108): it goes to them in the first
+      // step.
       bodyPasses.groundChanged(true, !another)
       bodyPasses.wake()
       send(0, 1)

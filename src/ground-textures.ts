@@ -44,8 +44,13 @@ export interface GroundStep {
   step: number
 }
 
-/** A pass of one's own that writes the heights: it adds its compute passes to the encoder. */
-export type GroundWriter = (encoder: GPUCommandEncoder, at: GroundStep) => void
+/**
+ * A pass of one's own that writes the heights: it adds its compute passes to the encoder. It
+ * gives `false` for a step in which it writes nothing: the ground then stays, nothing is worked
+ * out again and no body wakes, and what it added to the encoder is not sent.
+ */
+// biome-ignore lint/suspicious/noConfusingVoidType: a writer that returns nothing is the common case
+export type GroundWriter = (encoder: GPUCommandEncoder, at: GroundStep) => boolean | void
 
 /** The textures of a ground, and how to give them heights. */
 export interface GroundTextures {
@@ -77,11 +82,6 @@ export interface GroundTextures {
   /** Whether a shader, or passes of one's own, write the heights before each step. */
   readonly animated: boolean
   /**
-   * The heights were written from outside, by someone who holds the texture (decision 111): the
-   * tops are worked out again.
-   */
-  refresh(): void
-  /**
    * After a step in which the ground moved: the heights there are become those of before, for
    * the next time it moves.
    */
@@ -89,7 +89,8 @@ export interface GroundTextures {
   /**
    * Runs the shader that writes the heights, if there is one, and works out the tops again:
    * with where the grid is, the seconds of simulated time, and the eight numbers of the user.
-   * Says whether it ran.
+   * Says whether the heights were written: not without a shader, and not when the passes of
+   * one's own say they wrote nothing in this step.
    */
   drive(frame: {
     origin: readonly [number, number]
@@ -252,12 +253,6 @@ export function makeGroundTextures(
     get animated() {
       return writer !== undefined || custom !== undefined
     },
-    refresh() {
-      const encoder = device.createCommandEncoder()
-      encodeTops(encoder)
-      device.queue.submit([encoder.finish()])
-      filled = true
-    },
     settle() {
       const encoder = device.createCommandEncoder()
       encoder.copyTextureToTexture({ texture: heights }, { texture: previous }, [columns, rows])
@@ -267,7 +262,9 @@ export function makeGroundTextures(
       if (custom && base) {
         // passes of one's own: they write the heights, then the tops are worked out
         const encoder = device.createCommandEncoder()
-        custom(encoder, { heights, previous, base, columns, rows, origin, cell, time, step })
+        const at = { heights, previous, base, columns, rows, origin, cell, time, step }
+        // a step they say they write nothing in: the ground stays, and the encoder is dropped
+        if (custom(encoder, at) === false) return false
         encodeTops(encoder)
         device.queue.submit([encoder.finish()])
         filled = true

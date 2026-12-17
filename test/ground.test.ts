@@ -1,6 +1,6 @@
 import { PlaneGeometry } from 'three'
 import { describe, expect, it } from 'vitest'
-import { Ground, Particles, World } from '../src/index.js'
+import { Ground, type GroundStep, Particles, World } from '../src/index.js'
 
 // Only what runs before the GPU is touched: how the ground is met is checked by the demo of the
 // hills, with no screen.
@@ -141,12 +141,9 @@ describe('Ground', () => {
     expect(ground.shader).toBeUndefined()
     ground.compute()
     expect(ground.writer).toBeUndefined()
-    // before a world has it on the GPU there is no texture to write
-    expect(ground.texture).toBeUndefined()
-    expect(ground.takeWritten()).toBe(false)
-    ground.wrote()
-    expect(ground.takeWritten()).toBe(true)
-    expect(ground.takeWritten()).toBe(false)
+    // passes may say they wrote nothing in a step
+    ground.compute(() => false)
+    expect(ground.writer?.({} as GPUCommandEncoder, {} as GroundStep)).toBe(false)
     expect(() => new Ground().compute(write)).toThrow(Error)
   })
 

@@ -125,6 +125,7 @@ The choices that shape FORCE, one per page: what we decided, why, what we left o
 | 110 | [A ground that moves carries what lies on it](./110-a-ground-that-moves-carries.md) | Accepted | December 15, 2026 |
 | 111 | [Passes of one's own for the ground](./111-passes-of-ones-own-for-the-ground.md) | Accepted | December 15, 2026 |
 | 112 | [A plane only where it is the ground, and a place for each slope](./112-a-plane-only-where-it-is-the-ground.md) | Accepted | December 15, 2026 |
+| 113 | [One way to write the ground with passes](./113-one-way-to-write-the-ground-with-passes.md) | Accepted | December 17, 2026 |
 
 ## Rules
 

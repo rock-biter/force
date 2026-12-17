@@ -35,7 +35,7 @@ A pass that reads the bodies was tried with it: the ground gives way under what 
 
 ## Still open
 
-Whether `ground.texture` and `wrote` stay in the end: kept for now. A helper that makes the pipeline and the bind group from a shader, for the common case.
+Whether `ground.texture` and `wrote` stay in the end: settled by [decision 113](./113-one-way-to-write-the-ground-with-passes.md), they do not. A helper that makes the pipeline and the bind group from a shader, for the common case.
 
 ## Revisit if
 

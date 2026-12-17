@@ -1,6 +1,6 @@
 # Open points
 
-*Updated December 15, 2026 · chapter 153*
+*Updated December 17, 2026 · chapter 155*
 
 Everything we left behind on the way: faults found and not understood, things asked for and not
 built, questions a decision left open. One list, so that nothing is lost between two sessions.
@@ -117,10 +117,10 @@ and never run.
   part of the grid given alone, to dig; the same function for the shader that draws.
 - **Particles on a ground that moves** follow it within 2 to 8 mm, with a speed 5% short: they
   are not given how far it goes. **A ground that moves sideways,** as a belt: not built.
-- **Two ways to write the ground with passes of one's own,** `ground.compute` and `ground.texture`
-  with `wrote` ([decision 111](./decisions/111-passes-of-ones-own-for-the-ground.md), accepted; [chapter 152](./logbook/152-passes-of-ones-own.md)): both kept for now by the user, who does
-  not yet know which convinces more. To decide after using them. The second gives bodies the
-  wrong speed at two steps a frame.
+- **A step in which passes of one's own write the ground wakes every rigid body,** also those
+  far from what was written; and what such a step costs on a full scene is not measured: two
+  bodies only, one run ([decision 113](./decisions/113-one-way-to-write-the-ground-with-passes.md)). **A helper** that makes the pipeline and the bind
+  group of such a pass from a shader.
 - **The ridges under a box** still take the places for slopes that its corners leave, in the
   order found ([chapter 154](./logbook/154-a-ground-that-gives-way.md)).
 - **The cost of the ground for rigid bodies** after decision 112, one more read for each sphere
@@ -147,6 +147,9 @@ and never run.
 
 ## Closed
 
+- **December 17, 2026, [chapter 155](./logbook/155-one-way-to-write-the-ground.md).** Which of the two ways to write the ground with passes
+  of one's own to keep: `ground.compute`, whose function may say it wrote nothing; `ground.texture`
+  and `wrote` taken away. [Decision 113](./decisions/113-one-way-to-write-the-ground-with-passes.md) accepted by the user.
 - **December 15, 2026, [chapter 154](./logbook/154-a-ground-that-gives-way.md).** The third demo of the ground, with passes of one's own: a
   ground that gives way. The four slopes a body keeps, filled by depth for a capsule and the
   corners of a box; bodies no longer float over narrow pits. [Decision 112](./decisions/112-a-plane-only-where-it-is-the-ground.md) accepted by the user.

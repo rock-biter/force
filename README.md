@@ -89,7 +89,7 @@ served from HTTPS or localhost. On TypeScript 5, also install
 
 ## Where we are
 
-*December 15, 2026.* Version 0.2.2: rigid boxes, balls and capsules, particles, walls, ropes,
+*December 17, 2026.* Version 0.2.2: rigid boxes, balls and capsules, particles, walls, ropes,
 cloths and soft bodies, each made of a [material](./docs/logbook/137-rubber-wood-and-ice.md) with
 its own friction and bounce. Since then, a [ground with hills](./docs/logbook/146-sand-on-hills.md):
 a grid of heights, cut into the triangles three.js draws, that particles, ropes and cloths rest
@@ -100,8 +100,10 @@ ground, or [waves written by a shader](./docs/logbook/150-a-ground-that-waves.md
 [carries what lies on it](./docs/logbook/151-a-ground-that-carries.md), and can be written by
 [compute passes of one's own](./docs/logbook/152-passes-of-ones-own.md): in the last demo it
 [gives way like snow](./docs/logbook/154-a-ground-that-gives-way.md) under the bodies that roll
-on it, which showed and cured two faults on rough ground. Next, to choose between the two ways
-of writing such passes. What else is open is in
+on it, which showed and cured two faults on rough ground. Of the two ways of writing such
+passes [one stays](./docs/logbook/155-one-way-to-write-the-ground.md), and a pass can say it
+wrote nothing, so that what lies on the ground can rest. Next, more for the ground, or the next
+shape after capsules. What else is open is in
 [one list](./docs/open-points.md), and the whole story in the [logbook](./docs/README.md).
 
 ## Development

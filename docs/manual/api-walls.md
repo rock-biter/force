@@ -114,8 +114,6 @@ are given with no heights.
 | `shader` | `string \| undefined` | The code given to `animate`, if any. |
 | `read()` | `() => Promise<void>` | Brings the heights back from the GPU, where a shader wrote them: `heights` and `heightAt` then say the ground as it is now. |
 | `compute(write?)` | `(write?: GroundWriter) => void` | After 0.2.2. Has the heights written by compute passes of your own, before every step. See [below](#passes-of-your-own). |
-| `texture`, `before` | `GPUTexture \| undefined` | The texture of the heights, and that of the heights of one step ago, once the world has started. |
-| `wrote()` | `() => void` | Says that you wrote `texture` yourself. |
 | `heightAt(x, z)` | `number \| undefined` | How high the ground is there, in meters, on the triangle the engine has there; nothing where the ground does not reach. Worked out on the CPU: nothing is read from the GPU. |
 
 Without a ground a world has no floor at all, and what nothing holds falls for ever: a scene in
@@ -313,13 +311,26 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
   and again when `at.heights` is not the one of the last call.
 - **The ground carries what lies on it** from `previous` to `heights`, as with `animate`.
 - **Numbers given with `update` reach you as `base`:** they are no longer the ground.
+- **Called before each step, not each frame:** at 30 frames a second, twice in an `update`, each
+  time with `at.time` and `at.step` of that step.
 - `ground.compute()` takes the passes away. `animate` and `compute` take each other's place.
 
-There is a second way, for a change now and then, a crater at one moment: write `ground.texture`
-whenever you like, reading `ground.before`, send your commands, and call `ground.wrote()` before
-the next `world.update`. For a ground that moves at every frame use `compute`: written once for
-an update that runs two steps, as at 30 frames a second, the ground makes its whole way in the
-first, and bodies on it were read at 0.13 and 0 m/s where the ground rose 0.3.
+For a change now and then, a crater at one moment, give `false` in the steps in which you write
+nothing ([decision 113](../decisions/113-one-way-to-write-the-ground-with-passes.md)):
+
+```ts
+ground.compute((encoder, at) => {
+  if (!boom) return false // nothing to write: the ground stays
+  boom = false
+  // ... the pass that digs
+})
+```
+
+- **A step in which you write wakes every rigid body,** and the engine works out again what it
+  derives from the heights. A step in which you give `false` costs what a ground nobody writes
+  costs: bodies at rest sleep. With two bodies on a small ground, 0.29 ms a step against 0.68
+  for passes that write at every step.
+- **What you added to the encoder before giving `false` is not sent.**
 
 ### How a particle meets it
 

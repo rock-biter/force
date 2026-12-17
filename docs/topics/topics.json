@@ -1916,7 +1916,8 @@
         "docs/logbook/117-more-than-one-gravity.md",
         "docs/logbook/143-ten-oddities.md",
         "docs/logbook/144-asleep-in-name-only.md",
-        "docs/logbook/147-a-ball-down-a-hill.md"
+        "docs/logbook/147-a-ball-down-a-hill.md",
+        "docs/logbook/155-one-way-to-write-the-ground.md"
       ],
       "code": ["src/shaders/bodies.wgsl", "src/shaders/particles/finish-limit.wgsl"]
     },
@@ -11839,7 +11840,8 @@
         "docs/logbook/150-a-ground-that-waves.md",
         "docs/logbook/151-a-ground-that-carries.md",
         "docs/logbook/152-passes-of-ones-own.md",
-        "docs/logbook/153-two-demos.md"
+        "docs/logbook/153-two-demos.md",
+        "docs/logbook/155-one-way-to-write-the-ground.md"
       ],
       "code": [
         "src/ground.ts",
