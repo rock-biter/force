@@ -26,6 +26,13 @@ export {
   WALLS,
 } from './body-passes.js'
 export { Cloth, type ClothOptions } from './cloth.js'
+export {
+  COMPOUND_PARTS,
+  Compound,
+  type CompoundPart,
+  type PartShape,
+  type PlacedPart,
+} from './compound.js'
 export { isWebGPUSupported, requestGPUDevice, WebGPUUnavailableError } from './gpu/device.js'
 export {
   type Falloff,

@@ -307,7 +307,7 @@ fields you change afterwards refuses each bad value when it is set.
 | `bodyBuffer` | `GPUBuffer` | The bodies on the GPU, a row of 96 bytes each, for a renderer: see [What a renderer reads](./drawing.md#rigid-bodies). Throws `Error` before `init`. |
 | `bodyCount` | `number` | Rows of `bodyBuffer` in use: the bodies, and the holes that bodies which left keep among them. |
 | `bodyRoom` | `number` | Rows there is room for: the bodies added and prepared, at least. 0 before `init`. |
-| `shapeOf(hull)` | `(hull: Hull) => number \| undefined` | After 0.2.2. The number the rows of `bodyBuffer` hold as the shape of a body with this [convex hull](./shape-hull.md#drawing), 3 or more; nothing for a hull no body of this world has. |
+| `shapeOf(hull)` | `(hull: Hull) => number \| undefined` | After 0.2.2. The number the rows of `bodyBuffer` hold as the shape of a body with this [convex hull](./shape-hull.md#drawing), 3 or more, or with this [compound](./shape-compound.md#drawing), below 0; nothing for one no body of this world has. |
 
 ## world.particles
 

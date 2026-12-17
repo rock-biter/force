@@ -1,6 +1,6 @@
 // The rigid bodies as three.js draws them, straight from the buffer the world writes.
 
-import type { Hull, World } from 'force-gpu'
+import type { Compound, Hull, World } from 'force-gpu'
 import {
   abs,
   cameraViewMatrix,
@@ -26,6 +26,7 @@ import {
   InstancedMesh,
   MeshBasicNodeMaterial,
   type Node,
+  Quaternion,
   SphereGeometry,
   StorageInstancedBufferAttribute,
   type WebGPURenderer,
@@ -53,6 +54,39 @@ export interface BodiesLook {
    * bodies whose row says its number, which `world.shapeOf(hull)` gives.
    */
   hulls?: readonly { hull: Hull; shape: number }[]
+  /** The bodies made of several parts to draw (decision 118): each part with its own shape. */
+  compounds?: readonly { compound: Compound; shape: number }[]
+}
+
+/**
+ * The geometry of a body made of several parts: that of each part, turned and placed as the
+ * compound keeps it, all in one, with a vertex for each corner of each triangle.
+ */
+function compoundGeometry(compound: Compound): BufferGeometry {
+  const positions: number[] = []
+  const normals: number[] = []
+  for (const part of compound.parts) {
+    const { shape } = part
+    const own =
+      'hull' in shape
+        ? hullGeometry(shape.hull)
+        : 'ball' in shape
+          ? new SphereGeometry(shape.ball, 24, 12)
+          : 'capsule' in shape
+            ? new CapsuleGeometry(shape.capsule[0], shape.capsule[1], 6, 20, 1)
+            : new BoxGeometry(...shape.box)
+    const flat = own.index ? own.toNonIndexed() : own
+    flat.applyQuaternion(new Quaternion(...part.turn))
+    flat.translate(...part.position)
+    positions.push(...(flat.getAttribute('position').array as Float32Array))
+    normals.push(...(flat.getAttribute('normal').array as Float32Array))
+    flat.dispose()
+    if (flat !== own) own.dispose()
+  }
+  const all = new BufferGeometry()
+  all.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3))
+  all.setAttribute('normal', new BufferAttribute(new Float32Array(normals), 3))
+  return all
 }
 
 /** The geometry of a hull, as it collides: its triangles with flat faces. */
@@ -71,7 +105,7 @@ export function crateMesh(
   renderer: WebGPURenderer,
   crates: GPUBuffer,
   count: number,
-  { hand = true, palette, hulls = [] }: BodiesLook = {},
+  { hand = true, palette, hulls = [], compounds = [] }: BodiesLook = {},
 ): Group {
   const SETS = 6 // sets of four numbers a body: the struct Crate of crates.wgsl
   const attribute = new StorageInstancedBufferAttribute(count * SETS, 4)
@@ -110,12 +144,12 @@ export function crateMesh(
    * One of the meshes: `code` says which shape it draws, as the buffer says it. A hull is drawn
    * with its own geometry, as large as it is.
    */
-  const meshOf = (code: number, hull?: Hull) => {
+  const meshOf = (code: number, own?: BufferGeometry) => {
     const ball = code === 1 || code === 2
     const material = new MeshBasicNodeMaterial()
     const ofShape = min(abs(shape.sub(code)), 1).oneMinus() // 1 for a body of this mesh's shape
     const mine = hand ? ofShape : ofShape.mul(kinematic.oneMinus())
-    const placed = hull ? positionGeometry : code === 2 ? onCapsule() : positionGeometry.mul(half)
+    const placed = own ? positionGeometry : code === 2 ? onCapsule() : positionGeometry.mul(half)
     material.positionNode = rotate(placed.mul(mine)).add(center)
     const normal = varying(cameraViewMatrix.mul(vec4(rotate(normalGeometry), 0)).xyz)
     const light = shade(normal.normalize())
@@ -127,8 +161,8 @@ export function crateMesh(
     // with a palette, a ball keeps its two shades, to show it turn
     const base = ofMaterial ? ofMaterial.mul(ball ? mix(0.7, 1, patch) : 1) : wood.mul(tint)
     material.colorNode = base.mul(light.diffuse).add(light.specular.mul(0.3))
-    const geometry = hull
-      ? hullGeometry(hull)
+    const geometry = own
+      ? own
       : code === 0
         ? new BoxGeometry(2, 2, 2)
         : code === 1
@@ -142,7 +176,8 @@ export function crateMesh(
     meshOf(0),
     meshOf(1),
     meshOf(2),
-    ...hulls.map(({ hull, shape }) => meshOf(shape, hull)),
+    ...hulls.map(({ hull, shape }) => meshOf(shape, hullGeometry(hull))),
+    ...compounds.map(({ compound, shape }) => meshOf(shape, compoundGeometry(compound))),
   )
 }
 
@@ -159,7 +194,10 @@ export function drawBodies(mesh: Group, count: number): void {
 export function bodiesView(
   renderer: WebGPURenderer,
   world: World,
-  options: Omit<BodiesLook, 'hulls'> & { hulls?: readonly Hull[] } = {},
+  options: Omit<BodiesLook, 'hulls' | 'compounds'> & {
+    hulls?: readonly Hull[]
+    compounds?: readonly Compound[]
+  } = {},
 ): { group: Group; draw: () => void; again: () => void } {
   const group = new Group()
   let buffer: GPUBuffer | undefined
@@ -185,7 +223,11 @@ export function bodiesView(
           const shape = world.shapeOf(hull)
           return shape === undefined ? [] : [{ hull, shape }]
         })
-        mesh = crateMesh(renderer, buffer, world.bodyRoom, { ...options, hulls })
+        const compounds = (options.compounds ?? []).flatMap((compound) => {
+          const shape = world.shapeOf(compound)
+          return shape === undefined ? [] : [{ compound, shape }]
+        })
+        mesh = crateMesh(renderer, buffer, world.bodyRoom, { ...options, hulls, compounds })
         group.add(mesh)
       }
       if (mesh) drawBodies(mesh, world.bodyCount)

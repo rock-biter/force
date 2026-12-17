@@ -5,7 +5,7 @@
 Everything we have met while building FORCE, concepts and sources, and how far we went with each
 one. Use it to look up a term, to find what to read, or to pick what to explore next.
 
-- **431 concepts:** ● 36 studied · ◐ 245 seen · ○ 150 mentioned
+- **432 concepts:** ● 36 studied · ◐ 246 seen · ○ 150 mentioned
 - **276 sources:** ● 15 studied · ◐ 32 seen · ○ 229 mentioned · read by Claude: 157 parts, 51 in full
 
 | | Status | What it means |
@@ -183,6 +183,7 @@ How things move, collide and stay together.
 | ○ | Oriented particles | Particles that carry a rotation and a shape, an ellipsoid, so a surface made of them is less bumpy than one of spheres |  | [Solid Simulation with Oriented Particles](https://matthias-research.github.io/pages/publications/orientedParticles.pdf) |
 | ○ | Over-relaxation | Correcting a little more than needed at each round, to get there in fewer rounds | Relaxation | [Advanced Character Physics](https://edelkas.github.io/n/files/bib/jakobsen.pdf) |
 | ○ | Pad by relative travel | A pair is looked for from as far as the two come toward each other in one step, and only when that is more than a part of their size: slow pairs are left as they were | Speculative contact | [098](../logbook/098-a-contact-made-in-advance.md) |
+| ◐ | Parallel axis theorem | How hard a part is to turn about an axis that does not pass through its center: its own inertia, and its mass times the square of how far its center is from the axis |  | [167](../logbook/167-how-many-neighbours.md) |
 | ◐ | Particle | A point that moves but has no size or shape: the simplest thing to simulate |  | [000](../logbook/000-the-launch.md) |
 | ○ | Particle phase | A group label on each particle that the solver reads to decide how its contacts work, as in NVIDIA FleX: for example liquids with real masses, solids with compressed ones |  | [Unified Particle Physics for Real-Time Applications](https://doi.org/10.1145/2601097.2601152) |
 | ○ | Particle tied to a body | A point of a rope or a cloth that follows a rigid body as it moves: an anchor in Bullet, a pin with a node in Godot, a pin in MuJoCo | Held particle | [119](../logbook/119-ropes-and-cloths-in-other-engines.md) |

@@ -152,6 +152,10 @@ const HULL = 3.0;
 // Whether the world has a hull: body-passes.ts writes `true` here for one that has, so that a
 // world of crates compiles and runs none of the code of hulls.
 const HULLS = false;
+// Whether the world has a body made of several parts (decision 118): body-passes.ts writes
+// `true` here for one that has. The shape of such a body is below 0: −1 less the texel where
+// its compound starts in the texture of the hulls.
+const COMPOUNDS = false;
 // How many texels wide the texture of the hulls is: as in hull.ts.
 const HULL_WIDE = 256u;
 // Texels a hull starts with before its vertices: its counts, its moments, and the middle and the
@@ -426,6 +430,11 @@ fn hullTexel(k: u32) -> vec4f {
   return textureLoad(hulls, vec2u(k % HULL_WIDE, k / HULL_WIDE), 0);
 }
 
+/** Where the compound of a shape below 0 starts in the texture. */
+fn compoundOf(shape: f32) -> u32 {
+  return u32(-shape - 1.0);
+}
+
 /** Where the hull of a shape starts in the texture. */
 fn hullOf(shape: f32) -> u32 {
   return u32(shape - HULL);
@@ -439,6 +448,9 @@ fn hullOf(shape: f32) -> u32 {
 fn momentsOf(body: Body) -> vec3f {
   if (HULLS && body.shape >= HULL) {
     return body.mass * hullTexel(hullOf(body.shape) + 1).xyz;
+  }
+  if (COMPOUNDS && body.shape < 0) {
+    return body.mass * hullTexel(compoundOf(body.shape) + 1).xyz;
   }
   if (body.shape == BALL) {
     return vec3f(0.4 * body.mass * body.half.x * body.half.x);
@@ -626,6 +638,17 @@ fn near(i: u32, j: u32) -> bool {
   }
   if (HULLS && bodies[j].shape >= HULL) {
     let start = hullOf(bodies[j].shape);
+    middleJ += rotate(bodies[j].turn, hullTexel(start + 2).xyz);
+    halfJ = hullTexel(start + 3).xyz;
+  }
+  // and so for a body made of several parts, which keeps its box in the same two texels
+  if (COMPOUNDS && bodies[i].shape < 0) {
+    let start = compoundOf(bodies[i].shape);
+    middleI += rotate(bodies[i].turn, hullTexel(start + 2).xyz);
+    halfI = hullTexel(start + 3).xyz;
+  }
+  if (COMPOUNDS && bodies[j].shape < 0) {
+    let start = compoundOf(bodies[j].shape);
     middleJ += rotate(bodies[j].turn, hullTexel(start + 2).xyz);
     halfJ = hullTexel(start + 3).xyz;
   }
@@ -953,17 +976,23 @@ fn link(@builtin(global_invocation_id) id: vec3u) {
       if (j == i || (!stirred && bodies[j].moved == 0) || !near(i, j)) {
         continue;
       }
-      var has = false;
-      var free = LINKS;
-      for (var s = 0u; s < LINKS; s++) {
-        has = has || list[s] == j;
-        if (list[s] == NONE && free == LINKS) {
-          free = s;
-        }
+      // A neighbour has one place in the list. But with a body made of several parts the two
+      // can push each other along several directions, each a set of its own (decision 118): so
+      // the body of the lower number, which keeps the sets of the pair, keeps four places.
+      var want = 1u;
+      if (COMPOUNDS && i < j && (bodies[i].shape < 0 || bodies[j].shape < 0)) {
+        want = 4u;
       }
-      if (!has && free < LINKS) {
-        list[free] = j;
-        clearSet(i * SLOTS + free);
+      var have = 0u;
+      for (var s = 0u; s < LINKS; s++) {
+        have += u32(list[s] == j);
+      }
+      for (var s = 0u; s < LINKS; s++) {
+        if (have < want && list[s] == NONE) {
+          list[s] = j;
+          clearSet(i * SLOTS + s);
+          have++;
+        }
       }
     }
   }
@@ -1380,6 +1409,119 @@ fn roundBox(
 // Once a step: the points of contact of a body with the walls and with each neighbour of a
 // higher number, from where the bodies are now. They are kept as each body sees them, so they
 // follow the bodies through the substeps of the step.
+/**
+ * How two boxes meet, and the points where they do, each as its own box sees it: up to 8 for
+ * face against face, one for edge against edge. Gives the normal of the set, from j to i.
+ */
+fn boxPair(
+  i: u32,
+  j: u32,
+  reach: f32,
+  keys: ptr<function, array<u32, POINTS>>,
+  pointsA: ptr<function, array<vec3f, POINTS>>,
+  pointsB: ptr<function, array<vec3f, POINTS>>,
+) -> Found {
+  let ca = bodies[i].position;
+  let qa = bodies[i].turn;
+  let halfA = bodies[i].half;
+  let back = conjugate(qa);
+  let axesA = axesOf(qa);
+  let cb = bodies[j].position;
+  let qb = bodies[j].turn;
+  let halfB = bodies[j].half;
+  let backB = conjugate(qb);
+  let axesB = axesOf(qb);
+  var total = 0u;
+  let met = meet(ca, axesA, halfA, cb, axesB, halfB);
+  if (met.apart > reach) {
+    // too far apart to touch within the step
+  } else if (met.kind == EDGES) {
+    // Edge against edge: one contact, where the two edges pass nearest each other. A point of
+    // each edge is its middle plus so far along its axis, s for A and t for B. The two that
+    // are nearest are joined by a line at right angles to both edges, which gives s and t; a
+    // point past the end of its edge is brought back to the end, and the other found again.
+    let p = edgeMiddle(ca, axesA, halfA, met.axisA, met.normal);
+    let q = edgeMiddle(cb, axesB, halfB, met.axisB, -met.normal);
+    let alongA = axesA[met.axisA];
+    let alongB = axesB[met.axisB];
+    let lean = dot(alongA, alongB);
+    let a = dot(q - p, alongA);
+    let b = dot(q - p, alongB);
+    let lengthA = halfA[met.axisA];
+    let lengthB = halfB[met.axisB];
+    var s = clamp((a - lean * b) / (1 - lean * lean), -lengthA, lengthA);
+    let t = clamp(lean * s - b, -lengthB, lengthB);
+    s = clamp(a + lean * t, -lengthA, lengthA);
+    (*keys)[0] = (EDGES << 24) | (met.axisA << 8) | met.axisB;
+    (*pointsA)[0] = rotate(back, p + alongA * s - ca);
+    (*pointsB)[0] = rotate(backB, q + alongB * t - cb);
+    total = 1u;
+  } else {
+    // Face against face. Take the box whose face it is as the one below, and of the other box
+    // the face that looks down at it most. That face's four corners, measured on the face
+    // below, are trimmed to its four sides: what is left, up to 8 corners, are the points of
+    // contact, each against the point of the face below right under it.
+    let onA = met.kind == FACE_A;
+    var c = cb;
+    var axes = axesB;
+    var half = halfB;
+    var axis = met.axisB;
+    var normal = -met.normal; // out of the face below, toward the other box
+    var cAbove = ca;
+    var axesAbove = axesA;
+    var halfAbove = halfA;
+    if (onA) {
+      c = ca;
+      axes = axesA;
+      half = halfA;
+      axis = met.axisA;
+      normal = met.normal;
+      cAbove = cb;
+      axesAbove = axesB;
+      halfAbove = halfB;
+    }
+    let middle = c + normal * half[axis];
+    let across = axes[(axis + 1) % 3];
+    let up = axes[(axis + 2) % 3];
+    // Which face of the box above looks down most: the axis most along the normal.
+    let looks = normal * axesAbove;
+    var above = 2u;
+    if (abs(looks.x) >= abs(looks.y) && abs(looks.x) >= abs(looks.z)) {
+      above = 0u;
+    } else if (abs(looks.y) >= abs(looks.z)) {
+      above = 1u;
+    }
+    let middleAbove = cAbove - axesAbove[above] * (halfAbove[above] * side(looks[above]));
+    let sideOne = axesAbove[(above + 1) % 3] * halfAbove[(above + 1) % 3];
+    let sideTwo = axesAbove[(above + 2) % 3] * halfAbove[(above + 2) % 3];
+    var shape: Outline;
+    shape.count = 4;
+    for (var k = 0u; k < 4; k++) {
+      // round the face: + +, − +, − −, + −
+      let corner = middleAbove + sideOne * select(-1.0, 1.0, k == 0 || k == 3) + sideTwo * select(-1.0, 1.0, k < 2);
+      shape.corners[k] = (corner - middle) * mat3x3f(across, up, normal);
+    }
+    shape = trim(shape, 0, 1, half[(axis + 1) % 3]);
+    shape = trim(shape, 0, -1, half[(axis + 1) % 3]);
+    shape = trim(shape, 1, 1, half[(axis + 2) % 3]);
+    shape = trim(shape, 1, -1, half[(axis + 2) % 3]);
+    for (var k = 0u; k < shape.count; k++) {
+      let corner = shape.corners[k];
+      if (corner.z > reach) {
+        continue; // too high over the face to touch it within the step
+      }
+      let below = middle + across * corner.x + up * corner.y;
+      let over = below + normal * corner.z;
+      (*keys)[total] = (met.kind << 24) | (axis << 16) | (above << 8) | k;
+      (*pointsA)[total] = rotate(back, select(over, below, onA) - ca);
+      (*pointsB)[total] = rotate(backB, select(below, over, onA) - cb);
+      total++;
+    }
+  }
+  // The normal of a set goes from B to A.
+  return Found(-met.normal, total);
+}
+
 @compute @workgroup_size(64)
 fn find(@builtin(global_invocation_id) id: vec3u) {
   let i = id.x;
@@ -1399,6 +1541,7 @@ fn find(@builtin(global_invocation_id) id: vec3u) {
   // the step before if the body did not move: walls never do (decision 086).
   let roundA = isRound(bodies[i].shape);
   let hullA = HULLS && bodies[i].shape >= HULL;
+  let compoundA = COMPOUNDS && bodies[i].shape < 0;
   let coreA = coreOf(i);
   let axisA = rotate(qa, UP);
   for (var w = 0u; w < WALLS; w++) {
@@ -1410,7 +1553,7 @@ fn find(@builtin(global_invocation_id) id: vec3u) {
     let on = w < params.walls && bodies[i].kinematic == 0;
     let kept = on && unmoved(block, i, NONE);
     var total = 0u;
-    for (var k = 0u; k < 8 * u32(on && !kept && !roundA && !hullA); k++) {
+    for (var k = 0u; k < 8 * u32(on && !kept && !roundA && !hullA && !compoundA); k++) {
       let local = cornerOf(k, halfA);
       let corner = ca + rotate(qa, local);
       let gap = dot(normal, corner) + plane.w;
@@ -1490,6 +1633,10 @@ fn find(@builtin(global_invocation_id) id: vec3u) {
         total++;
       }
     }
+    // A body made of several parts: the points of its parts (bodies-compounds.wgsl).
+    if (compoundA && on && !kept) {
+      total = compoundWall(i, plane, reach, &keys, &pointsA, &pointsB);
+    }
     if (kept) {
       copySet(block);
     } else {
@@ -1501,8 +1648,6 @@ fn find(@builtin(global_invocation_id) id: vec3u) {
   findGround(i);
 
   // Each neighbour of a higher number: how the two boxes meet, then the points where they do.
-  let axesA = axesOf(qa);
-  var total = 0u;
   // The neighbours with which the pair has a hull, to do after the others, one after another
   // with none skipped between. On a GPU the threads of a group go together: done where they
   // fall among the 20 places, a thread with 3 such neighbours would wait for those of every
@@ -1521,17 +1666,25 @@ fn find(@builtin(global_invocation_id) id: vec3u) {
       continue;
     }
     let roundB = isRound(bodies[j].shape);
+    if (COMPOUNDS && (compoundA || bodies[j].shape < 0)) {
+      // With a body made of several parts the list keeps several places for this neighbour:
+      // the first does the pair and writes the sets of them all.
+      var before = false;
+      for (var t = 0u; t < s; t++) {
+        before = before || links[i * LINKS + t] == j;
+      }
+      if (!before) {
+        later[laters] = s;
+        laters++;
+      }
+      continue;
+    }
     if (HULLS && (hullA || bodies[j].shape >= HULL)) {
       // A pair with a hull is the costly one, and is left for after: see below.
       later[laters] = s;
       laters++;
       continue;
     }
-    let cb = bodies[j].position;
-    let qb = bodies[j].turn;
-    let halfB = bodies[j].half;
-    let backB = conjugate(qb);
-    let axesB = axesOf(qb);
     let reach = reachOf(i, j);
     if (roundA || roundB) {
       // A ball or a capsule, with anything: one or two points, a radius out from a core.
@@ -1546,95 +1699,8 @@ fn find(@builtin(global_invocation_id) id: vec3u) {
       keepSet(block, found.normal, found.total, lighterOf(bodies[i].mass, bodies[j].mass), true, &keys, &pointsA, &pointsB);
       continue;
     }
-    let met = meet(ca, axesA, halfA, cb, axesB, halfB);
-    total = 0u;
-    if (met.apart > reach) {
-      // too far apart to touch within the step
-    } else if (met.kind == EDGES) {
-      // Edge against edge: one contact, where the two edges pass nearest each other. A point of
-      // each edge is its middle plus so far along its axis, s for A and t for B. The two that
-      // are nearest are joined by a line at right angles to both edges, which gives s and t; a
-      // point past the end of its edge is brought back to the end, and the other found again.
-      let p = edgeMiddle(ca, axesA, halfA, met.axisA, met.normal);
-      let q = edgeMiddle(cb, axesB, halfB, met.axisB, -met.normal);
-      let alongA = axesA[met.axisA];
-      let alongB = axesB[met.axisB];
-      let lean = dot(alongA, alongB);
-      let a = dot(q - p, alongA);
-      let b = dot(q - p, alongB);
-      let lengthA = halfA[met.axisA];
-      let lengthB = halfB[met.axisB];
-      var s = clamp((a - lean * b) / (1 - lean * lean), -lengthA, lengthA);
-      let t = clamp(lean * s - b, -lengthB, lengthB);
-      s = clamp(a + lean * t, -lengthA, lengthA);
-      keys[0] = (EDGES << 24) | (met.axisA << 8) | met.axisB;
-      pointsA[0] = rotate(back, p + alongA * s - ca);
-      pointsB[0] = rotate(backB, q + alongB * t - cb);
-      total = 1u;
-    } else {
-      // Face against face. Take the box whose face it is as the one below, and of the other box
-      // the face that looks down at it most. That face's four corners, measured on the face
-      // below, are trimmed to its four sides: what is left, up to 8 corners, are the points of
-      // contact, each against the point of the face below right under it.
-      let onA = met.kind == FACE_A;
-      var c = cb;
-      var axes = axesB;
-      var half = halfB;
-      var axis = met.axisB;
-      var normal = -met.normal; // out of the face below, toward the other box
-      var cAbove = ca;
-      var axesAbove = axesA;
-      var halfAbove = halfA;
-      if (onA) {
-        c = ca;
-        axes = axesA;
-        half = halfA;
-        axis = met.axisA;
-        normal = met.normal;
-        cAbove = cb;
-        axesAbove = axesB;
-        halfAbove = halfB;
-      }
-      let middle = c + normal * half[axis];
-      let across = axes[(axis + 1) % 3];
-      let up = axes[(axis + 2) % 3];
-      // Which face of the box above looks down most: the axis most along the normal.
-      let looks = normal * axesAbove;
-      var above = 2u;
-      if (abs(looks.x) >= abs(looks.y) && abs(looks.x) >= abs(looks.z)) {
-        above = 0u;
-      } else if (abs(looks.y) >= abs(looks.z)) {
-        above = 1u;
-      }
-      let middleAbove = cAbove - axesAbove[above] * (halfAbove[above] * side(looks[above]));
-      let sideOne = axesAbove[(above + 1) % 3] * halfAbove[(above + 1) % 3];
-      let sideTwo = axesAbove[(above + 2) % 3] * halfAbove[(above + 2) % 3];
-      var shape: Outline;
-      shape.count = 4;
-      for (var k = 0u; k < 4; k++) {
-        // round the face: + +, − +, − −, + −
-        let corner = middleAbove + sideOne * select(-1.0, 1.0, k == 0 || k == 3) + sideTwo * select(-1.0, 1.0, k < 2);
-        shape.corners[k] = (corner - middle) * mat3x3f(across, up, normal);
-      }
-      shape = trim(shape, 0, 1, half[(axis + 1) % 3]);
-      shape = trim(shape, 0, -1, half[(axis + 1) % 3]);
-      shape = trim(shape, 1, 1, half[(axis + 2) % 3]);
-      shape = trim(shape, 1, -1, half[(axis + 2) % 3]);
-      for (var k = 0u; k < shape.count; k++) {
-        let corner = shape.corners[k];
-        if (corner.z > reach) {
-          continue; // too high over the face to touch it within the step
-        }
-        let below = middle + across * corner.x + up * corner.y;
-        let over = below + normal * corner.z;
-        keys[total] = (met.kind << 24) | (axis << 16) | (above << 8) | k;
-        pointsA[total] = rotate(back, select(over, below, onA) - ca);
-        pointsB[total] = rotate(backB, select(below, over, onA) - cb);
-        total++;
-      }
-    }
-    // The normal of a set goes from B to A.
-    keepSet(block, -met.normal, total, lighterOf(bodies[i].mass, bodies[j].mass), false, &keys, &pointsA, &pointsB);
+    let boxes = boxPair(i, j, reach, &keys, &pointsA, &pointsB);
+    keepSet(block, boxes.normal, boxes.total, lighterOf(bodies[i].mass, bodies[j].mass), false, &keys, &pointsA, &pointsB);
   }
   // The pairs with a hull (bodies-hulls.wgsl): a ball or a capsule against a hull, by the point
   // of the hull nearest its core; a hull against a hull or a box, along the directions of their
@@ -1643,6 +1709,10 @@ fn find(@builtin(global_invocation_id) id: vec3u) {
     let j = links[i * LINKS + later[k]];
     let block = i * SLOTS + later[k];
     let reach = reachOf(i, j);
+    if (COMPOUNDS && (compoundA || bodies[j].shape < 0)) {
+      compoundPair(i, j, reach);
+      continue;
+    }
     var found: Found;
     let rounded = roundA || isRound(bodies[j].shape);
     if (roundA) {
@@ -1672,20 +1742,20 @@ fn gather(@builtin(global_invocation_id) id: vec3u) {
     if (j == NONE) {
       continue;
     }
-    var block = i * SLOTS + s;
     if (j < i) {
-      var place = NONE;
+      // The sets of the pair are the other's: one in each place its list keeps for this body,
+      // several with a body made of several parts.
       for (var t = 0u; t < LINKS; t++) {
-        if (links[j * LINKS + t] == i) {
-          place = t;
+        let block = j * SLOTS + t;
+        if (links[j * LINKS + t] == i && sets[block].count > 0 && found < LINKS) {
+          links[list + found] = block;
+          found++;
         }
       }
-      if (place == NONE) {
-        continue;
-      }
-      block = j * SLOTS + place;
+      continue;
     }
-    if (sets[block].count > 0) {
+    let block = i * SLOTS + s;
+    if (sets[block].count > 0 && found < LINKS) {
       links[list + found] = block;
       found++;
     }

@@ -1,6 +1,6 @@
 # Open points
 
-*Updated December 17, 2026 · chapter 167*
+*Updated December 17, 2026 · chapter 169*
 
 Everything we left behind on the way: faults found and not understood, things asked for and not
 built, questions a decision left open. One list, so that nothing is lost between two sessions.
@@ -22,9 +22,11 @@ and never run.
 - **Neighbours a body can have** ([decision 118](./decisions/118-how-many-neighbours-a-body-has.md)): the default stays 20, and of 23 demos only the
   slope to roll down needed more, 32; nothing says when a body has no place left; with 48 and 64 the slab rested right while still short of
   places, by chance; run in Safari with 32, not with more; the 10 colors with many neighbours.
-- **A body made of several parts:** explained in chat, to build. Proposed and not yet accepted:
-  parts of any shape, 16 at most; up to 4 directions a pair of bodies, parts that push the same
-  way in one set. Accepted: the same neighbour in several places of the list.
+- **A body of several parts** is built ([chapters 168](./logbook/168-a-body-of-several-parts.md) and [169](./logbook/169-parts-that-touch.md), [decision 119](./decisions/119-a-body-of-several-parts.md)): against walls, every other
+  body and particles. Its choices made on the way are for the user to keep or change. Not done:
+  a compound on a ground with hills, where it is the box around it; rolling resistance for one
+  that rolls; what it costs; more than 4 directions a pair, or 24 points a direction; a contact
+  that keeps the points that held; a phone.
 - **A heap of 4096 crates with a bounce of 0.8** still moves after 25 to 60 s in some runs ([decision 099](./decisions/099-a-bounce-only-if-it-parts-fast-enough.md)).
 - **Crates that touch and share a color** are solved at once, each reading what the other writes;
   nothing counts them. Proposed, not accepted: a counter first ([chapter 104](./logbook/104-a-wall-and-a-ball.md)).
@@ -183,6 +185,8 @@ and never run.
 
 ## Closed
 
+- **December 17, 2026, [chapters 168](./logbook/168-a-body-of-several-parts.md) and [169](./logbook/169-parts-that-touch.md).** Bodies made of several parts, the next shape of
+  [decision 091](./decisions/091-the-order-of-new-shapes.md), with a demo.
 - **December 17, 2026, [chapter 167](./logbook/167-how-many-neighbours.md).** How many neighbours a body can have is set when a world is
   made.
 - **December 17, 2026, [chapter 163](./logbook/163-where-the-time-of-a-hull-goes.md).** Where the time of a hull goes, measured; a capsule against a

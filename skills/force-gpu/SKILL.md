@@ -79,6 +79,12 @@ renderer.setAnimationLoop((now) => {
    height. Return `false` from it in a step that writes nothing (a crater now and then): the
    ground stays and bodies can sleep; a step that writes wakes them all. A level ground is `new Ground()`, and has no `update`. A `Wall` is written as a
    three.js `Plane`: `normal · p + constant = 0`, the normal pointing to the side things stay on.
+   **Several parts as one body** (after 0.2.2), for what has a dent, a table, a cup, a hammer:
+   `const table = new Compound([{ shape, position, turn, density }, ...])`, 1 to 16 parts, each a
+   box, ball, capsule or hull placed as a mesh in a `Group`; then `{ compound: table }` on many
+   bodies. The body is at the compound's center of mass: draw each of `compound.parts`, or place
+   the body at `compound.center` with `compound.turn` to lie where the parts were placed. Add or
+   prepare one before `init`, and give the world `neighbours: 48` or so where compounds touch.
    **Neighbours:** a body keeps 20 neighbours unless the world says more: `new World({
    neighbours })`, 4 to 256 (after 0.2.2). Keep 20 for bodies of about one size; 32 for cones,
    logs and long capsules in heaps; for one body much larger than those around it (a tray, a

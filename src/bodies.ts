@@ -2,6 +2,7 @@
 // row of 96 bytes for each (decision 066). Pure arithmetic, no GPU: what runs the steps takes the
 // rows from here and writes them in its buffer.
 
+import type { Compound } from './compound.js'
 import type { Hull } from './hull.js'
 import type { Material } from './material.js'
 
@@ -24,13 +25,15 @@ export type BodyType = 'dynamic' | 'fixed' | 'kinematic'
  * `BoxGeometry`; a ball by its radius, as `SphereGeometry`; a capsule by its radius and the
  * length of its straight part, along its own y axis, as `CapsuleGeometry(radius, height)`
  * (decision 092); a convex hull, made once with `new Hull(points)` and given to as many bodies as
- * one likes (decision 115).
+ * one likes (decision 115); a compound, several of those shapes placed together, made once with
+ * `new Compound(parts)` (decision 118).
  */
 export type BodyShape =
   | { readonly box: Vec3 }
   | { readonly ball: number }
   | { readonly capsule: readonly [radius: number, length: number] }
   | { readonly hull: Hull }
+  | { readonly compound: Compound }
 
 export interface BodyOptions {
   /** Default: `dynamic`. */
@@ -68,6 +71,11 @@ export const SHAPE_BALL = 1
 export const SHAPE_CAPSULE = 2
 /** A hull: in a row, this plus the texel where the hull starts in the world's texture of hulls. */
 export const SHAPE_HULL = 3
+/**
+ * A compound: in a row, a number below 0, −1 less the texel where the compound starts in the
+ * world's texture of hulls.
+ */
+export const SHAPE_COMPOUND = -1
 
 // Where each thing is in a row: see the struct of a body in the shader.
 const POSITION = 0
@@ -109,6 +117,9 @@ function measure(shape: BodyShape): { half: Vec3; code: number; volume: number }
   if ('hull' in shape) {
     // the box around it, measured from its center of mass along its own axes
     return { half: shape.hull.half, code: SHAPE_HULL, volume: shape.hull.volume }
+  }
+  if ('compound' in shape) {
+    return { half: shape.compound.half, code: SHAPE_COMPOUND, volume: shape.compound.volume }
   }
   const [x, y, z] = shape.box
   if (!(x > 0 && y > 0 && z > 0 && Number.isFinite(x + y + z))) {
@@ -215,7 +226,7 @@ export class Body {
   /** Its material, as the world it is in numbers it: a row of the table of pairs. */
   private materialRow = 0
   /** Where the world it is in keeps a hull: the texel it starts at in the texture of hulls. */
-  private hullStart: ((hull: Hull) => number) | undefined
+  private hullStart: ((shape: Hull | Compound) => number) | undefined
   private readonly options: BodyOptions
 
   /**
@@ -249,13 +260,18 @@ export class Body {
    *
    * @internal
    */
-  hullsOf(start: (hull: Hull) => number): void {
+  hullsOf(start: (shape: Hull | Compound) => number): void {
     this.hullStart = start
   }
 
   /** The number of its shape as the row holds it: for a hull, with where the hull starts. */
   private shapeCode(): number {
     const { shape } = this.options
+    if ('compound' in shape) {
+      if (!this.hullStart)
+        throw new Error('a body with a compound goes in a world: give it with add')
+      return SHAPE_COMPOUND - this.hullStart(shape.compound)
+    }
     if (!('hull' in shape)) return this.row[SHAPE]
     if (!this.hullStart) throw new Error('a body with a hull goes in a world: give it with add')
     return SHAPE_HULL + this.hullStart(shape.hull)

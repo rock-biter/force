@@ -1,6 +1,7 @@
-import { BODY_FLOATS, Bodies, Body, SHAPE_HULL, type Vec3 } from './bodies.js'
+import { BODY_FLOATS, Bodies, Body, SHAPE_COMPOUND, SHAPE_HULL, type Vec3 } from './bodies.js'
 import { type BodyPasses, makeBodyPasses, WALLS } from './body-passes.js'
 import { Cloth } from './cloth.js'
+import { Compound } from './compound.js'
 import { FixedTimestep } from './fixed-timestep.js'
 import { requestGPUDevice } from './gpu/device.js'
 import { EARTH, type Gravity, gravityTable } from './gravity.js'
@@ -319,7 +320,9 @@ export class World {
    * the texture of hulls; their numbers, one hull after another, after the cube a box is taken
    * for when it meets a hull; and how many of them the GPU has.
    */
-  private hulls = new Map<Hull, number>()
+  private hulls = new Map<Hull | Compound, number>()
+  /** Whether a body of this world is made of several parts: the passes then keep room for them. */
+  private compounded = false
   private hullTexels: Float32Array[] = [UNIT_CUBE.texels()]
   private hullsWritten = 0
   /** How many times the materials, the pairs or the rule changed. */
@@ -602,7 +605,12 @@ export class World {
       })
     }
     const hulled = this.hulls.size > 0
-    if (!this.bodyPasses || room > this.bodyPasses.capacity || hulled !== this.bodyPasses.hulls) {
+    const remake =
+      !this.bodyPasses ||
+      room > this.bodyPasses.capacity ||
+      hulled !== this.bodyPasses.hulls ||
+      this.compounded !== this.bodyPasses.compounds
+    if (!this.bodyPasses || remake) {
       this.bodyPasses?.destroy()
       this.bodyPasses = undefined
       this.bodyPasses = await makeBodyPasses(device, {
@@ -619,6 +627,7 @@ export class World {
         neighbours: options.neighbours,
         hills: hills !== undefined,
         hulls: hulled,
+        compounds: this.compounded,
         // with particles, the bodies keep a second grid where a particle finds those near it
         ...(grains && {
           grain: 2 * grains.radius,
@@ -680,7 +689,7 @@ export class World {
         throw new RangeError(`the cloths of a world have one thickness, got ${thick.join(', ')}`)
       }
       const surfaced = thick.length > 0
-      const key = `${sized}:${springing}:${surfaced}:${hills !== undefined}:${hulled}`
+      const key = `${sized}:${springing}:${surfaced}:${hills !== undefined}:${hulled}:${this.compounded}`
       if (!this.kit || this.kitKey !== key) {
         this.kit = await makeParticlePipelines(device, {
           sizes: sized,
@@ -691,6 +700,7 @@ export class World {
           meeting: true,
           hills: hills !== undefined,
           hulls: hulled,
+          compounds: this.compounded,
         })
         this.kitKey = key
         still()
@@ -868,12 +878,13 @@ export class World {
 
   /**
    * The number the body buffer holds as the shape of a body with this hull (decision 115): 3 or
-   * more, where a box is 0, a ball 1 and a capsule 2. For a renderer that draws from the buffer,
+   * more, where a box is 0, a ball 1 and a capsule 2; or with this compound, below 0. For a renderer that draws from the buffer,
    * to tell which hull a row has. Nothing for a hull no body of this world has.
    */
-  shapeOf(hull: Hull): number | undefined {
+  shapeOf(hull: Hull | Compound): number | undefined {
     const start = this.hulls.get(hull)
-    return start === undefined ? undefined : SHAPE_HULL + start
+    if (start === undefined) return undefined
+    return hull instanceof Compound ? SHAPE_COMPOUND - start : SHAPE_HULL + start
   }
 
   /** How many bodies there is room for: those added and those prepared, at least. */
@@ -1317,17 +1328,26 @@ export class World {
    * after the last. `running` is for a body already in the world, given another shape: a world
    * started with no hull has not compiled the code that meets one.
    */
-  private hullStart(hull: Hull, running = false): number {
+  private hullStart(hull: Hull | Compound, running = false): number {
     let start = this.hulls.get(hull)
     if (start === undefined) {
-      if (running && this.bodyPasses && !this.bodyPasses.hulls) {
+      const lacking =
+        this.bodyPasses &&
+        (!this.bodyPasses.hulls || (hull instanceof Compound && !this.bodyPasses.compounds))
+      if (running && lacking) {
         throw new Error(
-          'this world was started with no hull: add or prepare a body with a hull before init',
+          'this world was started with no such shape: add or prepare a body with a hull, or with a compound, before init',
         )
       }
-      start = this.hullTexels.reduce((sum, texels) => sum + texels.length / 4, 0)
+      // a compound's own hulls first, each with its place: its parts say where they start
+      const texels =
+        hull instanceof Compound
+          ? hull.texels((part) => this.hullStart(part, running))
+          : hull.texels()
+      if (hull instanceof Compound) this.compounded = true
+      start = this.hullTexels.reduce((sum, each) => sum + each.length / 4, 0)
       this.hulls.set(hull, start)
-      this.hullTexels.push(hull.texels())
+      this.hullTexels.push(texels)
     }
     return start
   }
@@ -1377,8 +1397,9 @@ export class World {
     }
     if (thing instanceof Body) {
       if (thing.index >= 0) throw new Error('this body is in another world')
-      // its hull, if it has one, has a place in this world from now
+      // its hull or its compound, if it has one, has a place in this world from now
       if ('hull' in thing.shape) this.hullStart(thing.shape.hull)
+      if ('compound' in thing.shape) this.hullStart(thing.shape.compound)
     }
     this.rowOf(thing.material)
     if (thing instanceof Particles) {

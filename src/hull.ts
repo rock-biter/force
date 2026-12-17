@@ -321,7 +321,7 @@ function facesOf(points: V[], triangles: [number, number, number][], slack: numb
  * the diagonal, the method of Jacobi. What is already almost on the diagonal is left as it is,
  * so that a shape given straight stays straight.
  */
-function simplest(table: number[][]): { axes: number[][]; along: V } {
+export function simplest(table: number[][]): { axes: number[][]; along: V } {
   const m = table.map((row) => [...row])
   const axes = [
     [1, 0, 0],
@@ -369,7 +369,7 @@ function simplest(table: number[][]): { axes: number[][]; along: V } {
 }
 
 /** The quaternion of a rotation given as three columns. */
-function quaternionOf(axes: number[][]): [number, number, number, number] {
+export function quaternionOf(axes: number[][]): [number, number, number, number] {
   const [m00, m01, m02] = axes[0]
   const [m10, m11, m12] = axes[1]
   const [m20, m21, m22] = axes[2]

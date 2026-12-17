@@ -1296,7 +1296,8 @@
         "docs/logbook/004-the-detour.md",
         "docs/decisions/114-how-a-hull-is-kept.md",
         "docs/logbook/158-a-hull-from-points.md",
-        "docs/decisions/115-a-hull-from-points.md"
+        "docs/decisions/115-a-hull-from-points.md",
+        "docs/logbook/168-a-body-of-several-parts.md"
       ],
       "code": ["src/hull.ts"]
     },
@@ -1342,7 +1343,8 @@
         "docs/logbook/004-the-detour.md",
         "iterative-dynamics-paper",
         "docs/logbook/088-crates-on-the-gpu.md",
-        "docs/logbook/158-a-hull-from-points.md"
+        "docs/logbook/158-a-hull-from-points.md",
+        "docs/logbook/168-a-body-of-several-parts.md"
       ]
     },
     {
@@ -12549,9 +12551,31 @@
       },
       "citedIn": [
         "docs/logbook/131-the-shapes-of-other-engines.md",
-        "docs/topics/collider-shape.md"
+        "docs/topics/collider-shape.md",
+        "docs/logbook/167-how-many-neighbours.md",
+        "docs/logbook/168-a-body-of-several-parts.md",
+        "docs/logbook/169-parts-that-touch.md",
+        "docs/decisions/119-a-body-of-several-parts.md"
       ],
-      "related": ["collider-shape", "convex-hull"]
+      "related": ["collider-shape", "convex-hull"],
+      "code": ["src/compound.ts", "src/shaders/bodies-compounds.wgsl"]
+    },
+    {
+      "id": "parallel-axis",
+      "kind": "concept",
+      "title": "Parallel axis theorem",
+      "summary": "How hard a part is to turn about an axis that does not pass through its center: its own inertia, and its mass times the square of how far its center is from the axis",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-17"
+      },
+      "related": ["inertia-tensor", "compound-shape"],
+      "citedIn": [
+        "docs/logbook/167-how-many-neighbours.md",
+        "docs/logbook/168-a-body-of-several-parts.md"
+      ],
+      "code": ["src/compound.ts"]
     },
     {
       "id": "support-function",

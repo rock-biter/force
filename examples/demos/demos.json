@@ -60,6 +60,11 @@
     "text": "Cylinders, cones, stones and solids of twelve faces fall with crates in a heap: each is a convex hull, the shape a film takes around a set of points. Push them with a ball."
   },
   {
+    "id": "compounds",
+    "title": "Bodies of several parts",
+    "text": "Tables, chairs, cups, hammers and dumbbells, each one rigid body made of several parts, fall with crates, balls and cones on a heap of particles: a ball rolls under a table, sand fills a cup."
+  },
+  {
     "id": "all-together",
     "title": "All together",
     "text": "Every rigid body the engine has and loose particles in one world: crates, balls, capsules and convex hulls fall on a heap of particles, all pushing each other."

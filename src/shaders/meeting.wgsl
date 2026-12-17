@@ -101,6 +101,9 @@ const HULL = 3.0;
 // Whether the world has a hull: particle-pipelines.ts writes `true` here for one that has. In a
 // world with none nothing below reads the texture, which is then one row of nothing.
 const HULLS = false;
+// Whether the world has a body made of several parts (decision 118): its shape is below 0, −1
+// less the texel where it starts in the same texture.
+const COMPOUNDS = false;
 const HULL_WIDE = 256u; // texels across the texture of the hulls, as in bodies.wgsl
 const HULL_HEAD = 4u; // texels a hull starts with before its vertices
 // The hulls, as bodies.wgsl has them: a hull that starts at texel s has in s how many vertices
@@ -135,6 +138,63 @@ fn outOfHull(shape: f32, local: vec3f) -> vec4f {
   return best;
 }
 
+/**
+ * How a point stands to a part of a compound, as the part sees it: in xyz the way out, in w how
+ * far out the point is, below 0 inside. A box, a ball or a capsule by its true distance, a hull
+ * by its planes.
+ */
+fn outOfPart(shape: f32, half: vec3f, p: vec3f) -> vec4f {
+  if (shape >= HULL) {
+    return outOfHull(shape, p);
+  }
+  if (shape == BALL || shape == CAPSULE) {
+    let core = half.y - half.x;
+    let away = p - vec3f(0, clamp(p.y, -core, core), 0);
+    let far = length(away);
+    return vec4f(select(vec3f(0, 1, 0), away / far, far > 0.000001), far - half.x);
+  }
+  let past = max(abs(p) - half, vec3f(0));
+  let outside = length(past);
+  if (outside > 0.000001) {
+    return vec4f(sign(p) * past / outside, outside);
+  }
+  // inside the box: out through the face it is least deep under
+  let depth = half - abs(p);
+  if (depth.x <= depth.y && depth.x <= depth.z) {
+    return vec4f(sign(p.x), 0, 0, -depth.x);
+  }
+  if (depth.y <= depth.z) {
+    return vec4f(0, sign(p.y), 0, -depth.y);
+  }
+  return vec4f(0, 0, sign(p.z), -depth.z);
+}
+
+fn rotateBy(q: vec4f, v: vec3f) -> vec3f {
+  return v + 2 * cross(q.xyz, cross(q.xyz, v) + q.w * v);
+}
+
+/**
+ * How a point stands to a body made of several parts, as the body sees it: to the part it is
+ * deepest in, or nearest. Three texels a part, after the four the compound starts with: where
+ * the part is and its shape, how it is turned, its half sizes.
+ */
+fn outOfCompound(shape: f32, local: vec3f) -> vec4f {
+  let start = u32(-shape - 1.0);
+  let parts = u32(hullTexel(start).x);
+  var best = vec4f(0, 1, 0, 1e30);
+  for (var k = 0u; k < parts; k++) {
+    let at = start + HULL_HEAD + 3 * k;
+    let place = hullTexel(at);
+    let turn = hullTexel(at + 1);
+    let back = vec4f(-turn.xyz, turn.w);
+    let one = outOfPart(place.w, hullTexel(at + 2).xyz, rotateBy(back, local - place.xyz));
+    if (one.w < best.w) {
+      best = vec4f(rotateBy(turn, one.xyz), one.w);
+    }
+  }
+  return best;
+}
+
 /** How hard a capsule is to turn about its own axes: as capsuleMoments in bodies.wgsl. */
 fn capsuleMoments(mass: f32, radius: f32, length: f32) -> vec3f {
   let r2 = radius * radius;
@@ -151,6 +211,9 @@ fn capsuleMoments(mass: f32, radius: f32, length: f32) -> vec3f {
 fn momentsOf(body: Body) -> vec3f {
   if (HULLS && body.shape >= HULL) {
     return body.mass * hullTexel(u32(body.shape - HULL) + 1).xyz;
+  }
+  if (COMPOUNDS && body.shape < 0) {
+    return body.mass * hullTexel(u32(-body.shape - 1.0) + 1).xyz;
   }
   if (body.shape == BALL) {
     return vec3f(0.4 * body.mass * body.half.x * body.half.x);
@@ -216,6 +279,9 @@ fn count(@builtin(global_invocation_id) id: vec3u) {
     if (HULLS && bodies[j].shape >= HULL) {
       far = outOfHull(bodies[j].shape, local).w;
     }
+    if (COMPOUNDS && bodies[j].shape < 0) {
+      far = outOfCompound(bodies[j].shape, local).w;
+    }
     if (far < radius) {
       atomicAdd(&pushes[j * 8 + 7], 1);
       // A body asleep is held up by the particles under it, and hit by those that fall on it:
@@ -275,10 +341,16 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
       continue; // clear of the ball
     }
     // A hull: by the planes of its faces, for a particle of a cloth too.
-    let hulled = HULLS && body.shape >= HULL;
+    // A body made of several parts: by the part the particle is deepest in.
+    let parted = COMPOUNDS && body.shape < 0;
+    let hulled = (HULLS && body.shape >= HULL) || parted;
     var fromHull = vec4f();
     if (hulled) {
-      fromHull = outOfHull(body.shape, local);
+      if (parted) {
+        fromHull = outOfCompound(body.shape, local);
+      } else {
+        fromHull = outOfHull(body.shape, local);
+      }
       if (fromHull.w >= radius) {
         continue; // clear of the hull
       }

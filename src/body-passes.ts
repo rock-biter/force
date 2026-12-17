@@ -8,6 +8,8 @@ import type { GroundOnGpu } from './ground-textures.js'
 import { HULL_WIDE } from './hull.js'
 import { MATERIALS } from './material.js'
 import bodiesCode from './shaders/bodies.wgsl?raw'
+import bodiesCompoundsCode from './shaders/bodies-compounds.wgsl?raw'
+import bodiesCompoundsNoneCode from './shaders/bodies-compounds-none.wgsl?raw'
 import bodiesGroundCode from './shaders/bodies-ground.wgsl?raw'
 import bodiesGroundNoneCode from './shaders/bodies-ground-none.wgsl?raw'
 import bodiesHullsCode from './shaders/bodies-hulls.wgsl?raw'
@@ -117,6 +119,12 @@ export interface BodyPassesOptions {
    * them. Default: none, and a world of boxes, balls and capsules pays nothing for them.
    */
   hulls?: boolean
+  /**
+   * Bodies made of several parts (decision 118), which go with `hulls`: the buffer of the bodies
+   * then has two rows more for each body, where the pass that finds contacts writes a part of
+   * a compound as a body of its own while it tries it against another.
+   */
+  compounds?: boolean
 }
 
 /** The bodies on the GPU, and how to run steps of them. */
@@ -143,7 +151,8 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
     owned.push(buffer)
     return buffer
   }
-  const crates = storage(bodies * BODY_FLOATS)
+  // with compounds, after the rows of the bodies, two more for each: see `compounds`
+  const crates = storage(bodies * BODY_FLOATS * (options.compounds ? 3 : 1))
   const starts = storage(bodies * START_FLOATS)
   const links = storage(bodies * NEIGHBOURS * 2) // the neighbours, then the sets of contacts with them
   // The sets and the list of contacts, twice: at each step one pair is written anew and the
@@ -262,10 +271,16 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
   const code =
     (options.hills ? hillsCode : plainCode)
       .replace('const HULLS = false;', `const HULLS = ${options.hulls ? 'true' : 'false'};`)
+      // bodies made of several parts (decision 118), with the code that meets them below
+      .replace(
+        'const COMPOUNDS = false;',
+        `const COMPOUNDS = ${options.compounds ? 'true' : 'false'};`,
+      )
       // how many neighbours a body has, and so how many sets of contacts
       .replace('const LINKS = 20u;', `const LINKS = ${NEIGHBOURS}u;`)
       .replace('const SLOTS = 30u;', `const SLOTS = ${SETS}u;`) +
-    (options.hulls ? bodiesHullsCode : bodiesHullsNoneCode)
+    (options.hulls ? bodiesHullsCode : bodiesHullsNoneCode) +
+    (options.compounds ? bodiesCompoundsCode : bodiesCompoundsNoneCode)
   const module = device.createShaderModule({ code })
   // A shader that does not compile says why here; the pipeline's own error does not.
   const { messages } = await module.getCompilationInfo()
@@ -683,8 +698,9 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
         rows,
       ])
     },
-    /** Whether the passes were made for hulls. */
+    /** Whether the passes were made for hulls, and for bodies made of several parts. */
     hulls: options.hulls === true,
+    compounds: options.compounds === true,
     /** The texture of the hulls, as it is now: another after `setHulls` needed more room. */
     hullsTexture: () => hulls,
     /** How much a ball resists rolling: 0 is not at all. */
