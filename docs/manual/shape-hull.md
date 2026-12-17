@@ -91,6 +91,10 @@ rest of a step took 4 to 6 ms for all of them
 they say which is more, not what your scene will take. Fewer sides cost less: a wheel of 8 sides
 rolls worse and collides twice as fast.
 
+The number of bodies costs less than it seems. With 16 times as many, 1920, a whole step took
+19 ms with cylinders of 16 sides, 13 ms with cylinders of 8 sides and 8 ms with boxes; with
+7680, 64, 45 and 22 ms ([chapter 166](../logbook/166-how-many-hulls.md)).
+
 ## Drawing
 
 In the body's row the shape is a number of 3 or more, and each hull has its own:

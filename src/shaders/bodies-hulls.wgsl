@@ -199,20 +199,16 @@ fn facesMeet(
     }
   }
   // Of the faces of the solid above that have that vertex, the one that looks down most.
+  let lowestPoint = select((*va)[deepest], (*vb)[deepest], onA);
   var looks = 1e30;
   var facing = 0u;
   for (var f = 0u; f < above.faces; f++) {
-    let normal = select((*pa)[f].xyz, (*pb)[f].xyz, onA);
-    if (dot(normal, plane.xyz) >= looks) {
-      continue;
-    }
-    let ring = vec4u(hullTexel(above.loops + f));
-    var has = false;
-    for (var k = 0u; k < min(ring.y, HULL_VERTICES); k++) {
-      has = has || cornerAt(above, ring.x, k) == deepest;
-    }
-    if (has) {
-      looks = dot(normal, plane.xyz);
+    // A face has a vertex if the vertex lies on its plane: on a convex solid nothing else of
+    // it does. So no list of corners is read to know.
+    let other = select((*pa)[f], (*pb)[f], onA);
+    let has = abs(dot(other.xyz, lowestPoint) - other.w) < 0.0001;
+    if (has && dot(other.xyz, plane.xyz) < looks) {
+      looks = dot(other.xyz, plane.xyz);
       facing = f;
     }
   }
@@ -270,12 +266,15 @@ fn facesMeet(
   // A vertex of the solid above that is in the face below, under its plane and within its
   // outline, is a point of contact too, though it is not on the face that was cut: a corner
   // where three faces meet goes in point first.
+  // which vertices the outline has already: a bit each, since a hull has 32 at most
+  var held = 0u;
+  for (var k = 0u; k < count; k++) {
+    let name = names[base + k];
+    held |= u32(name < 32u) << (name & 31u);
+  }
   for (var v = 0u; v < above.vertices; v++) {
     let p = select((*va)[v], (*vb)[v], onA);
-    var skip = dot(plane.xyz, p) - plane.w >= 0;
-    for (var k = 0u; k < count; k++) {
-      skip = skip || names[base + k] == v;
-    }
+    var skip = dot(plane.xyz, p) - plane.w >= 0 || (held & (1u << v)) != 0;
     for (var s = 0u; s < sides * u32(!skip); s++) {
       skip = skip || dot(outs[s], p - rim[s]) > 0;
     }
