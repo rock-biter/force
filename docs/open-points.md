@@ -1,6 +1,6 @@
 # Open points
 
-*Updated December 17, 2026 · chapter 163*
+*Updated December 17, 2026 · chapter 164*
 
 Everything we left behind on the way: faults found and not understood, things asked for and not
 built, questions a decision left open. One list, so that nothing is lost between two sessions.
@@ -79,9 +79,9 @@ and never run.
   pairs are next.
 - **What a hull costs,** by the GPU's clock ([chapter 163](./logbook/163-where-the-time-of-a-hull-goes.md)): finding the contacts of 120 cylinders of
   16 sides takes 10 ms a step, of 120 boxes 0.4; the rest of a step is alike. Done: a capsule
-  against a hull four times cheaper, pairs with a hull gathered. Not done: a pass of their own,
-  one thread a pair; timing the parts of one pair; a phone. Reading from a texture against a
-  buffer: not measured.
+  against a hull four times cheaper, pairs with a hull gathered. Inside a pair ([chapter 164](./logbook/164-inside-a-pair.md)): pairs of edges more than half, cutting
+  faces a fifth, reading the texture a tenth. Not done: trying fewer pairs of edges; a pass of
+  their own, one thread a pair; a phone.
 - **[Decision 117](./decisions/117-a-hull-against-the-rest.md), accepted:** a hull against balls and capsules by the nearest
   point, against particles by its planes, on a ground with hills by 8 vertices ([chapter 161](./logbook/161-a-hull-against-the-rest.md)).
   The ridges of the ground are not tried against a hull. A particle of a cloth with a thickness
