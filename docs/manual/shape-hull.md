@@ -82,11 +82,14 @@ heights as one of six boxes, to a tenth of a millimeter; two bars crossed edge o
 
 ## What it costs
 
-A hull costs much more than a box, and the more edges it has the more it costs. In a heap of 120
-bodies falling together, on an Apple M1 in Chrome, a step took 4 ms with boxes, 6 ms with
-pyramids of 4 faces, 14 ms with cones of 16 sides and 17 ms with cylinders of 16 sides. One run
-each, with no window: they say which is more, not what your scene will take. Fewer sides cost
-less: a wheel of 8 sides rolls worse and collides faster.
+A hull costs much more than a box, and the more edges it has the more it costs. Nearly all of
+it is in finding the contacts. In a heap of 120 bodies falling together, on an Apple M1 in
+Chrome, that took 0.4 ms a step with boxes, 1.3 ms with cubes made as hulls, 3.3 ms with
+cylinders of 8 sides, 7 ms with cones of 16 sides and 10 ms with cylinders of 16 sides; the rest
+of a step took 4 to 6 ms for all of them
+([chapter 163](../logbook/163-where-the-time-of-a-hull-goes.md)). One run each, with no window:
+they say which is more, not what your scene will take. Fewer sides cost less: a wheel of 8 sides
+rolls worse and collides three times faster.
 
 ## Drawing
 
@@ -102,8 +105,6 @@ in the row are those of the box around the hull, measured from its center of mas
   a corner as if the hull were sharp there and a hair wider, by a part of the particle's radius.
 - **On a ground with hills a hull touches with 8 of its vertices,** and does not feel a ridge of
   the ground between them: on a ground rough at the scale of the hull it can sink onto a ridge.
-- **A capsule against a hull is the costliest pair:** a heap of 120 balls, capsules and hulls
-  took 31 ms a step on an Apple M1.
 - **A world started with no hull cannot take one later:** add or `prepare` a body with a hull
   before `init`, or `reshape` throws.
 - All the bodies that share a hull are the same size: no scale for each body yet.

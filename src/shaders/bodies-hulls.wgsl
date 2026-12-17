@@ -531,8 +531,7 @@ fn nearHull(
 
 /**
  * How a ball or a capsule meets a hull: the point of its core nearest the hull, or deepest in
- * it, found by narrowing a range along the core as against a box, since the distance from a
- * convex shape along a straight line falls and then rises. A capsule that lies along a face of
+ * it. A capsule that lies along a face of
  * the hull gets a contact at each end of the stretch of its core over that face. Gives the
  * normal of the set, from B to A, and how many points.
  */
@@ -577,20 +576,33 @@ fn roundHull(
   let axis = rotate(back, rotate(bodies[rounded].turn, UP));
   let p = center - axis * core;
   let d = axis * (2 * core);
-  var low = 0.0;
-  var high = 1.0;
-  for (var k = 0u; k < select(STEPS, 0u, core == 0); k++) {
-    let one = high - (high - low) * GOLDEN;
-    let two = low + (high - low) * GOLDEN;
-    let gapOne = nearHull(p + d * one, solid.faces, &verts, &planes, &rings, &corners).gap;
-    let gapTwo = nearHull(p + d * two, solid.faces, &verts, &planes, &rings, &corners).gap;
-    if (gapOne < gapTwo) {
-      high = two;
-    } else {
-      low = one;
+  // Where along the core it is nearest the hull. Outside the hull, the two nearest points are
+  // an end of the core and a point of the hull, or a point of the core and a point of an edge
+  // of the hull: so the two ends are tried, and the core against each edge. And its middle, for
+  // a core that goes through the hull with both ends out, where the deepest point is between.
+  var t = 0.0;
+  if (core > 0) {
+    var least = nearHull(p, solid.faces, &verts, &planes, &rings, &corners).gap;
+    for (var k = 1u; k < 3u; k++) {
+      let at = f32(k) * 0.5;
+      let gap = nearHull(p + d * at, solid.faces, &verts, &planes, &rings, &corners).gap;
+      if (gap < least) {
+        least = gap;
+        t = at;
+      }
+    }
+    for (var e = 0u; e < solid.edges * u32(least > 0); e++) {
+      let edge = vec4u(hullTexel(solid.sides + e));
+      let tail = verts[edge.x];
+      let along = verts[edge.y] - tail;
+      let at = nearestOnSegments(p, d, tail, along);
+      let gap = distance(p + d * at.x, tail + along * at.y);
+      if (gap < least) {
+        least = gap;
+        t = at.x;
+      }
     }
   }
-  let t = (low + high) / 2;
   let near = nearHull(p + d * t, solid.faces, &verts, &planes, &rings, &corners);
   var out = near.out;
 

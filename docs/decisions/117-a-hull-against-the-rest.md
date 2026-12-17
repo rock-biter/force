@@ -20,7 +20,7 @@
 
 ## Consequences
 
-- A capsule against a hull tries the hull 49 times: a heap of 120 balls, capsules and hulls took 31 ms a step.
+- A capsule against a hull tried the hull 49 times, narrowing a range along its core: a heap of 120 balls, capsules and hulls took 31 ms a step. Since [chapter 163](../logbook/163-where-the-time-of-a-hull-goes.md) it tries the two ends and the middle of its core, and the core against each edge of the hull: the same nearest point, four times cheaper.
 - A hull on a ground rough at its own scale can sink onto a ridge between its vertices.
 - A particle of a cloth with a thickness leaves a hull along a face of the hull, not along the cloth's normal as it leaves a box.
 

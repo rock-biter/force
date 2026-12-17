@@ -1503,6 +1503,12 @@ fn find(@builtin(global_invocation_id) id: vec3u) {
   // Each neighbour of a higher number: how the two boxes meet, then the points where they do.
   let axesA = axesOf(qa);
   var total = 0u;
+  // The neighbours with which the pair has a hull, to do after the others, one after another
+  // with none skipped between. On a GPU the threads of a group go together: done where they
+  // fall among the 20 places, a thread with 3 such neighbours would wait for those of every
+  // other thread at each place; gathered, it waits only while another has more than 3.
+  var later: array<u32, LINKS>;
+  var laters = 0u;
   for (var s = 0u; s < LINKS; s++) {
     let j = links[i * LINKS + s];
     let block = i * SLOTS + s;
@@ -1514,39 +1520,30 @@ fn find(@builtin(global_invocation_id) id: vec3u) {
       copySet(block);
       continue;
     }
+    let roundB = isRound(bodies[j].shape);
+    if (HULLS && (hullA || bodies[j].shape >= HULL)) {
+      // A pair with a hull is the costly one, and is left for after: see below.
+      later[laters] = s;
+      laters++;
+      continue;
+    }
     let cb = bodies[j].position;
     let qb = bodies[j].turn;
     let halfB = bodies[j].half;
     let backB = conjugate(qb);
     let axesB = axesOf(qb);
     let reach = reachOf(i, j);
-    let roundB = isRound(bodies[j].shape);
     if (roundA || roundB) {
       // A ball or a capsule, with anything: one or two points, a radius out from a core.
       var found: Found;
       if (roundA && roundB) {
         found = roundPair(i, j, reach, &keys, &pointsA, &pointsB);
       } else if (roundA) {
-        if (HULLS && bodies[j].shape >= HULL) {
-          found = roundHull(i, j, true, reach, &keys, &pointsA, &pointsB);
-        } else {
-          found = roundBox(i, j, true, reach, &keys, &pointsA, &pointsB);
-        }
+        found = roundBox(i, j, true, reach, &keys, &pointsA, &pointsB);
       } else {
-        if (hullA) {
-          found = roundHull(j, i, false, reach, &keys, &pointsA, &pointsB);
-        } else {
-          found = roundBox(j, i, false, reach, &keys, &pointsA, &pointsB);
-        }
+        found = roundBox(j, i, false, reach, &keys, &pointsA, &pointsB);
       }
       keepSet(block, found.normal, found.total, lighterOf(bodies[i].mass, bodies[j].mass), true, &keys, &pointsA, &pointsB);
-      continue;
-    }
-    if (HULLS && (hullA || bodies[j].shape >= HULL)) {
-      // A hull, with a hull or a box: along the directions of their faces and of their edges
-      // (bodies-hulls.wgsl).
-      let found = hullPair(i, j, reach, &keys, &pointsA, &pointsB);
-      keepSet(block, found.normal, found.total, lighterOf(bodies[i].mass, bodies[j].mass), false, &keys, &pointsA, &pointsB);
       continue;
     }
     let met = meet(ca, axesA, halfA, cb, axesB, halfB);
@@ -1638,6 +1635,24 @@ fn find(@builtin(global_invocation_id) id: vec3u) {
     }
     // The normal of a set goes from B to A.
     keepSet(block, -met.normal, total, lighterOf(bodies[i].mass, bodies[j].mass), false, &keys, &pointsA, &pointsB);
+  }
+  // The pairs with a hull (bodies-hulls.wgsl): a ball or a capsule against a hull, by the point
+  // of the hull nearest its core; a hull against a hull or a box, along the directions of their
+  // faces and of their edges.
+  for (var k = 0u; k < laters; k++) {
+    let j = links[i * LINKS + later[k]];
+    let block = i * SLOTS + later[k];
+    let reach = reachOf(i, j);
+    var found: Found;
+    let rounded = roundA || isRound(bodies[j].shape);
+    if (roundA) {
+      found = roundHull(i, j, true, reach, &keys, &pointsA, &pointsB);
+    } else if (rounded) {
+      found = roundHull(j, i, false, reach, &keys, &pointsA, &pointsB);
+    } else {
+      found = hullPair(i, j, reach, &keys, &pointsA, &pointsB);
+    }
+    keepSet(block, found.normal, found.total, lighterOf(bodies[i].mass, bodies[j].mass), rounded, &keys, &pointsA, &pointsB);
   }
 }
 

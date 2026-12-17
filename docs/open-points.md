@@ -1,6 +1,6 @@
 # Open points
 
-*Updated December 17, 2026 · chapter 162*
+*Updated December 17, 2026 · chapter 163*
 
 Everything we left behind on the way: faults found and not understood, things asked for and not
 built, questions a decision left open. One list, so that nothing is lost between two sessions.
@@ -77,12 +77,13 @@ and never run.
   [Decision 116](./decisions/116-how-a-hull-meets-things.md), how a hull's contacts are chosen, is accepted by the user, but for one
   thing: a hull as a box against what has no pair with it yet is not a decision, and those
   pairs are next.
-- **What a hull costs:** 14 to 17 ms a step for 120 cones or cylinders falling, 4 for boxes, one
-  run each on the Mac. A pass of their own for pairs with a hull, one thread a pair: for the user
-  to decide. Reading from a texture against a buffer: not measured.
+- **What a hull costs,** by the GPU's clock ([chapter 163](./logbook/163-where-the-time-of-a-hull-goes.md)): finding the contacts of 120 cylinders of
+  16 sides takes 10 ms a step, of 120 boxes 0.4; the rest of a step is alike. Done: a capsule
+  against a hull four times cheaper, pairs with a hull gathered. Not done: a pass of their own,
+  one thread a pair; timing the parts of one pair; a phone. Reading from a texture against a
+  buffer: not measured.
 - **[Decision 117](./decisions/117-a-hull-against-the-rest.md), accepted:** a hull against balls and capsules by the nearest
   point, against particles by its planes, on a ground with hills by 8 vertices ([chapter 161](./logbook/161-a-hull-against-the-rest.md)).
-  A capsule against a hull is the costliest pair: 31 ms a step for a heap of 120 with capsules.
   The ridges of the ground are not tried against a hull. A particle of a cloth with a thickness
   leaves a hull along the hull's face.
 - **Hulls, not done or not tried:** a phone; a hull thin as a splinter; a scale for each body;
@@ -172,6 +173,8 @@ and never run.
 
 ## Closed
 
+- **December 17, 2026, [chapter 163](./logbook/163-where-the-time-of-a-hull-goes.md).** Where the time of a hull goes, measured; a capsule against a
+  hull no longer the costliest pair.
 - **December 17, 2026, [chapter 162](./logbook/162-all-together.md).** A demo with every rigid body and loose particles in one world, asked by the user.
 - **December 17, 2026, [chapter 161](./logbook/161-a-hull-against-the-rest.md).** A hull against balls, capsules, particles and a ground
   with hills: no longer the box around it.
