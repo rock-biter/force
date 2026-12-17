@@ -1,5 +1,6 @@
 import {
   BoxGeometry,
+  type BufferGeometry,
   ConeGeometry,
   CylinderGeometry,
   DodecahedronGeometry,
@@ -8,7 +9,7 @@ import {
   TorusKnotGeometry,
 } from 'three'
 import { describe, expect, it } from 'vitest'
-import { Hull, type Vec3 } from '../src/index.js'
+import { BODY_FLOATS, Body, Ground, Hull, type Vec3, World, writeBody } from '../src/index.js'
 
 // A hull is pure arithmetic: each shape here is one whose numbers can be worked out by hand.
 
@@ -235,8 +236,7 @@ describe('Hull', () => {
   })
 
   it('takes the geometries of three.js, with their 32-bit floats and their doubled vertices', () => {
-    const of = (geometry: { attributes: { position: { array: ArrayLike<number> } } }) =>
-      new Hull(geometry.attributes.position.array)
+    const of = (geometry: BufferGeometry) => new Hull(geometry.getAttribute('position').array)
     // a box cut in 3 × 3 × 3: the points on its faces and edges are not corners
     const box = of(new BoxGeometry(1, 2, 3, 3, 3, 3))
     expect([box.count, box.faces.length, box.edges.length]).toEqual([8, 6, 12])
@@ -259,6 +259,47 @@ describe('Hull', () => {
     const knot = of(new TorusKnotGeometry(1, 0.3, 64, 8))
     expect(knot.count).toBeLessThanOrEqual(32)
     for (const hull of [box, cylinder, cone, twenty, twelve, ball, knot]) sound(hull)
+  })
+
+  it('writes itself as the GPU holds it, four numbers a texel', () => {
+    const cone = new Hull(new ConeGeometry(0.5, 2, 16).getAttribute('position').array)
+    const texels = cone.texels()
+    // 17 vertices, 17 faces, 32 edges; the base has 16 corners and each side 3: 64 in all
+    expect(Array.from(texels.subarray(0, 4))).toEqual([17, 17, 32, 64])
+    expect(texels.length).toBe((4 + 17 + 17 * 2 + 64 / 4 + 32) * 4)
+    for (let k = 0; k < 3; k++) expect(texels[4 + k]).toBeCloseTo(cone.moments[k], 6)
+    // the box that holds it tightly: its center of mass is a quarter of the way up, so the
+    // box, 2 m high, has its middle half a meter above it
+    expect(Math.abs(texels[8])).toBeLessThan(1e-6)
+    expect(texels[9]).toBeCloseTo(0.5, 5)
+    expect(Array.from(texels.subarray(12, 15))).toEqual(
+      [0.5, 1, 0.5].map((v) => expect.closeTo(v, 5)),
+    )
+    // the first vertex, the first plane, and the last edge
+    expect(Array.from(texels.subarray(16, 19))).toEqual(Array.from(cone.positions.subarray(0, 3)))
+    const planes = (4 + 17) * 4
+    expect(Array.from(texels.subarray(planes, planes + 4))).toEqual(
+      cone.faces[0].plane.map((v) => expect.closeTo(v, 6)),
+    )
+    expect(Array.from(texels.subarray(texels.length - 4))).toEqual([...cone.edges[31]])
+  })
+
+  it('is the shape of a body, and has a number in the world the body is given to', () => {
+    const cube = new Hull(box(1, 2, 3))
+    const row = new Float32Array(BODY_FLOATS)
+    writeBody(row, { shape: { hull: cube }, density: 500 })
+    expect(row[3]).toBeCloseTo(500 * 6, 3) // its mass: its volume times its density
+    expect(Array.from(row.subarray(16, 19))).toEqual([0.5, 1, 1.5]) // half the box around it
+    expect(row[20]).toBe(3) // a hull: the world adds where it starts
+    const world = new World({ ground: new Ground() })
+    const stone = new Hull(prism(5, 1, 0.2))
+    expect(world.shapeOf(cube)).toBeUndefined()
+    world.add(new Body({ shape: { hull: cube } }), new Body({ shape: { hull: stone } }))
+    world.add(new Body({ shape: { hull: cube } }))
+    // after the cube a box is taken for when it meets a hull: 4 + 8 + 12 + 6 + 12 texels
+    expect(world.shapeOf(cube)).toBe(3 + 42)
+    expect(world.shapeOf(stone)).toBe(3 + 42 + cube.texels().length / 4)
+    expect(world.shapeOf(new Hull(box(1, 1, 1)))).toBeUndefined()
   })
 
   it('refuses what is not a solid', () => {

@@ -4,7 +4,7 @@ group: API
 order: 2
 ---
 
-A `Body` is a rigid body: a box, a ball or a capsule that keeps its shape, falls, slides, rolls and
+A `Body` is a rigid body: a box, a ball, a capsule or a convex hull that keeps its shape, falls, slides, rolls and
 stacks. It
 is made with `new`, and given to a world with `world.add`, or with `world.prepare` to come in later
 ([decision 081](../decisions/081-a-world-is-filled-then-started.md)). How the engine solves bodies
@@ -49,7 +49,7 @@ new Body(options: BodyOptions)
 
 | Option | Type | Unit | Default | What it is |
 | --- | --- | --- | --- | --- |
-| `shape` | `BodyShape` | m | required | `{ box: [x, y, z] }`, its whole sizes as a three.js `BoxGeometry`; `{ ball: radius }`, as a `SphereGeometry`; or `{ capsule: [radius, length] }`, as a `CapsuleGeometry(radius, height)`: `length` is its straight part, along its own y axis ([decision 092](../decisions/092-a-capsule-as-three-js-draws-it.md)). Capsules from 0.2.1. Each shape has a page: [boxes](./shape-box.md), [balls](./shape-ball.md), [capsules](./shape-capsule.md). |
+| `shape` | `BodyShape` | m | required | `{ box: [x, y, z] }`, its whole sizes as a three.js `BoxGeometry`; `{ ball: radius }`, as a `SphereGeometry`; or `{ capsule: [radius, length] }`, as a `CapsuleGeometry(radius, height)`: `length` is its straight part, along its own y axis ([decision 092](../decisions/092-a-capsule-as-three-js-draws-it.md)). Capsules from 0.2.1. After 0.2.2, `{ hull }`: a convex hull made once with `new Hull(points)` and shared by bodies ([decision 115](../decisions/115-a-hull-from-points.md)). Each shape has a page: [boxes](./shape-box.md), [balls](./shape-ball.md), [capsules](./shape-capsule.md), [convex hulls](./shape-hull.md). |
 | `type` | `BodyType` | | `'dynamic'` | Who moves it: see below. |
 | `position` | `Vec3` | m | `[0, 0, 0]` | Where its center is. |
 | `turn` | `Quat` | | `[0, 0, 0, 1]`, not turned | How it is turned, as a quaternion x, y, z, w. Any length: it is made of length 1. |
@@ -180,7 +180,7 @@ nothing to do with `world.prepare`.
 
 ## Limits in 0.2.2
 
-- Three shapes: boxes, balls and capsules, the last from 0.2.1. No joints yet.
+- Three shapes: boxes, balls and capsules, the last from 0.2.1. After 0.2.2, convex hulls, which still meet balls, capsules, particles and a ground with hills as the box around them ([convex hulls](./shape-hull.md#limits)). No joints yet.
 - A body finds 20 neighbours at most (`LINKS`), the bodies near it it can touch.
 - A body keeps the [material](./api-material.md) it was made with: `reset` does not change it.
 - Bodies meet particles in a world made with `particles`: see [Particles meet bodies](./particles-meet-bodies.md).
@@ -190,6 +190,6 @@ nothing to do with `world.prepare`.
 | Type | What it is |
 | --- | --- |
 | `BodyOptions` | what `new Body` takes |
-| `BodyShape` | `{ box: Vec3 } \| { ball: number } \| { capsule: [radius, length] }` |
+| `BodyShape` | `{ box: Vec3 } \| { ball: number } \| { capsule: [radius, length] } \| { hull: Hull }` |
 | `BodyType` | `'dynamic' \| 'fixed' \| 'kinematic'` |
 | `Vec3`, `Quat` | three and four numbers |

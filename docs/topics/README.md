@@ -5,7 +5,7 @@
 Everything we have met while building FORCE, concepts and sources, and how far we went with each
 one. Use it to look up a term, to find what to read, or to pick what to explore next.
 
-- **428 concepts:** ● 36 studied · ◐ 242 seen · ○ 150 mentioned
+- **431 concepts:** ● 36 studied · ◐ 245 seen · ○ 150 mentioned
 - **276 sources:** ● 15 studied · ◐ 32 seen · ○ 229 mentioned · read by Claude: 157 parts, 51 in full
 
 | | Status | What it means |
@@ -237,6 +237,7 @@ How things move, collide and stay together.
 | ◐ | Signed distance field collision | Describing a shape by the distance from it at every point of space, so a contact test becomes a lookup | Narrow phase | [004](../logbook/004-the-detour.md) |
 | ○ | Simulation cage | A coarse mesh around a detailed model: only the cage is simulated, and the model follows it | Soft body | [[LAB] Squishies](https://casestudies.forged.build/lab-squishies/) |
 | ◐ | Simulation step | What an engine repeats over and over: apply forces, find contacts, fix them, move everything | Physics engine | [001](../logbook/001-the-flip-book.md) |
+| ◐ | Skipping pairs of edges by the arcs of their faces | Each face of a solid as a point on a ball, where its normal points, and each edge as the arc between its two faces: an edge of one solid and an edge of another can be what touches only if one arc crosses the other turned about | Separating axes | [160](../logbook/160-hull-against-hull.md) |
 | ◐ | Sleep for particles | Not doing the work of a particle at rest: in the particle engines we read it is only a freeze, which stops drift and saves no time | Sleeping | [144](../logbook/144-asleep-in-name-only.md) |
 | ◐ | Sleeping | Pausing bodies that have come to rest, until something wakes them up; for particles, leaving in place one that hardly moved in a step |  | [004](../logbook/004-the-detour.md) |
 | ○ | Sliver element | A tetrahedron almost flat at rest: the least push moves it a lot, and it shakes | Tetrahedral mesh | [[LAB] Squishies](https://casestudies.forged.build/lab-squishies/) |
@@ -487,6 +488,7 @@ WebGPU, WGSL and how to make thousands of threads work.
 
 | | Concept | In short | Part of | First cited in |
 | --- | --- | --- | --- | --- |
+| ◐ | 8192 bytes of variables a function | WGSL lets a function hold 8192 bytes of variables at most; Safari refuses a shader that holds more, Chrome ran it |  | [160](../logbook/160-hull-against-hull.md) |
 | ○ | Abstract numeric types | The types of numbers written without a suffix (AbstractInt, AbstractFloat): they adapt to i32, u32 or f32 where they are used, which the spec calls concretization | WGSL | [WGSL specification, §7.2 Value Declarations](https://www.w3.org/TR/WGSL/#value-decls) |
 | ○ | Access mode | Whether a variable's memory can be read, written or both. Only storage buffers let you choose, and they are read-only unless you write read_write | var declaration | [WGSL specification, §7.3 var Declarations](https://www.w3.org/TR/WGSL/#var-decls) |
 | ● | **[Adapter and device](../guides/adapter-and-device.md)** | How a page gets the GPU: the adapter stands for a GPU on the system, the device is our own connection to it | WebGPU | [guides index](../guides/README.md) |
@@ -577,6 +579,7 @@ WebGPU, WGSL and how to make thousands of threads work.
 | ◐ | The cost of a dispatch | What one more dispatch adds to a step: a small fixed price for the launch, then the work of its threads. Sending each dispatch in its own submit costs far more than the dispatch | Workgroups and dispatch | [020](../logbook/020-a-cheap-launch.md) |
 | ◐ | The delay of a readback | How late data read back from the GPU arrives: the work in front of it, plus a fixed price that does not depend on the size until megabytes. A step that waits for it becomes asynchronous | Readback | [021](../logbook/021-a-short-trip.md) |
 | ◐ | The length of a thread | A launch on the GPU waits for its slowest thread, so what one thread does in a row, such as loops over arrays, is paid at every launch, however few the threads |  | [088](../logbook/088-crates-on-the-gpu.md) |
+| ◐ | Threads of a group go together | On a GPU the threads of a group run the same instructions side by side, so one that leaves a loop early waits for the others: what a shader costs is the longest loop of any thread, not the work each skips |  | [160](../logbook/160-hull-against-hull.md) |
 | ◐ | Timelines | The three places where WebGPU work happens: your script (content), the browser's part that creates GPU objects, often another process (device), and the GPU itself (queue). Why most calls return before the work is done | WebGPU | [pipeline-creation](../guides/pipeline-creation.md) |
 | ● | **[Timestamp queries](../guides/timestamp-queries.md)** | The GPU's own clock: it writes the time at the start and at the end of a pass, in nanoseconds, into slots that are then copied to a buffer. An optional feature, and rounded on purpose | WebGPU | [020](../logbook/020-a-cheap-launch.md) |
 | ○ | TSL (Three Shading Language) | How three.js writes shaders in JavaScript, compiled to WGSL for its WebGPU renderer |  | [009](../logbook/009-the-first-picture.md) |

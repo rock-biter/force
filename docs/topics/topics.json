@@ -1641,7 +1641,10 @@
         "docs/logbook/131-the-shapes-of-other-engines.md",
         "docs/topics/collider-shape.md",
         "docs/logbook/156-a-film-around-points.md",
-        "docs/topics/convex-hull.md"
+        "docs/topics/convex-hull.md",
+        "docs/logbook/159-a-hull-on-the-floor.md",
+        "docs/logbook/160-hull-against-hull.md",
+        "docs/decisions/116-how-a-hull-meets-things.md"
       ]
     },
     {
@@ -1929,7 +1932,8 @@
         "docs/logbook/143-ten-oddities.md",
         "docs/logbook/144-asleep-in-name-only.md",
         "docs/logbook/147-a-ball-down-a-hill.md",
-        "docs/logbook/155-one-way-to-write-the-ground.md"
+        "docs/logbook/155-one-way-to-write-the-ground.md",
+        "docs/logbook/160-hull-against-hull.md"
       ],
       "code": ["src/shaders/bodies.wgsl", "src/shaders/particles/finish-limit.wgsl"]
     },
@@ -11051,9 +11055,10 @@
         "docs/logbook/145-a-ground-with-hills.md",
         "docs/logbook/148-a-crate-on-a-ridge.md",
         "docs/logbook/156-a-film-around-points.md",
-        "docs/topics/convex-hull.md"
+        "docs/topics/convex-hull.md",
+        "docs/logbook/160-hull-against-hull.md"
       ],
-      "code": ["src/shaders/bodies.wgsl"],
+      "code": ["src/shaders/bodies.wgsl", "src/shaders/bodies-hulls.wgsl"],
       "page": "docs/topics/convex-hull.md#how-it-works"
     },
     {
@@ -11247,7 +11252,8 @@
         "docs/logbook/089-crates-that-hold.md",
         "avbd-demo3d",
         "docs/logbook/156-a-film-around-points.md",
-        "docs/topics/convex-hull.md"
+        "docs/topics/convex-hull.md",
+        "docs/logbook/160-hull-against-hull.md"
       ],
       "code": ["src/shaders/bodies.wgsl"]
     },
@@ -12420,11 +12426,61 @@
         "docs/decisions/114-how-a-hull-is-kept.md",
         "docs/logbook/157-four-numbers-a-texel.md",
         "docs/logbook/158-a-hull-from-points.md",
-        "docs/decisions/115-a-hull-from-points.md"
+        "docs/decisions/115-a-hull-from-points.md",
+        "docs/logbook/159-a-hull-on-the-floor.md",
+        "docs/logbook/160-hull-against-hull.md",
+        "docs/decisions/116-how-a-hull-meets-things.md"
       ],
       "related": ["collider-shape", "support-function", "separating-axis", "polygon-clipping"],
       "page": "docs/topics/convex-hull.md",
-      "code": ["src/hull.ts"]
+      "code": ["src/hull.ts", "src/shaders/bodies-hulls.wgsl"]
+    },
+    {
+      "id": "gauss-map-edge-pruning",
+      "kind": "concept",
+      "title": "Skipping pairs of edges by the arcs of their faces",
+      "summary": "Each face of a solid as a point on a ball, where its normal points, and each edge as the arc between its two faces: an edge of one solid and an edge of another can be what touches only if one arc crosses the other turned about",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-17"
+      },
+      "partOf": "separating-axis",
+      "citedIn": [
+        "docs/logbook/160-hull-against-hull.md",
+        "docs/decisions/116-how-a-hull-meets-things.md",
+        "gregorius-sat-2013"
+      ],
+      "code": ["src/shaders/bodies-hulls.wgsl"]
+    },
+    {
+      "id": "threads-in-lockstep",
+      "kind": "concept",
+      "title": "Threads of a group go together",
+      "summary": "On a GPU the threads of a group run the same instructions side by side, so one that leaves a loop early waits for the others: what a shader costs is the longest loop of any thread, not the work each skips",
+      "area": "gpu",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-17"
+      },
+      "citedIn": [
+        "docs/logbook/160-hull-against-hull.md",
+        "docs/decisions/116-how-a-hull-meets-things.md"
+      ],
+      "code": ["src/shaders/bodies-hulls.wgsl"]
+    },
+    {
+      "id": "wgsl-function-variable-limit",
+      "kind": "concept",
+      "title": "8192 bytes of variables a function",
+      "summary": "WGSL lets a function hold 8192 bytes of variables at most; Safari refuses a shader that holds more, Chrome ran it",
+      "area": "gpu",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-17"
+      },
+      "citedIn": ["docs/logbook/160-hull-against-hull.md"],
+      "code": ["src/shaders/bodies-hulls.wgsl"]
     },
     {
       "id": "quickhull",
@@ -12788,7 +12844,9 @@
         "docs/topics/collider-shape.md",
         "three-avbd-hull-code",
         "docs/logbook/156-a-film-around-points.md",
-        "docs/topics/convex-hull.md"
+        "docs/topics/convex-hull.md",
+        "docs/logbook/160-hull-against-hull.md",
+        "docs/decisions/116-how-a-hull-meets-things.md"
       ],
       "url": "https://gdcvault.com/play/1017646/"
     },
@@ -13208,7 +13266,8 @@
         "docs/logbook/149-a-ground-given-again.md",
         "docs/logbook/150-a-ground-that-waves.md",
         "docs/logbook/152-passes-of-ones-own.md",
-        "docs/logbook/157-four-numbers-a-texel.md"
+        "docs/logbook/157-four-numbers-a-texel.md",
+        "docs/logbook/159-a-hull-on-the-floor.md"
       ],
       "code": [
         "src/shaders/particles/ground.wgsl",

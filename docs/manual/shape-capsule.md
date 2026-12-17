@@ -96,5 +96,5 @@ the length, the radius ([what a renderer reads](./drawing.md#rigid-bodies)).
 ## Limits
 
 - The contacts of a capsule are measured in the scenes of chapter 132, not proven for every case.
-- Cylinders and cones are not shapes yet: they will be convex hulls
+- Cylinders and cones are made as [convex hulls](./shape-hull.md), after 0.2.2
   ([decision 091](../decisions/091-the-order-of-new-shapes.md)).

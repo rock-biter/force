@@ -1,0 +1,464 @@
+// How a convex hull meets another hull, or a box (decision 114): added to bodies.wgsl in a world
+// that has a hull, and bodies-hulls-none.wgsl in one that has none.
+//
+// The two are tried along the directions of their faces and of the pairs of their edges, as two
+// boxes are along 15: the one along which they are least far in, or farthest apart, is how they
+// meet. Then a face of one is cut along the outline of a face of the other, or two edges give
+// the one point where they pass nearest. A box is taken for a hull too: the cube of half side 1
+// that the texture of the hulls begins with, stretched to the box's half sizes.
+//
+// Most pairs of edges are skipped by a quick test on the four faces around them: two edges can be
+// what touches only if, on the ball of all directions, the arc between the normals of the faces
+// of one crosses the arc between those of the other, turned about. From the talk of Dirk
+// Gregorius, "The Separating Axis Test between Convex Polyhedra" (GDC 2013), as three-avbd uses
+// it; studied there, and written here in our own way.
+
+const HULL_VERTICES = 32u; // the most a hull has, as in hull.ts
+const HULL_FACES = 60u; // the most faces 32 vertices can make
+const HULL_EDGES = 90u; // and the most edges
+const HULL_CUT = 64u; // corners an outline can have while it is cut
+
+// The lists of a pair are spread over three functions, hullPair, edgesMeet and facesMeet: a
+// function may hold 8192 bytes of variables and no more, by the rules of the language, and
+// Safari refuses one that holds more.
+
+// A box or a hull, as one thing: where its lists start in the texture, and for a box its half
+// sizes, which stretch the cube there.
+struct Solid {
+  start: u32,
+  scale: vec3f,
+  box: bool,
+  vertices: u32,
+  faces: u32,
+  edges: u32,
+  planes: u32, // where the planes of its faces start in the texture
+  loops: u32, // where, for each face, the place and the number of its corners
+  corners: u32, // where the corners of its faces, four a texel
+  sides: u32, // where its edges
+}
+
+fn solidOf(j: u32) -> Solid {
+  var solid: Solid;
+  solid.box = bodies[j].shape < HULL;
+  solid.start = select(hullOf(bodies[j].shape), 0u, solid.box);
+  solid.scale = select(vec3f(1), bodies[j].half, solid.box);
+  let head = vec4u(hullTexel(solid.start));
+  solid.vertices = min(head.x, HULL_VERTICES);
+  solid.faces = min(head.y, HULL_FACES);
+  solid.edges = min(head.z, HULL_EDGES);
+  solid.planes = solid.start + HULL_HEAD + head.x;
+  solid.loops = solid.planes + head.y;
+  solid.corners = solid.loops + head.y;
+  solid.sides = solid.corners + (head.w + 3) / 4;
+  return solid;
+}
+
+/** The plane of face f of a solid, as the solid sees it: its normal, and how far out it is. */
+fn planeOf(solid: Solid, f: u32) -> vec4f {
+  let plane = hullTexel(solid.planes + f);
+  // a box: the face of the cube, as far out as the box reaches that way
+  return vec4f(plane.xyz, select(plane.w, dot(abs(plane.xyz), solid.scale), solid.box));
+}
+
+/** Corner k of face f of a solid, as the number of a vertex. */
+fn cornerAt(solid: Solid, first: u32, k: u32) -> u32 {
+  let place = first + k;
+  return u32(hullTexel(solid.corners + place / 4)[place % 4]);
+}
+
+/** An edge as one number: its two ends and its two faces, 8 bits each. */
+fn packEdge(edge: vec4u) -> u32 {
+  return edge.x | (edge.y << 8) | (edge.z << 16) | (edge.w << 24);
+}
+
+// How an edge of A and an edge of B meet: how far apart along the direction at right angles to
+// both, that direction, out of A, and the two edges as packEdge writes them.
+struct EdgesMet {
+  apart: f32,
+  axis: vec3f,
+  edgeA: u32,
+  edgeB: u32,
+}
+
+/**
+ * The pair of edges, one of A and one of B, that are farthest apart, or least far in: all as A
+ * sees it, with B's center at `offset`.
+ */
+fn edgesMeet(
+  a: Solid,
+  b: Solid,
+  offset: vec3f,
+  va: ptr<function, array<vec3f, HULL_VERTICES>>,
+  vb: ptr<function, array<vec3f, HULL_VERTICES>>,
+  pa: ptr<function, array<vec4f, HULL_FACES>>,
+  pb: ptr<function, array<vec4f, HULL_FACES>>,
+) -> EdgesMet {
+  // Only the edges that look at the other solid are tried: one whose two faces both look away
+  // from where the other is cannot be what touches it. Each solid's edges are sifted into a
+  // short list first, since what a pair costs is how many times the loops below go round:
+  // leaving a round early saves nothing on a GPU, where the threads of a group go together.
+  let toB = normalize(offset + vec3f(0, 1e-9, 0));
+  var ea: array<u32, HULL_EDGES>;
+  var eb: array<u32, HULL_EDGES>;
+  var turnB: array<vec3f, HULL_EDGES>;
+  var edgesA = 0u;
+  for (var e = 0u; e < a.edges; e++) {
+    let edge = vec4u(hullTexel(a.sides + e));
+    if (max(dot((*pa)[edge.z].xyz, toB), dot((*pa)[edge.w].xyz, toB)) > 0) {
+      ea[edgesA] = packEdge(edge);
+      edgesA++;
+    }
+  }
+  var edgesB = 0u;
+  for (var e = 0u; e < b.edges; e++) {
+    let edge = vec4u(hullTexel(b.sides + e));
+    if (min(dot((*pb)[edge.z].xyz, toB), dot((*pb)[edge.w].xyz, toB)) < 0) {
+      eb[edgesB] = packEdge(edge);
+      // B's two faces are taken turned about, as they are on what is left of A when B is taken
+      // away: the direction that turns one into the other is then the same as for B itself
+      turnB[edgesB] = cross((*pb)[edge.w].xyz, (*pb)[edge.z].xyz);
+      edgesB++;
+    }
+  }
+  var met: EdgesMet;
+  met.apart = -1e30;
+  for (var x = 0u; x < edgesA; x++) {
+    let tail = (*va)[ea[x] & 0xff];
+    let alongA = (*va)[(ea[x] >> 8) & 0xff] - tail;
+    let left = (*pa)[(ea[x] >> 16) & 0xff].xyz;
+    let right = (*pa)[ea[x] >> 24].xyz;
+    let turnA = cross(right, left);
+    for (var y = 0u; y < edgesB; y++) {
+      // the arc of B's two faces must cross the plane of A's arc, and the other way round
+      let c = -(*pb)[(eb[y] >> 16) & 0xff].xyz;
+      let d = -(*pb)[eb[y] >> 24].xyz;
+      let cba = dot(c, turnA);
+      if (cba * dot(d, turnA) >= 0) {
+        continue;
+      }
+      let bdc = dot(right, turnB[y]);
+      if (dot(left, turnB[y]) * bdc >= 0 || cba * bdc <= 0) {
+        continue; // the two arcs do not cross: these edges cannot be what touches
+      }
+      let tailB = (*vb)[eb[y] & 0xff];
+      let alongB = (*vb)[(eb[y] >> 8) & 0xff] - tailB;
+      var axis = cross(alongA, alongB);
+      let size = length(axis);
+      if (size < 0.001 * length(alongA) * length(alongB)) {
+        continue; // almost along one line: no direction between them
+      }
+      // out of A: its center is where A's vertices are measured from
+      axis *= side(dot(axis, tail)) / size;
+      let apart = dot(axis, tailB - tail);
+      if (apart > met.apart) {
+        met = EdgesMet(apart, axis, ea[x], eb[y]);
+      }
+    }
+  }
+  return met;
+}
+
+/**
+ * Face against face: the points where the face `face` of the solid below, whose plane is
+ * `plane`, meets the solid above. All as A sees it; `onA` says that A is the one below. Writes
+ * up to POINTS points, each as its own body sees it, and gives how many.
+ */
+fn facesMeet(
+  i: u32,
+  j: u32,
+  below: Solid,
+  above: Solid,
+  onA: bool,
+  face: u32,
+  plane: vec4f,
+  reach: f32,
+  va: ptr<function, array<vec3f, HULL_VERTICES>>,
+  vb: ptr<function, array<vec3f, HULL_VERTICES>>,
+  pa: ptr<function, array<vec4f, HULL_FACES>>,
+  pb: ptr<function, array<vec4f, HULL_FACES>>,
+  keys: ptr<function, array<u32, POINTS>>,
+  pointsA: ptr<function, array<vec3f, POINTS>>,
+  pointsB: ptr<function, array<vec3f, POINTS>>,
+) -> u32 {
+  // The vertex of the solid above that is deepest in the face below: what touches first.
+  var deepest = 0u;
+  var depth = 1e30;
+  for (var v = 0u; v < above.vertices; v++) {
+    let high = dot(plane.xyz, select((*va)[v], (*vb)[v], onA));
+    if (high < depth) {
+      depth = high;
+      deepest = v;
+    }
+  }
+  // Of the faces of the solid above that have that vertex, the one that looks down most.
+  var looks = 1e30;
+  var facing = 0u;
+  for (var f = 0u; f < above.faces; f++) {
+    let normal = select((*pa)[f].xyz, (*pb)[f].xyz, onA);
+    if (dot(normal, plane.xyz) >= looks) {
+      continue;
+    }
+    let ring = vec4u(hullTexel(above.loops + f));
+    var has = false;
+    for (var k = 0u; k < min(ring.y, HULL_VERTICES); k++) {
+      has = has || cornerAt(above, ring.x, k) == deepest;
+    }
+    if (has) {
+      looks = dot(normal, plane.xyz);
+      facing = f;
+    }
+  }
+  // The outline being cut, twice: each side of the face below reads one half and writes the
+  // other, so nothing is copied. For each corner a number that says which corner it is, to
+  // know it again at the next step.
+  var corners: array<vec3f, 128>;
+  var names: array<u32, 128>;
+  let loopAbove = vec4u(hullTexel(above.loops + facing));
+  var count = min(loopAbove.y, HULL_VERTICES);
+  for (var k = 0u; k < count; k++) {
+    let v = cornerAt(above, loopAbove.x, k);
+    corners[k] = select((*va)[v], (*vb)[v], onA);
+    names[k] = v;
+  }
+  // the outline of the face below, corner after corner, and the wall that stands on each of its
+  // sides, looking out of it
+  let loopBelow = vec4u(hullTexel(below.loops + face));
+  let sides = min(loopBelow.y, HULL_VERTICES);
+  var rim: array<vec3f, HULL_VERTICES>;
+  var outs: array<vec3f, HULL_VERTICES>;
+  for (var s = 0u; s < sides; s++) {
+    let v = cornerAt(below, loopBelow.x, s);
+    rim[s] = select((*vb)[v], (*va)[v], onA);
+  }
+  for (var s = 0u; s < sides; s++) {
+    outs[s] = cross(rim[(s + 1) % sides] - rim[s], plane.xyz);
+  }
+  var base = 0u; // where the outline is now: the first half or the second
+  for (var s = 0u; s < sides; s++) {
+    let here = rim[s];
+    let out = outs[s];
+    let to = HULL_CUT - base;
+    var kept = 0u;
+    for (var k = 0u; k < count; k++) {
+      let p = corners[base + k];
+      let q = corners[base + (k + 1) % count];
+      let past = dot(out, p - here); // above 0: outside
+      let pastNext = dot(out, q - here);
+      if (past <= 0 && kept < HULL_CUT) {
+        corners[to + kept] = p;
+        names[to + kept] = names[base + k];
+        kept++;
+      }
+      if ((past <= 0) != (pastNext <= 0) && kept < HULL_CUT) {
+        corners[to + kept] = mix(p, q, past / (past - pastNext));
+        // a corner made here: named by this side, and by the corner the cut edge started from
+        names[to + kept] = ((s + 1) << 8) | (names[base + k] & 0xff);
+        kept++;
+      }
+    }
+    base = to;
+    count = kept;
+  }
+  // A vertex of the solid above that is in the face below, under its plane and within its
+  // outline, is a point of contact too, though it is not on the face that was cut: a corner
+  // where three faces meet goes in point first.
+  for (var v = 0u; v < above.vertices; v++) {
+    let p = select((*va)[v], (*vb)[v], onA);
+    var skip = dot(plane.xyz, p) - plane.w >= 0;
+    for (var k = 0u; k < count; k++) {
+      skip = skip || names[base + k] == v;
+    }
+    for (var s = 0u; s < sides * u32(!skip); s++) {
+      skip = skip || dot(outs[s], p - rim[s]) > 0;
+    }
+    if (!skip && count < HULL_CUT) {
+      corners[base + count] = p;
+      names[base + count] = v;
+      count++;
+    }
+  }
+  // And if nothing is left near the face, the deepest vertex alone: just past a side of a
+  // narrow face, the cut holds nothing, and the two would go through each other.
+  var any = false;
+  for (var k = 0u; k < count; k++) {
+    any = any || dot(plane.xyz, corners[base + k]) - plane.w <= reach;
+  }
+  if (!any) {
+    corners[base] = select((*va)[deepest], (*vb)[deepest], onA);
+    names[base] = deepest;
+    count = 1u;
+  }
+
+  // Of the corners left, those near enough to the face below; of many, the deepest, then those
+  // about as deep that lie farthest out along five directions on the face, then two more of any
+  // depth: as a hull on a wall.
+  let along = directions(plane.xyz);
+  var chosen: array<u32, POINTS>;
+  var most: array<f32, POINTS>;
+  var ways: array<vec3f, POINTS>;
+  for (var s = 0u; s < POINTS; s++) {
+    chosen[s] = NONE;
+    most[s] = -1e30;
+    // five directions a fifth of a round apart, then two more between them
+    let angle = 0.3 + f32(s) * 1.2566371 + select(0.0, 0.6, s >= 6);
+    ways[s] = along[1] * cos(angle) + along[2] * sin(angle);
+  }
+  for (var k = 0u; k < count; k++) {
+    let high = dot(plane.xyz, corners[base + k]) - plane.w;
+    if (high <= reach && -high > most[0]) {
+      most[0] = -high;
+      chosen[0] = k;
+    }
+  }
+  for (var k = 0u; k < count * u32(chosen[0] != NONE); k++) {
+    let high = dot(plane.xyz, corners[base + k]) - plane.w;
+    if (high > reach) {
+      continue;
+    }
+    let level = high < -most[0] + HULL_LEVEL;
+    for (var s = 1u; s < POINTS; s++) {
+      let far = dot(corners[base + k], ways[s]);
+      if (far > most[s] && (level || s >= 6)) {
+        most[s] = far;
+        chosen[s] = k;
+      }
+    }
+  }
+  let qa = bodies[i].turn;
+  let backB = conjugate(bodies[j].turn);
+  var total = 0u;
+  for (var s = 0u; s < POINTS; s++) {
+    var again = chosen[s] == NONE;
+    for (var o = 0u; o < s; o++) {
+      again = again || chosen[o] == chosen[s];
+    }
+    if (again) {
+      continue;
+    }
+    let over = corners[base + chosen[s]];
+    let under = over - plane.xyz * (dot(plane.xyz, over) - plane.w);
+    let onOne = select(over, under, onA); // A's point: on its own face if A is below
+    let onOther = select(under, over, onA);
+    // A vertex of the solid above is known by its number alone, whatever face of the one below
+    // it lies on: on a shape of many narrow faces that face changes at every step, and the
+    // contact must be known again. A corner made by the cut is known by the face too.
+    let name = names[base + chosen[s]];
+    (*keys)[total] = (select(FACE_B, FACE_A, onA) << 24) | select(face << 16, 0u, name < 256) | name;
+    (*pointsA)[total] = onOne;
+    (*pointsB)[total] = rotate(backB, rotate(qa, onOther) + bodies[i].position - bodies[j].position);
+    total++;
+  }
+  return total;
+}
+
+/**
+ * Finds how body i and body j meet, when one of them at least is a hull and neither is round,
+ * and writes the points where they do: up to POINTS, each as its own body sees it. Gives the
+ * normal of the set, from j to i, and how many points.
+ */
+fn hullPair(
+  i: u32,
+  j: u32,
+  reach: f32,
+  keys: ptr<function, array<u32, POINTS>>,
+  pointsA: ptr<function, array<vec3f, POINTS>>,
+  pointsB: ptr<function, array<vec3f, POINTS>>,
+) -> Found {
+  let a = solidOf(i);
+  let b = solidOf(j);
+  let qa = bodies[i].turn;
+  let qb = bodies[j].turn;
+  let back = conjugate(qa);
+  // All as A sees it: B's turn, and where B's center is.
+  let turnB = multiply(back, qb);
+  let offset = rotate(back, bodies[j].position - bodies[i].position);
+
+  var va: array<vec3f, HULL_VERTICES>;
+  var vb: array<vec3f, HULL_VERTICES>;
+  var pa: array<vec4f, HULL_FACES>;
+  var pb: array<vec4f, HULL_FACES>;
+  for (var v = 0u; v < a.vertices; v++) {
+    va[v] = hullTexel(a.start + HULL_HEAD + v).xyz * a.scale;
+  }
+  for (var v = 0u; v < b.vertices; v++) {
+    vb[v] = offset + rotate(turnB, hullTexel(b.start + HULL_HEAD + v).xyz * b.scale);
+  }
+  for (var f = 0u; f < a.faces; f++) {
+    pa[f] = planeOf(a, f);
+  }
+  for (var f = 0u; f < b.faces; f++) {
+    let plane = planeOf(b, f);
+    let normal = rotate(turnB, plane.xyz);
+    pb[f] = vec4f(normal, plane.w + dot(normal, offset));
+  }
+
+  // The faces of A: how far B's nearest vertex is over each. Then those of B over A's vertices.
+  var apartA = -1e30;
+  var faceA = 0u;
+  for (var f = 0u; f < a.faces; f++) {
+    var lowest = 1e30;
+    for (var v = 0u; v < b.vertices; v++) {
+      lowest = min(lowest, dot(pa[f].xyz, vb[v]));
+    }
+    if (lowest - pa[f].w > apartA) {
+      apartA = lowest - pa[f].w;
+      faceA = f;
+    }
+  }
+  var apartB = -1e30;
+  var faceB = 0u;
+  for (var f = 0u; f < b.faces; f++) {
+    var lowest = 1e30;
+    for (var v = 0u; v < a.vertices; v++) {
+      lowest = min(lowest, dot(pb[f].xyz, va[v]));
+    }
+    if (lowest - pb[f].w > apartB) {
+      apartB = lowest - pb[f].w;
+      faceB = f;
+    }
+  }
+  var found: Found;
+  if (max(apartA, apartB) > reach) {
+    return found; // a face has them too far apart to touch within the step
+  }
+  // The edges: one of A against one of B.
+  let edges = edgesMeet(a, b, offset, &va, &vb, &pa, &pb);
+  if (edges.apart > reach) {
+    return found;
+  }
+
+  // A face gives several points and a steady contact, an edge one: edge against edge only when
+  // the edges are clearly what touches, by more than a centimeter, as for two boxes.
+  if (edges.apart > max(apartA, apartB) + 0.01) {
+    let p = va[edges.edgeA & 0xff];
+    let d = va[(edges.edgeA >> 8) & 0xff] - p;
+    let q = vb[edges.edgeB & 0xff];
+    let e = vb[(edges.edgeB >> 8) & 0xff] - q;
+    let at = nearestOnSegments(p, d, q, e);
+    let onB = q + e * at.y;
+    // known by the ends of the two edges: 5 bits each, a hull has 32 vertices at most
+    let nameA = (edges.edgeA & 0x1f) | ((edges.edgeA >> 3) & 0x3e0);
+    let nameB = (edges.edgeB & 0x1f) | ((edges.edgeB >> 3) & 0x3e0);
+    (*keys)[0] = (EDGES << 24) | (nameA << 10) | nameB;
+    (*pointsA)[0] = p + d * at.x;
+    (*pointsB)[0] = rotate(conjugate(qb), rotate(qa, onB) + bodies[i].position - bodies[j].position);
+    found.normal = -rotate(qa, edges.axis);
+    found.total = 1u;
+    return found;
+  }
+
+  // Face against face. The solid whose face it is lies below; of the other, a face that looks
+  // down at it is cut along each side of the face below. A's face unless B's is clearly the
+  // one, by a millimeter: two faces that lie flat on each other are as far in along both, and
+  // the choice must not flip from a step to the next.
+  if (apartA >= apartB - 0.001) {
+    found.total = facesMeet(i, j, a, b, true, faceA, pa[faceA], reach, &va, &vb, &pa, &pb, keys, pointsA, pointsB);
+    // the plane below looks out of its solid: out of A toward B here, and the normal of a set
+    // goes from B to A
+    found.normal = -rotate(qa, pa[faceA].xyz);
+  } else {
+    found.total = facesMeet(i, j, b, a, false, faceB, pb[faceB], reach, &va, &vb, &pa, &pb, keys, pointsA, pointsB);
+    found.normal = rotate(qa, pb[faceB].xyz);
+  }
+  return found;
+}

@@ -5,10 +5,13 @@
 import { BODY_FLOATS } from './bodies.js'
 import { EARTH, type Gravity, gravityTable } from './gravity.js'
 import type { GroundOnGpu } from './ground-textures.js'
+import { HULL_WIDE } from './hull.js'
 import { MATERIALS } from './material.js'
 import bodiesCode from './shaders/bodies.wgsl?raw'
 import bodiesGroundCode from './shaders/bodies-ground.wgsl?raw'
 import bodiesGroundNoneCode from './shaders/bodies-ground-none.wgsl?raw'
+import bodiesHullsCode from './shaders/bodies-hulls.wgsl?raw'
+import bodiesHullsNoneCode from './shaders/bodies-hulls-none.wgsl?raw'
 import gravityCode from './shaders/gravity.wgsl?raw'
 import groundCode from './shaders/particles/ground.wgsl?raw'
 
@@ -101,6 +104,11 @@ export interface BodyPassesOptions {
    * `setGround` must then give them before the first step. Default: none.
    */
   hills?: boolean
+  /**
+   * Convex hulls (decision 114): the code that meets them is compiled, and `setHulls` gives
+   * them. Default: none, and a world of boxes, balls and capsules pays nothing for them.
+   */
+  hulls?: boolean
 }
 
 /** The bodies on the GPU, and how to run steps of them. */
@@ -235,7 +243,13 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
   // On how many bodies the passes run: all there is room for, until `setCount` says fewer.
   let threads = bodies
 
-  const code = options.hills ? hillsCode : plainCode
+  // With hulls, the constant that says so in the shader and the code that meets them
+  // (decision 114); without, neither.
+  const code =
+    (options.hills ? hillsCode : plainCode).replace(
+      'const HULLS = false;',
+      `const HULLS = ${options.hulls ? 'true' : 'false'};`,
+    ) + (options.hulls ? bodiesHullsCode : bodiesHullsNoneCode)
   const module = device.createShaderModule({ code })
   // A shader that does not compile says why here; the pipeline's own error does not.
   const { messages } = await module.getCompilationInfo()
@@ -254,12 +268,20 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
     visibility: GPUShaderStage.COMPUTE,
     buffer: { type },
   })
+  // The texture of the hulls (decision 114), in every pass that reads the bodies: a texture is
+  // not one of the 8 storage buffers. A world with no hull binds one of a single row of nothing.
+  const hullsEntry: GPUBindGroupLayoutEntry = {
+    binding: 7,
+    visibility: GPUShaderStage.COMPUTE,
+    texture: { sampleType: 'unfilterable-float' },
+  }
   const layouts = [
     device.createBindGroupLayout({
       entries: [
         entry(0, 'uniform'),
         ...[1, 2, 3, 4, 5].map((b) => entry(b, 'storage')),
         entry(6, 'uniform'),
+        hullsEntry,
       ],
     }),
     device.createBindGroupLayout({
@@ -283,6 +305,7 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
         entry(0, 'uniform'),
         ...[1, 3, 4, 5].map((b) => entry(b, 'storage')),
         entry(6, 'uniform'),
+        hullsEntry,
       ],
     }),
     device.createBindGroupLayout({
@@ -366,28 +389,55 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
       layout: layouts[at],
       entries: buffers.map((buffer, binding) => ({ binding, resource: { buffer } })),
     })
-  const bind = (layout: GPUBindGroupLayout, buffers: Record<number, GPUBuffer>) =>
+  const bind = (
+    layout: GPUBindGroupLayout,
+    buffers: Record<number, GPUBuffer>,
+    texture?: GPUTexture,
+  ) =>
     device.createBindGroup({
       layout,
-      entries: Object.entries(buffers).map(([binding, buffer]) => ({
-        binding: Number(binding),
-        resource: { buffer },
-      })),
+      entries: [
+        ...Object.entries(buffers).map(([binding, buffer]) => ({
+          binding: Number(binding),
+          resource: { buffer },
+        })),
+        ...(texture ? [{ binding: hullsEntry.binding, resource: texture.createView() }] : []),
+      ],
     })
-  // One of each for either pair of sets and contacts.
-  const worlds = [0, 1].map((k) =>
-    group(0, [params, crates, starts, links, sets[k], contacts[k], materials]),
-  )
-  const finding = [0, 1].map((k) =>
-    bind(findLayouts[0], {
-      0: params,
-      1: crates,
-      3: links,
-      4: sets[k],
-      5: contacts[k],
-      6: materials,
-    }),
-  )
+  const hullTexture = (rows: number) =>
+    device.createTexture({
+      size: [HULL_WIDE, rows],
+      format: 'rgba32float',
+      usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
+    })
+  let hulls = hullTexture(1)
+  // One of each for either pair of sets and contacts: made again when the texture of the hulls
+  // is another.
+  const groupsOf = () => ({
+    worlds: [0, 1].map((k) =>
+      bind(
+        layouts[0],
+        {
+          0: params,
+          1: crates,
+          2: starts,
+          3: links,
+          4: sets[k],
+          5: contacts[k],
+          6: materials,
+        },
+        hulls,
+      ),
+    ),
+    finding: [0, 1].map((k) =>
+      bind(
+        findLayouts[0],
+        { 0: params, 1: crates, 3: links, 4: sets[k], 5: contacts[k], 6: materials },
+        hulls,
+      ),
+    ),
+  })
+  let { worlds, finding } = groupsOf()
   const remembered = [0, 1].map((k) =>
     bind(findLayouts[1], { 1: used, 2: sets[k], 3: contacts[k] }),
   )
@@ -594,6 +644,28 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
     setSoftLanding(on: boolean) {
       device.queue.writeBuffer(params, 40, new Float32Array([on ? 1 : 0]))
     },
+    /**
+     * Gives the hulls (decision 114): the numbers of all of them, one after another, four a
+     * texel, as `Hull.texels` writes them. A body says where its own starts in its shape. For
+     * passes made with `hulls`.
+     */
+    setHulls(texels: Float32Array) {
+      if (!options.hulls) throw new Error('hulls go with passes made with `hulls`')
+      const rows = Math.max(1, Math.ceil(texels.length / 4 / HULL_WIDE))
+      if (rows > hulls.height) {
+        hulls.destroy()
+        hulls = hullTexture(rows)
+        ;({ worlds, finding } = groupsOf())
+      }
+      const data = new Float32Array(HULL_WIDE * rows * 4)
+      data.set(texels)
+      device.queue.writeTexture({ texture: hulls }, data, { bytesPerRow: HULL_WIDE * 16 }, [
+        HULL_WIDE,
+        rows,
+      ])
+    },
+    /** Whether the passes were made for hulls. */
+    hulls: options.hulls === true,
     /** How much a ball resists rolling: 0 is not at all. */
     setRolling(rolling: number) {
       device.queue.writeBuffer(params, 44, new Float32Array([rolling]))
@@ -696,6 +768,7 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
     materials,
     /** Gives the buffers back to the device: the simulation is over. */
     destroy() {
+      hulls.destroy()
       for (const buffer of owned) buffer.destroy()
     },
     /** The second grid, where a particle finds the crates near it, and how many cells it has. */

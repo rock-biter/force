@@ -169,7 +169,7 @@ fn count(@builtin(global_invocation_id) id: vec3u) {
     // how far from the body: from the nearest point of a box, or from a ball's or a capsule's
     // surface, a radius from its core
     var far = distance(local, clamp(local, -half, half));
-    if (bodies[j].shape != BOX) {
+    if (bodies[j].shape == BALL || bodies[j].shape == CAPSULE) {
       far = length(local - coreNear(local, bodies[j])) - half.x;
     }
     if (far < radius) {
@@ -222,7 +222,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
     let ofCloth = dot(clothNormal, clothNormal) > 0;
     let reach = body.half + vec3f(radius);
     // A ball or a capsule: as a ball around the point of its core nearest the particle.
-    let rounded = body.shape != BOX;
+    let rounded = body.shape == BALL || body.shape == CAPSULE;
     let core = select(vec3f(0), coreNear(local, body), rounded);
     let fromCore = local - core;
     let fromCenter = length(fromCore);

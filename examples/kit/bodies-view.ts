@@ -1,6 +1,6 @@
 // The rigid bodies as three.js draws them, straight from the buffer the world writes.
 
-import type { World } from 'force-gpu'
+import type { Hull, World } from 'force-gpu'
 import {
   abs,
   cameraViewMatrix,
@@ -19,6 +19,8 @@ import {
 } from 'three/tsl'
 import {
   BoxGeometry,
+  BufferAttribute,
+  BufferGeometry,
   CapsuleGeometry,
   Group,
   InstancedMesh,
@@ -46,13 +48,30 @@ import { shade, useExternalBuffer } from '../debug/particles.js'
 export interface BodiesLook {
   hand?: boolean
   palette?: readonly (readonly [number, number, number])[]
+  /**
+   * The convex hulls to draw (decision 115): each as the hull gives itself to be drawn, for the
+   * bodies whose row says its number, which `world.shapeOf(hull)` gives.
+   */
+  hulls?: readonly { hull: Hull; shape: number }[]
+}
+
+/** The geometry of a hull, as it collides: its triangles with flat faces. */
+function hullGeometry(hull: Hull): BufferGeometry {
+  const indexed = new BufferGeometry()
+  indexed.setAttribute('position', new BufferAttribute(hull.positions, 3))
+  indexed.setIndex(new BufferAttribute(hull.indices, 1))
+  // a vertex for each corner of each triangle, so that every face has a normal of its own
+  const flat = indexed.toNonIndexed()
+  flat.computeVertexNormals()
+  indexed.dispose()
+  return flat
 }
 
 export function crateMesh(
   renderer: WebGPURenderer,
   crates: GPUBuffer,
   count: number,
-  { hand = true, palette }: BodiesLook = {},
+  { hand = true, palette, hulls = [] }: BodiesLook = {},
 ): Group {
   const SETS = 6 // sets of four numbers a body: the struct Crate of crates.wgsl
   const attribute = new StorageInstancedBufferAttribute(count * SETS, 4)
@@ -87,13 +106,16 @@ export function crateMesh(
     return vec3(positionGeometry.x.mul(radius), along, positionGeometry.z.mul(radius))
   }
 
-  /** One of the three meshes: `code` says which shape it draws, as the buffer says it. */
-  const meshOf = (code: 0 | 1 | 2) => {
-    const ball = code !== 0
+  /**
+   * One of the meshes: `code` says which shape it draws, as the buffer says it. A hull is drawn
+   * with its own geometry, as large as it is.
+   */
+  const meshOf = (code: number, hull?: Hull) => {
+    const ball = code === 1 || code === 2
     const material = new MeshBasicNodeMaterial()
     const ofShape = min(abs(shape.sub(code)), 1).oneMinus() // 1 for a body of this mesh's shape
     const mine = hand ? ofShape : ofShape.mul(kinematic.oneMinus())
-    const placed = code === 2 ? onCapsule() : positionGeometry.mul(half)
+    const placed = hull ? positionGeometry : code === 2 ? onCapsule() : positionGeometry.mul(half)
     material.positionNode = rotate(placed.mul(mine)).add(center)
     const normal = varying(cameraViewMatrix.mul(vec4(rotate(normalGeometry), 0)).xyz)
     const light = shade(normal.normalize())
@@ -105,8 +127,9 @@ export function crateMesh(
     // with a palette, a ball keeps its two shades, to show it turn
     const base = ofMaterial ? ofMaterial.mul(ball ? mix(0.7, 1, patch) : 1) : wood.mul(tint)
     material.colorNode = base.mul(light.diffuse).add(light.specular.mul(0.3))
-    const geometry =
-      code === 0
+    const geometry = hull
+      ? hullGeometry(hull)
+      : code === 0
         ? new BoxGeometry(2, 2, 2)
         : code === 1
           ? new SphereGeometry(1, 32, 16)
@@ -115,7 +138,12 @@ export function crateMesh(
     mesh.frustumCulled = false // three.js does not know where the shader puts the bodies
     return mesh
   }
-  return new Group().add(meshOf(0), meshOf(1), meshOf(2))
+  return new Group().add(
+    meshOf(0),
+    meshOf(1),
+    meshOf(2),
+    ...hulls.map(({ hull, shape }) => meshOf(shape, hull)),
+  )
 }
 
 /** Draws only the first `count` bodies of the buffer: those a world holds now. */
@@ -131,8 +159,8 @@ export function drawBodies(mesh: Group, count: number): void {
 export function bodiesView(
   renderer: WebGPURenderer,
   world: World,
-  options: BodiesLook = {},
-): { group: Group; draw: () => void } {
+  options: Omit<BodiesLook, 'hulls'> & { hulls?: readonly Hull[] } = {},
+): { group: Group; draw: () => void; again: () => void } {
   const group = new Group()
   let buffer: GPUBuffer | undefined
   let mesh: Group | undefined
@@ -152,10 +180,19 @@ export function bodiesView(
           }
         }
         buffer = world.bodyBuffer
-        mesh = crateMesh(renderer, buffer, world.bodyRoom, options)
+        // the hulls the world has now, each with the number its bodies' rows say
+        const hulls = (options.hulls ?? []).flatMap((hull) => {
+          const shape = world.shapeOf(hull)
+          return shape === undefined ? [] : [{ hull, shape }]
+        })
+        mesh = crateMesh(renderer, buffer, world.bodyRoom, { ...options, hulls })
         group.add(mesh)
       }
       if (mesh) drawBodies(mesh, world.bodyCount)
+    },
+    /** Makes the meshes again at the next draw: after the world was given other hulls. */
+    again() {
+      buffer = undefined
     },
   }
 }

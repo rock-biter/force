@@ -131,7 +131,7 @@ struct Body {
   moved: f32, // 1 if it has moved since its contacts were last found, 2 if it is another body since: see mark
   half: vec3f, // its half sizes, in meters; for a ball, its radius three times; for a capsule, those of the box around it
   asleep: f32, // 0 awake; 1 asleep next to a body that is awake; 2 asleep among the asleep
-  shape: f32, // BOX, BALL or CAPSULE
+  shape: f32, // BOX, BALL or CAPSULE; for a hull, HULL plus the place where it starts in `hulls`
   row: f32, // its material, as a row of the table `materials` (decision 100): 0 is the world's own
   // 1 for a body that is kinematic (decision 069): who uses the engine says where it goes, as a speed for
   // the step, and nothing in the simulation moves it or stops it. The others feel it as a body
@@ -145,6 +145,20 @@ struct Body {
 const BOX = 0.0;
 const BALL = 1.0;
 const CAPSULE = 2.0;
+// A convex hull (decision 114): the shape of a body is this plus the texel where its hull starts
+// in the texture `hulls`. Many bodies can have one hull. `half` is then half the sizes of the box
+// around it. Where a hull has no code of its own yet, it is met as that box.
+const HULL = 3.0;
+// Whether the world has a hull: body-passes.ts writes `true` here for one that has, so that a
+// world of crates compiles and runs none of the code of hulls.
+const HULLS = false;
+// How many texels wide the texture of the hulls is: as in hull.ts.
+const HULL_WIDE = 256u;
+// Texels a hull starts with before its vertices: its counts, its moments, and the middle and the
+// half sizes of the box that holds it tightly.
+const HULL_HEAD = 4u;
+// Meters: vertices of a hull this near the level of its deepest one lie on the same thing.
+const HULL_LEVEL = 0.01;
 // The key of the first contact a ball or a capsule has with another body; a capsule's second is
 // one more.
 const BALL_KEY = 0x10000000u;
@@ -220,6 +234,14 @@ struct Pick {
 @group(0) @binding(4) var<storage, read_write> sets: array<Set>;
 @group(0) @binding(5) var<storage, read_write> contacts: array<Contact>;
 @group(0) @binding(6) var<uniform> materials: Materials;
+// The hulls, one after another, four floats a texel: a texture, since a shader has no storage
+// buffer to spare (decision 114). A hull that starts at texel s: in s how many vertices, faces
+// and edges it has, and how many corners its faces have in all; in s + 1 its moments of inertia
+// for 1 kg; in s + 2 and s + 3 the middle and the half sizes of the box that holds it tightly,
+// as the hull sees it; then its vertices, the planes of its faces, for each face where its corners start
+// and how many they are, the corners of the faces four a texel, and its edges, each as its two
+// ends and its two faces.
+@group(0) @binding(7) var hulls: texture_2d<f32>;
 @group(1) @binding(0) var<storage, read> colors: array<u32>;
 @group(1) @binding(1) var<storage, read_write> newColors: array<u32>;
 @group(2) @binding(0) var<uniform> pick: Pick;
@@ -394,12 +416,30 @@ fn wrongBy(contact: Contact, along: mat3x3f, armA: vec3f, armB: vec3f, movedA: v
   return vec3f(contact.goalNormal, contact.goalAcross, contact.goalAcross2) + apart * along;
 }
 
+/** Whether a shape is a ball or a capsule: a core with a radius around it. */
+fn isRound(shape: f32) -> bool {
+  return shape == BALL || shape == CAPSULE;
+}
+
+/** A texel of the texture of the hulls, by its number. */
+fn hullTexel(k: u32) -> vec4f {
+  return textureLoad(hulls, vec2u(k % HULL_WIDE, k / HULL_WIDE), 0);
+}
+
+/** Where the hull of a shape starts in the texture. */
+fn hullOf(shape: f32) -> u32 {
+  return u32(shape - HULL);
+}
+
 /**
  * How hard a body is to turn about each of its own axes, in kg m²: a box of its half sizes; a
  * solid ball, 2/5 of its mass times its radius squared; a capsule, as a cylinder and two half
- * balls, each of its share of the mass.
+ * balls, each of its share of the mass; a hull, what was worked out for it when it was made.
  */
 fn momentsOf(body: Body) -> vec3f {
+  if (HULLS && body.shape >= HULL) {
+    return body.mass * hullTexel(hullOf(body.shape) + 1).xyz;
+  }
   if (body.shape == BALL) {
     return vec3f(0.4 * body.mass * body.half.x * body.half.x);
   }
@@ -419,7 +459,7 @@ fn momentsOf(body: Body) -> vec3f {
  */
 fn armOf(j: u32, turn: vec4f, local: vec3f, toOther: vec3f) -> vec3f {
   if (j != NONE) {
-    if (bodies[j].shape != BOX) {
+    if (isRound(bodies[j].shape)) {
       return rotate(turn, local) + toOther * bodies[j].half.x;
     }
   }
@@ -572,11 +612,67 @@ fn near(i: u32, j: u32) -> bool {
   if (distance(bodies[i].position, bodies[j].position) >= balls) {
     return false;
   }
+  // A hull is not in the middle of the box around it, since a body is where its center of mass
+  // is: a cone's is a quarter of the way up. So for a hull the box that holds it tightly, which
+  // the hull keeps with where its middle is.
+  var middleI = bodies[i].position;
+  var halfI = bodies[i].half;
+  var middleJ = bodies[j].position;
+  var halfJ = bodies[j].half;
+  if (HULLS && bodies[i].shape >= HULL) {
+    let start = hullOf(bodies[i].shape);
+    middleI += rotate(bodies[i].turn, hullTexel(start + 2).xyz);
+    halfI = hullTexel(start + 3).xyz;
+  }
+  if (HULLS && bodies[j].shape >= HULL) {
+    let start = hullOf(bodies[j].shape);
+    middleJ += rotate(bodies[j].turn, hullTexel(start + 2).xyz);
+    halfJ = hullTexel(start + 3).xyz;
+  }
   let between = meet(
-    bodies[i].position, axesOf(bodies[i].turn), bodies[i].half,
-    bodies[j].position, axesOf(bodies[j].turn), bodies[j].half,
+    middleI, axesOf(bodies[i].turn), halfI,
+    middleJ, axesOf(bodies[j].turn), halfJ,
   );
-  return between.apart < reach;
+  if (between.apart >= reach) {
+    return false;
+  }
+  // The boxes may touch: for a hull, one more look, which costs a read for each of its faces.
+  if (HULLS && bodies[i].shape >= HULL) {
+    if (pastFace(i, middleJ, axesOf(bodies[j].turn), halfJ, reach)) {
+      return false;
+    }
+  }
+  if (HULLS && bodies[j].shape >= HULL) {
+    if (pastFace(j, middleI, axesOf(bodies[i].turn), halfI, reach)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * Whether a box lies whole past one of the faces of the hull of body i, by more than `reach`:
+ * then the two cannot touch, though the boxes around them do. A box around a cone is mostly air.
+ */
+fn pastFace(i: u32, middle: vec3f, axes: mat3x3f, half: vec3f, reach: f32) -> bool {
+  let start = hullOf(bodies[i].shape);
+  let head = vec4u(hullTexel(start));
+  let planes = start + HULL_HEAD + head.x;
+  // the box as the hull sees it: its middle, and its three axes
+  let back = conjugate(bodies[i].turn);
+  let center = rotate(back, middle - bodies[i].position);
+  let x = rotate(back, axes[0]) * half.x;
+  let y = rotate(back, axes[1]) * half.y;
+  let z = rotate(back, axes[2]) * half.z;
+  for (var f = 0u; f < head.y; f++) {
+    let plane = hullTexel(planes + f);
+    // the corner of the box nearest the face, along its normal
+    let nearest = dot(plane.xyz, center) - abs(dot(plane.xyz, x)) - abs(dot(plane.xyz, y)) - abs(dot(plane.xyz, z));
+    if (nearest - plane.w > reach) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /**
@@ -1301,7 +1397,8 @@ fn find(@builtin(global_invocation_id) id: vec3u) {
   // The walls (decision 084), the ground among them: each corner near one, or that will be
   // within the step, against the point of the wall under it along its normal. A set is kept from
   // the step before if the body did not move: walls never do (decision 086).
-  let roundA = bodies[i].shape != BOX;
+  let roundA = isRound(bodies[i].shape);
+  let hullA = HULLS && bodies[i].shape >= HULL;
   let coreA = coreOf(i);
   let axisA = rotate(qa, UP);
   for (var w = 0u; w < WALLS; w++) {
@@ -1313,7 +1410,7 @@ fn find(@builtin(global_invocation_id) id: vec3u) {
     let on = w < params.walls && bodies[i].kinematic == 0;
     let kept = on && unmoved(block, i, NONE);
     var total = 0u;
-    for (var k = 0u; k < 8 * u32(on && !kept && !roundA); k++) {
+    for (var k = 0u; k < 8 * u32(on && !kept && !roundA && !hullA); k++) {
       let local = cornerOf(k, halfA);
       let corner = ca + rotate(qa, local);
       let gap = dot(normal, corner) + plane.w;
@@ -1334,6 +1431,62 @@ fn find(@builtin(global_invocation_id) id: vec3u) {
         keys[total] = k;
         pointsA[total] = vec3f(0, along, 0);
         pointsB[total] = end - gap * normal;
+        total++;
+      }
+    }
+    // A hull: its vertices near the wall, as the corners of a box. A set holds POINTS of them
+    // at most, so of many it keeps the deepest; then, of those about as deep, the ones that
+    // lie farthest out along five directions on the wall, which are what the body stands on;
+    // then, of all those near, the farthest out along two more, for a body that tips over.
+    if (hullA && on && !kept) {
+      let start = hullOf(bodies[i].shape);
+      let vertices = u32(hullTexel(start).x);
+      let along = directions(normal);
+      var chosen: array<u32, POINTS>;
+      var most: array<f32, POINTS>;
+      var ways: array<vec3f, POINTS>;
+      for (var s = 0u; s < POINTS; s++) {
+        chosen[s] = NONE;
+        most[s] = -1e30;
+        // five directions a fifth of a round apart, then two more between them
+        let angle = 0.3 + f32(s) * 1.2566371 + select(0.0, 0.6, s >= 6);
+        ways[s] = along[1] * cos(angle) + along[2] * sin(angle);
+      }
+      for (var v = 0u; v < vertices; v++) {
+        let gap = dot(normal, ca + rotate(qa, hullTexel(start + HULL_HEAD + v).xyz)) + plane.w;
+        if (gap < reach && -gap > most[0]) {
+          most[0] = -gap;
+          chosen[0] = v;
+        }
+      }
+      for (var v = 0u; v < vertices * u32(chosen[0] != NONE); v++) {
+        let corner = ca + rotate(qa, hullTexel(start + HULL_HEAD + v).xyz);
+        let gap = dot(normal, corner) + plane.w;
+        if (gap >= reach) {
+          continue;
+        }
+        let level = gap < -most[0] + HULL_LEVEL;
+        for (var s = 1u; s < POINTS; s++) {
+          let out = dot(corner, ways[s]);
+          if (out > most[s] && (level || s >= 6)) {
+            most[s] = out;
+            chosen[s] = v;
+          }
+        }
+      }
+      for (var s = 0u; s < POINTS; s++) {
+        var again = chosen[s] == NONE;
+        for (var o = 0u; o < s; o++) {
+          again = again || chosen[o] == chosen[s];
+        }
+        if (again) {
+          continue;
+        }
+        let local = hullTexel(start + HULL_HEAD + chosen[s]).xyz;
+        let corner = ca + rotate(qa, local);
+        keys[total] = chosen[s];
+        pointsA[total] = local;
+        pointsB[total] = corner - (dot(normal, corner) + plane.w) * normal;
         total++;
       }
     }
@@ -1367,7 +1520,7 @@ fn find(@builtin(global_invocation_id) id: vec3u) {
     let backB = conjugate(qb);
     let axesB = axesOf(qb);
     let reach = reachOf(i, j);
-    let roundB = bodies[j].shape != BOX;
+    let roundB = isRound(bodies[j].shape);
     if (roundA || roundB) {
       // A ball or a capsule, with anything: one or two points, a radius out from a core.
       var found: Found;
@@ -1379,6 +1532,13 @@ fn find(@builtin(global_invocation_id) id: vec3u) {
         found = roundBox(j, i, false, reach, &keys, &pointsA, &pointsB);
       }
       keepSet(block, found.normal, found.total, lighterOf(bodies[i].mass, bodies[j].mass), true, &keys, &pointsA, &pointsB);
+      continue;
+    }
+    if (HULLS && (hullA || bodies[j].shape >= HULL)) {
+      // A hull, with a hull or a box: along the directions of their faces and of their edges
+      // (bodies-hulls.wgsl).
+      let found = hullPair(i, j, reach, &keys, &pointsA, &pointsB);
+      keepSet(block, found.normal, found.total, lighterOf(bodies[i].mass, bodies[j].mass), false, &keys, &pointsA, &pointsB);
       continue;
     }
     let met = meet(ca, axesA, halfA, cb, axesB, halfB);

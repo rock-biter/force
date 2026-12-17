@@ -128,6 +128,7 @@ The choices that shape FORCE, one per page: what we decided, why, what we left o
 | 113 | [One way to write the ground with passes](./113-one-way-to-write-the-ground-with-passes.md) | Accepted | December 17, 2026 |
 | 114 | [How a hull is kept](./114-how-a-hull-is-kept.md) | Accepted | December 17, 2026 |
 | 115 | [A hull from points](./115-a-hull-from-points.md) | Accepted | December 17, 2026 |
+| 116 | [How a hull meets things](./116-how-a-hull-meets-things.md) | Accepted | December 17, 2026 |
 
 ## Rules
 

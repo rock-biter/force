@@ -1,4 +1,4 @@
-import { BODY_FLOATS, Bodies, Body, type Vec3 } from './bodies.js'
+import { BODY_FLOATS, Bodies, Body, SHAPE_HULL, type Vec3 } from './bodies.js'
 import { type BodyPasses, makeBodyPasses, WALLS } from './body-passes.js'
 import { Cloth } from './cloth.js'
 import { FixedTimestep } from './fixed-timestep.js'
@@ -6,6 +6,7 @@ import { requestGPUDevice } from './gpu/device.js'
 import { EARTH, type Gravity, gravityTable } from './gravity.js'
 import type { Ground } from './ground.js'
 import { type GroundOnGpu, type GroundTextures, makeGroundTextures } from './ground-textures.js'
+import { Hull } from './hull.js'
 import {
   checkFriction,
   checkRestitution,
@@ -234,6 +235,14 @@ const COVER_CELLS_EACH = 64
 const COVER_CELLS_LEAST = 16384
 
 /**
+ * The cube of half side 1, as a hull: what a box is taken for when it meets a hull, stretched to
+ * its half sizes (bodies-hulls.wgsl). The texture of the hulls of every world begins with it.
+ */
+const UNIT_CUBE = new Hull(
+  [0, 1, 2, 3, 4, 5, 6, 7].map((k) => [k & 1 ? 1 : -1, k & 2 ? 1 : -1, k & 4 ? 1 : -1] as const),
+)
+
+/**
  * A world of rigid bodies and particles that move on the GPU, one fixed step at a time (decision
  * 076), on a ground if it is given one. It is put together in two times (decision 081): first one
  * gives it its things, with `add` for those there from the start and `prepare` for those that
@@ -297,6 +306,14 @@ export class World {
   private mix: Mix
   /** What the table of pairs on the GPU was filled from, as a number that changes when they do. */
   private pairsWritten = -1
+  /**
+   * The hulls the bodies of this world have (decision 114), each with the texel it starts at in
+   * the texture of hulls; their numbers, one hull after another, after the cube a box is taken
+   * for when it meets a hull; and how many of them the GPU has.
+   */
+  private hulls = new Map<Hull, number>()
+  private hullTexels: Float32Array[] = [UNIT_CUBE.texels()]
+  private hullsWritten = 0
   /** How many times the materials, the pairs or the rule changed. */
   private pairChanges = 0
   /** The gravity of the world, and its sources as they were last written on the GPU. */
@@ -572,7 +589,8 @@ export class World {
         read: async () => (await this.groundTextures?.read()) ?? new Float32Array(0),
       })
     }
-    if (!this.bodyPasses || room > this.bodyPasses.capacity) {
+    const hulled = this.hulls.size > 0
+    if (!this.bodyPasses || room > this.bodyPasses.capacity || hulled !== this.bodyPasses.hulls) {
       this.bodyPasses?.destroy()
       this.bodyPasses = undefined
       this.bodyPasses = await makeBodyPasses(device, {
@@ -587,6 +605,7 @@ export class World {
         pool: options.contactsPerBody,
         colors: options.colors,
         hills: hills !== undefined,
+        hulls: hulled,
         // with particles, the bodies keep a second grid where a particle finds those near it
         ...(grains && {
           grain: 2 * grains.radius,
@@ -595,6 +614,7 @@ export class World {
       })
       this.gravityWritten = gravityKey(this.gravity)
       this.pairsWritten = -1
+      this.hullsWritten = 0
       still()
     }
     const bodyPasses = this.bodyPasses
@@ -606,8 +626,10 @@ export class World {
     this.table = new Bodies(bodyPasses.capacity)
     for (const body of bodies) {
       body.madeOf(this.rowOf(body.material))
+      body.hullsOf((hull) => this.hullStart(hull, true))
       this.table.add(body)
     }
+    this.writeHulls()
     bodyPasses.write(new Float32Array(bodyPasses.capacity * BODY_FLOATS))
     bodyPasses.clear()
     this.told = -1
@@ -830,6 +852,16 @@ export class World {
     return this.table.count
   }
 
+  /**
+   * The number the body buffer holds as the shape of a body with this hull (decision 115): 3 or
+   * more, where a box is 0, a ball 1 and a capsule 2. For a renderer that draws from the buffer,
+   * to tell which hull a row has. Nothing for a hull no body of this world has.
+   */
+  shapeOf(hull: Hull): number | undefined {
+    const start = this.hulls.get(hull)
+    return start === undefined ? undefined : SHAPE_HULL + start
+  }
+
   /** How many bodies there is room for: those added and those prepared, at least. */
   get bodyRoom(): number {
     return this.bodyPasses?.capacity ?? 0
@@ -1014,6 +1046,8 @@ export class World {
       this.told = this.table.count
       bodyPasses.setCount(this.told)
     }
+    // a hull the GPU does not have yet: of a body that came in, or was given another shape
+    this.writeHulls()
     const particles = this.particlePasses
     // Sets that came or left since the last steps: marked by their names, then sorted, those in
     // first, in every row for these steps (decision 087).
@@ -1264,6 +1298,39 @@ export class World {
     return true
   }
 
+  /**
+   * Where a hull starts in the texture of hulls: a hull the world has not seen takes the place
+   * after the last. `running` is for a body already in the world, given another shape: a world
+   * started with no hull has not compiled the code that meets one.
+   */
+  private hullStart(hull: Hull, running = false): number {
+    let start = this.hulls.get(hull)
+    if (start === undefined) {
+      if (running && this.bodyPasses && !this.bodyPasses.hulls) {
+        throw new Error(
+          'this world was started with no hull: add or prepare a body with a hull before init',
+        )
+      }
+      start = this.hullTexels.reduce((sum, texels) => sum + texels.length / 4, 0)
+      this.hulls.set(hull, start)
+      this.hullTexels.push(hull.texels())
+    }
+    return start
+  }
+
+  /** Writes the hulls on the GPU, if there are some it does not have yet. */
+  private writeHulls(): void {
+    if (this.hulls.size === this.hullsWritten || !this.bodyPasses?.hulls) return
+    const all = new Float32Array(this.hullTexels.reduce((sum, texels) => sum + texels.length, 0))
+    let at = 0
+    for (const texels of this.hullTexels) {
+      all.set(texels, at)
+      at += texels.length
+    }
+    this.bodyPasses.setHulls(all)
+    this.hullsWritten = this.hulls.size
+  }
+
   /** Refuses to change what the world holds while `init` is on its way. */
   private notStarting(): void {
     if (this.starting) throw new Error('the world is starting: wait for init before this')
@@ -1296,6 +1363,8 @@ export class World {
     }
     if (thing instanceof Body) {
       if (thing.index >= 0) throw new Error('this body is in another world')
+      // its hull, if it has one, has a place in this world from now
+      if ('hull' in thing.shape) this.hullStart(thing.shape.hull)
     }
     this.rowOf(thing.material)
     if (thing instanceof Particles) {
@@ -1335,6 +1404,7 @@ export class World {
     if (thing instanceof Body) {
       if (thing.index >= 0) throw new Error('this body is in a world already')
       thing.madeOf(this.rowOf(thing.material))
+      thing.hullsOf((hull) => this.hullStart(hull, true))
       this.table.add(thing)
       return
     }

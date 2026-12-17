@@ -12,6 +12,8 @@ import type { Quat, Vec3 } from './bodies.js'
 
 /** The most vertices a hull keeps (decision 114): a cylinder of 16 sides has exactly these. */
 export const HULL_VERTICES = 32
+/** How many texels wide the texture of the hulls is on the GPU: as in bodies.wgsl. */
+export const HULL_WIDE = 256
 
 export interface HullOptions {
   /**
@@ -594,5 +596,57 @@ export class Hull {
   /** How many vertices it has. */
   get count(): number {
     return this.positions.length / 3
+  }
+
+  /**
+   * The hull as the GPU holds it, four numbers a texel (decision 114): how many vertices, faces
+   * and edges it has and how many corners its faces have in all; its moments for 1 kg; the
+   * middle and the half sizes of the box that holds it tightly, along its own axes; its
+   * vertices; the planes of its faces; for each face, where its corners start among the corners
+   * of all the faces, and how many they are; those corners, four a texel; its edges, each as its
+   * two ends and its two faces. The shaders of the bodies read it so.
+   *
+   * @internal
+   */
+  texels(): Float32Array {
+    const corners = this.faces.flatMap((face) => face.vertices)
+    const packed = Math.ceil(corners.length / 4)
+    const texels = 4 + this.count + this.faces.length * 2 + packed + this.edges.length
+    const data = new Float32Array(texels * 4)
+    data.set([this.count, this.faces.length, this.edges.length, corners.length], 0)
+    data.set(this.moments, 4)
+    // the box that holds it tightly: not around its center, which is its center of mass
+    for (let k = 0; k < 3; k++) {
+      let low = Infinity
+      let high = -Infinity
+      for (let v = 0; v < this.count; v++) {
+        low = Math.min(low, this.positions[v * 3 + k])
+        high = Math.max(high, this.positions[v * 3 + k])
+      }
+      data[8 + k] = (low + high) / 2
+      data[12 + k] = (high - low) / 2
+    }
+    let at = 16
+    for (let v = 0; v < this.count; v++) {
+      data.set(this.positions.subarray(v * 3, v * 3 + 3), at)
+      at += 4
+    }
+    for (const face of this.faces) {
+      data.set(face.plane, at)
+      at += 4
+    }
+    let first = 0
+    for (const face of this.faces) {
+      data.set([first, face.vertices.length], at)
+      first += face.vertices.length
+      at += 4
+    }
+    data.set(corners, at)
+    at += packed * 4
+    for (const edge of this.edges) {
+      data.set(edge, at)
+      at += 4
+    }
+    return data
   }
 }

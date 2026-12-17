@@ -49,7 +49,13 @@ renderer.setAnimationLoop((now) => {
    otherwise. A box is given by its full sizes, `{ box: [width, height, depth] }`, a ball by its
    radius, `{ ball: r }`, a capsule by its radius and the length of its straight part along its own
    y axis, `{ capsule: [r, length] }`, as three.js's `CapsuleGeometry(radius, height)` (capsules:
-   0.2.1 and later). Turns are quaternions `[x, y, z, w]`. Bodies default to 1000 kg/m³.
+   0.2.1 and later). After 0.2.2, a convex hull: `const hull = new Hull(points)` once (points
+   flat as `geometry.getAttribute('position').array`, or triples; 32 vertices kept at most), then
+   `{ hull }` on many bodies. A body with a hull is at its center of mass: draw
+   `hull.positions` and `hull.indices`, or place the body at `hull.center` with `hull.turn` to lie
+   on the points given; `world.shapeOf(hull)` is the shape number its rows hold. Add or prepare
+   one before `init`. Hulls cost much more than boxes, and meet balls, capsules and particles as
+   the box around them for now. Turns are quaternions `[x, y, z, w]`. Bodies default to 1000 kg/m³.
 6. **Particle data:** positions are 4 numbers a particle, x, y, z and 1 / mass (0 = held still);
    velocities, when given, 3 numbers a particle. With `sizes: true`, the world's `radius` is that
    of its largest particle: a set with a larger one is refused.

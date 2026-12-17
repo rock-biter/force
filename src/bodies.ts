@@ -2,6 +2,7 @@
 // row of 96 bytes for each (decision 066). Pure arithmetic, no GPU: what runs the steps takes the
 // rows from here and writes them in its buffer.
 
+import type { Hull } from './hull.js'
 import type { Material } from './material.js'
 
 export type Vec3 = readonly [number, number, number]
@@ -22,12 +23,14 @@ export type BodyType = 'dynamic' | 'fixed' | 'kinematic'
  * The shape of a body, in meters. A box by its three sizes, whole and not half, as three.js's
  * `BoxGeometry`; a ball by its radius, as `SphereGeometry`; a capsule by its radius and the
  * length of its straight part, along its own y axis, as `CapsuleGeometry(radius, height)`
- * (decision 092).
+ * (decision 092); a convex hull, made once with `new Hull(points)` and given to as many bodies as
+ * one likes (decision 115).
  */
 export type BodyShape =
   | { readonly box: Vec3 }
   | { readonly ball: number }
   | { readonly capsule: readonly [radius: number, length: number] }
+  | { readonly hull: Hull }
 
 export interface BodyOptions {
   /** Default: `dynamic`. */
@@ -63,6 +66,8 @@ export const BODY_FLOATS = 24
 export const SHAPE_BOX = 0
 export const SHAPE_BALL = 1
 export const SHAPE_CAPSULE = 2
+/** A hull: in a row, this plus the texel where the hull starts in the world's texture of hulls. */
+export const SHAPE_HULL = 3
 
 // Where each thing is in a row: see the struct of a body in the shader.
 const POSITION = 0
@@ -100,6 +105,10 @@ function measure(shape: BodyShape): { half: Vec3; code: number; volume: number }
     }
     const volume = Math.PI * r ** 2 * length + (4 / 3) * Math.PI * r ** 3
     return { half: [r, length / 2 + r, r], code: SHAPE_CAPSULE, volume }
+  }
+  if ('hull' in shape) {
+    // the box around it, measured from its center of mass along its own axes
+    return { half: shape.hull.half, code: SHAPE_HULL, volume: shape.hull.volume }
   }
   const [x, y, z] = shape.box
   if (!(x > 0 && y > 0 && z > 0 && Number.isFinite(x + y + z))) {
@@ -205,6 +214,8 @@ export class Body {
   private reshaped = false
   /** Its material, as the world it is in numbers it: a row of the table of pairs. */
   private materialRow = 0
+  /** Where the world it is in keeps a hull: the texel it starts at in the texture of hulls. */
+  private hullStart: ((hull: Hull) => number) | undefined
   private readonly options: BodyOptions
 
   /**
@@ -222,9 +233,32 @@ export class Body {
     return this.slot
   }
 
+  /** Its shape, as it was last given. */
+  get shape(): BodyShape {
+    return this.options.shape
+  }
+
   /** What it is made of, as it was made; nothing for the material of the world it is in. */
   get material(): Material | undefined {
     return this.options.material
+  }
+
+  /**
+   * Tells the body how the world it is about to enter numbers a hull: the texel where it starts
+   * in the world's texture of hulls. For `World`.
+   *
+   * @internal
+   */
+  hullsOf(start: (hull: Hull) => number): void {
+    this.hullStart = start
+  }
+
+  /** The number of its shape as the row holds it: for a hull, with where the hull starts. */
+  private shapeCode(): number {
+    const { shape } = this.options
+    if (!('hull' in shape)) return this.row[SHAPE]
+    if (!this.hullStart) throw new Error('a body with a hull goes in a world: give it with add')
+    return SHAPE_HULL + this.hullStart(shape.hull)
   }
 
   /**
@@ -253,6 +287,7 @@ export class Body {
     this.changed = true
     writeBody(row, { ...this.options, position: this.at })
     row[ROW] = this.materialRow
+    row[SHAPE] = this.shapeCode()
   }
 
   /**
@@ -367,6 +402,7 @@ export class Body {
     this.row[MASS] = mass
     this.row.set(half, HALF)
     this.row[SHAPE] = code
+    this.row[SHAPE] = this.shapeCode() // for a hull, with where it starts
     this.reshaped = true
   }
 
@@ -384,6 +420,7 @@ export class Body {
       this.reshaped = false // the whole row says the shape too
       writeBody(this.row, { ...this.options, position: this.at })
       this.row[ROW] = this.materialRow
+      this.row[SHAPE] = this.shapeCode()
       this.changed = false
     }
     if (this.type === 'kinematic' && written) {

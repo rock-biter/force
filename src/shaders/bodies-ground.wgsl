@@ -137,7 +137,7 @@ fn findGround(i: u32) {
       normals[t] = old.normal;
     }
   }
-  if (body.shape != BOX && body.kinematic == 0) {
+  if (isRound(body.shape) && body.kinematic == 0) {
     let radius = body.half.x;
     let core = coreOf(i);
     let axis = rotate(body.turn, UP);
@@ -203,7 +203,7 @@ fn findGround(i: u32) {
       }
     }
   }
-  if (body.shape == BOX && body.kinematic == 0) {
+  if (!isRound(body.shape) && body.kinematic == 0) {
     let axes = axesOf(body.turn);
     let reach = MARGIN + length(body.velocity) * params.step;
     // Its corners, each a sphere of no radius: within `reach` of the ground, or under it. As for
@@ -354,7 +354,7 @@ fn findGround(i: u32) {
     var pointsA = setA[t];
     var pointsB = setB[t];
     // a round body's contact keeps its force and never the two points that held, as with a wall
-    keepSet(first + t, normals[t], counts[t], body.mass, body.shape != BOX, &keys, &pointsA, &pointsB);
+    keepSet(first + t, normals[t], counts[t], body.mass, isRound(body.shape), &keys, &pointsA, &pointsB);
     sets[first + t].lift = lifts[t];
   }
 }

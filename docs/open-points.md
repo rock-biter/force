@@ -1,6 +1,6 @@
 # Open points
 
-*Updated December 17, 2026 · chapter 158*
+*Updated December 17, 2026 · chapter 160*
 
 Everything we left behind on the way: faults found and not understood, things asked for and not
 built, questions a decision left open. One list, so that nothing is lost between two sessions.
@@ -72,15 +72,24 @@ and never run.
 
 ## Rigid bodies and shapes
 
-- **Convex hulls,** studied and decided ([chapter 156](./logbook/156-a-film-around-points.md), [decision 114](./decisions/114-how-a-hull-is-kept.md)), the shape built on the CPU ([chapter 158](./logbook/158-a-hull-from-points.md), [decision 115](./decisions/115-a-hull-from-points.md)), no body has one yet. Next:
-  the hull in a texture and a body with a hull on walls, with its page of the manual; then hull
-  against hull and box; then balls and capsules; particles; a ground with hills. Not tried: a
-  hull thin as a splinter. A shape made simpler loses up to a fifth of its volume: a way that
-  loses less. `Hull.cylinder`, `Hull.cone`. The texture
-  of four numbers a texel is read on the iPhone ([chapter 157](./logbook/157-four-numbers-a-texel.md)); what reading a hull from it costs
-  against a buffer is not measured, and one iPhone is the only phone tried. To
-  study when the pairs are built: skipping pairs of edges (Gregorius, not opened). Not measured:
-  what a hull costs here. Left open: a scale for each body, `Hull` as a class beside the others.
+- **Convex hulls** are built against walls, boxes and other hulls ([chapters 158](./logbook/158-a-hull-from-points.md) to [160](./logbook/160-hull-against-hull.md)).
+  [Decision 116](./decisions/116-how-a-hull-meets-things.md), how a hull's contacts are chosen, is accepted by the user, but for one
+  thing: a hull as a box against what has no pair with it yet is not a decision, and those
+  pairs are next.
+- **What a hull costs:** 14 to 17 ms a step for 120 cones or cylinders falling, 4 for boxes, one
+  run each on the Mac. A pass of their own for pairs with a hull, one thread a pair: for the user
+  to decide. Reading from a texture against a buffer: not measured.
+- **A hull is still the box around it** against a ball, a capsule, a particle and a ground with
+  hills: three steps to come. Its inertia as the particles see it is that box's too.
+- **Hulls, not done or not tried:** a phone; a hull thin as a splinter; a scale for each body;
+  `Hull.cylinder`, `Hull.cone`; a simplification that loses less than a fifth of a ball; a hull
+  given to a world started with none; a live example in the manual; the sifting of edges, which
+  changes the answer in deep overlaps; the names of points made by a cut, which change from step
+  to step; one pyramid of 200 asleep 2 mm in the floor.
+- **Deep heaps of round things creep and do not sleep:** 120 capsules, cones or cylinders still
+  move at a few cm/s after 20 s; up to 32 cylinders sleep ([chapter 160](./logbook/160-hull-against-hull.md)).
+- **Chrome lets a function hold more than 8192 bytes of variables, Safari does not:** a shader
+  with large arrays is to be opened in Safari before anything is built on it.
   Then compounds and meshes that do not move ([decision 091](./decisions/091-the-order-of-new-shapes.md)); meshes to study together first.
 - **Shapes as classes:** `Box`, `Sphere`, `Capsule`, asked by the user.
 - **Joints:** ragdolls, bodies of several parts. Last on the road.
@@ -155,6 +164,8 @@ and never run.
 
 ## Closed
 
+- **December 17, 2026, [chapters 159](./logbook/159-a-hull-on-the-floor.md) and [160](./logbook/160-hull-against-hull.md).** A body with a convex hull, against walls, boxes and
+  other hulls; a demo of hulls.
 - **December 17, 2026, [chapter 158](./logbook/158-a-hull-from-points.md).** How a hull is written by who uses the engine: [decision 115](./decisions/115-a-hull-from-points.md)
   accepted by the user.
 - **December 17, 2026, [chapter 157](./logbook/157-four-numbers-a-texel.md).** Whether a compute shader reads a texture of four 32-bit

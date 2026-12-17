@@ -112,9 +112,9 @@ yours to use yet.
 | | 11 | the engine's |
 | 3 | 12–14 | its spin: radians a second, around the direction of the vector |
 | | 15 | the engine's |
-| 4 | 16–18 | half its sizes, in meters; a ball has its radius three times; a capsule those of the box around it, its radius, its radius plus half its length, its radius |
+| 4 | 16–18 | half its sizes, in meters; a ball has its radius three times; a capsule those of the box around it, its radius, its radius plus half its length, its radius; a hull those of the box around it, from its center of mass |
 | | 19 | 0 awake; 1 or 2 asleep |
-| 5 | 20 | its shape: 0 a box (`SHAPE_BOX`), 1 a ball (`SHAPE_BALL`), 2 a capsule (`SHAPE_CAPSULE`, from 0.2.1) |
+| 5 | 20 | its shape: 0 a box (`SHAPE_BOX`), 1 a ball (`SHAPE_BALL`), 2 a capsule (`SHAPE_CAPSULE`, from 0.2.1); 3 or more a [convex hull](./shape-hull.md#drawing), after 0.2.2, each hull with a number of its own that `world.shapeOf(hull)` gives |
 | | 21 | not used yet |
 | | 22 | 1 for a kinematic body |
 | | 23 | its gravity scale |
