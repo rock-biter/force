@@ -30,6 +30,9 @@ async function start(): Promise<void> {
     ground: new Ground(), // a flat floor at y = 0: a world has none unless it is given
     friction: settings.friction,
     rolling: settings.rolling,
+    // The slab touches every body on it, 20 of them, and the ball under the pointer: more than
+    // the 20 neighbours a body has unless the world says otherwise (decision 118).
+    neighbours: 32,
   })
   let hand: Hand | undefined
 

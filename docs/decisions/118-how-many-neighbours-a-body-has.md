@@ -1,6 +1,6 @@
 # 118 · How many neighbours a body has
 
-*Accepted · December 17, 2026 · The user, choosing how a body made of several parts will keep more than one set of contacts with a neighbour ([chapter 167](../logbook/167-how-many-neighbours.md)). The default of 20 is as it was: whether to raise it is still open*
+*Accepted · December 17, 2026 · The user, choosing how a body made of several parts will keep more than one set of contacts with a neighbour ([chapter 167](../logbook/167-how-many-neighbours.md)). The default stays 20, by the user's choice: a demo that needs more says so*
 
 **Decision:** we will let who makes a world say how many neighbours a rigid body can have, `new World({ neighbours })`, from 4 to 256, 20 unless said, and have the manual and the skill say which number suits which scene.
 
@@ -27,4 +27,4 @@ It also showed a fault: a slab 6 m wide on 144 small crates, with 100 more on it
 
 ## Still open
 
-Whether the default goes to 32. The engine saying when a body has no place left: today nothing does. The colors, 10, which more neighbours may ask more of. Not run in Safari with more than 20.
+The engine saying when a body has no place left: today nothing does. The colors, 10, which more neighbours may ask more of. Run in Safari with 32, not with more.

@@ -24,6 +24,8 @@
 
 With 12 it lies 5 cm into the crates under it; with 20 or 32 it floats 30 to 40 cm too high, and never rests. A small crate has room in its list for the slab, so it knows the two touch. The slab touches 244 crates and has room for 20: for most of them it does not know. One of two bodies pushes and the other does not answer. A board 12 m long "did not work as a body" in [chapter 141](./141-eight-cubes-eight-balls.md), and this may be part of why; that board is also wider than the 6.6 m the engine looks around a body for neighbours, which this slab is not.
 
+**The demos.** The user chose to leave the default at 20, and to raise the number only in the demos that need it. So each of the 23 demos with rigid bodies was run without a window and its lists read: in 22 no body uses more than 16 of its 20 places. One fills them: the slope to roll down, where a slab holds 20 balls and crates, and the ball under the pointer makes 21. That demo now asks for 32, and runs in Safari too.
+
 ## What we take away
 
 - A limit that is the same for all bodies is felt by the one that is not like the others: the large one among the small.
@@ -32,7 +34,6 @@ With 12 it lies 5 cm into the crates under it; with 20 or 32 it floats 30 to 40 
 
 ## Open questions
 
-- Whether the default should be 32, for cones and long capsules.
 - Nothing tells who uses the engine that a body has no place left.
 - With 48 and 64 the slab rests right though it still lacks places: which contacts it keeps is by chance.
 

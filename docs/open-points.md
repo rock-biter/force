@@ -19,9 +19,9 @@ and never run.
   found: a body that touches more bodies than it has places for neighbours, 20 unless the
   world says more ([chapter 167](./logbook/167-how-many-neighbours.md)). The other stands: a body looks for neighbours only 6.6 m
   around its center. Particles do not find a body past 9.6 m along an axis.
-- **Neighbours a body can have** ([decision 118](./decisions/118-how-many-neighbours-a-body-has.md)): whether the default goes from 20 to 32; nothing says
-  when a body has no place left; with 48 and 64 the slab rested right while still short of
-  places, by chance; not run in Safari with more than 20; the 10 colors with many neighbours.
+- **Neighbours a body can have** ([decision 118](./decisions/118-how-many-neighbours-a-body-has.md)): the default stays 20, and of 23 demos only the
+  slope to roll down needed more, 32; nothing says when a body has no place left; with 48 and 64 the slab rested right while still short of
+  places, by chance; run in Safari with 32, not with more; the 10 colors with many neighbours.
 - **A body made of several parts:** explained in chat, to build. Proposed and not yet accepted:
   parts of any shape, 16 at most; up to 4 directions a pair of bodies, parts that push the same
   way in one set. Accepted: the same neighbour in several places of the list.
