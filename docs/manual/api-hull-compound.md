@@ -120,4 +120,3 @@ parts.
 | `PartShape` | the shape of a part: any `BodyShape` but `{ compound }` |
 | `HULL_VERTICES` | 32, the most vertices a hull keeps |
 | `COMPOUND_PARTS` | 16, the most parts a compound has |
-| `HullFace`, `HullEdge` | types of the engine's own: what a hull keeps of its faces and edges for the shaders. Not needed to use a hull. |

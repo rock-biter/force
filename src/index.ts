@@ -52,7 +52,7 @@ export {
   type GroundWriter,
   makeGroundTextures,
 } from './ground-textures.js'
-export { HULL_VERTICES, Hull, type HullEdge, type HullFace, type HullOptions } from './hull.js'
+export { HULL_VERTICES, Hull, type HullOptions } from './hull.js'
 export {
   MATERIALS,
   Material,

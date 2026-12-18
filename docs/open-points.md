@@ -179,8 +179,7 @@ and never run.
 - **What renderers asked of the engine:** three things are built ([chapter 173](./logbook/173-a-struct-a-label-a-buffer-that-lasts.md), [decision 120](./decisions/120-what-a-renderer-is-given.md)). Left: the buffers of the particles are still destroyed at once by `clear()`; `world.bodyBuffer` throws before `init` where `world.particles.buffer` is undefined; triangles for a compound, as a hull has; what the world needs of a device as a constant; the page of Babylon.js still counts the offsets of a row by hand. From TypeGPU ([chapter 174](./logbook/174-shaders-in-typescript.md)): the row of a body as data too, names, types and offsets, since a library that wants a schema cannot use `BODY_WGSL` and types the 13 fields again; `SHAPE_HULL` is not exported by the package, where the three other shapes are.
 - **From reading the manual against the code** ([chapter 176](./logbook/176-the-manual-read-by-a-stranger.md)): the cloth recipes of the pages for WebGPU,
   Babylon.js and vgpu never run; drawing only the loose particles as spheres, next to a cloth
-  drawn as a surface, has no recipe (the spheres hide the cloth); `HullFace` and `HullEdge` are
-  exported but type fields that are internal, to keep or take out; `test/tshirt-convert.test.ts`
+  drawn as a surface, has no recipe (the spheres hide the cloth); `test/tshirt-convert.test.ts`
   timed out at 5 s twice in a full `npm test` on December 18, and passed alone; the study route
   of `docs/README.md` leaves items 3 and 4 unchecked, though chapters studied engines and web
   projects; whether the Mac of the measures is named rightly as "a Mac with an Apple M1".
@@ -196,6 +195,8 @@ and never run.
   read against the code: the pages that had fallen behind fixed, an API page for hulls and
   compounds, three pages on walls and the ground, ropes and cloths, materials and gravity, and a
   live example that runs the three.js page's code.
+- **December 18, 2026.** `HullFace` and `HullEdge` taken out of the package's exports: they typed
+  fields of a hull that are internal. Chosen by the user.
 - **December 18, 2026, [chapter 175](./logbook/175-a-copy-that-stays-on-the-gpu.md).** A page of the manual on drawing with PixiJS 3D, the last renderer
   asked for, with an example that runs in Chrome and in Safari.
 - **December 18, 2026, [chapter 174](./logbook/174-shaders-in-typescript.md).** A page of the manual on drawing with TypeGPU, with an example that
