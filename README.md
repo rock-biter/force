@@ -95,7 +95,9 @@ bodies of [several parts as one](./docs/logbook/169-parts-that-touch.md), a tabl
 particles, ropes, cloths and soft bodies, each with its own material; walls, and a
 [ground with hills](./docs/logbook/146-sand-on-hills.md) that can
 [change while the world runs](./docs/logbook/150-a-ground-that-waves.md). A hull or a body of
-several parts still costs a few times what a box does. Next: meshes that do not move. What else is open is in
+several parts still costs a few times what a box does. Since then the manual says how to draw a
+world with [three renderers more](./docs/logbook/172-three-other-renderers.md): WebGPU with no
+library, Babylon.js and vgpu. Next: TypeGPU and PixiJS 3D, then meshes that do not move. What else is open is in
 [one list](./docs/open-points.md), and the whole story in the [logbook](./docs/README.md).
 
 ## Development

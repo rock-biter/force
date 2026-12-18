@@ -100,6 +100,9 @@ renderer.setAnimationLoop((now) => {
 
 ## Drawing (three.js r187, WebGPURenderer)
 
+For another renderer the manual has a page each: `render-webgpu.md` (no library),
+`render-babylonjs.md`, `render-vgpu.md`. The buffers are the same.
+
 - `world.particles.buffer`: one vec4 per particle, the center in xyz; `world.particles.count` of
   them. The rows change order at every substep (particles are kept sorted by space).
 - To find a given particle of a rope, cloth or soft body, use `world.particles.registerBuffer`:

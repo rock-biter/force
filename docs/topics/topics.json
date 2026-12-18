@@ -4495,7 +4495,8 @@
         "docs/logbook/009-the-first-picture.md",
         "docs/logbook/119-ropes-and-cloths-in-other-engines.md",
         "docs/logbook/145-a-ground-with-hills.md",
-        "docs/logbook/146-sand-on-hills.md"
+        "docs/logbook/146-sand-on-hills.md",
+        "docs/logbook/172-three-other-renderers.md"
       ],
       "url": "https://github.com/mrdoob/three.js",
       "claudeRead": "parts"
@@ -5161,13 +5162,19 @@
       "title": "Render pipeline",
       "summary": "The pipeline that draws: a vertex and a fragment shader plus their fixed settings, made with createRenderPipeline()",
       "area": "gpu",
-      "status": "mentioned",
+      "status": "seen",
       "since": {
-        "mentioned": "2026-11-13"
+        "mentioned": "2026-11-13",
+        "seen": "2026-12-18"
       },
       "partOf": "webgpu",
       "related": ["compute-pipeline"],
-      "citedIn": ["wgsl-spec-shader-lifecycle", "docs/guides/pipelines.md"]
+      "citedIn": [
+        "wgsl-spec-shader-lifecycle",
+        "docs/guides/pipelines.md",
+        "docs/logbook/172-three-other-renderers.md"
+      ],
+      "code": ["examples/docs/live/render-webgpu/main.ts"]
     },
     {
       "id": "invocation",
@@ -13408,6 +13415,38 @@
       "url": "https://github.com/sbobyn/three-avbd/blob/main/src/avbd3d/gpu/wgsl-heightfield.ts",
       "claudeRead": "parts",
       "partOf": "three-avbd"
+    },
+    {
+      "id": "babylon-js",
+      "kind": "project",
+      "title": "Babylon.js",
+      "summary": "A 3D engine for the web; its WebGPUEngine makes its own device, so the world is made on it, and a small class over its StorageBuffer reads a buffer it did not make",
+      "area": "gpu",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-18"
+      },
+      "about": ["adapter-and-device", "buffer", "render-pipeline"],
+      "related": ["three-js"],
+      "citedIn": ["docs/logbook/172-three-other-renderers.md", "docs/manual/render-babylonjs.md"],
+      "url": "https://github.com/BabylonJS/Babylon.js",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "vgpu",
+      "kind": "project",
+      "title": "vgpu",
+      "summary": "A small WebGPU library by Vercel Labs, with no scene: shaders in WGSL, bindings filled by name; it takes a device that exists and binds a raw GPU buffer, both in its public API",
+      "area": "gpu",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-18"
+      },
+      "about": ["adapter-and-device", "buffer", "render-pipeline"],
+      "related": ["three-js"],
+      "citedIn": ["docs/logbook/172-three-other-renderers.md", "docs/manual/render-vgpu.md"],
+      "url": "https://github.com/vercel-labs/vgpu",
+      "claudeRead": "parts"
     }
   ]
 }

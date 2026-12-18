@@ -10,6 +10,9 @@
     "moduleResolution": "NodeNext",
     "paths": { "force-gpu": ["./src/index.ts"] },
     "strict": true,
+    // The types of Babylon.js (the example of docs/manual/render-babylonjs.md) declare WebXR
+    // themselves, and those of three.js bring @types/webxr: the two clash, in their own files.
+    "skipLibCheck": true,
     "verbatimModuleSyntax": true,
     "noEmit": true
   },

@@ -5,8 +5,8 @@
 Everything we have met while building FORCE, concepts and sources, and how far we went with each
 one. Use it to look up a term, to find what to read, or to pick what to explore next.
 
-- **432 concepts:** ● 36 studied · ◐ 246 seen · ○ 150 mentioned
-- **276 sources:** ● 15 studied · ◐ 32 seen · ○ 229 mentioned · read by Claude: 157 parts, 51 in full
+- **432 concepts:** ● 36 studied · ◐ 247 seen · ○ 149 mentioned
+- **278 sources:** ● 15 studied · ◐ 34 seen · ○ 229 mentioned · read by Claude: 159 parts, 51 in full
 
 | | Status | What it means |
 | --- | --- | --- |
@@ -562,7 +562,7 @@ WebGPU, WGSL and how to make thousands of threads work.
 | ● | **[Readback](../guides/readback.md)** | Copying results from the GPU back into JavaScript: a copy into a buffer that can be mapped, then a promise that resolves when the GPU has finished with it | WebGPU | [guides index](../guides/README.md) |
 | ◐ | Reading a texture in a compute shader | textureLoad reads one texel by whole coordinates, with no filter, as texelFetch in GLSL, and textureStore writes one in a storage texture; textures are counted apart from storage buffers |  | [145](../logbook/145-a-ground-with-hills.md) |
 | ○ | References and pointers | A variable is a reference to memory, typed ref<address space, type, access mode>: reading it is a load, assigning to it a store, and & turns it into a pointer. Values have no memory, so no pointer | WGSL | [WGSL specification, §7.2 Value Declarations](https://www.w3.org/TR/WGSL/#value-decls) |
-| ○ | Render pipeline | The pipeline that draws: a vertex and a fragment shader plus their fixed settings, made with createRenderPipeline() | WebGPU | [WGSL specification, §2.1 Shader Lifecycle](https://www.w3.org/TR/WGSL/#shader-lifecycle) |
+| ◐ | Render pipeline | The pipeline that draws: a vertex and a fragment shader plus their fixed settings, made with createRenderPipeline() | WebGPU | [WGSL specification, §2.1 Shader Lifecycle](https://www.w3.org/TR/WGSL/#shader-lifecycle) |
 | ◐ | Reordering particles by cell | Moving the positions and velocities themselves into the order of their cells, so that particles close in space are close in memory when their neighbours are read | Memory locality | [Particle Simulation using CUDA](https://developer.download.nvidia.com/assets/cuda/files/particles.pdf) |
 | ◐ | Resource interface | Everything a shader expects from outside: its uniform buffers, storage buffers, textures and samplers, each with a @group and a @binding | WGSL | [WGSL specification, §7.3 var Declarations](https://www.w3.org/TR/WGSL/#var-decls) |
 | ◐ | Room kept in advance | A GPU buffer cannot grow, so it is made for the most there will be, with a count of what is in use: things then enter and leave while the simulation runs |  | [120](../logbook/120-a-cloth-like-a-mesh.md) |
@@ -606,6 +606,7 @@ WebGPU, WGSL and how to make thousands of threads work.
 
 | | Source | Kind | What it gives us | About | First cited in | Claude read |
 | --- | --- | --- | --- | --- | --- | --- |
+| ◐ | [Babylon.js](https://github.com/BabylonJS/Babylon.js) | Project | A 3D engine for the web; its WebGPUEngine makes its own device, so the world is made on it, and a small class over its StorageBuffer reads a buffer it did not make | Adapter and device, Buffer, Render pipeline | [172](../logbook/172-three-other-renderers.md) | Parts |
 | ○ | [Broad-Phase Collision Detection with CUDA](https://developer.nvidia.com/gpugems/gpugems3/part-v-physics-simulation/chapter-32-broad-phase-collision-detection-cuda)<br>*Scott Le Grand, 2007* | Book | A parallel broad phase built from spatial subdivision, sorting and prefix sums | Broad phase, Uniform grid, Parallel sorting, Prefix sum (scan), Sweep and prune | [004](../logbook/004-the-detour.md) | Parts |
 | ○ | [Chrome, WebGPU overview](https://developer.chrome.com/docs/web-platform/webgpu/overview) | Documentation | Chrome's introduction to WebGPU | WebGPU | [004](../logbook/004-the-detour.md) |  |
 | ○ | [Chrome, What's New in WebGPU 120](https://developer.chrome.com/blog/new-in-webgpu-120) | Documentation | Chrome rounds timestamp queries to 100 microseconds, and a developer flag turns the rounding off | Timestamp queries | [timestamp-queries](../guides/timestamp-queries.md) | Parts |
@@ -652,6 +653,7 @@ WebGPU, WGSL and how to make thousands of threads work.
 | ● | [three.js r187, WebGLUniforms.js](https://github.com/mrdoob/three.js/blob/r187/src/renderers/webgl/WebGLUniforms.js) · **[our page](../guides/bind-groups.md)** | Source code | The WebGL renderer finds a program's uniforms by name and sets each from the material's entry of the same name: what WebGPU replaces with group and binding numbers | Bind group | [bind-groups](../guides/bind-groups.md) | Parts |
 | ○ | [three.js r187, WebGPUAttributeUtils.js](https://github.com/mrdoob/three.js/blob/r187/src/renderers/webgpu/utils/WebGPUAttributeUtils.js) | Source code | createAttribute() makes a GPU buffer for an attribute only when it has none yet | Buffer | [009](../logbook/009-the-first-picture.md) | Parts |
 | ○ | [three.js r187, WebGPUBackend.js](https://github.com/mrdoob/three.js/blob/r187/src/renderers/webgpu/WebGPUBackend.js) | Source code | The WebGPU renderer accepts a device from outside, and destroys only a device it created. Its compute() turns a count into workgroups, rounded up and spread on y past the limit | Adapter and device, Workgroups and dispatch | [009](../logbook/009-the-first-picture.md) | Parts |
+| ◐ | [vgpu](https://github.com/vercel-labs/vgpu) | Project | A small WebGPU library by Vercel Labs, with no scene: shaders in WGSL, bindings filled by name; it takes a device that exists and binds a raw GPU buffer, both in its public API | Adapter and device, Buffer, Render pipeline | [172](../logbook/172-three-other-renderers.md) | Parts |
 | ○ | [WebGPU Best Practices: Device Loss](https://toji.dev/webgpu-best-practices/device-loss) | Article | What makes a device get lost, how to recover, and how to test it | Device loss | [adapter-and-device](../guides/adapter-and-device.md) | Parts |
 | ○ | [WebGPU Fundamentals](https://webgpufundamentals.org/) | Course | Step-by-step lessons | WebGPU, Workgroups and dispatch | [002](../logbook/002-the-toolbox.md) | Parts |
 | ○ | [WebGPU Fundamentals, Compute Shader Basics](https://webgpufundamentals.org/webgpu/lessons/webgpu-compute-shaders.html) | Article | A first compute shader, the workgroup limits, the advice to pick a workgroup size of 64, and races between threads | Workgroups and dispatch, Compute shader | [dispatch-and-workgroups](../guides/dispatch-and-workgroups.md) | Parts |

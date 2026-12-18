@@ -138,7 +138,10 @@ How depends on the renderer. Pick yours:
 
 - [three.js](./render-threejs.md), with `WebGPURenderer`: a complete program to copy, with this
   very scene.
-- Babylon.js, WebGPU directly, TypeGPU, PixiJS 3D: pages to come.
+- [WebGPU, no library](./render-webgpu.md): a render pipeline of your own, nothing to install.
+- [Babylon.js](./render-babylonjs.md), with `WebGPUEngine`.
+- [vgpu](./render-vgpu.md).
+- TypeGPU, PixiJS 3D: pages to come.
 
 What any renderer reads, whatever the library, is in [What a renderer reads](./drawing.md).
 

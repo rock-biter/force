@@ -11,7 +11,10 @@ buffer and when a buffer is replaced by another, for any renderer. How to draw w
 a page of its own:
 
 - [three.js](./render-threejs.md);
-- Babylon.js, WebGPU directly, TypeGPU, PixiJS 3D: pages to come.
+- [WebGPU, no library](./render-webgpu.md);
+- [Babylon.js](./render-babylonjs.md);
+- [vgpu](./render-vgpu.md);
+- TypeGPU, PixiJS 3D: pages to come.
 
 ## Why the renderer must share the device
 
