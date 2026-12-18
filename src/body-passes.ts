@@ -143,8 +143,11 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
   }
   const SETS = NEIGHBOURS + WALLS + GROUNDS
   const owned: GPUBuffer[] = [] // every buffer made here, to give back with destroy()
-  const storage = (floats: number) => {
+  // Every buffer has a label, which the browser names in its errors: who draws from the world
+  // can then tell its buffers from their own.
+  const storage = (floats: number, label = 'body passes') => {
     const buffer = device.createBuffer({
+      label: `force-gpu ${label}`,
       size: floats * 4,
       usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC,
     })
@@ -152,7 +155,7 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
     return buffer
   }
   // with compounds, after the rows of the bodies, two more for each: see `compounds`
-  const crates = storage(bodies * BODY_FLOATS * (options.compounds ? 3 : 1))
+  const crates = storage(bodies * BODY_FLOATS * (options.compounds ? 3 : 1), 'bodies')
   const starts = storage(bodies * START_FLOATS)
   const links = storage(bodies * NEIGHBOURS * 2) // the neighbours, then the sets of contacts with them
   // The sets and the list of contacts, twice: at each step one pair is written anew and the
@@ -180,6 +183,7 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
   const tableCells = 2 ** Math.ceil(Math.log2(Math.max(128, bodies * 2)))
   const cells = storage(tableCells * (PLACES + 1))
   const params = device.createBuffer({
+    label: 'force-gpu body passes',
     size: 448,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   })
@@ -187,6 +191,7 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
   // The table of pairs of materials (decision 097): four numbers for each two rows, the friction
   // and the bounce first. 16 KiB, what a uniform can be on the devices that allow least.
   const materials = device.createBuffer({
+    label: 'force-gpu materials',
     size: MATERIALS * MATERIALS * 16,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   })

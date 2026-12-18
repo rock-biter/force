@@ -1,5 +1,6 @@
 export {
   BODY_FLOATS,
+  BODY_WGSL,
   Bodies,
   Body,
   type BodyChange,

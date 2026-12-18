@@ -291,6 +291,12 @@ export class World {
   /** The table of the bodies: made again when the world starts, with the room they need. */
   private table = new Bodies(1)
   private bodyPasses: BodyPasses | undefined
+  /**
+   * The passes of the bodies that `init` replaced, kept until it ends: a renderer goes on drawing
+   * from their buffer while `init` waits, and a buffer destroyed under it has the whole frame
+   * refused (decision 120).
+   */
+  private retired: BodyPasses | undefined
   private kit: ParticlePipelines | undefined
   /** Which copies of the shaders `kit` has: with a radius for each particle, with springs. */
   private kitKey = ''
@@ -556,6 +562,8 @@ export class World {
       await this.start(filling)
     } finally {
       this.starting = false
+      this.retired?.destroy()
+      this.retired = undefined
     }
   }
 
@@ -611,9 +619,9 @@ export class World {
       hulled !== this.bodyPasses.hulls ||
       this.compounded !== this.bodyPasses.compounds
     if (!this.bodyPasses || remake) {
-      this.bodyPasses?.destroy()
-      this.bodyPasses = undefined
-      this.bodyPasses = await makeBodyPasses(device, {
+      // the old ones stay, and `bodyBuffer` is theirs, until the new are made; `init` destroys
+      // them when it ends
+      const made = await makeBodyPasses(device, {
         capacity: room,
         step: this.clock.step,
         gravity: this.gravity,
@@ -634,6 +642,8 @@ export class World {
           coverCells: Math.max(COVER_CELLS_LEAST, COVER_CELLS_EACH * room),
         }),
       })
+      this.retired = this.bodyPasses
+      this.bodyPasses = made
       this.gravityWritten = gravityKey(this.gravity)
       this.pairsWritten = -1
       this.hullsWritten = 0
@@ -1274,6 +1284,7 @@ export class World {
     this.particlePasses?.destroy()
     this.handPath?.destroy()
     this.bodyPasses?.destroy()
+    this.retired?.destroy()
     this.groundTextures?.destroy()
     this.started = false
     if (this.ownsDevice) {

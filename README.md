@@ -7,7 +7,7 @@ A GPU-first physics engine for the web, built on [WebGPU](https://www.w3.org/TR/
 **[Demos →](https://rock-biter.github.io/force/)** · [Docs](https://rock-biter.github.io/force/docs/) ·
 [npm](https://www.npmjs.com/package/force-gpu) · [Logbook](./docs/README.md)
 
-> **Early development**, version 0.21.0: the API will still change without notice.
+> **Early development**, version 0.21.1: the API will still change without notice.
 
 ## Usage
 
@@ -89,7 +89,7 @@ served from HTTPS or localhost. On TypeScript 5, also install
 
 ## Where we are
 
-*December 18, 2026.* Version 0.21.0: rigid boxes, balls, capsules and
+*December 18, 2026.* Version 0.21.1: rigid boxes, balls, capsules and
 [convex hulls](./docs/logbook/160-hull-against-hull.md), for cylinders, cones and stones, and
 bodies of [several parts as one](./docs/logbook/169-parts-that-touch.md), a table, a cup, a hammer;
 particles, ropes, cloths and soft bodies, each with its own material; walls, and a
@@ -97,7 +97,9 @@ particles, ropes, cloths and soft bodies, each with its own material; walls, and
 [change while the world runs](./docs/logbook/150-a-ground-that-waves.md). A hull or a body of
 several parts still costs a few times what a box does. Since then the manual says how to draw a
 world with [three renderers more](./docs/logbook/172-three-other-renderers.md): WebGPU with no
-library, Babylon.js and vgpu. Next: TypeGPU and PixiJS 3D, then meshes that do not move. What else is open is in
+library, Babylon.js and vgpu, and the package
+[gives them](./docs/logbook/173-a-struct-a-label-a-buffer-that-lasts.md) the row of a body as
+shader text. Next: TypeGPU and PixiJS 3D, then meshes that do not move. What else is open is in
 [one list](./docs/open-points.md), and the whole story in the [logbook](./docs/README.md).
 
 ## Development

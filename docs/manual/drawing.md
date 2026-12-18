@@ -98,7 +98,7 @@ const row = register[thing.first + i] // u32
 const center = positions[row].xyz
 ```
 
-Sets of loose particles are named after them, but have no `first` in 0.21.0: their names are not
+Sets of loose particles are named after them, but have no `first` in 0.21.1: their names are not
 yours to use yet.
 
 ## Rigid bodies
@@ -121,6 +121,23 @@ yours to use yet.
 | | 21 | not used yet |
 | | 22 | 1 for a kinematic body |
 | | 23 | its gravity scale |
+
+For a shader in WGSL the package gives the row as a struct, in text, from 0.21.1: `BODY_WGSL`,
+with the fields `position`, `mass`, `turn`, `velocity`, `spin`, `half`, `asleep`, `shape`,
+`kinematic` and `gravityScale`, and three of the engine's own.
+
+```ts
+import { BODY_WGSL } from 'force-gpu'
+
+const code = /* wgsl */ `
+${BODY_WGSL}
+@group(0) @binding(0) var<storage, read> bodies: array<Body>;
+// … bodies[i].position, bodies[i].turn, bodies[i].half, bodies[i].shape
+`
+```
+
+Every buffer of the world has a label that starts with `force-gpu`, from 0.21.1: `force-gpu
+bodies`, `force-gpu particles`, `force-gpu register`. The browser names it in its errors.
 
 A body keeps its row while it is in the world: the row is `body.index`. When a body is removed, its
 row becomes a *hole*: a body with no size, far above the scene at y = 5000 m, that nothing meets.
@@ -155,7 +172,12 @@ buffers, and a renderer must read the new ones.
 | Buffer | A new one | Destroyed by |
 | --- | --- | --- |
 | the four buffers of `world.particles` | at every `init` | `clear()`, `destroy()` |
-| `world.bodyBuffer` | at an `init` that needs room for more bodies than any before | that `init`, and `destroy()` |
+| `world.bodyBuffer` | at an `init` that needs room for more bodies than any before | that `init`, when it ends, and `destroy()` |
+
+While an `init` that replaces `world.bodyBuffer` waits, the old buffer is still there, and still
+what `world.bodyBuffer` gives: what draws the bodies goes on drawing, and reads the new one when
+`init` is done ([decision 120](../decisions/120-what-a-renderer-is-given.md)). Up to 0.21.0 the old one was destroyed as that `init`
+began, and Safari refused the frames drawn meanwhile.
 
 Between `clear()` and the next `init`, `world.particles.buffer` is `undefined`. The rule the demos
 follow:

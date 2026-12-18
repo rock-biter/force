@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   BODY_FLOATS,
+  BODY_WGSL,
   Bodies,
   Body,
   SHAPE_BALL,
@@ -8,6 +9,7 @@ import {
   SHAPE_CAPSULE,
   writeBody,
 } from '../src/index.js'
+import engine from '../src/shaders/bodies.wgsl?raw'
 
 const rowOf = (options: Parameters<typeof writeBody>[1]) => {
   const row = new Float32Array(BODY_FLOATS)
@@ -258,5 +260,27 @@ describe('Bodies', () => {
   it('lets only a kinematic body be moved', () => {
     const body = new Bodies(1).add(new Body({ shape: { ball: 1 } }))
     expect(() => body.moveTo([0, 0, 0])).toThrow(TypeError)
+  })
+})
+
+describe('BODY_WGSL', () => {
+  /** The fields of `struct Body` in a shader's text, in order, each as `name: type`. */
+  const fields = (code: string) => {
+    const body = /struct Body \{([^}]*)\}/.exec(code)?.[1] ?? ''
+    return [...body.replace(/\/\/.*$/gm, '').matchAll(/(\w+)\s*:\s*(\w+)/g)].map(
+      ([, name, type]) => `${name}: ${type}`,
+    )
+  }
+  const sizes: Record<string, number> = { f32: 1, vec2f: 2, vec3f: 3, vec4f: 4 }
+
+  it('is the row the shaders of the engine read', () => {
+    expect(fields(BODY_WGSL)).toEqual(fields(engine))
+  })
+
+  it('has as many numbers as a row', () => {
+    const numbers = fields(BODY_WGSL).map(
+      (field) => sizes[field.split(': ')[1] ?? ''] ?? Number.NaN,
+    )
+    expect(numbers.reduce((sum, each) => sum + each, 0)).toBe(BODY_FLOATS)
   })
 })

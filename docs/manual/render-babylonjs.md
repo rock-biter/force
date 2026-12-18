@@ -427,12 +427,13 @@ vertex `i` of a line is name `rope.first + i` ([ropes and cloths](./drawing.md#r
 - Before `world.clear()` or `world.destroy()`, take away every mesh that reads the particles,
   `mesh.dispose(false, true)`, which disposes its material too: `clear` destroys their buffers, and
   Babylon.js would go on reading them.
-- While `await world.init()` runs, hide the meshes of the bodies, `mesh.setEnabled(false)`: an
-  `init` that needs room for more bodies destroys `world.bodyBuffer` and makes another
-  ([when a buffer is replaced](./drawing.md#when-a-buffer-is-replaced)), and frames are drawn while
-  it waits. Safari 26.3 then answers "Invalid CommandEncoder"; Chrome 160 said nothing when tried.
+- Up to 0.21.0, while `await world.init()` runs, hide the meshes of the bodies,
+  `mesh.setEnabled(false)`: an `init` that needs room for more bodies destroyed `world.bodyBuffer`
+  as it began ([when a buffer is replaced](./drawing.md#when-a-buffer-is-replaced)), and frames are
+  drawn while it waits. Safari 26.3 then answers "Invalid CommandEncoder"; Chrome 160 said nothing
+  when tried. From 0.21.1 the old buffer lasts until `init` ends, and there is nothing to hide.
 - After it, make the meshes of the particles again. If `world.bodyBuffer` is not the one the bodies
-  read, give them the new one, and show them:
+  read, give them the new one, and show them if they were hidden:
 
   ```ts
   for (const mesh of bodies) {

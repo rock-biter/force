@@ -65,6 +65,28 @@ export interface BodyOptions {
 
 /** Numbers in a row of the table: six sets of four, 96 bytes. */
 export const BODY_FLOATS = 24
+/**
+ * A row of the table as a WGSL struct, for the shader of who draws the bodies from
+ * `world.bodyBuffer`: paste it in the shader's text, then
+ * `@group(0) @binding(0) var<storage, read> bodies: array<Body>;`. The engine's own shaders have
+ * the same struct, and a test holds the two together.
+ */
+export const BODY_WGSL = /* wgsl */ `struct Body {
+  position: vec3f, // of its center, in meters
+  mass: f32, // in kg; 0 for a body that is fixed or kinematic
+  turn: vec4f, // a quaternion, x y z w
+  velocity: vec3f, // in m/s
+  fall: f32, // the engine's
+  spin: vec3f, // radians a second, around the direction of the vector
+  moved: f32, // the engine's
+  half: vec3f, // its half sizes, in meters
+  asleep: f32, // 0 awake; 1 or 2 asleep
+  shape: f32, // 0 a box, 1 a ball, 2 a capsule; 3 or more a convex hull or a body of several parts
+  row: f32, // its material, as the engine numbers it
+  kinematic: f32, // 1 for a kinematic body
+  gravityScale: f32, // what gravity is multiplied by for this body
+}
+`
 /** The shapes, as the shaders name them. */
 export const SHAPE_BOX = 0
 export const SHAPE_BALL = 1

@@ -178,7 +178,7 @@ the next `world.update` or `world.run`.
 table of bodies. From 0.21.0 they are no longer in the types of the package. `body.prepare` has
 nothing to do with `world.prepare`.
 
-## Limits in 0.21.0
+## Limits in 0.21.1
 
 - Four shapes: boxes, balls, capsules from 0.2.1 and [convex hulls](./shape-hull.md#limits) from 0.21.0, and [several of them as one body](./shape-compound.md). No joints yet.
 - A body finds 20 neighbours at most, the bodies near it it can touch, unless the world was made with another number: [how many neighbours](./rigid-bodies.md#how-many-neighbours).

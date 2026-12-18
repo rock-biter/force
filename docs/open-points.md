@@ -1,6 +1,6 @@
 # Open points
 
-*Updated December 18, 2026 · chapter 172*
+*Updated December 18, 2026 · chapter 173*
 
 Everything we left behind on the way: faults found and not understood, things asked for and not
 built, questions a decision left open. One list, so that nothing is lost between two sessions.
@@ -182,8 +182,7 @@ and never run.
 - **Safari and a phone:** the ground with hills is checked on both: every scene of chapters 146 to 149 in Safari on the Mac, and the demo of the hills, with its image loaded as ground, on the user's iPhone (December 15, 2026: "it all runs"). The demos of the waves and of the ground that gives way too, after the site was published with chapters 150 to 154 (December 15, 2026: "it all runs"). Not timed there. The steps before those, 143 and 144, were not opened on a phone.
 - **A new series of benchmarks,** with the limits of each device; one day, side by side with three-avbd on the same demos.
 - **The manual:** pages on drawing with TypeGPU and PixiJS 3D. Those for WebGPU with no library, Babylon.js and vgpu are written ([chapter 172](./logbook/172-three-other-renderers.md)): each longer than the page of three.js; none opened on a phone; ropes, hulls and compounds not drawn with Babylon.js or vgpu, compounds with none; the live examples have no picture.
-- **What renderers asked of the engine** ([chapter 172](./logbook/172-three-other-renderers.md)): nothing is needed. Proposed, for the user to decide: the row of a body as a WGSL struct, exported, since every page retypes it; a label on each buffer of the world; `init` destroying the old buffer of the bodies only when it is done, since Safari refuses the frames drawn meanwhile; `world.bodyBuffer` throws before `init` where `world.particles.buffer` is undefined; a way to know a buffer was replaced; triangles for a compound, as a hull has; what the world needs of a device as a constant, for a library that makes the device itself.
-- **Two choices made on the way in chapter 172,** for the user to confirm: `skipLibCheck` in `tsconfig.json`, for the types of Babylon.js against those of three.js; `vgpu` installed with its scripts off (`pnpm.neverBuiltDependencies` in `package.json`).
+- **What renderers asked of the engine:** three things are built ([chapter 173](./logbook/173-a-struct-a-label-a-buffer-that-lasts.md), [decision 120](./decisions/120-what-a-renderer-is-given.md)). Left: the buffers of the particles are still destroyed at once by `clear()`; `world.bodyBuffer` throws before `init` where `world.particles.buffer` is undefined; triangles for a compound, as a hull has; what the world needs of a device as a constant; the restart that replaces the buffer of the bodies not run again in Safari; the page of Babylon.js still counts the offsets of a row by hand.
 - **WebGPU mini guides** for what the page with no library uses for the first time: the render pipeline, the depth texture, the canvas context, vertex buffers, constants given to a pipeline. Not written.
 - **A block of particles that flies up:** layers of the block of the first program of the manual rose to 4.7 m in the first second, read from the buffer by an agent ([chapter 172](./logbook/172-three-other-renderers.md)). *(not run again)*
 - **Renderers:** helpers for three.js, as a second package or as examples ([decision 072](./decisions/072-no-three-js-where-we-simulate.md)); a pull request to three.js for buffers it did not make ([decision 012](./decisions/012-renderers-read-the-gpu-buffer.md)).
@@ -192,6 +191,8 @@ and never run.
 
 ## Closed
 
+- **December 18, 2026, [chapter 173](./logbook/173-a-struct-a-label-a-buffer-that-lasts.md).** The row of a body as WGSL text, labels on the buffers, a buffer of the
+  bodies that lasts through `init`; `skipLibCheck` and `vgpu` installed with its scripts off, kept by the user.
 - **December 18, 2026, [chapter 172](./logbook/172-three-other-renderers.md).** Pages of the manual on drawing with WebGPU and no library,
   Babylon.js and vgpu.
 - **December 17, 2026, [chapter 171](./logbook/171-a-lever-under-a-ball.md).** Why a dumbbell rolled farther than a ball, and what a body

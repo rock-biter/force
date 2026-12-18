@@ -226,7 +226,8 @@ start().catch((error) => {
 
 `world.bodyBuffer` holds a row of 24 numbers for each body: where it is, how it is turned, its half
 sizes and its shape ([what a renderer reads](./drawing.md#rigid-bodies)). In WGSL a row is a
-`struct`, and the buffer an array of them. Three draws read the one buffer, one of boxes, one of
+`struct`, and the buffer an array of them; from 0.21.1 the package gives the struct as text,
+`BODY_WGSL`. Three draws read the one buffer, one of boxes, one of
 balls and one of capsules: a mesh of half size 1 is scaled by the half sizes, turned by the
 quaternion and moved to the center, and a body of another shape is scaled to nothing. Which shape a
 draw is for is a constant written into its shader. WGSL has a kind of constant given when the
@@ -235,7 +236,7 @@ when only the vertex shader uses it, so it is not used here.
 
 ```ts
 import { prepareShader } from '@vgpu/wgsl/prepare'
-import { SHAPE_BALL, SHAPE_BOX, SHAPE_CAPSULE, type World } from 'force-gpu'
+import { BODY_WGSL, SHAPE_BALL, SHAPE_BOX, SHAPE_CAPSULE, type World } from 'force-gpu'
 import { type Draw, draw, type Gpu, geometry } from 'vgpu'
 import { box, capsule, type SceneGeometry, sphere } from 'vgpu/scene'
 
@@ -245,14 +246,8 @@ const bodiesShader = (shape: number) =>
 const SHAPE: f32 = ${shape}; // the shape this draw is for
 
 struct Camera { viewProjection: mat4x4f }
-struct Body { // a row of world.bodyBuffer: 24 numbers, 96 bytes
-  center: vec3f, mass: f32,
-  turn: vec4f, // a quaternion, x y z w
-  velocity: vec4f,
-  spin: vec4f,
-  half: vec3f, asleep: f32,
-  shape: f32, unused: f32, kinematic: f32, gravityScale: f32,
-}
+// a row of world.bodyBuffer, 96 bytes: the struct the package gives as text
+${BODY_WGSL}
 @group(0) @binding(0) var<uniform> camera: Camera;
 @group(0) @binding(1) var<storage, read> bodies: array<Body>;
 
@@ -281,7 +276,7 @@ fn turned(q: vec4f, v: vec3f) -> vec3f {
   }
   if (body.shape != SHAPE) { v = vec3f(0); }
   var out: Out;
-  out.position = camera.viewProjection * vec4f(turned(body.turn, v) + body.center, 1);
+  out.position = camera.viewProjection * vec4f(turned(body.turn, v) + body.position, 1);
   out.normal = turned(body.turn, normal);
   return out;
 }

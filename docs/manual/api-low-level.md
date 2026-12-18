@@ -33,6 +33,7 @@ directly, with no world around them.
 | Export | Value | What it is |
 | --- | --- | --- |
 | `BODY_FLOATS` | 24 | Numbers in a row of the body buffer: six `vec4f`, 96 bytes. A renderer needs it: see [What a renderer reads](./drawing.md#rigid-bodies). |
+| `BODY_WGSL` | a string | From 0.21.1. A row of the body buffer as a WGSL `struct Body`, for the shader of who draws: see [What a renderer reads](./drawing.md#rigid-bodies). |
 | `SHAPE_BOX`, `SHAPE_BALL`, `SHAPE_CAPSULE` | 0, 1, 2 | The shape of a body, as its row says it. The capsule from 0.2.1. |
 | `WALLS` | 6 | Walls a world can have, the ground among them. |
 | `MATERIALS` | 32 | Materials a world can have, its own among them. |

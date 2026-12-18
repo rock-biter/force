@@ -132,6 +132,7 @@ The choices that shape FORCE, one per page: what we decided, why, what we left o
 | 117 | [A hull against the rest](./117-a-hull-against-the-rest.md) | Accepted | December 17, 2026 |
 | 118 | [How many neighbours a body has](./118-how-many-neighbours-a-body-has.md) | Accepted | December 17, 2026 |
 | 119 | [A body of several parts](./119-a-body-of-several-parts.md) | Accepted | December 17, 2026 |
+| 120 | [What a renderer is given](./120-what-a-renderer-is-given.md) | Accepted | December 18, 2026 |
 
 ## Rules
 

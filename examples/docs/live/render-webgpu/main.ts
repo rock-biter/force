@@ -5,6 +5,7 @@
 // turns and a canvas that changes size. A click drops everything again.
 
 import {
+  BODY_WGSL,
   Body,
   Ground,
   Hull,
@@ -68,15 +69,8 @@ const DEPTH: GPUDepthStencilState = {
 }
 
 const BODIES = /* wgsl */ `
-// A row of world.bodyBuffer: six vec4f, 96 bytes.
-struct Body {
-  center: vec4f,   // xyz where it is, in meters; w its mass
-  turn: vec4f,     // a quaternion, x y z w
-  velocity: vec4f,
-  spin: vec4f,
-  sizes: vec4f,    // xyz half its sizes, in meters
-  shape: vec4f,    // x its shape: 0 a box, 1 a ball, 2 a capsule, 3 or more a hull
-}
+// A row of world.bodyBuffer, 96 bytes: the struct the package gives as text.
+${BODY_WGSL}
 @group(0) @binding(1) var<storage, read> bodies: array<Body>;
 
 // The shape this pipeline draws: a constant given when the pipeline is made.
@@ -94,7 +88,7 @@ fn vertexMain(
   @builtin(instance_index) row: u32,
 ) -> Drawn {
   let body = bodies[row];
-  let sizes = body.sizes.xyz;
+  let sizes = body.half;
   var v = position * sizes; // a box of side 2, a ball of radius 1: made the size of the body
   if (SHAPE == 2) {
     // a capsule of radius 1 and straight part 2: its straight part, from y = -1 to 1, is
@@ -105,8 +99,8 @@ fn vertexMain(
     v = vec3f(position.x * radius, along, position.z * radius);
   }
   if (SHAPE >= 3) { v = position; } // a hull's mesh is as large as the hull
-  if (body.shape.x != SHAPE) { v = vec3f(0); } // a body of another shape, or a hole: nothing
-  let place = body.center.xyz + turned(v, body.turn);
+  if (body.shape != SHAPE) { v = vec3f(0); } // a body of another shape, or a hole: nothing
+  let place = body.position + turned(v, body.turn);
   // a shade of wood for each body, from its row
   let wood = vec3f(0.8, 0.56, 0.3) * (0.65 + 0.35 * fract(f32(row) * 0.618));
   return Drawn(camera.viewProjection * vec4f(place, 1), turned(normal, body.turn), wood);

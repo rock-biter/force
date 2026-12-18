@@ -170,15 +170,17 @@ export function makeParticlePasses(
   // least `slotsEach` per particle.
   const cellCount = 2 ** Math.ceil(Math.log2(Math.max(slotsEach * count, 1024)))
   const buffers: GPUBuffer[] = []
-  const storage = (size: number, extra = 0) => {
+  // Every buffer a renderer reads has a label of its own, which the browser names in its errors.
+  const storage = (size: number, extra = 0, label = 'particle passes') => {
     const buffer = device.createBuffer({
+      label: `force-gpu ${label}`,
       size,
       usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | extra,
     })
     buffers.push(buffer)
     return buffer
   }
-  const positions = storage(bytes, GPUBufferUsage.COPY_SRC) // read back by ?profile
+  const positions = storage(bytes, GPUBufferUsage.COPY_SRC, 'particles') // read back by ?profile
   const velocities = storage(bytes, GPUBufferUsage.COPY_SRC) // read back by a test
   const predicted = [storage(bytes), storage(bytes)]
   // One slot more than the table has cells: the last is for the particles that are not in the
@@ -223,7 +225,7 @@ export function makeParticlePasses(
   // on, or 0 for a particle on its own. The last is free, for what comes next.
   // The last is the particle's material, as a row of the table of pairs (decision 101); with
   // names (decision 087), less than 0 for a particle that is not in the world: −material − 1.
-  const properties = storage(sizes || names ? count * 16 : 16, GPUBufferUsage.COPY_SRC) // read back by ?profile
+  const properties = storage(sizes || names ? count * 16 : 16, GPUBufferUsage.COPY_SRC, 'sizes') // read back by ?profile
   if (sizes || names) {
     const data = new Float32Array(count * 4)
     // the radius, then the name: the number a particle keeps while its row changes (decision 036)
@@ -375,7 +377,7 @@ export function makeParticlePasses(
   // predicted positions, before the levels and the rounds of the contacts.
   const springs = links && kit.springKit ? [...links].sort((p, q) => p[2] - q[2]) : []
   // read back by a page that wants to know where a named particle is
-  const rowOf = storage(springs.length ? count * 4 : 4, GPUBufferUsage.COPY_SRC)
+  const rowOf = storage(springs.length ? count * 4 : 4, GPUBufferUsage.COPY_SRC, 'register')
   // Before the first substep files them, the particles are in the order of their names: what is
   // drawn from the register before the simulation runs is then in its place.
   if (springs.length)

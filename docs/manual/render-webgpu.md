@@ -330,7 +330,9 @@ camera.
 
 `world.bodyBuffer` holds a row of 24 numbers for each body: where it is, how it is turned, its
 half sizes and its shape ([what a renderer reads](./drawing.md#rigid-bodies)). In WGSL a row is a
-`struct` of six `vec4f`, and the buffer an array of them: no counting of offsets.
+`struct`, and the buffer an array of them: no counting of offsets. From 0.21.1 the package gives
+the struct as text, `BODY_WGSL`, to put in the shader: its fields are `position`, `turn`, `half`
+and `shape`, among others.
 
 Each shape has a mesh and a pipeline, all with the same shader: a box of side 2, a ball of radius
 1, a capsule of radius 1 and straight part 2. Every pipeline draws every row, `world.bodyCount`
@@ -340,18 +342,11 @@ pipeline draws is a constant the pipeline is made with, an `override` in WGSL. T
 `round` and `mesh`, and `SHARED`, `CORNERS` and `DEPTH`, are those of the program above:
 
 ```ts
-import { type Hull, SHAPE_BALL, SHAPE_BOX, SHAPE_CAPSULE, type World } from 'force-gpu'
+import { BODY_WGSL, type Hull, SHAPE_BALL, SHAPE_BOX, SHAPE_CAPSULE, type World } from 'force-gpu'
 
 const BODIES = /* wgsl */ `
-// A row of world.bodyBuffer: six vec4f, 96 bytes.
-struct Body {
-  center: vec4f,   // xyz where it is, in meters; w its mass
-  turn: vec4f,     // a quaternion, x y z w
-  velocity: vec4f,
-  spin: vec4f,
-  sizes: vec4f,    // xyz half its sizes, in meters
-  shape: vec4f,    // x its shape: 0 a box, 1 a ball, 2 a capsule, 3 or more a hull
-}
+// A row of world.bodyBuffer, 96 bytes: the struct the package gives as text.
+${BODY_WGSL}
 @group(0) @binding(1) var<storage, read> bodies: array<Body>;
 
 // The shape this pipeline draws: a constant given when the pipeline is made.
@@ -369,7 +364,7 @@ fn vertexMain(
   @builtin(instance_index) row: u32,
 ) -> Drawn {
   let body = bodies[row];
-  let sizes = body.sizes.xyz;
+  let sizes = body.half;
   var v = position * sizes; // a box of side 2, a ball of radius 1: made the size of the body
   if (SHAPE == 2) {
     // a capsule of radius 1 and straight part 2: its straight part, from y = -1 to 1, is
@@ -380,8 +375,8 @@ fn vertexMain(
     v = vec3f(position.x * radius, along, position.z * radius);
   }
   if (SHAPE >= 3) { v = position; } // a hull's mesh is as large as the hull
-  if (body.shape.x != SHAPE) { v = vec3f(0); } // a body of another shape, or a hole: nothing
-  let place = body.center.xyz + turned(v, body.turn);
+  if (body.shape != SHAPE) { v = vec3f(0); } // a body of another shape, or a hole: nothing
+  let place = body.position + turned(v, body.turn);
   // a shade of wood for each body, from its row
   let wood = vec3f(0.8, 0.56, 0.3) * (0.65 + 0.35 * fract(f32(row) * 0.618));
   return Drawn(camera.viewProjection * vec4f(place, 1), turned(normal, body.turn), wood);

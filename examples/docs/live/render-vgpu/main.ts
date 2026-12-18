@@ -4,6 +4,7 @@
 
 import { prepareShader } from '@vgpu/wgsl/prepare'
 import {
+  BODY_WGSL,
   Body,
   Ground,
   Particles,
@@ -89,14 +90,8 @@ const bodiesShader = (shape: number) =>
   prepareShader(/* wgsl */ `${CAMERA}${LIGHT}
 const SHAPE: f32 = ${shape}; // the shape this draw is for
 
-struct Body { // a row of world.bodyBuffer: 24 numbers, 96 bytes
-  center: vec3f, mass: f32,
-  turn: vec4f, // a quaternion, x y z w
-  velocity: vec4f,
-  spin: vec4f,
-  half: vec3f, asleep: f32,
-  shape: f32, unused: f32, kinematic: f32, gravityScale: f32,
-}
+// a row of world.bodyBuffer, 96 bytes: the struct the package gives as text
+${BODY_WGSL}
 @group(0) @binding(1) var<storage, read> bodies: array<Body>;
 
 struct Out { @builtin(position) position: vec4f, @location(0) normal: vec3f, @location(1) shade: f32 }
@@ -124,7 +119,7 @@ fn turned(q: vec4f, v: vec3f) -> vec3f {
   }
   if (body.shape != SHAPE) { v = vec3f(0); }
   var out: Out;
-  out.position = camera.viewProjection * vec4f(turned(body.turn, v) + body.center, 1);
+  out.position = camera.viewProjection * vec4f(turned(body.turn, v) + body.position, 1);
   out.normal = turned(body.turn, normal);
   out.shade = 0.85 + 0.15 * fract(f32(i) * 0.618); // a shade of wood for each body
   return out;

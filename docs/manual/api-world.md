@@ -110,7 +110,7 @@ prepare(...things: (Body | Particles)[]): void
 
 Announces bodies and sets of particles that will come in only later, with `add`. The world keeps
 room for them in its buffers, and they wait out of it. Before `init`. Ropes, cloths and soft bodies
-cannot be prepared in 0.21.0: they are added, and stay.
+cannot be prepared in 0.21.1: they are added, and stay.
 
 Throws `Error` after `init`, for a wall, a rope, a cloth or a soft body, for a thing already given,
 and for the same reasons as `add`.

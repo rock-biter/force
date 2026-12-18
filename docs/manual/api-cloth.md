@@ -95,7 +95,7 @@ Each returns the cloth, so they chain. Call them before `world.init`.
 | `pinColumn(column: number)` | A whole column: 0 is the left one. |
 | `pinCorners(size = 1)` | Its four corners: `size` × `size` particles at each. |
 
-A held particle stays where it starts, as if its mass had no end. In 0.21.0 it cannot be let go, or
+A held particle stays where it starts, as if its mass had no end. In 0.21.1 it cannot be let go, or
 moved, once the world runs.
 
 ## Properties
