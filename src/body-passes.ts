@@ -15,6 +15,8 @@ import bodiesGroundCode from './shaders/bodies-ground.wgsl?raw'
 import bodiesGroundNoneCode from './shaders/bodies-ground-none.wgsl?raw'
 import bodiesHullsCode from './shaders/bodies-hulls.wgsl?raw'
 import bodiesHullsNoneCode from './shaders/bodies-hulls-none.wgsl?raw'
+import bodiesMeshCode from './shaders/bodies-mesh.wgsl?raw'
+import bodiesMeshNoneCode from './shaders/bodies-mesh-none.wgsl?raw'
 import gravityCode from './shaders/gravity.wgsl?raw'
 import groundCode from './shaders/particles/ground.wgsl?raw'
 import meshCode from './shaders/particles/mesh.wgsl?raw'
@@ -41,7 +43,9 @@ const groundedCode = (mesh: boolean) =>
         .replace('@group(1) @binding(3)', '@group(2) @binding(5)')
         .replace('@group(1) @binding(4)', '@group(2) @binding(6)')}`
     : meshNoneCode) +
-  bodiesGroundCode
+  bodiesGroundCode +
+  // the edges of the mesh against the faces of boxes and hulls (decision 124)
+  (mesh ? bodiesMeshCode : bodiesMeshNoneCode)
 
 const START_FLOATS = 16 // the struct Start
 export const CONTACT_FLOATS = 16 // the struct Contact
@@ -398,11 +402,15 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
   let groundGroup: GPUBindGroup | undefined
   let groundNow: GroundOnGpu | undefined
   let meshNow:
-    | { texture: GPUTexture; bounds: readonly [readonly number[], readonly number[]] }
+    | {
+        texture: GPUTexture
+        bounds: readonly [readonly number[], readonly number[]]
+        thickness: number
+      }
     | undefined
   // The struct MeshValues of mesh.wgsl: the box around the mesh.
   const meshValues = device.createBuffer({
-    size: 32,
+    size: 48,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   })
   owned.push(meshValues)
@@ -447,6 +455,7 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
       if (!meshNow) return // made for a mesh, and not given one yet
       device.queue.writeBuffer(meshValues, 0, new Float32Array(meshNow.bounds[0]))
       device.queue.writeBuffer(meshValues, 16, new Float32Array(meshNow.bounds[1]))
+      device.queue.writeBuffer(meshValues, 32, new Float32Array([meshNow.thickness]))
       entries.push(
         { binding: 5, resource: { buffer: meshValues } },
         { binding: 6, resource: meshNow.texture.createView() },
@@ -823,7 +832,11 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
      * and the slopes of the ground together. With nothing, there is no mesh any more.
      */
     setMesh(
-      mesh?: { texture: GPUTexture; bounds: readonly [readonly number[], readonly number[]] },
+      mesh?: {
+        texture: GPUTexture
+        bounds: readonly [readonly number[], readonly number[]]
+        thickness: number
+      },
       row = 0,
     ) {
       if (!options.mesh) {

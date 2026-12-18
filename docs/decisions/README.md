@@ -136,6 +136,7 @@ The choices that shape FORCE, one per page: what we decided, why, what we left o
 | 121 | [How a mesh that does not move is kept](./121-how-a-mesh-that-does-not-move-is-kept.md) | Proposed | December 18, 2026 |
 | 122 | [How particles meet a mesh](./122-how-particles-meet-a-mesh.md) | Proposed | December 18, 2026 |
 | 123 | [How rigid bodies meet a mesh](./123-how-rigid-bodies-meet-a-mesh.md) | Proposed | December 18, 2026 |
+| 124 | [The edges of a mesh under a box and a hull](./124-the-edges-of-a-mesh-under-a-box-and-a-hull.md) | Proposed | December 18, 2026 |
 
 ## Rules
 

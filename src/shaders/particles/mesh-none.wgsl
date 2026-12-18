@@ -3,7 +3,7 @@
 
 const MESHED = false;
 
-fn meshTouches(touches: ptr<function, Touches>, p: vec3f, radius: f32, behind: f32) {
+fn meshTouches(touches: ptr<function, Touches>, p: vec3f, radius: f32, behind: f32, center: vec3f) {
 }
 
 fn meshFriction() -> f32 {

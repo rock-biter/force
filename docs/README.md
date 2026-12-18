@@ -188,6 +188,7 @@ This is where we tell how FORCE gets built, one step at a time. If you are new h
 | 179 | [A Bridge Over Hills](./logbook/179-a-bridge-over-hills.md) | A ground with hills and a mesh in one world, asked by the user: the mesh's code gets names of its own, what the two shared goes in one file, and each touch says which of the two it is with, for their two materials |
 | 180 | [A Ball on a Knot](./logbook/180-a-ball-on-a-knot.md) | Rigid bodies meet a mesh, in the places they have for the slopes of the ground (decision 123, proposed): balls and capsules fully, crates, hulls and bodies of several parts by their corners; a ball rolls over 12 800 triangles as on a wall; 2000 balls cost a tenth more a step |
 | 181 | [The Manual Read by a Stranger](./logbook/181-the-manual-read-by-a-stranger.md) | The manual, the skill, the guides and the README read against the code as a stranger would: about forty places where the pages had fallen behind the engine fixed, a three.js example that runs the page's own code, and four new pages: hulls and compounds, walls and the ground, ropes and cloths, materials and gravity |
+| 182 | [A Crate on the Edge of a Table](./logbook/182-a-crate-on-the-edge-of-a-table.md) | The edges of a mesh against the faces of a box and of a hull, by the code the hills had for ridges (decision 124, proposed): a crate rests on the edge of a table and across a rail; a hull's face chosen at the middle of an edge, an edge that stopped a sliding crate, and a thickness for a mesh, after crates were lost under a deep heap |
 
 ## For reference
 

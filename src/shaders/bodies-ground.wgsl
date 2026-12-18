@@ -115,6 +115,115 @@ fn slopeOf(kept: Touches, normal: vec3f) -> u32 {
   return 4u;
 }
 
+// An edge of the ground under a box: a ridge of a ground with hills, or an edge that counts of a
+// mesh that does not move. The part of it inside the box pushes, with its two ends, the face of
+// the box it is under: where the ground comes up into a face between its corners, the corners
+// touch nothing. `begin` and `finish` are its ends in the world; `edge` is a number of its own, for
+// the keys of its two contacts, and `mesh` says it is of the mesh.
+fn edgeOnBox(
+  begin: vec3f,
+  finish: vec3f,
+  edge: u32,
+  mesh: bool,
+  position: vec3f,
+  axes: mat3x3f,
+  half: vec3f,
+  reach: f32,
+  normals: ptr<function, array<vec3f, GROUNDS>>,
+  counts: ptr<function, array<u32, GROUNDS>>,
+  lifts: ptr<function, array<f32, GROUNDS>>,
+  ofMesh: ptr<function, array<u32, GROUNDS>>,
+  setKeys: ptr<function, array<array<u32, POINTS>, GROUNDS>>,
+  setA: ptr<function, array<array<vec3f, POINTS>, GROUNDS>>,
+  setB: ptr<function, array<array<vec3f, POINTS>, GROUNDS>>,
+) {
+  let room = half + reach;
+  // The edge as the box sees it, and the part of it inside the box grown by `reach`: from s to
+  // t along it, cut by each pair of faces in turn.
+  let start = (begin - position) * axes;
+  let along = (finish - position) * axes - start;
+  var s = 0.0;
+  var t = 1.0;
+  for (var axis = 0u; axis < 3u; axis++) {
+    if (abs(along[axis]) < 0.000001) {
+      if (abs(start[axis]) > room[axis]) {
+        s = 2.0; // it runs beside the box, outside these two faces
+      }
+    } else {
+      let one = (-room[axis] - start[axis]) / along[axis];
+      let two = (room[axis] - start[axis]) / along[axis];
+      s = max(s, min(one, two));
+      t = min(t, max(one, two));
+    }
+  }
+  if (s > t) {
+    return;
+  }
+  // The face of the box this part of the edge is under: the one its middle is least far inside,
+  // or farthest outside.
+  let middle = abs(start + along * ((s + t) / 2.0)) - half;
+  var axis = 2u;
+  if (middle.x >= middle.y && middle.x >= middle.z) {
+    axis = 0u;
+  } else if (middle.y >= middle.z) {
+    axis = 1u;
+  }
+  // Only what is right under that face touches it: the edge is cut again, to the face itself
+  // along its two sides, with no `reach`. An edge of a mesh still outside that face must be
+  // well within it, not along its rim: a crate that slides on a table toward the table's edge
+  // has that edge ahead of its front face and level with its bottom, and the edge would stop
+  // it there, where it is about to pass under the bottom (a ghost collision).
+  let within = half - select(0.0, MESH_SLOP, mesh && middle[axis] > 0.0);
+  for (var other = 0u; other < 3u; other++) {
+    if (other == axis) {
+      continue;
+    }
+    if (abs(along[other]) < 0.000001) {
+      if (mesh && abs(start[other]) > within[other]) {
+        s = 2.0; // an edge of a mesh that runs along the rim of that face, or beside it
+      }
+      continue;
+    }
+    let one = (-within[other] - start[other]) / along[other];
+    let two = (within[other] - start[other]) / along[other];
+    s = max(s, min(one, two));
+    t = min(t, max(one, two));
+  }
+  if (s > t) {
+    return;
+  }
+  var points = 2u;
+  if (t - s < 0.0001) {
+    points = 1u;
+  }
+  for (var end = 0u; end < points; end++) {
+    let q = start + along * select(s, t, end == 1u);
+    if (abs(q[axis]) - half[axis] > reach) {
+      continue;
+    }
+    let way = side(q[axis]);
+    let out = -axes[axis] * way; // from the ground to the box, through that face
+    let place = slopePlace(*normals, *counts, out);
+    if (place == GROUNDS || (*counts)[place] >= POINTS) {
+      continue;
+    }
+    var onFace = q;
+    onFace[axis] = way * half[axis];
+    let n = (*counts)[place];
+    let world = position + axes * q;
+    if (n == 0u) {
+      // a mesh never moves; a ground with hills may
+      (*lifts)[place] = select(groundRise(world) * out.y, 0.0, mesh);
+      (*ofMesh)[place] = u32(mesh);
+    }
+    (*normals)[place] = out;
+    (*setKeys)[place][n] = RIDGE_KEYS + ((edge + end) & 0x0fffffffu);
+    (*setA)[place][n] = onFace;
+    (*setB)[place][n] = world - out * (*lifts)[place];
+    (*counts)[place] = n + 1u;
+  }
+}
+
 /** The sets of contacts of a body with the ground, written anew: GROUNDS of them, some empty. */
 fn findGround(i: u32) {
   let body = bodies[i];
@@ -175,7 +284,7 @@ fn findGround(i: u32) {
       // a body can be wider than a square of the ground: more squares, and no short way out
       var touched = groundTouchesIn(body.position + axis * along, radius + reach, GROUND_SPAN_WIDE);
       // and the faces of a mesh that does not move, with them
-      meshTouches(&touched, body.position + axis * along, radius + reach, radius + reach - MARGIN + MESH_SLOP);
+      meshTouches(&touched, body.position + axis * along, radius + reach, radius + reach - MARGIN + MESH_SLOP, body.position);
       found[k] = touched;
     }
     let deepest = slopesKept(&found, points);
@@ -294,7 +403,7 @@ fn findGround(i: u32) {
     var found: array<Touches, 8>;
     for (var k = 0u; k < 8u; k++) {
       var touched = groundTouches(body.position + rotate(body.turn, locals[k]), radii[k] + reach);
-      meshTouches(&touched, body.position + rotate(body.turn, locals[k]), radii[k] + reach, radii[k] + reach - MARGIN + MESH_SLOP);
+      meshTouches(&touched, body.position + rotate(body.turn, locals[k]), radii[k] + reach, radii[k] + reach - MARGIN + MESH_SLOP, body.position);
       found[k] = touched;
     }
     let deepest = slopesKept(&found, 8u);
@@ -344,7 +453,6 @@ fn findGround(i: u32) {
     let low = max(vec2i(floor((body.position.xz - spread.xz - ground.origin) / ground.cell)), vec2i(0));
     let far = vec2i(floor((body.position.xz + spread.xz - ground.origin) / ground.cell));
     let high = min(min(far, vec2i(ground.size) - 2), low + BOX_SPAN - 1);
-    let room = body.half + reach;
     // no rows at all for a hull: its faces are not those of the box around it
     let rows = select(high.y, low.y - 1, hulled || parted);
     for (var row = low.y; row <= rows; row++) {
@@ -363,81 +471,16 @@ fn findGround(i: u32) {
           if (!ridge(normal, ends[e], ends[e + 1u], beyond[e])) {
             continue;
           }
-          // The edge as the box sees it, and the part of it inside the box grown by `reach`:
-          // from s to t along it, cut by each pair of faces in turn.
-          let start = (ends[e] - body.position) * axes;
-          let along = (ends[e + 1u] - body.position) * axes - start;
-          var s = 0.0;
-          var t = 1.0;
-          for (var axis = 0u; axis < 3u; axis++) {
-            if (abs(along[axis]) < 0.000001) {
-              if (abs(start[axis]) > room[axis]) {
-                s = 2.0; // it runs beside the box, outside these two faces
-              }
-            } else {
-              let one = (-room[axis] - start[axis]) / along[axis];
-              let two = (room[axis] - start[axis]) / along[axis];
-              s = max(s, min(one, two));
-              t = min(t, max(one, two));
-            }
-          }
-          if (s > t) {
-            continue;
-          }
-          // The face of the box this part of the edge is under: the one its middle is least far
-          // inside, or farthest outside.
-          let middle = abs(start + along * ((s + t) / 2.0)) - body.half;
-          var axis = 2u;
-          if (middle.x >= middle.y && middle.x >= middle.z) {
-            axis = 0u;
-          } else if (middle.y >= middle.z) {
-            axis = 1u;
-          }
-          // Only what is right under that face touches it: the edge is cut again, to the face
-          // itself along its two sides, with no `reach`.
-          for (var other = 0u; other < 3u; other++) {
-            if (other == axis || abs(along[other]) < 0.000001) {
-              continue;
-            }
-            let one = (-body.half[other] - start[other]) / along[other];
-            let two = (body.half[other] - start[other]) / along[other];
-            s = max(s, min(one, two));
-            t = min(t, max(one, two));
-          }
-          if (s > t) {
-            continue;
-          }
-          var points = 2u;
-          if (t - s < 0.0001) {
-            points = 1u;
-          }
-          for (var end = 0u; end < points; end++) {
-            let q = start + along * select(s, t, end == 1u);
-            if (abs(q[axis]) - body.half[axis] > reach) {
-              continue;
-            }
-            let way = side(q[axis]);
-            let out = -axes[axis] * way; // from the ground to the box, through that face
-            let place = slopePlace(normals, counts, out);
-            if (place == GROUNDS || counts[place] >= POINTS) {
-              continue;
-            }
-            var onFace = q;
-            onFace[axis] = way * body.half[axis];
-            let n = counts[place];
-            let world = body.position + axes * q;
-            if (n == 0u) {
-              lifts[place] = groundRise(world) * out.y;
-            }
-            normals[place] = out;
-            let edge = (u32(column) + u32(row) * ground.size.x) * 8u + e * 2u + end;
-            setKeys[place][n] = RIDGE_KEYS + (edge & 0x0fffffffu);
-            setA[place][n] = onFace;
-            setB[place][n] = world - out * lifts[place];
-            counts[place] = n + 1u;
-          }
+          let edge = (u32(column) + u32(row) * ground.size.x) * 8u + e * 2u;
+          edgeOnBox(ends[e], ends[e + 1u], edge, false, body.position, axes, body.half, reach,
+            &normals, &counts, &lifts, &ofMesh, &setKeys, &setA, &setB);
         }
       }
+    }
+    // And the edges of a mesh that does not move (decision 124): those that count, each once.
+    if (MESHED && !parted) {
+      meshEdges(i, hulled, body.position, axes, body.half, reach,
+        &normals, &counts, &lifts, &ofMesh, &setKeys, &setA, &setB);
     }
   }
   for (var t = 0u; t < GROUNDS; t++) {

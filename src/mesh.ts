@@ -37,6 +37,12 @@ export const EDGE_BC = 2
 export const EDGE_CA = 4
 /** In the flags of a triangle: it is met from both sides. */
 export const BOTH_SIDES = 8
+/**
+ * In the flags of a triangle, times an edge's own flag: of the triangles that share that edge,
+ * this is the one that speaks for it. An edge that counts is an edge of two triangles, or more:
+ * who goes through the edges of a mesh, and not through its faces, takes each from one alone.
+ */
+export const EDGE_OWNED = 16
 
 export interface MeshOptions {
   /**
@@ -66,6 +72,15 @@ export interface MeshOptions {
    * Default: 5.
    */
   fold?: number
+  /**
+   * How far behind its faces, in meters, things are still put back in front of them. Default: 0,
+   * and then only a thing that went a little into a face is: a particle by less than its radius,
+   * a rigid body while its center is still in front. For a floor or a terrain with nothing under
+   * it, give a meter or more: nothing then falls through it, however hard it is pushed, as
+   * nothing falls through a wall. Not for a thin wall with things on both sides, which would
+   * pull them through.
+   */
+  thickness?: number
   /** What it is made of. Default: the material of the world. */
   material?: Material
 }
@@ -102,7 +117,8 @@ export class Mesh {
   readonly indices: Uint32Array
   /**
    * For each triangle, the edges where the surface folds or ends, `EDGE_AB`, `EDGE_BC` and
-   * `EDGE_CA` added up, and `BOTH_SIDES` if it is met from both sides.
+   * `EDGE_CA` added up, `BOTH_SIDES` if it is met from both sides, and for each such edge that
+   * this triangle speaks for, `EDGE_OWNED` times the edge's flag.
    */
   readonly flags: Uint8Array
   /**
@@ -118,14 +134,20 @@ export class Mesh {
   readonly material: Material | undefined
   /** Whether things meet its triangles from both sides. */
   readonly doubleSided: boolean
+  /** How far behind its faces things are still put back in front of them, in meters. */
+  readonly thickness: number
 
   /**
    * @throws {RangeError} If a number is not finite, an index points at no corner, no triangle
-   *   has an area, or there are more than `MESH_TRIANGLES`.
+   *   has an area, there are more than `MESH_TRIANGLES`, or the thickness is below 0.
    */
   constructor(options: MeshOptions) {
     this.material = options.material
     this.doubleSided = options.doubleSided ?? false
+    this.thickness = options.thickness ?? 0
+    if (!(this.thickness >= 0) || !Number.isFinite(this.thickness)) {
+      throw new RangeError(`the thickness of a mesh is 0 or more meters, got ${options.thickness}`)
+    }
     const fold = options.fold ?? 5
     if (!(fold >= 0 && fold <= 180)) {
       throw new RangeError(`the fold of a mesh is an angle from 0 to 180 degrees, got ${fold}`)
@@ -353,11 +375,13 @@ function edgeFlags(
       const above = dot(sub(far, points[a[one.edge]]), normals[one.triangle])
       const folds = dot(normals[one.triangle], normals[other.triangle]) < flat
       // two triangles back to back, a sheet with a front and a back: its border
-      const backToBack = dot(normals[one.triangle], normals[other.triangle]) < -flat
+      const backToBack = dot(normals[one.triangle], normals[other.triangle]) < -0.9999
       counts = sameWay || backToBack || (folds && (bothSides || above < 0))
     }
     if (counts) {
       for (const { triangle, edge } of list) flags[triangle] |= 1 << edge
+      // the first of them speaks for the edge
+      flags[list[0].triangle] |= EDGE_OWNED << list[0].edge
     }
   }
   return flags

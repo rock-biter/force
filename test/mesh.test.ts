@@ -6,6 +6,7 @@ import {
   EDGE_AB,
   EDGE_BC,
   EDGE_CA,
+  EDGE_OWNED,
   MESH_HEAD,
   MESH_LEAF,
   Mesh,
@@ -137,7 +138,22 @@ describe('a mesh that does not move', () => {
 
   it('names the edges of a triangle in the order of its corners', () => {
     const mesh = new Mesh({ positions: [0, 0, 0, 1, 0, 0, 0, 0, -1] })
-    expect(mesh.flags[0]).toBe(EDGE_AB | EDGE_BC | EDGE_CA)
+    // each edge counts, and this triangle alone speaks for it
+    expect(mesh.flags[0]).toBe((EDGE_AB | EDGE_BC | EDGE_CA) * (1 + EDGE_OWNED))
+  })
+
+  it('gives each edge that counts to one triangle alone', () => {
+    const mesh = new Mesh(from(new BoxGeometry(2, 2, 2)))
+    let owned = 0
+    for (let t = 0; t < mesh.count; t++) {
+      for (let e = 0; e < 3; e++) {
+        if (mesh.flags[t] & ((EDGE_OWNED << e) as number)) {
+          owned += 1
+          expect(mesh.flags[t] & (1 << e)).toBeTruthy() // only an edge that counts is owned
+        }
+      }
+    }
+    expect(owned).toBe(12) // the 12 edges of a box, each an edge of two triangles
   })
 
   it('leaves out the triangles with no area', () => {
@@ -150,6 +166,23 @@ describe('a mesh that does not move', () => {
     expect(() => new Mesh({ positions: [0, 0, 0, 1, 0, 0], indices: [0, 1, 2] })).toThrow(
       RangeError,
     )
+  })
+
+  it('has a thickness of 0 unless given one, and refuses one below 0', () => {
+    const corners = [0, 0, 0, 1, 0, 0, 0, 0, -1]
+    expect(new Mesh({ positions: corners }).thickness).toBe(0)
+    expect(new Mesh({ positions: corners, thickness: 1.5 }).thickness).toBe(1.5)
+    expect(() => new Mesh({ positions: corners, thickness: -1 })).toThrow(RangeError)
+    expect(() => new Mesh({ positions: corners, thickness: Number.NaN })).toThrow(RangeError)
+  })
+
+  it('counts no ridge with a fold of 180 degrees, only where the surface ends', () => {
+    expect(edgesThatCount(new Mesh({ ...from(new BoxGeometry(2, 2, 2)), fold: 180 })).length).toBe(
+      0,
+    )
+    expect(
+      edgesThatCount(new Mesh({ ...from(new PlaneGeometry(4, 4, 4, 4)), fold: 180 })).length,
+    ).toBe(16)
   })
 
   it('is placed, turned and sized in the world', () => {

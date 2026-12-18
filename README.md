@@ -105,12 +105,11 @@ served from HTTPS or localhost. On TypeScript 5, also install
 bodies, walls and a ground with hills, drawn by six renderers. Since then things collide with
 [a mesh that does not move](./docs/logbook/176-a-surface-with-no-inside.md), the triangles of a
 room or a rock: [particles](./docs/logbook/178-sand-on-a-knot.md), ropes and cloths, and
-[rigid bodies](./docs/logbook/180-a-ball-on-a-knot.md), balls and capsules fully, crates by their
-corners. And the whole manual was
-[read against the code](./docs/logbook/181-the-manual-read-by-a-stranger.md), as someone new to
-FORCE would, and fixed where it had fallen behind. Next: the edges of a mesh under a crate.
-What else is open is in [one list](./docs/open-points.md), and the whole story in the
-[logbook](./docs/README.md).
+[rigid bodies](./docs/logbook/180-a-ball-on-a-knot.md); a crate
+[rests on the edge of a table](./docs/logbook/182-a-crate-on-the-edge-of-a-table.md). And the
+whole manual was [read against the code](./docs/logbook/181-the-manual-read-by-a-stranger.md), as
+someone new to FORCE would, and fixed where it had fallen behind. What else is open is in
+[one list](./docs/open-points.md), and the whole story in the [logbook](./docs/README.md).
 
 ## Development
 

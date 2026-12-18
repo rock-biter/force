@@ -84,7 +84,11 @@ export interface ParticlePassesOptions {
    * A mesh that does not move (decision 121), for pipelines made with `mesh`: the texture of its
    * tree and triangles, which stays whose made it, and the box around it.
    */
-  mesh?: { texture: GPUTexture; bounds: readonly [readonly number[], readonly number[]] }
+  mesh?: {
+    texture: GPUTexture
+    bounds: readonly [readonly number[], readonly number[]]
+    thickness: number
+  }
   /**
    * The corner the cells are counted from, in meters. They are kept in a table with no border
    * (spatial hashing), so it is only where cell 0 is. Default: the origin.
@@ -301,12 +305,13 @@ export function makeParticlePasses(
   let meshValues: GPUBuffer | undefined
   if (mesh) {
     meshValues = device.createBuffer({
-      size: 32,
+      size: 48,
       usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
     })
     buffers.push(meshValues)
     device.queue.writeBuffer(meshValues, 0, new Float32Array(mesh.bounds[0]))
     device.queue.writeBuffer(meshValues, 16, new Float32Array(mesh.bounds[1]))
+    device.queue.writeBuffer(meshValues, 32, new Float32Array([mesh.thickness]))
   }
   /** The group of the ground for a pipeline that meets it: nothing, in a world with no hills. */
   const groundGroup = (p: GPUComputePipeline) => {

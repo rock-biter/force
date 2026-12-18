@@ -31,7 +31,7 @@ A body that has not moved by 2 mm keeps its contacts and does not walk the tree:
 
 ## Still open
 
-The edges of a mesh against the faces of a box and of a hull. A fast body: it is found within a margin that grows with its speed, not tried at high speeds. A mesh on a phone.
+The edges of a mesh against the faces of a box and of a hull: built since, with a thickness for a mesh and a rule for the center of a body ([decision 124](./124-the-edges-of-a-mesh-under-a-box-and-a-hull.md)). A fast body: it is found within a margin that grows with its speed, not tried at high speeds. A mesh on a phone.
 
 ## Revisit if
 

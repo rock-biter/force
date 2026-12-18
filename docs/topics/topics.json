@@ -10437,7 +10437,8 @@
       "citedIn": [
         "robust-cloth-collisions-paper",
         "docs/logbook/073-eight-ways-to-close-a-net.md",
-        "docs/topics/self-collision.md"
+        "docs/topics/self-collision.md",
+        "docs/logbook/182-a-crate-on-the-edge-of-a-table.md"
       ]
     },
     {
@@ -11922,9 +11923,15 @@
         "docs/logbook/177-a-tree-walked-with-no-memory.md",
         "docs/logbook/178-sand-on-a-knot.md",
         "docs/logbook/179-a-bridge-over-hills.md",
-        "docs/logbook/180-a-ball-on-a-knot.md"
+        "docs/logbook/180-a-ball-on-a-knot.md",
+        "docs/logbook/182-a-crate-on-the-edge-of-a-table.md"
       ],
-      "code": ["src/mesh.ts", "src/shaders/particles/mesh.wgsl", "src/shaders/bodies-ground.wgsl"]
+      "code": [
+        "src/mesh.ts",
+        "src/shaders/particles/mesh.wgsl",
+        "src/shaders/bodies-ground.wgsl",
+        "src/shaders/bodies-mesh.wgsl"
+      ]
     },
     {
       "id": "rapier-js-colliders",
@@ -13311,7 +13318,8 @@
         "docs/logbook/176-a-surface-with-no-inside.md",
         "docs/logbook/177-a-tree-walked-with-no-memory.md",
         "docs/logbook/178-sand-on-a-knot.md",
-        "docs/logbook/180-a-ball-on-a-knot.md"
+        "docs/logbook/180-a-ball-on-a-knot.md",
+        "docs/logbook/182-a-crate-on-the-edge-of-a-table.md"
       ],
       "code": ["src/shaders/particles/ground.wgsl", "src/shaders/particles/mesh.wgsl"]
     },

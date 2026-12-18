@@ -671,7 +671,9 @@ export class World {
     )
     bodyPasses.setGround(this.groundOnGpu, this.rowOf(options.ground?.material))
     bodyPasses.setMesh(
-      mesh && this.meshTexture ? { texture: this.meshTexture, bounds: mesh.bounds } : undefined,
+      mesh && this.meshTexture
+        ? { texture: this.meshTexture, bounds: mesh.bounds, thickness: mesh.thickness }
+        : undefined,
       this.rowOf(mesh?.material),
     )
     this.table = new Bodies(bodyPasses.capacity)
@@ -826,7 +828,12 @@ export class World {
         ),
         walls: particleWalls(walls),
         ground: this.groundOnGpu,
-        mesh: mesh && this.meshTexture && { texture: this.meshTexture, bounds: mesh.bounds },
+        mesh: mesh &&
+          this.meshTexture && {
+            texture: this.meshTexture,
+            bounds: mesh.bounds,
+            thickness: mesh.thickness,
+          },
         cell: 2 * radius + margin,
         margin,
         radius,

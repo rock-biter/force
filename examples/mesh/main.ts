@@ -123,8 +123,8 @@ async function start(): Promise<void> {
       new Wall({ normal: [0, 0, -1], constant: HALF }),
     )
     world.add(new Particles({ positions: block(settings.particles, 6) }))
-    // Balls, capsules and crates in a ring over the knot. A ball and a capsule meet the mesh as
-    // they are; a crate meets it with its corners.
+    // Balls, capsules and crates in a ring over the knot: they meet the faces of the mesh, and a
+    // crate its edges too, the rim of a stair under its bottom.
     const random = seeded(2)
     for (let k = 0; k < settings.bodies; k++) {
       const turn = (k / settings.bodies) * Math.PI * 2

@@ -6,7 +6,7 @@
 fn underTouches(p: vec3f, radius: f32) -> Touches {
   var touches = groundTouches(p, radius);
   // a particle is put back in front of a face it is behind by less than its radius
-  meshTouches(&touches, p, radius, radius);
+  meshTouches(&touches, p, radius, radius, p);
   return touches;
 }
 

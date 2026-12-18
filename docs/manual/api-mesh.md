@@ -10,8 +10,8 @@ program or a three.js geometry gives it. Where a `Wall` is one flat plane and a
 have overhangs, holes and caves. Not in a version yet: after 0.21.1.
 
 Particles meet it, and so ropes, cloths and soft bodies, which are made of particles. Rigid bodies
-meet it too: balls and capsules fully, and [for now](#what-it-does-not-do-yet) boxes, hulls and
-bodies of several parts by their corners. A world has one mesh, beside a level ground, a ground with
+meet it too: balls, capsules, boxes and convex hulls, and [for now](#what-it-does-not-do-yet)
+bodies of several parts by their corners only. A world has one mesh, beside a level ground, a ground with
 hills, walls, or by itself.
 
 [Sand on a mesh](../../examples/mesh/ "demo")
@@ -56,6 +56,7 @@ stays where it is: it cannot move, turn or change while the world runs.
 | `scale` | `number` or `Vec3` | | 1 | What its sizes are multiplied by. |
 | `doubleSided` | `boolean` | | `false` | Whether things meet its triangles from both sides. |
 | `fold` | `number` | degrees | 5 | How much two triangles must fold at an edge for it to count as an edge. |
+| `thickness` | `number` | m | 0 | How far behind its faces things are still put back in front. See [a floor](#a-floor-and-a-sheet). |
 | `material` | `Material` | | the world's own | What it is made of. See [Material](./api-material.md). |
 
 From a three.js mesh that stands somewhere in a scene:
@@ -85,7 +86,7 @@ Several geometries become one mesh if you join them first, with three.js's `merg
 ### Throws
 
 `RangeError` if a number is not finite, an index points at no corner, no triangle has an area, or
-there are more than 2 097 152 triangles, `MESH_TRIANGLES`.
+there are more than 2 097 152 triangles, `MESH_TRIANGLES`, or the thickness is below 0.
 
 ## One side
 
@@ -100,6 +101,25 @@ Two things follow. A shape seen from the wrong side holds nothing: if particles 
 mesh, its triangles may turn the other way, and three.js would not draw them either. And a sheet
 with things on both sides of it, a table top with no thickness, needs `doubleSided: true`.
 
+## A floor and a sheet
+
+A mesh is a sheet with nothing behind it. A thing that goes a little into a face is put back: a
+particle by less than its radius, a point of a rigid body by less than 10 cm, while the body's
+center is still in front of the face. A
+thing that ends up wholly behind a face is on the other side, and is left alone: so a crate can
+stand under a bridge, 5 cm under its deck, and nothing pulls it up through it.
+
+The price is under a very deep heap: of 400 crates piled 45 layers deep on a mesh, 7 were pushed
+through it. A floor or a terrain has nothing under it, so say so: with `thickness: 1`, whatever is
+within 1 m behind a face is put back in front, and nothing falls through, as nothing falls
+through a `Wall`. It is put back through the nearest face it is behind.
+
+A thickness is for a level that is a floor and what stands on it. Whatever is under a part of the
+mesh, within the thickness, is pulled up through it: under a table, under a bridge, under the roof
+of a cave, between two rooms. A world has one mesh, so a level with such places gets none. It does
+nothing on a mesh made with `doubleSided`. And it costs: every particle looks for triangles that
+much farther around it.
+
 ## Edges that count
 
 A ball that rolls over a flat floor made of many triangles must not feel the seams between them.
@@ -108,6 +128,9 @@ folds outward by more than `fold` degrees, 5 unless you say; with `doubleSided`,
 an edge as from a rounded corner. On every other edge it is pushed along the face, as if the seam
 were not there.
 
+The same edges hold a box and a convex hull where no corner of theirs touches: a crate with a
+third of it over the edge of a table, or laid across a rail, rests there.
+
 Checked: 100 particles sliding for 2 s over the seams of 12 800 triangles ended where they did on
 a `Wall`, to a tenth of a millimeter, with and without friction.
 
@@ -115,6 +138,8 @@ a `Wall`, to a tenth of a millimeter, with and without friction.
 
 A rigid body looks for the triangles near it once a step, and not at all while it rests: 2000
 balls in a heap took about a tenth longer a step on a mesh of 200 000 triangles than on a wall.
+Boxes and hulls cost more, since every edge of the mesh under them is tried: 1000 crates on that
+mesh, whose triangles are 20 cm wide, took about 1.8 times as long as on a wall.
 
 The triangles near a particle are found in a tree of boxes built when the mesh is made. A heap of
 100 000 particles took a third to a half longer a step on a mesh as on a wall, on an M1, and
@@ -122,10 +147,9 @@ almost the same for 20 000 triangles as for 200 000.
 
 ## What it does not do yet
 
-- A box, a convex hull and a body of several parts touch a mesh with 8 of their points only. They
-  stand on its faces, and on a slope. Where an edge of the mesh comes up into a face of the body,
-  between its corners, as the corner of a step under a crate, nothing is touched: the crate tips
-  until a corner is.
+- A body of several parts touches a mesh with 8 of its points only: it stands on faces and
+  slopes, and does not feel an edge of the mesh under one of its faces.
+- An edge of a box or a hull against an edge of the mesh, two rails crossed, is not met.
 - A kinematic body does not meet a mesh, as it does not meet walls.
 - One mesh a world.
 - A mesh is no wall for the limits of a world: a particle that goes around it, or through a hole
