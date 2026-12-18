@@ -12,7 +12,7 @@ them apart. This page is about how hard, in which direction, and how often.
 Take two particles of 10 cm whose centers are 15 cm apart: they overlap by 5 cm. The engine moves
 them apart along the line between their centers until they are 20 cm apart, two radii. It does
 not compute a force: it moves positions, and the speed comes later, from how far each particle
-moved in the substep. This way of solving is called *position-based dynamics*.
+moved in the [substep](./a-step.md#substeps), the small slice of a step the engine works in. This way of solving is called *position-based dynamics*.
 
 ![Two particles that overlap by 5 cm: the lighter one moves 2/3 of it, the heavier 1/3](./figures/push-between-two.svg)
 
@@ -31,9 +31,9 @@ takes the whole overlap. α is a setting: `world.particles.set({ alpha })`.
 
 ## Many contacts, and rounds
 
-In a pile, a particle touches several others. All the particles are solved at the same time, one
-thread each: each reads where its neighbours were at the end of the last round, adds up the pushes
-of all its contacts, and moves itself, never the others. If you have written a ping-pong of two
+In a pile, a particle touches several others. All the particles are solved at the same time, in
+*rounds*: in a round, each particle, one GPU thread each, reads where its neighbours were at the
+end of the round before, adds up the pushes of all its contacts, and moves itself, never the others. If you have written a ping-pong of two
 textures in GLSL, where each pass reads one and writes the other, it is the same: the rounds take
 turns between two buffers.
 
@@ -43,8 +43,8 @@ many light ones. It moves by half the sum plus half the average, *half and half*
 tried in 3D, one of the two that settled every scene ([decision 015](../decisions/015-half-and-half-on-positions.md)).
 
 One round does not settle a pile: a particle pushed out of one neighbour goes into another. So the
-engine runs *rounds*, 3 in each substep by default, 6 in a step of 2 substeps
-([decision 029](../decisions/029-three-rounds-two-substeps.md)). On a Mac M1, with 100 000
+engine runs several rounds, 3 in each substep by default, 6 in a step of 2 substeps
+([decision 029](../decisions/029-three-rounds-two-substeps.md)). On a Mac with an Apple M1, with 100 000
 particles, 2 rounds in each of 2 substeps left 41 pairs overlapping by more than 1 cm, and 3
 rounds in each of 2 left 7. Set them with `world.particles.set({ rounds })`, up to 12.
 
@@ -53,20 +53,20 @@ rounds in each of 2 left 7. Set them with `world.particles.set({ rounds })`, up 
 ## Levels in a pile
 
 In a tall pile, a particle near the bottom is pushed down by those above and up by those below, as
-hard: a round cannot tell which way is down, and the pile sinks into itself. NVIDIA FleX makes lower
-particles look heavier, by their height; FORCE does it by *levels*, which a pair of spheres meeting
-in the air does not have ([chapter 029](../logbook/029-heavy-on-light.md)): a particle resting on
+hard: a round cannot tell which way is down, and the pile sinks into itself. The cure is to make
+lower particles look heavier. NVIDIA FleX, a particle engine, does it by their height; FORCE does it
+by *levels*, so that a pair of spheres meeting in the air is left alone: a particle resting on
 the ground is at level 0, one resting on a particle of level 0 is at level 1, and so on. "Resting
 on" means touching, within 1 mm, from less than 60° off straight down; the ground is any wall that
 faces up within 60°.
 
 Of two touching particles, the lower one then looks heavier: its lightness is multiplied by e^(c ×
-(its level − the other's)). With c = 0.5, the default of a `World` (chosen for the demos of heaps
-in [decision 068](../decisions/068-a-gentler-level-strength-for-heaps.md), which left ropes and
-cloths unlooked at), a particle one level lower looks
-e^0.5, about 1.6 times, heavier, so the pile holds what is on it. In chapter 029, with c = 2, the
-levels cut how far a pile of equal spheres sank from 17.1 mm to 0.7 mm. c = 0.5 was chosen by eye on
-the demos; [decision 028](../decisions/028-level-strength.md) had 1.5. Each substep reads the levels
+(its level − the other's)). With c = 0.5, the default of a `World`, a particle one level lower looks
+e^0.5, about 1.6 times, heavier, so the pile holds what is on it. c = 0.5 was chosen by eye on heaps
+of particles; ropes and cloths were not looked at with it
+([decision 068](../decisions/068-a-gentler-level-strength-for-heaps.md)). In a test with c = 2, the
+levels cut how far a pile of equal spheres sank from 17.1 mm to 0.7 mm
+([chapter 029](../logbook/029-heavy-on-light.md)). Each substep reads the levels
 found in the substep before, so they climb one layer a substep. `levels: 0` turns them off, and
 saves their pass.
 

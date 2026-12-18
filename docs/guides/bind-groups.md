@@ -27,7 +27,7 @@ Two more things to know:
 
 ## The code
 
-From FORCE, a physics engine whose `World` moves particles with one compute shader. The three slots, in the shader:
+From FORCE, a physics engine, in the early study version of its `World`, which moved particles with one compute shader. The three slots, in the shader:
 
 ```wgsl
 @group(0) @binding(0) var<uniform> params: Params;
@@ -75,7 +75,7 @@ The first four do not throw: the browser prints the error in the console. Three 
 
 ## Where FORCE uses it
 
-[`World`](../../examples/first-world/world.ts) makes one bind group in its constructor, right after the pipeline, and sets it at every `update()`. It holds the three buffers of the world: `params` (32 bytes, just what its slot asks for), `positions` and `velocities`, in the slots that [`integrate.wgsl`](../../examples/first-world/integrate.wgsl) declares. The smallest bind group in the repo, one entry, is in [`hello-compute`](../../examples/hello-compute/main.ts).
+The early study [`World`](../../examples/first-world/world.ts) makes one bind group in its constructor, right after the pipeline, and sets it at every `update()`. It holds the three buffers of the world: `params` (32 bytes, just what its slot asks for), `positions` and `velocities`, in the slots that [`integrate.wgsl`](../../examples/first-world/integrate.wgsl) declares. The smallest bind group in the repo, one entry, is in [`hello-compute`](../../examples/hello-compute/main.ts).
 
 ## Try it
 

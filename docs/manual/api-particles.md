@@ -1,7 +1,7 @@
 ---
 title: Particles
 group: API
-order: 3
+order: 4
 ---
 
 `Particles` is a set of loose particles: small spheres, joined to nothing, that fall, push each other

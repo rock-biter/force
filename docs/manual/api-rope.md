@@ -1,14 +1,15 @@
 ---
 title: Rope
 group: API
-order: 4
+order: 5
 ---
 
 A `Rope` is a chain of particles, one diameter apart, each joined to the next by a spring. It
 swings, drapes over bodies and piles up on the ground. The rope says how long it is and where it
 lies; the world lays out its particles when it starts, since only then does it know their radius
 ([decision 082](../decisions/082-a-cloth-and-a-rope-placed-like-a-mesh.md)). How springs are
-solved is in [Springs](./springs.md).
+solved is in [Springs](./springs.md). How ropes, cloths and soft bodies are made and held, from the start: [ropes, cloths and soft
+bodies](./ropes-and-cloths.md).
 
 ```ts
 import { Ground, Rope, World } from 'force-gpu'
@@ -93,12 +94,14 @@ cannot be let go, or moved, once the world runs.
 | Property | Type | What it is |
 | --- | --- | --- |
 | `first` | `number` | The name of its first particle in the world, once the world has started; -1 before. Particle `k` of the rope is name `first + k`. |
+| `material` | `Material \| undefined` | As given; `undefined` for one made of the particles' own. Read only. |
 | `count` | `number` | How many particles it has, once the world has started; 0 before, since a rope said by its length learns its count from the radius. |
 
 A renderer finds particle `k` in the row `registerBuffer[first + k]`: see
 [What a renderer reads](./drawing.md#names-and-the-register). Both are plain fields: do not write them.
 
-`weave` is public in the types, but it is the world's: it lays the particles out when the world starts.
+`weave`, which lays the particles out when the world starts, is the world's: it is not in the
+types of the package.
 
 ## In a world
 

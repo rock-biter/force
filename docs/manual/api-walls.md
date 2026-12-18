@@ -1,14 +1,15 @@
 ---
 title: Walls and ground
 group: API
-order: 7
+order: 8
 ---
 
 A `Wall` is a flat plane with no end that bodies and particles meet: the four sides of a box that
 keeps a heap in, a slope, a ceiling. The `Ground` is the floor at y = 0, which is a wall too, or
 [a ground with hills](#a-ground-with-hills), which is a grid of heights. A surface of any triangles is a [mesh](./api-mesh.md). Walls
 set the limits of a scene, and never move: what moves and pushes is a kinematic body
-([decision 086](../decisions/086-walls-stay-where-they-are.md)).
+([decision 086](../decisions/086-walls-stay-where-they-are.md)). How they work, and which way to
+make a ground change, is told from the start in [walls and the ground](./ground-and-walls.md).
 
 ```ts
 import { Ground, Wall, World } from 'force-gpu'
@@ -106,15 +107,21 @@ are given with no heights.
 | `material` | `Material \| undefined` | As given. |
 | `heights` | `Float32Array \| undefined` | A copy of the heights given; nothing for a level ground. |
 | `rows`, `columns` | `number` | As given; 0 for a level ground. |
-| `size` | `[x, z]` | As given, in meters. |
-| `cell` | `[x, z]` | Meters between two points of the grid, along x and along z. |
+| `size` | `[x, z]` | As given, in meters; `[0, 0]` for a level ground. |
+| `cell` | `[x, z]` | Meters between two points of the grid, along x and along z; `[0, 0]` for a level ground. |
+| `origin` | `[x, z]` | Where the first height is, in meters: the corner at −x and −z, `[−size[0] / 2, −size[1] / 2]`. |
 | `update(change)` | `(change: Partial<GroundHeights>) => void` | From 0.21.0. Gives a ground with hills other heights, and another grid or size if they are said. See [below](#a-ground-given-other-heights). |
 | `animate(code?)` | `(code?: string) => Promise<void>` | From 0.21.0. Has the heights written by a shader at every frame, or by none. See [below](#a-ground-written-by-a-shader). |
 | `values` | `Float32Array` | Eight numbers for that shader, which reads them with `value(k)`. Change them at any time. |
 | `shader` | `string \| undefined` | The code given to `animate`, if any. |
 | `read()` | `() => Promise<void>` | Brings the heights back from the GPU, where a shader wrote them: `heights` and `heightAt` then say the ground as it is now. |
 | `compute(write?)` | `(write?: GroundWriter) => void` | From 0.21.0. Has the heights written by compute passes of your own, before every step. See [below](#passes-of-your-own). |
-| `heightAt(x, z)` | `number \| undefined` | How high the ground is there, in meters, on the triangle the engine has there; nothing where the ground does not reach. Worked out on the CPU: nothing is read from the GPU. |
+| `writer` | `GroundWriter \| undefined` | The function given to `compute`, if any. |
+| `heightAt(x, z)` | `number \| undefined` | How high the ground is there, in meters, on the triangle the engine has there; nothing where the ground does not reach. Worked out on the CPU: nothing is read from the GPU. 0 everywhere for a level ground. |
+
+`GroundHeights` is the grid of a ground with hills, the four numbers of the table above that
+`update` takes: `{ heights, rows, columns, size }`. `GROUND_POINTS` is 8192, the most points a
+side of the grid can have.
 
 Without a ground a world has no floor at all, and what nothing holds falls for ever: a scene in
 space, with [gravity](./api-gravity.md) toward a point, has none.
@@ -123,7 +130,7 @@ space, with [gravity](./api-gravity.md) toward a point, has none.
 
 From 0.21.0. A ground can be a grid of heights, a *heightfield*: the displacement map you know
 from three.js, as numbers ([decision 104](../decisions/104-a-ground-with-hills-as-a-grid-of-heights.md)).
-Particles, ropes, cloths, soft bodies and rigid bodies, boxes, balls and capsules, all meet it. It
+Particles, ropes, cloths, soft bodies and rigid bodies of every shape all meet it. It
 does not move by itself; [`update`](#a-ground-given-other-heights) gives it other heights.
 
 ```ts
@@ -209,7 +216,7 @@ What to know of it:
   given again took about 1 ms more than one without up to 257 × 257 points, about 3 ms at
   513 × 513, and about 15 ms at 1025 × 1025, on a Mac M1: at that size 12 of them were our
   JavaScript making a million numbers. Fine at every frame for a small ground, not for a large
-  one: a shader that writes the heights with no CPU is not built yet.
+  one: for that, have a shader write the heights on the GPU, [below](#a-ground-written-by-a-shader).
 - **Walls stay.** A ground made wider keeps its walls where they were: give them again, with
   `world.clear` and `init`.
 - **A level ground has no `update`:** it throws `Error`. Make the world with a ground with
@@ -252,7 +259,8 @@ What to know of it:
 
   ```ts
   await ground.read()
-  for (let k = 0; k < ground.heights.length; k++) position.setY(k, ground.heights[k])
+  const heights = ground.heights // a Float32Array, for a ground with hills
+  if (heights) for (let k = 0; k < heights.length; k++) position.setY(k, heights[k])
   position.needsUpdate = true
   ```
 
@@ -279,9 +287,7 @@ calls you before each step, with an encoder and its textures:
 
 ```ts
 ground.compute((encoder, at) => {
-  // at.heights: to write, as texture_storage_2d<r32float, write>
-  // at.previous: the heights of one step ago, to read; at.base: those given as numbers
-  // at.columns, at.rows, at.origin, at.cell, at.time, at.step
+  // `at` is a GroundStep: the textures to read and write, and where and when (table below)
   const pass = encoder.beginComputePass()
   pass.setPipeline(pipeline)
   pass.setBindGroup(0, groupFor(at))
@@ -304,6 +310,20 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
 }
 ```
 
+`at`, a `GroundStep`, holds:
+
+| Field | Type | What it is |
+| --- | --- | --- |
+| `heights` | `GPUTexture` | The heights to write: bind it as `texture_storage_2d<r32float, write>`. |
+| `previous` | `GPUTexture` | The heights of one step ago, to read as `texture_2d<f32>`. |
+| `base` | `GPUTexture` | The heights given as numbers, with `new Ground` or `update`, to read. |
+| `columns`, `rows` | `number` | Points of the grid along x and along z. |
+| `origin` | `[x, z]` | Where the first height is, in meters. |
+| `cell` | `[x, z]` | Meters between two points, along x and along z. |
+| `time`, `step` | `number` | The seconds of simulated time at the step that follows, and how long a step lasts. |
+
+The function itself is a `GroundWriter`: `(encoder: GPUCommandEncoder, at: GroundStep) => boolean | void`.
+
 - **A point you do not write keeps the height it had:** a pass can write only the part of the
   ground it changes.
 - **Read `previous`, write `heights`:** a shader cannot read the texture it writes.
@@ -314,6 +334,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
 - **Called before each step, not each frame:** at 30 frames a second, twice in an `update`, each
   time with `at.time` and `at.step` of that step.
 - `ground.compute()` takes the passes away. `animate` and `compute` take each other's place.
+- Throws `Error` for a level ground.
 
 For a change now and then, a crater at one moment, give `false` in the steps in which you write
 nothing ([decision 113](../decisions/113-one-way-to-write-the-ground-with-passes.md)):

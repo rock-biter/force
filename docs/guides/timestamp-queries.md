@@ -94,7 +94,9 @@ One tiny dispatch took the GPU 1 to 2 microseconds, far less than one step of th
 
 ## Where FORCE uses it
 
-Not in the engine yet, only in [examples/dispatch-cost](../../examples/dispatch-cost/main.ts), which measures what one more dispatch costs. Its numbers are told in [chapter 020](../logbook/020-a-cheap-launch.md) of the logbook.
+First in [examples/dispatch-cost](../../examples/dispatch-cost/main.ts), which measures what one more dispatch costs. Its numbers are told in [chapter 020](../logbook/020-a-cheap-launch.md) of the logbook.
+
+The engine uses it now too, to time its own passes. It makes no query set itself, and `World` times nothing: a page that drives the passes directly and wants the times, such as [heap-lab](../../examples/heap-lab/main.ts) with `?profile`, creates one and hands it in. [particle-passes.ts](../../src/particle-passes.ts) then writes `timestampWrites` at the start of a step and at its end, or around every pass for a profile; [body-passes.ts](../../src/body-passes.ts) does the same for each pass of the bodies.
 
 ## Try it
 

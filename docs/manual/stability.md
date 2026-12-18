@@ -13,7 +13,7 @@ number was measured, it says where; where it was not, it says so.
 
 A particle that moves 5 radii in a substep can jump right over another: at the start of the substep
 it is before it, at the end past it, and the two were never seen touching. So, at the end of every
-substep, the engine cuts each particle's speed to *one radius a substep*
+[substep](./a-step.md#substeps), the engine cuts each particle's speed to *one radius a substep*
 ([decision 027](../decisions/027-the-safe-speed-limit-by-default.md)): then a particle that runs
 into a still one gets at most a radius into it, never past its center, and is pushed back the way
 it came.
@@ -42,13 +42,13 @@ for none.
 
 | Setting | Default | Buys | Costs |
 | --- | --- | --- | --- |
-| `substeps` | 2; 3 with a cloth; 3 for bodies alone, even in a world made for particles | finer steps, a higher speed limit | the whole substep again |
-| `rounds` | 3 | shallower overlaps in piles | a search of 27 cells per particle, each round |
-| `springRounds` | 4 with a cloth, else 3 | stiffer ropes and cloths | one launch per group, each pass |
-| `levels` | 0.5 | piles that hold what is on them | a pass a substep |
-| `iterations` | 3 | bodies that sink and hop less | 10 launches and a learn, each |
+| `substeps` | 3 in a world of bodies alone; in a world made with `particles`, 2, or 3 with a cloth, for its bodies too | finer steps, a higher speed limit | the whole substep again |
+| [`rounds`](./contacts.md#many-contacts-and-rounds) | 3 | shallower overlaps in piles | a search of 27 cells per particle, each round |
+| [`springRounds`](./springs.md#passes-over-the-springs) | 4 with a cloth, else 3 | stiffer ropes and cloths | one launch per group, each pass |
+| [`levels`](./contacts.md#levels-in-a-pile) | 0.5 | piles that hold what is on them | a pass a substep |
+| [`iterations`](./rigid-bodies.md#colors) | 3 | bodies that sink and hop less | 10 launches and a learn, each |
 
-What was measured, on our Mac M1:
+What was measured, on a Mac with an Apple M1:
 
 - 100 000 particles in a liquid ([decision 029](../decisions/029-three-rounds-two-substeps.md)):
   3 rounds in each of 2 substeps took 14.4 ms a step and left 7 pairs more than 1 cm deep; 2 in
@@ -74,21 +74,20 @@ shallower overlaps.
 **A tower of crates that sinks or hops at the start.** Call `world.rehearse()` after `init`: the
 contacts learn the weight they hold before the first step counts.
 
-**A cloth that passes through itself.** A world with a cloth already runs 3 substeps: in a script
-of a curtain dropped from 3 to 10 m, 2 substeps let it cross itself, 3 and 4 never did
+**A cloth that passes through itself.** A world with a cloth already runs 3 substeps: in a test script,
+a cloth hung as a curtain and dropped from 3 to 10 m: 2 substeps let it cross itself, 3 and 4 never did
 ([decision 043](../decisions/043-three-substeps-for-cloths.md)). Try 4 if it still does, and keep
-the speed limit. Two cloths that cross stay crossed: the side kept does not know which side is right
+the speed limit. Two cloths that cross stay crossed: [the side kept](./contacts.md#the-side-kept) does not know which side is right
 ([decision 046](../decisions/046-the-side-kept.md)).
 
 **A rope that stretches.** More `springRounds`, or more `substeps`. Long ropes under heavy loads
-stretch most: see [springs](./springs.md), and its table from
-[chapter 129](../logbook/129-a-sack-of-ropes.md). A `give` of 0 is already the stiffest spring.
+stretch most: see [why long ropes stretch](./springs.md#why-long-ropes-stretch). A `give` of 0 is already the stiffest spring.
 
 **Balls that go through a net.** A net that stretches opens its holes: stiffen it as a rope. And a
-cell of the particles' grid of bodies holds 16 bodies: past that, particles go through the
+cell of the [grid where particles find bodies](./particles-meet-bodies.md#a-second-grid-of-cells-of-60-cm) holds 16 bodies: past that, particles go through the
 seventeenth ([decision 090](../decisions/090-the-grid-where-particles-find-bodies.md)). In the net
-of ropes, particles of 5 cm threw a ball out over the rim, and of 2.5 cm did not; why, we have not
-looked into.
+of ropes below, particles of 5 cm threw a ball out over the rim, and of 2.5 cm did not; why, we have
+not looked into.
 
 [A net of ropes with balls in it](../../examples/rope-net/ "demo")
 
@@ -101,11 +100,11 @@ looked into.
 - **Long ropes stretch** with a few passes, as above.
 - **Mass ratios.** α makes heavy particles push through light ones less than they really would
   ([decision 015](../decisions/015-half-and-half-on-positions.md)). Under a crate of 1000 kg, 57 of
-  341 grains still shook in the trial of [decision 053](../decisions/053-rigid-bodies-as-blocks-after-the-particles.md).
+  341 grains still shook in a test ([decision 053](../decisions/053-rigid-bodies-as-blocks-after-the-particles.md)).
   Bodies of very different masses against each other have not been tried
   ([decision 059](../decisions/059-blocks-are-solved-three-times-in-each-substep.md)).
-- **Sizes.** Decision 035 allows the largest particle 4 times the smallest; the engine does not
-  check it, nor that no particle is larger than the world's `radius`.
+- **Sizes.** The engine is made for a largest particle up to 4 times the smallest
+  ([decision 035](../decisions/035-sizes-up-to-four-to-one.md)), and does not check it. A particle larger than the world's `radius` is refused by `world.add`.
 - **Large bodies.** From the code, not measured: bodies more than 2.2 m apart at their centers may
   not find each other, and a body wider than 9.6 m is not fully seen by particles.
-- **One device.** Most numbers here come from one Mac M1.
+- **One device.** Most numbers here come from one Mac with an Apple M1.

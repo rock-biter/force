@@ -19,7 +19,7 @@ This guide is about compute pipelines. Drawing has a twin, the *render pipeline*
 
 ## The code
 
-From FORCE, a physics engine whose `World` moves particles with one compute shader:
+From the first `World` of FORCE, a physics engine: the early study version, which moved particles with one compute shader. It is the smallest whole example in the repo:
 
 ```ts
 this.pipeline = device.createComputePipeline({
@@ -64,7 +64,7 @@ None of these throws: the browser prints the error in the console. With the firs
 
 ## Where FORCE uses it
 
-[`World`](../../examples/first-world/world.ts) builds one pipeline in its constructor, from [`integrate.wgsl`](../../examples/first-world/integrate.wgsl), and sets it at every `update()`. The `GROUND` constant is why a world with a ground and one without run two different programs from the same file: in the second, the compiler knows `GROUND` is false before it builds the program, so it can leave the ground's code out. FORCE creates its pipeline the immediate way today; whether to move to the async one is [still open](./pipeline-creation.md#where-force-uses-it).
+[`World`](../../examples/first-world/world.ts) builds one pipeline in its constructor, from [`integrate.wgsl`](../../examples/first-world/integrate.wgsl), and sets it at every `update()`. The `GROUND` constant is why a world with a ground and one without run two different programs from the same file: in the second, the compiler knows `GROUND` is false before it builds the program, so it can leave the ground's code out. That `World` is the early study version, kept for the guides. The package's [`World`](../../src/world.ts) makes dozens of pipelines, and waits for them with the async way, inside `await world.init()` ([how and where](./pipeline-creation.md#where-force-uses-it)).
 
 ## Try it
 
@@ -123,7 +123,7 @@ const b = device.createComputePipeline({ layout, compute: { module, entryPoint: 
 
 In Chrome, running `a` and then `b` on `[1, 2, 3, 4]` gave `[3, 5, 7, 9]`. The two functions share what stands outside them: structs, constants, helper functions, the `@group` and `@binding` lines. Each pipeline keeps only what its own entry point uses. One thing changes: `entryPoint` is no longer optional. Leave it out and the pipeline is invalid: `The entry-point is defaulted but multiple entry points for stage (Compute) exist in the shader module`.
 
-It is the natural shape for a physics step made of several passes over the same buffers. FORCE has one function so far.
+It is the natural shape for a physics step made of several passes over the same buffers, and the one FORCE's rigid bodies use: [bodies.wgsl](../../src/shaders/bodies.wgsl) holds 19 `@compute` functions, and [body-passes.ts](../../src/body-passes.ts) makes a pipeline for each, picking it by `entryPoint`. The particles went the other way: a file for each pass, with the shared part glued in front as text.
 
 ### What do you gain by keeping several functions in one module?
 

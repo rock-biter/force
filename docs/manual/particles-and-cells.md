@@ -5,7 +5,8 @@ order: 3
 ---
 
 Before two particles can push each other apart, the engine has to know that they touch. This page
-is about how it finds out, fast, for a hundred thousand particles at every substep.
+is about how it finds out, fast, for a hundred thousand particles at every
+[substep](./a-step.md#substeps), the small slice of a step the engine works in.
 
 ## Who touches whom
 
@@ -39,11 +40,10 @@ each particle and at least 1024, and space has no border: a particle can be anyw
 ([decision 024](../decisions/024-cells-in-a-hashed-table.md)).
 
 The hash scrambles the y and z of a cell and adds its x, so that the cells of a row along x get
-slots next to each other in memory. [Decision 050](../decisions/050-blocks-of-32-in-the-table.md)
-chose another hash, faster on most devices that sent benchmarks, where 100 000 particles lie in
-a layer. Tried in the engine, it made a step of two demos with 10 000 to 20 000 particles spread
-wide 30% and 53% longer ([chapter 143](../logbook/143-ten-oddities.md)): the engine does not use
-it.
+slots next to each other in memory. Another hash, faster in benchmarks where 100 000 particles lie
+in a layer ([decision 050](../decisions/050-blocks-of-32-in-the-table.md)), made a step 30% and 53%
+longer in two scenes of 10 000 to 20 000 particles spread wide
+([chapter 143](../logbook/143-ten-oddities.md)), so the engine does not use it.
 
 Two cells far apart can land in the same slot. That does no harm: a particle of a far cell is too
 far to touch, and the distance says so. When two of the 27 cells around a particle share a slot,
@@ -57,7 +57,8 @@ Then it works out where each shelf begins: after all the books of the shelves be
 each book goes to its place. This is a *counting sort*, in three steps:
 
 1. **count**: every particle adds 1 to the counter of its cell's slot. Many threads add to the same
-   counter at once, so they use an atomic addition, which never loses one.
+   counter at once, so they use an *atomic* addition, one the GPU does whole, so that two at
+   once never lose one.
 2. **sum**: where each cell's part of the list begins, the sum of the counts of all the cells
    before it, a *prefix sum*. With 3, 1, 0 and 2 particles, the cells begin at rows 0, 3, 4 and
    4. It takes three passes: the cells are cut into blocks of 512, each block is added up, one
@@ -75,13 +76,14 @@ substep, from the first guess of where each particle will be.
 The engine then moves the particles themselves into the order of the book: the particle in row 7
 of the book becomes particle 7 ([decision 033](../decisions/033-particles-in-order-by-default.md)).
 It copies each particle's position, first guess and level into spare buffers in that order, then
-back, in two passes, since a pass cannot read a buffer while other threads write it. Where the
+back, in two [passes](./a-step.md#the-passes-in-order) (a pass is one run of a compute shader over
+all the particles), since a pass cannot read a buffer while other threads write it. Where the
 particles carry properties (their radius, their name, the rope or cloth they are part of), those
 move with them, in two more passes. Their speeds do not need to: the end of the substep writes
 them again from the positions.
 
 Why move them? The particles of a cell then sit next to each other in memory, and a GPU reads
-memory that sits together much faster. On our Mac M1, a pile of 100 000 particles took 7.5 ms a
+memory that sits together much faster. On a Mac with an Apple M1, a pile of 100 000 particles took 7.5 ms a
 step in order and 12.8 ms without.
 
 The price: a particle's row changes at every substep. For a heap of grains that does not matter

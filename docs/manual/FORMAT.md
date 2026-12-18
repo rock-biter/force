@@ -30,7 +30,8 @@ use the engine, and to understand it enough to set it right.
 - Then the text, with `##` headings: no `#` heading, the title is shown from the block.
 - English. Short sentences, plain words. The idea with a concrete example first, the technical name
   after. Every number with its unit: meters, seconds, kilograms.
-- Code in fenced blocks marked `ts` or `js`, complete enough to run where it says so.
+- Code in fenced blocks marked `ts` or `js`, complete enough to run where it says so; a shader in a
+  block marked `wgsl`.
 - What the engine does is said only when the code shows it. What is not known yet is said as such.
 
 ## Links

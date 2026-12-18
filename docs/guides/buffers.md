@@ -16,7 +16,7 @@ A new buffer is all zeros. You fill it through the device's *queue*, the line wh
 
 ## The code
 
-From FORCE, a physics engine: a `World` keeps the position and velocity of every particle in buffers, moved by a *compute shader*, a GPU program that computes instead of drawing, written in WGSL, WebGPU's shading language.
+From FORCE, a physics engine, in the early study version of its `World`, the smallest whole example in the repo: it keeps the position and velocity of every particle in buffers, moved by a *compute shader*, a GPU program that computes instead of drawing, written in WGSL, WebGPU's shading language.
 
 ```ts
 const size = this.particleCount * STRIDE * FLOAT_BYTES // particles × 4 floats × 4 bytes
@@ -34,7 +34,7 @@ device.queue.writeBuffer(this.positions, 0, toVec4(positions))
 - `size`: four floats per particle, not three. A `vec3f` (WGSL's `vec3`) in a shader array takes the room of four floats; the reason is a guide still to write (memory alignment), and FORCE's choice is [decision 008](../decisions/008-particles-in-two-vec4-buffers.md). `toVec4()` adds the fourth float to every particle.
 - `STORAGE`: shaders can read it as an array, and write it too, except vertex shaders, which only read. That is how a vertex shader can draw from it with no `VERTEX` flag.
 - `COPY_DST`: it can receive data, from `writeBuffer()` or from a copy.
-- `COPY_SRC`: it can be copied from. JavaScript cannot read a storage buffer, so `readPositions()`, the method that reads the positions back, copies them into one it can (readback, a guide still to write). Velocities never leave the GPU, so they do without `COPY_SRC`.
+- `COPY_SRC`: it can be copied from. JavaScript cannot read a storage buffer, so `readPositions()`, the method that reads the positions back, copies them into one it can ([readback](./readback.md)). Velocities never leave the GPU, so they do without `COPY_SRC`.
 - `writeBuffer(buffer, bufferOffset, data)`: `bufferOffset` is where to start writing, in bytes. When the user gives no starting velocities there is no write at all: zero already means at rest.
 
 ### Every usage flag
@@ -62,7 +62,7 @@ The flags decide what a buffer may do after it is created. The value is what `bu
 
 ## Where FORCE uses it
 
-[`World`](../../examples/first-world/world.ts) makes three buffers: positions and velocities, one `vec4f` per particle, and `params`, the values every thread shares (a uniform buffer, a guide still to write). The debug viewer, on three.js, draws straight from `world.positionBuffer`, which its vertex shader reads as a storage buffer ([decision 012](../decisions/012-renderers-read-the-gpu-buffer.md)). `World.destroy()` calls `destroy()` on each buffer, so the browser can take the GPU memory back as soon as the GPU is done with it, without waiting for the garbage collector.
+The early study [`World`](../../examples/first-world/world.ts) makes three buffers: positions and velocities, one `vec4f` per particle, and `params`, the values every thread shares (a [uniform buffer](./uniform-buffers.md)). The debug viewer, on three.js, draws straight from `world.positionBuffer`, which its vertex shader reads as a storage buffer ([decision 012](../decisions/012-renderers-read-the-gpu-buffer.md)). The package's [`World`](../../src/world.ts) does the same with many more buffers, made in [particle-passes.ts](../../src/particle-passes.ts) and [body-passes.ts](../../src/body-passes.ts), and hands the particles' one to a renderer as `world.particles.buffer`. The early `World.destroy()` calls `destroy()` on each buffer, so the browser can take the GPU memory back as soon as the GPU is done with it, without waiting for the garbage collector.
 
 ## Try it
 

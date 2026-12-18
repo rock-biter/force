@@ -17,6 +17,7 @@ frame into an *accumulator*, runs a step for each whole 1/60 s it holds, and kee
 the next frame:
 
 ```js
+// world: a World, see Getting started
 // a screen at 120 Hz
 world.update(1 / 120) // 0 steps: 8.3 ms wait in the accumulator
 world.update(1 / 120) // 1 step: now 16.7 ms have gathered
@@ -35,9 +36,7 @@ Each step is cut into equal *substeps*, and every substep is a small step of its
 less in 1/120 s than in 1/60 s, so fewer contacts are missed and fewer overlaps grow deep. How many:
 
 - 2 in a world made with `particles` ([decision 029](../decisions/029-three-rounds-two-substeps.md)),
-  for its bodies too, and also while it holds no particle. Up to 0.2.2 its bodies kept 3 then,
-  and after a filling with particles they ran 3 substeps of the length the particles had asked:
-  time went one and a half times too fast for them;
+  for its bodies too, and also while it holds no particle;
 - 3 when it has a cloth ([decision 043](../decisions/043-three-substeps-for-cloths.md));
 - 3 in a world of rigid bodies alone ([decision 059](../decisions/059-blocks-are-solved-three-times-in-each-substep.md)).
 
@@ -46,9 +45,25 @@ changes it while it runs; without particles it is fixed when the world is made.
 
 ## The passes, in order
 
-A *pass* is one launch of a compute shader over all the particles, or all the bodies: one thread
-for each, as a fragment shader runs once for each pixel. A step is many passes, often more than a
-hundred, written one after the other into one command buffer and sent to the GPU together.
+In plain words, a step does this:
+
+1. The rigid bodies find which other bodies are near them, and where they touch. This is costly,
+   so it happens once a step, not every substep.
+2. Then, in each substep, everything moves to a first guess: where its speed and gravity take it.
+3. The particles are sorted by where they are, so that each finds its neighbours fast. Springs
+   pull their ends back to their length, and particles that overlap are pushed apart.
+4. Particles and bodies push each other, then the bodies are solved against each other and the
+   walls: each is moved and turned until it no longer goes into what it touches.
+5. Each particle's speed is worked out from how far it moved, ready for the next substep.
+
+The GPU does all of it with *compute shaders*: programs that compute numbers instead of drawing
+pixels. A *pass* is one launch of a compute shader over all the particles, or all the bodies: one
+thread for each, as a fragment shader runs once for each pixel. A step is many passes, often more
+than a hundred, written one after the other into one *command buffer*, a list of work for the GPU,
+and sent to the GPU together.
+
+The list below is a reference: every pass by name, in order, with the page that explains it. You
+do not need it to use the engine.
 
 ![The passes of a step, in order: once a step for the bodies, then the passes of each substep](./figures/step-pipeline.svg)
 
@@ -59,25 +74,28 @@ hundred, written one after the other into one command buffer and sent to the GPU
   finds the bodies near it, in its cell and the 26 around.
 - **tire, spread** (7 times), **doze**: which bodies have been calm long enough to sleep.
 - **color** (twice): each body takes the smallest color none of its neighbours with a lower number
-  had, so that bodies that touch are mostly not solved at the same moment; two rounds do not
-  always part them all ([rigid bodies](./rigid-bodies.md)).
+  had, so that bodies that touch are mostly not solved at the same moment; two goes do not
+  always part them all ([colors](./rigid-bodies.md#colors)).
 - **find, gather**: the points of contact with the walls and with each neighbour, and for each
-  body the list of the contacts it is part of. See [rigid bodies](./rigid-bodies.md).
+  body the list of the contacts it is part of. See [contacts, found once a step](./rigid-bodies.md#contacts-found-once-a-step).
 
 **Then, in each substep:**
 
-1. **begin**: each body moves on to a first guess, by its speed and gravity. A kinematic body moves
-   by the speed it was given.
+1. **begin**: each body moves on to a first guess, by its speed and gravity. A [kinematic](./rigid-bodies.md#dynamic-kinematic-fixed)
+   body moves by the speed it was given.
 2. **predict**: gravity is added to each particle's speed, and the particle moves to where that
    speed takes it in a substep: its first guess. Everything after corrects that guess.
 3. **The address book**: count, sum, fill, move. The particles are sorted by the cell they are in,
    so that each finds its neighbours fast. See [particles and cells](./particles-and-cells.md).
-4. **grab**: a hand that drags a cloth. Only on demo pages that build the passes themselves: a
-   `World` has no hand yet.
-5. **names, springs**: the register says in which row each particle is now, then the springs pull
-   their ends to their length, in a few passes over all their groups. See [springs](./springs.md).
-6. **normals, tethers**: trials for cloths that hold crates, again only on such pages.
-7. **levels**: how high each particle is in a pile, when the levels are on.
+4. **grab**: the hand of [`world.grab`](./api-world.md#grab), when it holds a rope, a cloth or a
+   soft body, pulls the particles it holds toward its point.
+5. **names, springs**: the *register* says in which row each particle is now (the sort moved
+   them), then the springs pull their ends to their length, in a few passes over all their groups.
+   See [springs](./springs.md).
+6. **normals**: for a cloth made with a `thickness`, the direction its surface faces at each
+   particle, so that what lies on it rests on its surface. (The low-level passes also have
+   *tethers*, a trial for cloths that hold crates; a `World` does not run it.)
+7. **levels**: how high each particle is in a pile, when the [levels](./contacts.md#levels-in-a-pile) are on.
 8. **rounds**: 3 rounds of pushes between particles that overlap. See [contacts](./contacts.md).
 9. **count, push**: particles that touch a body push it, and are pushed back. See
    [particles meet bodies](./particles-meet-bodies.md).
@@ -97,7 +115,9 @@ into the floor, and 6 mm with the bodies last ([decision 053](../decisions/053-r
 
 Before it writes the steps, `update` writes on the GPU what changed since the last frame: gravity,
 if another was set (every sleeping body then wakes); the bodies added, commanded or changed; and
-the sets of particles that came in or left. When the particles carry names, one more pass,
+the sets of particles that came in or left. A [ground with hills](./api-walls.md#ground) that
+changes, given new heights or moved by a shader of `ground.animate` or `ground.compute`, is written
+before each step it changes in, and every body wakes for that step. When the particles carry names, one more pass,
 `comings`, marks them by their names; a world with a single set of loose particles writes all of
 its rows again instead.
 

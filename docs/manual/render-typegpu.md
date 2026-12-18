@@ -312,7 +312,7 @@ as one more name of the layout, a list of `d.u32`
   the one the bind group names is destroyed: draw nothing that reads them meanwhile.
 - After `await world.init()`, make the bind groups again if the world has other buffers
   ([when a buffer is replaced](./drawing.md#when-a-buffer-is-replaced)). The layouts and the
-  pipelines stay. Take `world.particles` again too, for its count.
+  pipelines stay. `world.particles` is the same object, and its `count` is always the one now.
 
   ```ts
   const now = world.particles?.buffer

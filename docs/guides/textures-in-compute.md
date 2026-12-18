@@ -14,30 +14,36 @@ Why a texture and not a storage buffer, if both hold numbers? Because of how the
 
 ## The code
 
-From FORCE, a physics engine. The ground is a grid of heights, one 32-bit float a point, and the shader that pushes particles out of the ground reads them. In JavaScript, the texture is made, filled and bound:
+From FORCE, a physics engine. The ground is a grid of heights, one 32-bit float a point, and the shader that pushes particles out of the ground reads them. In JavaScript, the texture is made and filled in [ground-textures.ts](../../src/ground-textures.ts), and bound in [particle-passes.ts](../../src/particle-passes.ts). Shortened from both:
 
 ```ts
-const heightsTexture = device.createTexture({
+const heights = device.createTexture({
   size: [columns, rows],
   format: 'r32float', // one channel, a 32-bit float
-  usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
+  usage:
+    GPUTextureUsage.TEXTURE_BINDING |
+    GPUTextureUsage.STORAGE_BINDING |
+    GPUTextureUsage.COPY_DST |
+    GPUTextureUsage.COPY_SRC,
 })
 device.queue.writeTexture(
-  { texture: heightsTexture },
-  heights, // a Float32Array, row after row
+  { texture: heights },
+  data, // a Float32Array, row after row
   { bytesPerRow: columns * 4 },
   [columns, rows],
 )
+// later, in the passes of the particles
 const group = device.createBindGroup({
   layout: pipeline.getBindGroupLayout(1),
   entries: [
     { binding: 0, resource: { buffer: groundValues } },
-    { binding: 1, resource: heightsTexture.createView() },
+    { binding: 1, resource: ground.heights.createView() },
+    { binding: 2, resource: ground.tops.createView() },
   ],
 })
 ```
 
-`TEXTURE_BINDING` lets a shader read it, `COPY_DST` lets `writeTexture` fill it. `bytesPerRow` is the bytes of one row of the data: 4 for each float. A bind group takes a *view* of a texture, not the texture.
+`TEXTURE_BINDING` lets a shader read it, `COPY_DST` lets `writeTexture` fill it. The other two are for later: `STORAGE_BINDING` lets a shader write it ([below](#writing-one)), `COPY_SRC` lets the heights be copied out, to keep those of the step before or to read them back. `bytesPerRow` is the bytes of one row of the data: 4 for each float. A bind group takes a *view* of a texture, not the texture.
 
 In WGSL:
 
@@ -85,7 +91,7 @@ The format and `write` are part of the type. The texture needs the usage `STORAG
 
 ## Where FORCE uses it
 
-The heights of a ground with hills, and for each point the highest height near it, which a compute pass writes from the first each time the heights are given: two textures read by the shaders of the particles and of the rigid bodies: [ground.wgsl](../../src/shaders/particles/ground.wgsl), made in [particle-passes.ts](../../src/particle-passes.ts). The shader that pushes particles of several sizes apart already uses 8 storage buffers: the ground could not have been one more.
+The heights of a ground with hills, and for each point the highest height near it, which a compute pass writes from the first each time the heights are given: two textures read by the shaders of the particles and of the rigid bodies: [ground.wgsl](../../src/shaders/particles/ground.wgsl). They are made in [ground-textures.ts](../../src/ground-textures.ts), and bound in [particle-passes.ts](../../src/particle-passes.ts) and [body-passes.ts](../../src/body-passes.ts). The shader that pushes particles of several sizes apart already uses 8 storage buffers: the ground could not have been one more.
 
 ## Try it
 

@@ -156,9 +156,10 @@ below throws if they do not.
 import { BODY_FLOATS } from 'force-gpu'
 
 const BODY_FIELDS = ['positionMass', 'turn', 'velocityFall', 'spinMoved', 'halfAsleep', 'shapeRow']
+const BODIES = world.bodyRoom // a slot for every row there is room for, those prepared too
 
 const bodies = new BatchedMesh3D({
-  size: world.bodyCount,
+  size: BODIES,
   instanceData: Object.fromEntries(
     BODY_FIELDS.map((name) => [name, { value: [0, -100, 0, 0], type: 'vec4<f32>' as const }]),
   ),
@@ -241,7 +242,7 @@ And in the frame, next to the copy of the particles, one more, of 96 bytes a bod
 no particles, take away the line of the ticker that leaves when there are none:
 
 ```ts
-copyRows(encoder, world.bodyBuffer, bodies, world.bodyCount)
+copyRows(encoder, world.bodyBuffer, bodies, Math.min(world.bodyCount, BODIES)) // never past the slots
 ```
 
 A [convex hull](./shape-hull.md#drawing) is one more geometry, a `Geometry3D` from the hull's

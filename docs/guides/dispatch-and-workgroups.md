@@ -25,7 +25,7 @@ Three more things to know:
 
 ## The code
 
-From FORCE, a physics engine whose `World` moves particles with one compute shader. The count, made once in JavaScript:
+From FORCE, a physics engine, in the early study version of its `World`, which moved particles with one compute shader. The count, made once in JavaScript:
 
 ```ts
 const WORKGROUP_SIZE = 64
@@ -86,7 +86,7 @@ On our machine, only at the small end. We moved 1 048 560 particles (65 535 × 1
 
 ## Where FORCE uses it
 
-[`World`](../../examples/first-world/world.ts) counts its workgroups once, in the constructor, and sends one dispatch for each substep of each step, all in the same pass. Its shader, [`integrate.wgsl`](../../examples/first-world/integrate.wgsl), starts with the guard. Three.js users get all of this for free: `compute(count)` in its node system picks 64, rounds up, adds the guard, and moves to the y dimension past 65 535 workgroups.
+The early study [`World`](../../examples/first-world/world.ts) counts its workgroups once, in the constructor, and sends one dispatch for each substep of each step, all in the same pass. Its shader, [`integrate.wgsl`](../../examples/first-world/integrate.wgsl), starts with the guard. The package does the same in many passes: [particle-passes.ts](../../src/particle-passes.ts) counts `Math.ceil(present / 64)` workgroups for the particles, and every shader of [src/shaders/particles](../../src/shaders/particles/) starts with a guard. Three.js users get all of this for free: `compute(count)` in its node system picks 64, rounds up, adds the guard, and moves to the y dimension past 65 535 workgroups.
 
 ## Try it
 
@@ -123,7 +123,7 @@ await result.mapAsync(GPUMapMode.READ)
 new Uint32Array(result.getMappedRange()) // [0, 1, 2, 3, 10, 11, 12, 13, 20, 21]
 ```
 
-Every thread signs its element: the tens are its workgroup, the units its seat. Ten elements and 3 workgroups of 4 make 12 threads, so two found nothing to sign. Reload the page, change the 3 into a 2, and run it again: the last two elements stay at 0, because nobody came for them. The lines after `pass.end()` copy the result to where JavaScript can read it (readback, a guide still to write).
+Every thread signs its element: the tens are its workgroup, the units its seat. Ten elements and 3 workgroups of 4 make 12 threads, so two found nothing to sign. Reload the page, change the 3 into a 2, and run it again: the last two elements stay at 0, because nobody came for them. The lines after `pass.end()` copy the result to where JavaScript can read it ([readback](./readback.md)).
 
 ## Sources
 

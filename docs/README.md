@@ -187,6 +187,7 @@ This is where we tell how FORCE gets built, one step at a time. If you are new h
 | 178 | [Sand on a Knot](./logbook/178-sand-on-a-knot.md) | Particles meet a mesh: its code takes the place of the hills' in three passes, the tree is walked in a shader for each particle, a triangle pushes only out of its front (decision 122, proposed); four scenes give the numbers arithmetic gives, no seam is felt, and 100 000 particles cost about half as much again a step as on a wall |
 | 179 | [A Bridge Over Hills](./logbook/179-a-bridge-over-hills.md) | A ground with hills and a mesh in one world, asked by the user: the mesh's code gets names of its own, what the two shared goes in one file, and each touch says which of the two it is with, for their two materials |
 | 180 | [A Ball on a Knot](./logbook/180-a-ball-on-a-knot.md) | Rigid bodies meet a mesh, in the places they have for the slopes of the ground (decision 123, proposed): balls and capsules fully, crates, hulls and bodies of several parts by their corners; a ball rolls over 12 800 triangles as on a wall; 2000 balls cost a tenth more a step |
+| 181 | [The Manual Read by a Stranger](./logbook/181-the-manual-read-by-a-stranger.md) | The manual, the skill, the guides and the README read against the code as a stranger would: about forty places where the pages had fallen behind the engine fixed, a three.js example that runs the page's own code, and four new pages: hulls and compounds, walls and the ground, ropes and cloths, materials and gravity |
 
 ## For reference
 

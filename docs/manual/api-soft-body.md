@@ -1,14 +1,15 @@
 ---
 title: Soft body and ties
 group: API
-order: 6
+order: 7
 ---
 
 A `SoftBody` is a body made of particles and springs that you lay out yourself: a net with knots, a
 sack, a jelly cube, a shape from a 3D model. A rope and a cloth are soft bodies laid out for you.
 Each spring rests at the distance its two particles have at the start, so the body starts at rest
 in the shape you give it ([decision 089](../decisions/089-a-soft-body-of-ones-own-and-ties.md)).
-`world.tie`, at the end of this page, joins particles of two such things with a spring.
+`world.tie`, at the end of this page, joins particles of two such things with a spring. How ropes, cloths and soft bodies are made and held, from the start: [ropes, cloths and soft
+bodies](./ropes-and-cloths.md).
 
 ```ts
 import { Ground, SoftBody, World } from 'force-gpu'
@@ -107,8 +108,10 @@ number that is not a particle of the body.
 | --- | --- | --- |
 | `count` | `number` | How many particles it has. |
 | `first` | `number` | The name of its first particle in the world, once the world has started; -1 before. Particle `i` is name `first + i`: see [What a renderer reads](./drawing.md#names-and-the-register). A plain field: do not write it. |
+| `material` | `Material \| undefined` | As given; `undefined` for one made of the particles' own. Read only. |
 
-`weave` is public in the types, but it is the world's: it lays the particles out when the world starts.
+`weave`, which lays the particles out when the world starts, is the world's: it is not in the
+types of the package.
 
 The engine sorts the springs into groups that share no particle, which the GPU solves at once
 ([decision 037](../decisions/037-springs-one-by-one-in-groups.md)): you never see them. A soft body
