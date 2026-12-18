@@ -191,6 +191,8 @@ and never run.
 
 ## Closed
 
+- **December 18, 2026.** The website did not build on GitHub after `vgpu` came in: pnpm 11 there does not read the `pnpm` field of
+  `package.json` and stops at a dependency with a script to run. `pnpm-workspace.yaml` says it for pnpm 11.
 - **December 18, 2026, [chapter 173](./logbook/173-a-struct-a-label-a-buffer-that-lasts.md).** The row of a body as WGSL text, labels on the buffers, a buffer of the
   bodies that lasts through `init`; `skipLibCheck` and `vgpu` installed with its scripts off, kept by the user.
 - **December 18, 2026, [chapter 172](./logbook/172-three-other-renderers.md).** Pages of the manual on drawing with WebGPU and no library,
