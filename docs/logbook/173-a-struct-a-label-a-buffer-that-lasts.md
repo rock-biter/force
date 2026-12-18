@@ -2,7 +2,7 @@
 
 *December 18, 2026 · 3 min read*
 
-**In short:** The three renderers of the last chapter each asked the engine for the same small things. They are built: the row of a body as text to paste in a shader, a name on every buffer of the world, and an old buffer that lasts until its replacement is ready, where Safari had refused the frames drawn in between. Checked in Chrome; not yet again in Safari.
+**In short:** The three renderers of the last chapter each asked the engine for the same small things. They are built: the row of a body as text to paste in a shader, a name on every buffer of the world, and an old buffer that lasts until its replacement is ready, where Safari had refused the frames drawn in between. Checked in Chrome and in Safari, against the engine as it was.
 
 ## The story
 
@@ -20,9 +20,18 @@ The engine's own shaders have the same struct in their files. So that the two ca
 
 **A name on every buffer.** WebGPU lets a buffer carry a `label`, a name that does nothing but appear in errors. Ours had none. The first proof came by itself, while checking the buffer that lasts, below: where Chrome had said `[Buffer (unlabeled)] used in submit while destroyed`, it now says `[Buffer "force-gpu bodies"]`.
 
-**A buffer that lasts.** A buffer on the GPU never changes size. When a world starts again with more bodies than it had room for, `world.init()`, the call that starts it, makes a larger one, and the renderer must then read that. `init` used to destroy the old one first and then wait, for shaders to compile; the page goes on drawing in that wait, from a buffer that is gone. Chrome let it pass. Safari refused each such frame. Now the old buffer stays, and is still what `world.bodyBuffer` gives, until `init` ends: the renderer draws the old picture meanwhile, and reads the new buffer after.
+**A buffer that lasts.** A buffer on the GPU never changes size. When a world starts again with more bodies than it had room for, `world.init()`, the call that starts it, makes a larger one, and the renderer must then read that. `init` used to destroy the old one first and then wait, for shaders to compile; the page goes on drawing in that wait, from a buffer that is gone. Both browsers refuse such a frame, and Safari says so loudest. Now the old buffer stays, and is still what `world.bodyBuffer` gives, until `init` ends: the renderer draws the old picture meanwhile, and reads the new buffer after.
 
-**Checked** in Chrome with a page made for it: a world with one body, started again with 40. During the wait the old buffer was read twice with no error, and `world.bodyBuffer` was still the old one; after it, it was another, the old one answered as destroyed, and the world ran 30 steps with 40 bodies. Not run again in Safari, where the fault had shown.
+**Checked** in Chrome with a page made for it: a world with one body, started again with 40. During the wait the old buffer was read twice with no error, and `world.bodyBuffer` was still the old one; after it, it was another, the old one answered as destroyed, and the world ran 30 steps with 40 bodies.
+
+**And in Safari, against the engine as it was.** A second page draws a triangle for each frame from the buffer of the bodies, into a texture, and goes on while a world of 1 body starts again with 40. It runs with the engine of today or with a copy of the one of version 0.21.0. Three runs each, in Safari and one in Chrome:
+
+| | frames drawn in the wait | 0.21.0 | now |
+| --- | --- | --- | --- |
+| Safari | 16 or 17 | `Invalid CommandEncoder`, 3 runs of 3 | no error, 3 of 3 |
+| Chrome | 6 | all 6 refused: `used in submit while destroyed` | no error |
+
+So Chrome had not let it pass, as we thought: it refused each frame too, as a warning in its console that our page did not show. In both, a frame drawn from the old buffer after `init` is refused, as it should: the old one is gone by then.
 
 ## What we take away
 
@@ -34,7 +43,6 @@ The engine's own shaders have the same struct in their files. So that the two ca
 ## Open questions
 
 - The buffers of the particles are still destroyed at once by `clear()`.
-- The same restart in Safari, with the new engine.
 
 ## Next step
 

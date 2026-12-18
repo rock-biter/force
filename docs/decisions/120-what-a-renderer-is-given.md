@@ -10,7 +10,7 @@ A renderer reads the world's buffers on the same device ([decision 012](./012-re
 
 - **The row.** Each page retyped the 24 numbers of a body, in order, as a struct of its own. If the row changes, each breaks with no error: a box drawn with its speed as its size.
 - **The label.** An error of the GPU said `[Buffer (unlabeled)]`: ours or one's own, nobody could tell.
-- **The buffer.** An `init` that needs more room destroyed the old buffer as it began, then waited for shaders to compile. Frames are drawn in that wait, and Safari 26.3 refuses a frame that reads a destroyed buffer.
+- **The buffer.** An `init` that needs more room destroyed the old buffer as it began, then waited for shaders to compile. Frames are drawn in that wait, and a frame that reads a destroyed buffer is refused: by Safari 26.3 in 3 runs of 3, and by Chrome 160 too. With the old buffer kept, neither refuses any.
 
 ## Not chosen
 
