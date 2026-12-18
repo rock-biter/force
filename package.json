@@ -57,6 +57,7 @@
   "devDependencies": {
     "@babylonjs/core": "^9.40.0",
     "@biomejs/biome": "^2.6.5",
+    "@pixi/3d": "0.1.0",
     "@tweakpane/core": "^2.0.5",
     "@tweakpane/plugin-essentials": "^0.2.1",
     "@types/three": "^0.187.0",
@@ -64,6 +65,7 @@
     "@vgpu/wgsl": "0.6.0",
     "d3-force-3d": "^3.0.6",
     "marked": "^18.2.0",
+    "pixi.js": "8.23.0",
     "shiki": "^4.6.0",
     "three": "^0.187.0",
     "tweakpane": "^4.0.5",

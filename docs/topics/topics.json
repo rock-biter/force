@@ -13463,6 +13463,25 @@
       "citedIn": ["docs/logbook/174-shaders-in-typescript.md", "docs/manual/render-typegpu.md"],
       "url": "https://docs.swmansion.com/TypeGPU/",
       "claudeRead": "parts"
+    },
+    {
+      "id": "pixijs-3d",
+      "kind": "project",
+      "title": "PixiJS 3D",
+      "summary": "The 3D extension of PixiJS, @pixi/3d: a scene, lights and materials, shader bits and no whole shader; it reads no buffer from outside, so the world's rows are copied on the GPU into the per-instance data of its batches",
+      "area": "gpu",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-18"
+      },
+      "about": ["adapter-and-device", "buffer", "instancing", "wgsl"],
+      "related": ["typegpu", "three-js"],
+      "citedIn": [
+        "docs/logbook/175-a-copy-that-stays-on-the-gpu.md",
+        "docs/manual/render-pixijs-3d.md"
+      ],
+      "url": "https://github.com/pixijs/3d",
+      "claudeRead": "parts"
     }
   ]
 }

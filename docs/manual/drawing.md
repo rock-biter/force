@@ -15,7 +15,7 @@ a page of its own:
 - [Babylon.js](./render-babylonjs.md);
 - [vgpu](./render-vgpu.md);
 - [TypeGPU](./render-typegpu.md);
-- PixiJS 3D: a page to come.
+- [PixiJS 3D](./render-pixijs-3d.md), which reads a copy made on the GPU.
 
 ## Why the renderer must share the device
 

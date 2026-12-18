@@ -101,9 +101,10 @@ renderer.setAnimationLoop((now) => {
 ## Drawing (three.js r187, WebGPURenderer)
 
 For another renderer the manual has a page each: `render-webgpu.md` (no library),
-`render-babylonjs.md`, `render-vgpu.md`, `render-typegpu.md`. The buffers are the same. In a WGSL
-shader of your own, `BODY_WGSL` (from 0.21.1) is the row of `world.bodyBuffer` as `struct Body`:
-`position`, `turn`, `half`, `shape`. The world's buffers are labelled `force-gpu …`.
+`render-babylonjs.md`, `render-vgpu.md`, `render-typegpu.md`, `render-pixijs-3d.md`. The buffers
+are the same. In a WGSL shader of your own, `BODY_WGSL` (from 0.21.1) is the row of
+`world.bodyBuffer` as `struct Body`: `position`, `turn`, `half`, `shape`. The world's buffers are
+labelled `force-gpu …`.
 
 - `world.particles.buffer`: one vec4 per particle, the center in xyz; `world.particles.count` of
   them. The rows change order at every substep (particles are kept sorted by space).

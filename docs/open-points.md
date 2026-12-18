@@ -1,6 +1,6 @@
 # Open points
 
-*Updated December 18, 2026 · chapter 174*
+*Updated December 18, 2026 · chapter 175*
 
 Everything we left behind on the way: faults found and not understood, things asked for and not
 built, questions a decision left open. One list, so that nothing is lost between two sessions.
@@ -181,7 +181,7 @@ and never run.
 - **Hulls and bodies of several parts on a phone:** the user opened the website as put online after chapter 170 on the phone, December 17, 2026: "it works". Not timed there, and the cure of chapter 171 is not yet online.
 - **Safari and a phone:** the ground with hills is checked on both: every scene of chapters 146 to 149 in Safari on the Mac, and the demo of the hills, with its image loaded as ground, on the user's iPhone (December 15, 2026: "it all runs"). The demos of the waves and of the ground that gives way too, after the site was published with chapters 150 to 154 (December 15, 2026: "it all runs"). Not timed there. The steps before those, 143 and 144, were not opened on a phone.
 - **A new series of benchmarks,** with the limits of each device; one day, side by side with three-avbd on the same demos.
-- **The manual:** a page on drawing with PixiJS 3D. Those for WebGPU with no library, Babylon.js and vgpu ([chapter 172](./logbook/172-three-other-renderers.md)) and for TypeGPU ([chapter 174](./logbook/174-shaders-in-typescript.md)) are written: each longer than the page of three.js; none opened on a phone; ropes, hulls and compounds not drawn with Babylon.js or vgpu, ropes and cloths not with TypeGPU, compounds with none; with TypeGPU, `tsover`, its TypeScript with `*` between vectors, is not tried; the live examples have no picture.
+- **The manual:** the pages on drawing with other renderers are all written, PixiJS 3D the last ([chapter 175](./logbook/175-a-copy-that-stays-on-the-gpu.md)): it reads a copy of the world's rows made on the GPU at every frame, not timed, through one field `@pixi/3d` 0.1.0 marks as internal; to ask its authors whether a batch could take a buffer from outside; not tried with it: the device given to PixiJS, shadows, ropes and cloths as surfaces, compounds. Those for WebGPU with no library, Babylon.js and vgpu ([chapter 172](./logbook/172-three-other-renderers.md)) and for TypeGPU ([chapter 174](./logbook/174-shaders-in-typescript.md)) are written: each longer than the page of three.js; none opened on a phone; ropes, hulls and compounds not drawn with Babylon.js or vgpu, ropes and cloths not with TypeGPU, compounds with none; with TypeGPU, `tsover`, its TypeScript with `*` between vectors, is not tried; the live examples have no picture.
 - **What renderers asked of the engine:** three things are built ([chapter 173](./logbook/173-a-struct-a-label-a-buffer-that-lasts.md), [decision 120](./decisions/120-what-a-renderer-is-given.md)). Left: the buffers of the particles are still destroyed at once by `clear()`; `world.bodyBuffer` throws before `init` where `world.particles.buffer` is undefined; triangles for a compound, as a hull has; what the world needs of a device as a constant; the page of Babylon.js still counts the offsets of a row by hand. From TypeGPU ([chapter 174](./logbook/174-shaders-in-typescript.md)): the row of a body as data too, names, types and offsets, since a library that wants a schema cannot use `BODY_WGSL` and types the 13 fields again; `SHAPE_HULL` is not exported by the package, where the three other shapes are.
 - **WebGPU mini guides** for what the page with no library uses for the first time: the render pipeline, the depth texture, the canvas context, vertex buffers, constants given to a pipeline. Not written.
 - **A block of particles that flies up:** layers of the block of the first program of the manual rose to 4.7 m in the first second, read from the buffer by an agent ([chapter 172](./logbook/172-three-other-renderers.md)). *(not run again)*
@@ -191,6 +191,8 @@ and never run.
 
 ## Closed
 
+- **December 18, 2026, [chapter 175](./logbook/175-a-copy-that-stays-on-the-gpu.md).** A page of the manual on drawing with PixiJS 3D, the last renderer
+  asked for, with an example that runs in Chrome and in Safari.
 - **December 18, 2026, [chapter 174](./logbook/174-shaders-in-typescript.md).** A page of the manual on drawing with TypeGPU, with an example that
   runs in Chrome and in Safari.
 - **December 18, 2026.** The website did not build on GitHub after `vgpu` came in: pnpm 11 there does not read the `pnpm` field of

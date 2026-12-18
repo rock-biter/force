@@ -142,7 +142,7 @@ How depends on the renderer. Pick yours:
 - [Babylon.js](./render-babylonjs.md), with `WebGPUEngine`.
 - [vgpu](./render-vgpu.md).
 - [TypeGPU](./render-typegpu.md): the shaders in TypeScript.
-- PixiJS 3D: a page to come.
+- [PixiJS 3D](./render-pixijs-3d.md), with its own lights and materials.
 
 What any renderer reads, whatever the library, is in [What a renderer reads](./drawing.md).
 

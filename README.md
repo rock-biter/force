@@ -100,7 +100,8 @@ world with [three renderers more](./docs/logbook/172-three-other-renderers.md): 
 library, Babylon.js and vgpu, and the package
 [gives them](./docs/logbook/173-a-struct-a-label-a-buffer-that-lasts.md) the row of a body as
 shader text; and with [TypeGPU](./docs/logbook/174-shaders-in-typescript.md), where a shader is a
-function of TypeScript. Next: PixiJS 3D, then meshes that do not move. What else is open is in
+function of TypeScript, and [PixiJS 3D](./docs/logbook/175-a-copy-that-stays-on-the-gpu.md), which
+has its own lights and materials. Next: meshes that do not move. What else is open is in
 [one list](./docs/open-points.md), and the whole story in the [logbook](./docs/README.md).
 
 ## Development
