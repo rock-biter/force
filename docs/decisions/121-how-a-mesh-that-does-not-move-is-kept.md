@@ -16,7 +16,7 @@ A texture, as for hulls ([decision 114](./114-how-a-hull-is-kept.md)): the passe
 
 ## Not chosen
 
-- **A grid of lists of triangles:** the hypothesis of the study, for particles that ask many times a step. Put off by the user, to compare with the tree once the tree works.
+- **A grid of lists of triangles:** the hypothesis of the study, for particles that ask many times a step. Put off by the user, to compare with the tree once the tree works: compared since, and not built ([decision 126](./126-the-tree-stays-and-no-grid.md)).
 - **A list of nodes to come back to (a stack):** it lets the nearer child be tried first, which a walk for the nearest point wants. A thing asks for the triangles in its box, in any order.
 - **Faces first, as Terdiman:** no bits to keep, but contacts sorted and compared in the shader.
 - **A distance field:** a wall thinner than a cell vanishes, and a room is not a closed solid.

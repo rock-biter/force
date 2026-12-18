@@ -93,7 +93,7 @@ Not built, not measured: a proposal, with what would prove it wrong. Of the name
 
 **What would prove it wrong, in the order to try.**
 
-1. A page with 100 000 particles on a mesh of 100 000 triangles, the grid against a tree, on the Mac and on the phone: if the tree is as fast, take the tree, which has no cell to choose.
+1. A page with 100 000 particles on a mesh of 100 000 triangles, the grid against a tree, on the Mac and on the phone: if the tree is as fast, take the tree, which has no cell to choose. Done on the Mac ([chapter 184](../logbook/184-the-grid-against-the-tree.md)): the tree was as fast on two levels of three and faster on the third, and it stays ([decision 126](../decisions/126-the-tree-stays-and-no-grid.md)).
 2. A level from a real game, with triangles of every size: the longest list, and the memory.
 3. A box sliding on a floor of many triangles, against the same box on a wall: any difference is a ghost.
 

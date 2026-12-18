@@ -30,7 +30,7 @@ A world can have both, a bridge over a valley ([chapter 179](../logbook/179-a-br
 
 ## Still open
 
-Rigid bodies. A mark that spares the walk to a particle with nothing near, as the hills have. The grid of the study, against this tree. Where the limits of a world with a mesh are.
+Rigid bodies. A mark that spares the walk to a particle with nothing near, as the hills have. The grid of the study, against this tree: tried, and the tree stays ([decision 126](./126-the-tree-stays-and-no-grid.md)). Where the limits of a world with a mesh are.
 
 ## Revisit if
 

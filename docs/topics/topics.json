@@ -899,7 +899,8 @@
         "docs/logbook/176-a-surface-with-no-inside.md",
         "docs/logbook/177-a-tree-walked-with-no-memory.md",
         "docs/logbook/178-sand-on-a-knot.md",
-        "docs/logbook/183-a-thickness-that-costs-nothing.md"
+        "docs/logbook/183-a-thickness-that-costs-nothing.md",
+        "docs/logbook/184-the-grid-against-the-tree.md"
       ],
       "code": ["src/mesh.ts", "src/shaders/particles/mesh.wgsl"]
     },
@@ -1446,7 +1447,8 @@
         "docs/logbook/042-no-best-way.md",
         "docs/logbook/048-big-and-small.md",
         "docs/logbook/082-forty-three-devices.md",
-        "forged-lab-squishies"
+        "forged-lab-squishies",
+        "docs/logbook/184-the-grid-against-the-tree.md"
       ],
       "code": ["examples/contact-cost/main.ts", "examples/contact-cost/grid.wgsl"]
     },
