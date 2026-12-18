@@ -99,7 +99,8 @@ several parts still costs a few times what a box does. Since then the manual say
 world with [three renderers more](./docs/logbook/172-three-other-renderers.md): WebGPU with no
 library, Babylon.js and vgpu, and the package
 [gives them](./docs/logbook/173-a-struct-a-label-a-buffer-that-lasts.md) the row of a body as
-shader text. Next: TypeGPU and PixiJS 3D, then meshes that do not move. What else is open is in
+shader text; and with [TypeGPU](./docs/logbook/174-shaders-in-typescript.md), where a shader is a
+function of TypeScript. Next: PixiJS 3D, then meshes that do not move. What else is open is in
 [one list](./docs/open-points.md), and the whole story in the [logbook](./docs/README.md).
 
 ## Development

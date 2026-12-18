@@ -14,7 +14,8 @@ a page of its own:
 - [WebGPU, no library](./render-webgpu.md);
 - [Babylon.js](./render-babylonjs.md);
 - [vgpu](./render-vgpu.md);
-- TypeGPU, PixiJS 3D: pages to come.
+- [TypeGPU](./render-typegpu.md);
+- PixiJS 3D: a page to come.
 
 ## Why the renderer must share the device
 

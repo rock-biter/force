@@ -13447,6 +13447,22 @@
       "citedIn": ["docs/logbook/172-three-other-renderers.md", "docs/manual/render-vgpu.md"],
       "url": "https://github.com/vercel-labs/vgpu",
       "claudeRead": "parts"
+    },
+    {
+      "id": "typegpu",
+      "kind": "project",
+      "title": "TypeGPU",
+      "summary": "A WebGPU toolkit by Software Mansion where a shader is a TypeScript function marked 'use gpu', turned into WGSL by a build plugin; it takes a device that exists and its bind groups take a raw GPU buffer, both in its public API",
+      "area": "gpu",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-18"
+      },
+      "about": ["adapter-and-device", "buffer", "bind-group", "render-pipeline", "wgsl"],
+      "related": ["vgpu"],
+      "citedIn": ["docs/logbook/174-shaders-in-typescript.md", "docs/manual/render-typegpu.md"],
+      "url": "https://docs.swmansion.com/TypeGPU/",
+      "claudeRead": "parts"
     }
   ]
 }

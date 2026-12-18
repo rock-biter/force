@@ -6,7 +6,7 @@ Everything we have met while building FORCE, concepts and sources, and how far w
 one. Use it to look up a term, to find what to read, or to pick what to explore next.
 
 - **432 concepts:** ● 36 studied · ◐ 247 seen · ○ 149 mentioned
-- **278 sources:** ● 15 studied · ◐ 34 seen · ○ 229 mentioned · read by Claude: 159 parts, 51 in full
+- **279 sources:** ● 15 studied · ◐ 34 seen · ○ 230 mentioned · read by Claude: 160 parts, 51 in full
 
 | | Status | What it means |
 | --- | --- | --- |
@@ -653,6 +653,7 @@ WebGPU, WGSL and how to make thousands of threads work.
 | ● | [three.js r187, WebGLUniforms.js](https://github.com/mrdoob/three.js/blob/r187/src/renderers/webgl/WebGLUniforms.js) · **[our page](../guides/bind-groups.md)** | Source code | The WebGL renderer finds a program's uniforms by name and sets each from the material's entry of the same name: what WebGPU replaces with group and binding numbers | Bind group | [bind-groups](../guides/bind-groups.md) | Parts |
 | ○ | [three.js r187, WebGPUAttributeUtils.js](https://github.com/mrdoob/three.js/blob/r187/src/renderers/webgpu/utils/WebGPUAttributeUtils.js) | Source code | createAttribute() makes a GPU buffer for an attribute only when it has none yet | Buffer | [009](../logbook/009-the-first-picture.md) | Parts |
 | ○ | [three.js r187, WebGPUBackend.js](https://github.com/mrdoob/three.js/blob/r187/src/renderers/webgpu/WebGPUBackend.js) | Source code | The WebGPU renderer accepts a device from outside, and destroys only a device it created. Its compute() turns a count into workgroups, rounded up and spread on y past the limit | Adapter and device, Workgroups and dispatch | [009](../logbook/009-the-first-picture.md) | Parts |
+| ○ | [TypeGPU](https://docs.swmansion.com/TypeGPU/) | Project | A WebGPU toolkit by Software Mansion where a shader is a TypeScript function marked 'use gpu', turned into WGSL by a build plugin; it takes a device that exists and its bind groups take a raw GPU buffer, both in its public API | Adapter and device, Buffer, Bind group, Render pipeline, WGSL | [174](../logbook/174-shaders-in-typescript.md) | Parts |
 | ◐ | [vgpu](https://github.com/vercel-labs/vgpu) | Project | A small WebGPU library by Vercel Labs, with no scene: shaders in WGSL, bindings filled by name; it takes a device that exists and binds a raw GPU buffer, both in its public API | Adapter and device, Buffer, Render pipeline | [172](../logbook/172-three-other-renderers.md) | Parts |
 | ○ | [WebGPU Best Practices: Device Loss](https://toji.dev/webgpu-best-practices/device-loss) | Article | What makes a device get lost, how to recover, and how to test it | Device loss | [adapter-and-device](../guides/adapter-and-device.md) | Parts |
 | ○ | [WebGPU Fundamentals](https://webgpufundamentals.org/) | Course | Step-by-step lessons | WebGPU, Workgroups and dispatch | [002](../logbook/002-the-toolbox.md) | Parts |

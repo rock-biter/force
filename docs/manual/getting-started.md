@@ -141,7 +141,8 @@ How depends on the renderer. Pick yours:
 - [WebGPU, no library](./render-webgpu.md): a render pipeline of your own, nothing to install.
 - [Babylon.js](./render-babylonjs.md), with `WebGPUEngine`.
 - [vgpu](./render-vgpu.md).
-- TypeGPU, PixiJS 3D: pages to come.
+- [TypeGPU](./render-typegpu.md): the shaders in TypeScript.
+- PixiJS 3D: a page to come.
 
 What any renderer reads, whatever the library, is in [What a renderer reads](./drawing.md).
 

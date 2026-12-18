@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import typegpu from 'unplugin-typegpu/vite'
 import { defineConfig, type HtmlTagDescriptor, type Plugin } from 'vite'
 
 const root = fileURLToPath(new URL('.', import.meta.url))
@@ -135,7 +136,13 @@ export default defineConfig({
   // Relative addresses: the built site works at the root of a domain and inside a folder, such as
   // "<user>.github.io/force/", without knowing which.
   base: './',
-  plugins: [sharedHead(), forAgents()],
+  plugins: [
+    sharedHead(),
+    forAgents(),
+    // TypeGPU's shaders are functions of TypeScript marked 'use gpu', and this plugin is what
+    // turns them into WGSL: only the example of docs/manual/render-typegpu.md has any.
+    typegpu({ include: [/\/docs\/live\/render-typegpu\//] }),
+  ],
   resolve: {
     alias: { 'force-gpu': fileURLToPath(new URL('../src/index.ts', import.meta.url)) },
   },

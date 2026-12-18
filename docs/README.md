@@ -180,6 +180,7 @@ This is where we tell how FORCE gets built, one step at a time. If you are new h
 | 171 | [A Lever Under a Ball](./logbook/171-a-lever-under-a-ball.md) | Why a dumbbell rolled farther than a ball: a compound that rolled sped up by itself, the point of a round part kept on its surface turning with the body, so that the floor pushed on a lever; kept at the core as a ball's, a dumbbell stops at 9.22 m for 9.26 worked out; what compounds cost by the GPU's clock, two to three times boxes, mostly in solving more sets of contacts |
 | 172 | [Three Other Renderers](./logbook/172-three-other-renderers.md) | The manual says how to draw a world with WebGPU and no library, with Babylon.js and with vgpu, each with an example that runs: the engine needed nothing new, and what the three asked for is small and the same |
 | 173 | [A Struct, a Label, a Buffer That Lasts](./logbook/173-a-struct-a-label-a-buffer-that-lasts.md) | What the three renderers asked of the engine, built: the row of a body as WGSL text, `BODY_WGSL`, a label on every buffer of the world, and a buffer of the bodies that lasts until `init` has made its replacement |
+| 174 | [Shaders in TypeScript](./logbook/174-shaders-in-typescript.md) | The manual says how to draw a world with TypeGPU, where a shader is a function of TypeScript, with an example that runs in Chrome and in Safari: the engine needed nothing new, and the row of a body, given as WGSL text, had to be typed again as a schema |
 
 ## For reference
 
