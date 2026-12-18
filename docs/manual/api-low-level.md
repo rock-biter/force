@@ -36,12 +36,12 @@ directly, with no world around them.
 | `SHAPE_BOX`, `SHAPE_BALL`, `SHAPE_CAPSULE` | 0, 1, 2 | The shape of a body, as its row says it. The capsule from 0.2.1. |
 | `WALLS` | 6 | Walls a world can have, the ground among them. |
 | `MATERIALS` | 32 | Materials a world can have, its own among them. |
-| `LINKS` | 20 | Neighbours a body can have, in passes made with the default: `makeBodyPasses({ neighbours })` takes another number after 0.2.2, and the passes say it in `neighbours` and `slots`. |
-| `SLOTS` | 30 | Sets of contacts of a body: one for each neighbour, one for each wall, and after 0.2.2 one for each slope of a ground with hills (`GROUNDS`); 26 up to 0.2.2. |
+| `LINKS` | 20 | Neighbours a body can have, in passes made with the default: `makeBodyPasses({ neighbours })` takes another number from 0.21.0, and the passes say it in `neighbours` and `slots`. |
+| `SLOTS` | 30 | Sets of contacts of a body: one for each neighbour, one for each wall, and from 0.21.0 one for each slope of a ground with hills (`GROUNDS`); 26 up to 0.2.2. |
 | `SET_WORDS` | 8 | Numbers in a set of contacts: a normal, how many contacts, where the first is, and the friction and the bounce of the two things' materials. |
 | `CONTACT_FLOATS` | 16 | Numbers in one contact. |
 | `NONE` | `0xffffffff` | "Nothing" in a buffer of whole numbers: no neighbour, no set. |
-| `GROUNDS` | 4 | After 0.2.2. Slopes of a ground with hills a body can touch at once: a set of contacts each, after those of the walls. |
+| `GROUNDS` | 4 | From 0.21.0. Slopes of a ground with hills a body can touch at once: a set of contacts each, after those of the walls. |
 | `MAX_ROUNDS` | 12 | The most rounds of pushes between particles in a substep. |
 
 ## Types

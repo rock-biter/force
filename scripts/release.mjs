@@ -3,6 +3,7 @@
 //   npm run publish:site           the website: demos, logbook, home page
 //   npm run release -- patch       the website, and a new version of the package: 0.1.0 -> 0.1.1
 //   npm run release -- minor       0.1.0 -> 0.2.0, when what the package offers changed
+//   npm run release -- 0.21.0      that version exactly: it must be higher than the one there is
 //
 // We work on one branch, `dev`. `main` is what is online: the website is built from it at every
 // push (.github/workflows/pages.yml), and every version on npm is a commit of it with a tag,
@@ -18,11 +19,13 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createInterface } from 'node:readline/promises'
 
-const bump = process.argv[2] // 'site', or how the version grows: patch, minor, major
+// 'site', how the version grows (patch, minor, major), or the version itself: 0.21.0
+const bump = process.argv[2]
 const BUMPS = ['patch', 'minor', 'major']
-if (bump !== 'site' && !BUMPS.includes(bump)) {
+const exact = /^(\d+)\.(\d+)\.(\d+)$/.exec(bump ?? '')
+if (bump !== 'site' && !BUMPS.includes(bump) && !exact) {
   console.error(
-    'Say what to release: npm run publish:site, or npm run release -- patch | minor | major',
+    'Say what to release: npm run publish:site, or npm run release -- patch | minor | major | 0.21.0',
   )
   process.exit(1)
 }
@@ -53,10 +56,21 @@ console.log(git('log', '--oneline', '-15', 'origin/main..dev') || '  (none)')
 const version = JSON.parse(
   readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
 ).version
+// A version given exactly must be higher than the one there is: npm takes no version twice, and
+// none lower as the latest.
+if (exact) {
+  const now = version.split('.').map(Number)
+  const next = exact.slice(1).map(Number)
+  const differs = next.findIndex((part, i) => part !== now[i])
+  if (differs < 0 || next[differs] < now[differs])
+    stop(`${bump} is not higher than ${version}, the version there is.`)
+}
 console.log(
   bump === 'site'
     ? '\nThe website will be built again from them. The package on npm stays as it is.'
-    : `\nThe website will be built again from them, and the version goes from ${version} up by a ${bump}.`,
+    : exact
+      ? `\nThe website will be built again from them, and the version goes from ${version} to ${bump}.`
+      : `\nThe website will be built again from them, and the version goes from ${version} up by a ${bump}.`,
 )
 const ask = createInterface({ input: process.stdin, output: process.stdout })
 const answer = await ask.question('Go on? (y/N) ')

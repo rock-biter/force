@@ -54,7 +54,7 @@ Makes a world with nothing in it. It asks nothing of the GPU: `init` does.
 | `substeps` | `number` | | 3, or 2 with particles, or 3 with a cloth | Equal parts each step is split into: more is steadier and slower. |
 | `iterations` | `number` | | 3 | Times every body is solved in a substep. |
 | `contactsPerBody` | `number` | | 16 | Places for contacts, for each body on average. A brick in a thick wall uses 18. |
-| `neighbours` | `number` | | 20 | After 0.2.2. Neighbours a rigid body can have: the bodies near it it can touch at once. A whole number from 4 to 256. See [how many neighbours](./rigid-bodies.md#how-many-neighbours). |
+| `neighbours` | `number` | | 20 | From 0.21.0. Neighbours a rigid body can have: the bodies near it it can touch at once. A whole number from 4 to 256. See [how many neighbours](./rigid-bodies.md#how-many-neighbours). |
 | `colors` | `number` | | 10 | The most groups (colors) the bodies are split into: the bodies of a group, which mostly touch none of each other, are solved at the same time, one group after the other ([rigid bodies](./rigid-bodies.md)). |
 
 The substeps of a world of bodies alone default to 3. In a world made with `particles` they
@@ -110,7 +110,7 @@ prepare(...things: (Body | Particles)[]): void
 
 Announces bodies and sets of particles that will come in only later, with `add`. The world keeps
 room for them in its buffers, and they wait out of it. Before `init`. Ropes, cloths and soft bodies
-cannot be prepared in 0.2.2: they are added, and stay.
+cannot be prepared in 0.21.0: they are added, and stay.
 
 Throws `Error` after `init`, for a wall, a rope, a cloth or a soft body, for a thing already given,
 and for the same reasons as `add`.
@@ -307,7 +307,7 @@ fields you change afterwards refuses each bad value when it is set.
 | `bodyBuffer` | `GPUBuffer` | The bodies on the GPU, a row of 96 bytes each, for a renderer: see [What a renderer reads](./drawing.md#rigid-bodies). Throws `Error` before `init`. |
 | `bodyCount` | `number` | Rows of `bodyBuffer` in use: the bodies, and the holes that bodies which left keep among them. |
 | `bodyRoom` | `number` | Rows there is room for: the bodies added and prepared, at least. 0 before `init`. |
-| `shapeOf(hull)` | `(hull: Hull) => number \| undefined` | After 0.2.2. The number the rows of `bodyBuffer` hold as the shape of a body with this [convex hull](./shape-hull.md#drawing), 3 or more, or with this [compound](./shape-compound.md#drawing), below 0; nothing for one no body of this world has. |
+| `shapeOf(hull)` | `(hull: Hull) => number \| undefined` | From 0.21.0. The number the rows of `bodyBuffer` hold as the shape of a body with this [convex hull](./shape-hull.md#drawing), 3 or more, or with this [compound](./shape-compound.md#drawing), below 0; nothing for one no body of this world has. |
 
 ## world.particles
 

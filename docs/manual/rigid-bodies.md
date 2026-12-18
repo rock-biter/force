@@ -105,8 +105,8 @@ them, so they follow the bodies through the substeps.
 ## How many neighbours
 
 A body keeps a list of the bodies near it that it can touch, and a set of contacts for each. The
-list is as long for every body, 20 places unless you say otherwise when you make the world, after
-0.2.2 ([decision 118](../decisions/118-how-many-neighbours-a-body-has.md)):
+list is as long for every body, 20 places unless you say otherwise when you make the world, from
+0.21.0 ([decision 118](../decisions/118-how-many-neighbours-a-body-has.md)):
 
 ```js
 const world = new World({ neighbours: 64 })

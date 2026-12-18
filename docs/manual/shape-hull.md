@@ -7,7 +7,7 @@ order: 4
 A convex hull is the shape a film takes when stretched around a set of points: a cylinder, a
 cone, a stone, a die of twenty faces. It stands for everything that has no dent and is not a
 [box](./shape-box.md), a [ball](./shape-ball.md) or a [capsule](./shape-capsule.md). It is the
-fourth shape of a rigid body, after 0.2.2
+fourth shape of a rigid body, from 0.21.0
 ([decisions 114](../decisions/114-how-a-hull-is-kept.md) and
 [115](../decisions/115-a-hull-from-points.md)).
 

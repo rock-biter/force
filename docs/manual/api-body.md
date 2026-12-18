@@ -49,7 +49,7 @@ new Body(options: BodyOptions)
 
 | Option | Type | Unit | Default | What it is |
 | --- | --- | --- | --- | --- |
-| `shape` | `BodyShape` | m | required | `{ box: [x, y, z] }`, its whole sizes as a three.js `BoxGeometry`; `{ ball: radius }`, as a `SphereGeometry`; or `{ capsule: [radius, length] }`, as a `CapsuleGeometry(radius, height)`: `length` is its straight part, along its own y axis ([decision 092](../decisions/092-a-capsule-as-three-js-draws-it.md)). Capsules from 0.2.1. After 0.2.2, `{ hull }`: a convex hull made once with `new Hull(points)` and shared by bodies ([decision 115](../decisions/115-a-hull-from-points.md)). Each shape has a page: [boxes](./shape-box.md), [balls](./shape-ball.md), [capsules](./shape-capsule.md), [convex hulls](./shape-hull.md), and after 0.2.2 `{ compound }`, [several parts as one body](./shape-compound.md). |
+| `shape` | `BodyShape` | m | required | `{ box: [x, y, z] }`, its whole sizes as a three.js `BoxGeometry`; `{ ball: radius }`, as a `SphereGeometry`; or `{ capsule: [radius, length] }`, as a `CapsuleGeometry(radius, height)`: `length` is its straight part, along its own y axis ([decision 092](../decisions/092-a-capsule-as-three-js-draws-it.md)). Capsules from 0.2.1. From 0.21.0, `{ hull }`: a convex hull made once with `new Hull(points)` and shared by bodies ([decision 115](../decisions/115-a-hull-from-points.md)). Each shape has a page: [boxes](./shape-box.md), [balls](./shape-ball.md), [capsules](./shape-capsule.md), [convex hulls](./shape-hull.md), and from 0.21.0 `{ compound }`, [several parts as one body](./shape-compound.md). |
 | `type` | `BodyType` | | `'dynamic'` | Who moves it: see below. |
 | `position` | `Vec3` | m | `[0, 0, 0]` | Where its center is. |
 | `turn` | `Quat` | | `[0, 0, 0, 1]`, not turned | How it is turned, as a quaternion x, y, z, w. Any length: it is made of length 1. |
@@ -159,7 +159,7 @@ This matters in two places:
 - `reset` with no `position`, and `world.add` of a body that was removed, put it back there, not
   where it was when it left.
 - Up to 0.2.2, `reshape` on a dynamic body did the same: it went back to the last position you
-  gave, with the velocity last given. After 0.2.2 it changes the shape where the body is.
+  gave, with the velocity last given. From 0.21.0 it changes the shape where the body is.
 
 To know where a body is now, read the body buffer: [Reading on the CPU](./drawing.md#reading-on-the-cpu).
 
@@ -175,12 +175,12 @@ the next `world.update` or `world.run`.
 ## Methods for the engine
 
 `madeOf`, `enter`, `leave`, `prepare` and `takeParts` are the world's: calling them breaks the
-table of bodies. After 0.2.2 they are no longer in the types of the package. `body.prepare` has
+table of bodies. From 0.21.0 they are no longer in the types of the package. `body.prepare` has
 nothing to do with `world.prepare`.
 
-## Limits in 0.2.2
+## Limits in 0.21.0
 
-- Three shapes: boxes, balls and capsules, the last from 0.2.1. After 0.2.2, [convex hulls](./shape-hull.md#limits). No joints yet.
+- Four shapes: boxes, balls, capsules from 0.2.1 and [convex hulls](./shape-hull.md#limits) from 0.21.0, and [several of them as one body](./shape-compound.md). No joints yet.
 - A body finds 20 neighbours at most, the bodies near it it can touch, unless the world was made with another number: [how many neighbours](./rigid-bodies.md#how-many-neighbours).
 - A body keeps the [material](./api-material.md) it was made with: `reset` does not change it.
 - Bodies meet particles in a world made with `particles`: see [Particles meet bodies](./particles-meet-bodies.md).

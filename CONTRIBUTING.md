@@ -74,7 +74,7 @@ Two commands move it, both run from `dev` ([release.mjs](./scripts/release.mjs))
 
 - `npm run publish:site` puts the website online as `dev` has it: new demos, new chapters of the
   logbook. The package on npm does not change.
-- `npm run release -- patch` (or `minor`) does the same and makes a new version of the package: it
+- `npm run release -- patch` (or `minor`, or a version itself, `0.21.0`) does the same and makes a new version of the package: it
   changes the number in `package.json`, commits, tags, and leaves the last step, `npm publish`, to a
   person. `npm publish` alone refuses to run before it: a version never goes on npm without the
   website.

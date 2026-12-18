@@ -7,7 +7,7 @@ A GPU-first physics engine for the web, built on [WebGPU](https://www.w3.org/TR/
 **[Demos →](https://rock-biter.github.io/force/)** · [Docs](https://rock-biter.github.io/force/docs/) ·
 [npm](https://www.npmjs.com/package/force-gpu) · [Logbook](./docs/README.md)
 
-> **Early development**, version 0.2.2: the API will still change without notice.
+> **Early development**, version 0.21.0: the API will still change without notice.
 
 ## Usage
 
@@ -89,31 +89,13 @@ served from HTTPS or localhost. On TypeScript 5, also install
 
 ## Where we are
 
-*December 17, 2026.* Version 0.2.2: rigid boxes, balls and capsules, particles, walls, ropes,
-cloths and soft bodies, each made of a [material](./docs/logbook/137-rubber-wood-and-ice.md) with
-its own friction and bounce. Since then, a [ground with hills](./docs/logbook/146-sand-on-hills.md):
-a grid of heights, cut into the triangles three.js draws, that particles, ropes and cloths rest
-on, and rigid [balls, capsules](./docs/logbook/147-a-ball-down-a-hill.md) and
-[crates](./docs/logbook/148-a-crate-on-a-ridge.md) roll and slide down, and whose heights can
-[change while the world runs](./docs/logbook/149-a-ground-given-again.md): an image loaded as a
-ground, or [waves written by a shader](./docs/logbook/150-a-ground-that-waves.md). A ground that moves
-[carries what lies on it](./docs/logbook/151-a-ground-that-carries.md), and can be written by
-[compute passes of one's own](./docs/logbook/152-passes-of-ones-own.md): in the last demo it
-[gives way like snow](./docs/logbook/154-a-ground-that-gives-way.md) under the bodies that roll
-on it, which showed and cured two faults on rough ground. Of the two ways of writing such
-passes [one stays](./docs/logbook/155-one-way-to-write-the-ground.md), and a pass can say it
-wrote nothing, so that what lies on the ground can rest. Then a study, with no code: the
-[convex hull](./docs/logbook/156-a-film-around-points.md), the shape a film takes around a set of
-points, which will stand for cylinders, cones and stones, and a
-[check on a phone](./docs/logbook/157-four-numbers-a-texel.md) of the texture it will be kept in.
-It is built: [a hull made from points](./docs/logbook/158-a-hull-from-points.md), which
-[falls on a floor](./docs/logbook/159-a-hull-on-the-floor.md) and
-[meets other hulls and boxes](./docs/logbook/160-hull-against-hull.md), with a
-[demo](./examples/hulls/main.ts). It meets [balls, capsules, particles and hills](./docs/logbook/161-a-hull-against-the-rest.md)
-too, and [one demo](./docs/logbook/162-all-together.md) has every rigid shape and loose particles in one world. A hull of 16 sides still costs much more than a box:
-[where the time goes](./docs/logbook/163-where-the-time-of-a-hull-goes.md) is measured, and three cures are in: its contacts cost a third of what they did. And a body can now be
-[several parts as one](./docs/logbook/169-parts-that-touch.md), a table, a cup, a hammer, with a
-[demo](./examples/compounds/main.ts). What else is open is in
+*December 18, 2026.* Version 0.21.0: rigid boxes, balls, capsules and
+[convex hulls](./docs/logbook/160-hull-against-hull.md), for cylinders, cones and stones, and
+bodies of [several parts as one](./docs/logbook/169-parts-that-touch.md), a table, a cup, a hammer;
+particles, ropes, cloths and soft bodies, each with its own material; walls, and a
+[ground with hills](./docs/logbook/146-sand-on-hills.md) that can
+[change while the world runs](./docs/logbook/150-a-ground-that-waves.md). A hull or a body of
+several parts still costs a few times what a box does. Next: meshes that do not move. What else is open is in
 [one list](./docs/open-points.md), and the whole story in the [logbook](./docs/README.md).
 
 ## Development

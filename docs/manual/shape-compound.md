@@ -8,7 +8,7 @@ A table is a top and four legs. A cup is a bottom and four sides. As a
 [convex hull](./shape-hull.md) each would be a solid block, since a film stretched around a table
 closes the room under it. A *compound* is one rigid body made of several parts: it moves and
 turns as one thing, and meets other things with the shape of each part, so a ball rolls under the
-table and sand fills the cup. After 0.2.2
+table and sand fills the cup. From 0.21.0
 ([decision 119](../decisions/119-a-body-of-several-parts.md)).
 
 ## Giving one

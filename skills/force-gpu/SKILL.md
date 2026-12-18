@@ -49,7 +49,7 @@ renderer.setAnimationLoop((now) => {
    otherwise. A box is given by its full sizes, `{ box: [width, height, depth] }`, a ball by its
    radius, `{ ball: r }`, a capsule by its radius and the length of its straight part along its own
    y axis, `{ capsule: [r, length] }`, as three.js's `CapsuleGeometry(radius, height)` (capsules:
-   0.2.1 and later). After 0.2.2, a convex hull: `const hull = new Hull(points)` once (points
+   0.2.1 and later). From 0.21.0, a convex hull: `const hull = new Hull(points)` once (points
    flat as `geometry.getAttribute('position').array`, or triples; 32 vertices kept at most), then
    `{ hull }` on many bodies. A body with a hull is at its center of mass: draw
    `hull.positions` and `hull.indices`, or place the body at `hull.center` with `hull.turn` to lie
@@ -58,7 +58,7 @@ renderer.setAnimationLoop((now) => {
 6. **Particle data:** positions are 4 numbers a particle, x, y, z and 1 / mass (0 = held still);
    velocities, when given, 3 numbers a particle. With `sizes: true`, the world's `radius` is that
    of its largest particle: a set with a larger one is refused.
-7. **Walls never move**, and a world has 6 at most, a level ground included. After 0.2.2 a ground
+7. **Walls never move**, and a world has 6 at most, a level ground included. From 0.21.0 a ground
    can have hills: `new Ground({ heights, rows, columns, size: [x, z] })`, a height in meters for
    each point of a grid, laid out and cut into triangles as
    `new PlaneGeometry(size[0], size[1], columns - 1, rows - 1).rotateX(-Math.PI / 2)` (height k
@@ -79,14 +79,14 @@ renderer.setAnimationLoop((now) => {
    height. Return `false` from it in a step that writes nothing (a crater now and then): the
    ground stays and bodies can sleep; a step that writes wakes them all. A level ground is `new Ground()`, and has no `update`. A `Wall` is written as a
    three.js `Plane`: `normal · p + constant = 0`, the normal pointing to the side things stay on.
-   **Several parts as one body** (after 0.2.2), for what has a dent, a table, a cup, a hammer:
+   **Several parts as one body** (from 0.21.0), for what has a dent, a table, a cup, a hammer:
    `const table = new Compound([{ shape, position, turn, density }, ...])`, 1 to 16 parts, each a
    box, ball, capsule or hull placed as a mesh in a `Group`; then `{ compound: table }` on many
    bodies. The body is at the compound's center of mass: draw each of `compound.parts`, or place
    the body at `compound.center` with `compound.turn` to lie where the parts were placed. Add or
    prepare one before `init`, and give the world `neighbours: 48` or so where compounds touch.
    **Neighbours:** a body keeps 20 neighbours unless the world says more: `new World({
-   neighbours })`, 4 to 256 (after 0.2.2). Keep 20 for bodies of about one size; 32 for cones,
+   neighbours })`, 4 to 256 (from 0.21.0). Keep 20 for bodies of about one size; 32 for cones,
    logs and long capsules in heaps; for one body much larger than those around it (a tray, a
    slab with crates on it) as many as can touch it at once, or it floats and never rests. Each
    costs 72 bytes a body and little time.

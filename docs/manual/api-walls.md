@@ -90,7 +90,7 @@ const world = new World({ device, ground: new Ground() })
 | Option | Type | Unit | Default | What it is |
 | --- | --- | --- | --- | --- |
 | `material` | `Material` | | the world's own | What it is made of, for what touches it. |
-| `heights` | `ArrayLike<number>` | m | none: a level ground | After 0.2.2. A height for each point of a grid, row after row: `rows × columns` numbers. See [below](#a-ground-with-hills). |
+| `heights` | `ArrayLike<number>` | m | none: a level ground | From 0.21.0. A height for each point of a grid, row after row: `rows × columns` numbers. See [below](#a-ground-with-hills). |
 | `rows` | `number` | | | Points of the grid along z, from 2 to 8192. With `heights`. |
 | `columns` | `number` | | | Points of the grid along x, from 2 to 8192. With `heights`. |
 | `size` | `[x, z]` | m | | How wide the ground is along x and along z. With `heights`. |
@@ -108,12 +108,12 @@ are given with no heights.
 | `rows`, `columns` | `number` | As given; 0 for a level ground. |
 | `size` | `[x, z]` | As given, in meters. |
 | `cell` | `[x, z]` | Meters between two points of the grid, along x and along z. |
-| `update(change)` | `(change: Partial<GroundHeights>) => void` | After 0.2.2. Gives a ground with hills other heights, and another grid or size if they are said. See [below](#a-ground-given-other-heights). |
-| `animate(code?)` | `(code?: string) => Promise<void>` | After 0.2.2. Has the heights written by a shader at every frame, or by none. See [below](#a-ground-written-by-a-shader). |
+| `update(change)` | `(change: Partial<GroundHeights>) => void` | From 0.21.0. Gives a ground with hills other heights, and another grid or size if they are said. See [below](#a-ground-given-other-heights). |
+| `animate(code?)` | `(code?: string) => Promise<void>` | From 0.21.0. Has the heights written by a shader at every frame, or by none. See [below](#a-ground-written-by-a-shader). |
 | `values` | `Float32Array` | Eight numbers for that shader, which reads them with `value(k)`. Change them at any time. |
 | `shader` | `string \| undefined` | The code given to `animate`, if any. |
 | `read()` | `() => Promise<void>` | Brings the heights back from the GPU, where a shader wrote them: `heights` and `heightAt` then say the ground as it is now. |
-| `compute(write?)` | `(write?: GroundWriter) => void` | After 0.2.2. Has the heights written by compute passes of your own, before every step. See [below](#passes-of-your-own). |
+| `compute(write?)` | `(write?: GroundWriter) => void` | From 0.21.0. Has the heights written by compute passes of your own, before every step. See [below](#passes-of-your-own). |
 | `heightAt(x, z)` | `number \| undefined` | How high the ground is there, in meters, on the triangle the engine has there; nothing where the ground does not reach. Worked out on the CPU: nothing is read from the GPU. |
 
 Without a ground a world has no floor at all, and what nothing holds falls for ever: a scene in
@@ -121,7 +121,7 @@ space, with [gravity](./api-gravity.md) toward a point, has none.
 
 ## A ground with hills
 
-After 0.2.2. A ground can be a grid of heights, a *heightfield*: the displacement map you know
+From 0.21.0. A ground can be a grid of heights, a *heightfield*: the displacement map you know
 from three.js, as numbers ([decision 104](../decisions/104-a-ground-with-hills-as-a-grid-of-heights.md)).
 Particles, ropes, cloths, soft bodies and rigid bodies, boxes, balls and capsules, all meet it. It
 does not move by itself; [`update`](#a-ground-given-other-heights) gives it other heights.
