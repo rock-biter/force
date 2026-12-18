@@ -1,6 +1,6 @@
 # 121 · How a mesh that does not move is kept
 
-*Proposed · December 18, 2026 · Claude, after the study of meshes ([chapter 176](../logbook/176-a-surface-with-no-inside.md), [theory](../topics/static-mesh.md)); the user chose the tree and asked to build*
+*Accepted · December 18, 2026 · Proposed by Claude and accepted by the user as built, after the study of meshes ([chapter 176](../logbook/176-a-surface-with-no-inside.md), [theory](../topics/static-mesh.md)); the user chose the tree and asked to build*
 
 **Decision:** we will prepare a mesh once on the CPU, as a class `Mesh`: its corners joined and written where they are in the world, its triangles of one side with a bit for each edge that folds by more than 5 degrees or ends, and a tree of boxes over them walked with no memory; and keep all of it on the GPU in one texture.
 

@@ -1,6 +1,6 @@
 # 124 · The edges of a mesh under a box and a hull
 
-*Proposed · December 18, 2026 · Claude, building on [decision 123](./123-how-rigid-bodies-meet-a-mesh.md); the user asked for the edges of a mesh ([chapter 182](../logbook/182-a-crate-on-the-edge-of-a-table.md))*
+*Accepted · December 18, 2026 · Proposed by Claude and accepted by the user as built, building on [decision 123](./123-how-rigid-bodies-meet-a-mesh.md); the user asked for the edges of a mesh ([chapter 182](../logbook/182-a-crate-on-the-edge-of-a-table.md))*
 
 **Decision:** we will try the edges of a mesh that count against the faces of a box and of a convex hull, each edge once: the part of an edge inside the body pushes, with its two ends, the face it is under; and we will give a mesh a thickness, 0 unless said, behind which things are still put back in front.
 

@@ -1,6 +1,6 @@
 # 123 · How rigid bodies meet a mesh
 
-*Proposed · December 18, 2026 · Claude, building on decisions [121](./121-how-a-mesh-that-does-not-move-is-kept.md) and [122](./122-how-particles-meet-a-mesh.md); the user asked for balls and capsules on a mesh ([chapter 180](../logbook/180-a-ball-on-a-knot.md))*
+*Accepted · December 18, 2026 · Proposed by Claude and accepted by the user as built, building on decisions [121](./121-how-a-mesh-that-does-not-move-is-kept.md) and [122](./122-how-particles-meet-a-mesh.md); the user asked for balls and capsules on a mesh ([chapter 180](../logbook/180-a-ball-on-a-knot.md))*
 
 **Decision:** we will let a rigid body meet a mesh as it meets a ground with hills: the points it is tried by, each a sphere, are tried against the faces of the mesh too, and what they touch is kept in the four places a body has for the slopes of the ground, shared by the two.
 

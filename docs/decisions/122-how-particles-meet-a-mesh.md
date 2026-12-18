@@ -1,6 +1,6 @@
 # 122 · How particles meet a mesh
 
-*Proposed · December 18, 2026 · Claude, building on [decision 121](./121-how-a-mesh-that-does-not-move-is-kept.md); the user asked for particles on a mesh ([chapter 178](../logbook/178-sand-on-a-knot.md))*
+*Accepted · December 18, 2026 · Proposed by Claude and accepted by the user as built, building on [decision 121](./121-how-a-mesh-that-does-not-move-is-kept.md); the user asked for particles on a mesh ([chapter 178](../logbook/178-sand-on-a-knot.md))*
 
 **Decision:** we will let a particle meet a mesh by the same functions as a ground with hills, written a second time for a mesh and put in their place: the tree is walked whenever a particle asks, each triangle found is tried by its nearest point, and a triangle pushes only out of its front.
 
