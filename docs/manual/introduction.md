@@ -4,23 +4,30 @@ group: Start
 order: 1
 ---
 
-FORCE is a physics engine for the web that runs on the GPU. You give it things: particles, rigid
-boxes, balls and capsules, ropes, cloths, walls. At every frame it moves them on in time, as gravity and
-their contacts say, and leaves where they are in GPU memory, where your renderer draws them from.
+FORCE is a physics engine for the web that runs on the GPU. A *physics engine* is the part of a
+game that makes things fall, bump, slide and stack: you say what is in the scene, and at every
+frame it works out where each thing has moved. FORCE does that work on the graphics card, with
+WebGPU, so it can move many more things at once than JavaScript could. You give it particles,
+rigid bodies, ropes, cloths, walls and a ground; it leaves where they are in GPU memory, where your
+renderer draws them from.
 
 [Gravity toward a point: crates, balls and particles](../../examples/gravity-well/ "demo")
 
 ## What it simulates
 
-- **Particles**: small spheres that push each other apart, pile up, flow and slide. A heap of a
-  million of them runs on a laptop.
-- **Rigid bodies**: boxes, balls and capsules that never bend, that fall, stack, roll and push.
+- **Particles**: small spheres that push each other apart, pile up, flow and slide, as sand or
+  grain. 100 000 of them take about 14 ms a step on a Mac M1; a million run, at 3 frames a second.
+- **Rigid bodies**: things that never bend, that fall, stack, roll and push: boxes, balls,
+  capsules, convex hulls (any shape with no dent: a stone, a cone) and bodies of several parts (a
+  table, a hammer).
 - **Ropes, cloths and soft bodies**: particles joined by springs. A rope is a chain, a cloth a grid,
   a soft body any shape you give.
-- **Walls and the ground**: flat planes that bound a scene.
+- **Walls and the ground**: flat planes that bound a scene, and a ground that can have hills and
+  change while the world runs.
 - **Gravity**: a direction, or points that pull.
 
-All of them meet each other: a ball rolls on a heap of particles, a cloth falls on a crate.
+All of them meet each other: a ball rolls on a heap of particles, a cloth falls on a crate. Each
+thing can be made of a *material*, which says how much it grips and how much it bounces.
 
 ## How it runs
 
@@ -45,11 +52,15 @@ website has a button at the bottom right that shows its code.
 
 - **Start**: [getting started](./getting-started.md).
 - **Rendering**: [what a renderer reads](./drawing.md), whatever the library, then a page for
-  each: [three.js](./render-threejs.md) for now; Babylon.js, WebGPU directly, TypeGPU and PixiJS 3D
-  to come.
+  each: [three.js](./render-threejs.md), [WebGPU with no library](./render-webgpu.md),
+  [Babylon.js](./render-babylonjs.md), [vgpu](./render-vgpu.md), [TypeGPU](./render-typegpu.md)
+  and [PixiJS 3D](./render-pixijs-3d.md).
 - **How the engine works**: what happens in [a step](./a-step.md), from the moment you call
   `world.update` to the positions your renderer reads, and how particles, contacts, springs and
   rigid bodies are solved. Read them to know which setting to change, and why.
+- **Rigid body shapes**: a page for each shape a body can have, from the [box](./shape-box.md) to
+  [bodies of several parts](./shape-compound.md): how it is given, how it meets the others, how it
+  is drawn.
 - **API**: every class, option and method, starting from the [World](./api-world.md).
 - **For agents**: a [skill](./agents.md) that teaches an AI coding agent to use the engine well.
 

@@ -8,7 +8,8 @@ A table is a top and four legs. A cup is a bottom and four sides. As a
 [convex hull](./shape-hull.md) each would be a solid block, since a film stretched around a table
 closes the room under it. A *compound* is one rigid body made of several parts: it moves and
 turns as one thing, and meets other things with the shape of each part, so a ball rolls under the
-table and sand fills the cup. From 0.21.0
+table and sand fills the cup. It is one of the shapes a [rigid body](./rigid-bodies.md) can have.
+From 0.21.0
 ([decision 119](../decisions/119-a-body-of-several-parts.md)).
 
 ## Giving one
@@ -22,7 +23,7 @@ const hammer = new Compound([
   { shape: { box: [0.3, 0.12, 0.12] }, position: [0, 0.36, 0], density: 7800 },
 ])
 
-// one compound, as many bodies as you like
+// one compound, as many bodies as you like (world: a World, see Getting started)
 world.add(new Body({ shape: { compound: hammer }, position: [0, 2, 0] }))
 world.add(new Body({ shape: { compound: hammer }, position: [1, 3, 0] }))
 ```
@@ -65,7 +66,8 @@ a cup rests on the bottom and against two sides. So a pair of bodies with a comp
 4 directions, 8 points each, and the parts that push the same way share one: the four legs of a
 table on a floor are one direction.
 
-For that, a body keeps four places of its list of neighbours for a neighbour that is a compound:
+For that, a body keeps four places of its list of neighbours (the bodies near it that it may
+touch) for a neighbour that is a compound:
 give the world more than the default 20 where compounds are close together,
 `new World({ neighbours: 48 })`: see [how many neighbours](./rigid-bodies.md#how-many-neighbours).
 In a heap of 120 dumbbells, 94 had no place free with 24, 13 with 48, none with 96.
@@ -73,13 +75,13 @@ In a heap of 120 dumbbells, 94 had no place free with 24, 13 with 48, none with 
 ## What it costs
 
 A compound costs more than a box and less than its parts would as bodies of their own: what is
-paid for is the directions it touches along, each a set of contacts to solve. In a heap of 120 bodies falling together, on an
-Apple M1 in Chrome, a step took 5.5 ms with boxes, 7 ms with boxes made as compounds of one
+paid for is the directions it touches along, each a set of contacts to solve. In a heap of 120 bodies falling together, on a
+Mac with an Apple M1 in Chrome, a step took 5.5 ms with boxes, 7 ms with boxes made as compounds of one
 part, 11 ms with dumbbells of three parts and 15.5 ms with tables of five; with 1920 bodies,
 10 ms with boxes and 28 ms with tables ([chapter 171](../logbook/171-a-lever-under-a-ball.md)).
-One run each, with no window: they say which is more, not what your scene will take.
+One run each, in a browser with no window open: they say which is more, not what your scene will take.
 
-In the tests of [chapter 169](../logbook/169-parts-that-touch.md): a table set on the floor
+In tests told in the logbook ([chapter 169](../logbook/169-parts-that-touch.md)): a table set on the floor
 rested with its center where arithmetic puts it, 0.5822 m; a ball rolled under it and a crate
 rested on it; a table on a table stood 0.70 m higher; a ball dropped in a cup came to rest in a
 corner, on the bottom; a ball thrown at the cup from outside stopped at its side; of 2000

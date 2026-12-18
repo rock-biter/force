@@ -21,10 +21,13 @@ const log = new Body({ shape: { capsule: [0.15, 1.2] }, position: [0, 1, 2] })
 
 A body is a [box](./shape-box.md), given by its three sizes, whole, as a `BoxGeometry`; a
 [ball](./shape-ball.md), by its radius, as a `SphereGeometry`; or a [capsule](./shape-capsule.md),
-by its radius and the length of its straight part, as a `CapsuleGeometry`, from 0.2.1. Each has a
-page of its own: how heavy and how hard to turn it is, how it meets the others, how it is drawn.
+by its radius and the length of its straight part, as a `CapsuleGeometry`; a
+[convex hull](./shape-hull.md), the smallest convex shape around points you give, as a rock or a
+cone; or a [compound](./shape-compound.md), several of these held together as one body, as a
+table or a hammer. Each has a page of its own: how heavy and how hard to turn it is, how it meets the others, how it is drawn.
 The mass is the density times the volume, 1000 kg/m³ by default, as water, unless
-a `mass` is given. On the GPU each body is a row of 96 bytes in `world.bodyBuffer`: where its
+a `mass` is given. On the GPU each body is a row of 96 bytes in `world.bodyBuffer`, a block of GPU
+memory like the array of a three.js `BufferAttribute`: where its
 center is, its turn as a quaternion, its speed, its spin, its half sizes. A renderer on the same
 GPU device draws an `InstancedMesh` from it with no copy.
 
@@ -38,14 +41,33 @@ Three kinds, as in other engines ([decision 069](../decisions/069-three-kinds-of
   takes it there in the next steps, and the others feel it as a body that comes at them at that
   speed. Nothing stops it: it gives way to nothing, goes through walls, and never sleeps.
 
+```js
+// a table top that never moves, and a paddle you slide along x
+world.add(new Body({ type: 'fixed', shape: { box: [2, 0.1, 1] }, position: [0, 1, 0] }))
+const paddle = world.add(
+  new Body({ type: 'kinematic', shape: { box: [0.2, 1, 4] }, position: [-1.5, 0.5, 0] }),
+)
+// at every frame, before world.update
+paddle.moveTo([Math.sin(time) * 1.5, 0.5, 0])
+```
+
+Something that bounds the whole scene, a floor, a side of a box, a slope, is better a
+[wall](./ground-and-walls.md#walls-never-move) than a fixed body: it has no end, while a body
+much wider than 2.2 m may not be found by what touches it ([limits](#limits-from-the-code)).
+
 ## How the solver works
 
-Each substep, every body first guesses where it would go alone: on by its speed, and down by
+The *solver* is the part of the engine that works out where each body goes. Each
+[substep](./a-step.md#substeps), a small slice of a step, every body first guesses where it would go alone: on by its speed, and down by
 gravity. Then come its contacts, which push it out of what it touches. The solver looks for the
 one move and the one turn that balance the two: the pull back toward where the body would go alone,
 which is stronger the heavier the body, against the pushes of its contacts. A move is 3 numbers and
 a turn is 3: 6 unknowns, found by solving 6 equations, one small system for each body. This is AVBD,
-*Augmented Vertex Block Descent*; our code follows its 3D demo, and three-avbd.
+*Augmented Vertex Block Descent*, a method published in 2025 that solves each body on its own, many
+at once on the GPU, with contacts that grow stiffer until they hold
+([the paper](https://graphics.cs.utah.edu/research/projects/avbd/)). FORCE's code learned it from
+the authors' [3D demo](https://github.com/savant117/avbd-demo3d) and from
+[three-avbd](https://github.com/sbobyn/three-avbd), another engine on WebGPU.
 
 ## A contact and its three rules
 
@@ -60,7 +82,7 @@ A contact is a point where two bodies touch, or a body and a wall. It has three 
    together: *static friction*.
 
 A contact pushes back by its *stiffness* times how wrong its rule is, plus a force it remembers.
-After every round of solves it *learns*: it keeps the force it needed, and gets stiffer where its
+After every round of solves (see [colors](#colors), below) it *learns*: it keeps the force it needed, and gets stiffer where its
 rule is still wrong. A new contact starts as stiff as it takes to stop the lighter of the two
 bodies in one substep ([decision 058](../decisions/058-contacts-of-blocks-begin-stiff.md)), and
 what it learned is kept from substep to substep, and from step to step when the contact is found
@@ -72,9 +94,10 @@ does not spring back up ([decision 061](../decisions/061-a-contact-that-parts-fo
 ## Colors
 
 Two bodies that touch should not be solved at the same moment: each would move as if the other
-stood still. So each body takes a *color*, and each color is solved in a launch of its own, while
+stood still. So each body takes a *color*, and each color is solved in a launch of its own (one run
+of a compute shader over the bodies: see [the step](./a-step.md#the-passes-in-order)), while
 the bodies of the others wait. A body takes the smallest color that none of its neighbours with a
-lower number had, in two rounds. That keeps most touching bodies apart, but not all: in a chain of
+lower number had, worked out twice over. That keeps most touching bodies apart, but not all: in a chain of
 four bodies, the last two can end with the same color. There is room for 10 colors (`colors`); a
 body that finds none free takes the last. Two touching bodies of one color are solved at the same
 moment, each from where the other was.
@@ -85,8 +108,8 @@ A *round* solves every color once, then lets the contacts learn. There are 3 rou
 substep (`iterations`) and 3 substeps in a step of bodies alone: 9 solves a step. Of six ways tried
 to cut a step, this one let a tower built touching hop least, 0.8 cm
 ([decision 059](../decisions/059-blocks-are-solved-three-times-in-each-substep.md)). In a world
-with particles the bodies take the substeps of the particles, 2 by default. A world made with
-`particles` that starts with none has no particle passes: its bodies keep 3.
+made with `particles` the bodies take the substeps of the particles, 2 by default and 3 with a
+cloth, also while it holds no particle.
 
 [A tower of crates](../../examples/crates-tower/ "demo")
 
@@ -109,6 +132,7 @@ list is as long for every body, 20 places unless you say otherwise when you make
 0.21.0 ([decision 118](../decisions/118-how-many-neighbours-a-body-has.md)):
 
 ```js
+// plus the other options of your world, see Getting started
 const world = new World({ neighbours: 64 })
 ```
 
@@ -126,8 +150,9 @@ places, and at 0.549 m, where it should, with 48 or more. A crate has room for t
 list; the slab has not room for every crate.
 
 Each place costs 72 bytes a body, and little time: a step of 120 crates took 4.4 ms with 20 places
-and 5.1 ms with 256 ([chapter 167](../logbook/167-how-many-neighbours.md)). Past 256, make the
-large thing a `Wall` or the ground, not a body.
+and 5.1 ms with 256, on a Mac with an Apple M1 (measured as told in the logbook,
+[chapter 167](../logbook/167-how-many-neighbours.md)). Past 256, make the
+large thing a [`Wall`](./api-walls.md) or the ground, not a body.
 
 ## Friction and rolling
 
@@ -157,14 +182,14 @@ contacts gives it a *kick*, a sudden change of speed, equal and opposite on the 
 the normal for the bounce, and across it for friction, so that a ball thrown forward leaves its
 first bounce rolling.
 
-Measured on the page of the demo with `?measure`: a ball comes back 2 to 3% short of its height,
+Measured in the demo below: a ball comes back 2 to 3% short of its height,
 7% with 0.2; a box dropped flat rises as it should and does not spin; a tower at rest stays at
 rest; a heap of 4096 crates comes to rest with 0.5 as it does with none, and costs the same. With
 0.8 the same heap was still moving after 25 s in two runs of four. With 1 and no friction, 4 of
 196 cubes thrown at random gained energy, the worst a quarter more than it had: a bounce of 1 is
 not safe.
 
-[Balls and crates that bounce](../../examples/bounce/)
+[Balls and crates that bounce](../../examples/bounce/ "demo")
 
 ## Sleep
 
@@ -186,7 +211,7 @@ shape. `sleepAfter: 0` turns sleep off.
   with another number: past that, a body is not seen.
 - The grid looks only at the 27 cells around a body's center. Two bodies whose centers are farther
   apart than a cell, 2.2 m, along one axis may then not find each other even when they touch: large
-  bodies are at risk. A fixed board 12 m long let the cubes on it fall through
-([chapter 141](../logbook/141-eight-cubes-eight-balls.md)): for a large slope or floor use a
-[wall](./api-walls.md).
-- Only boxes, balls and capsules; 32 materials in a world; no joints yet.
+  bodies are at risk. In a test, a fixed board 12 m long let the cubes on it fall through
+  ([chapter 141](../logbook/141-eight-cubes-eight-balls.md)): for a large slope or floor use a
+  [wall](./api-walls.md).
+- 32 materials in a world, its own counted; no joints yet.

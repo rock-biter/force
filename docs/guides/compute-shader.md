@@ -26,7 +26,7 @@ WGSL is close to GLSL in what it can do (`vec3`, swizzles like `.xyz`, `length()
 
 ## The code
 
-The shader that moves FORCE's particles, without the part about the ground:
+FORCE's first shader, from the early study version of its world, without the part about the ground. It moved the particles, and is still the clearest one to learn from:
 
 ```wgsl
 struct Params {
@@ -84,7 +84,7 @@ One more thing to know: a shader that does not compile **does not throw**. `crea
 
 ## Where FORCE uses it
 
-The engine has one shader so far, [`integrate.wgsl`](../../examples/first-world/integrate.wgsl): it moves every particle by one step and, if the world has a ground, makes it bounce. [`World`](../../examples/first-world/world.ts) imports the file as text and hands it to `device.createShaderModule({ code })`. A second override, `GROUND`, switches the ground code on or off. The shortest shader in the repo, ten lines, is [`free-fall.wgsl`](../../examples/hello-compute/free-fall.wgsl).
+The first shader was [`integrate.wgsl`](../../examples/first-world/integrate.wgsl): it moves every particle by one step and, if the world has a ground, makes it bounce. The early study version of the world, [`examples/first-world/world.ts`](../../examples/first-world/world.ts), imports the file as text and hands it to `device.createShaderModule({ code })`. A second override, `GROUND`, switches the ground code on or off. The package has many shaders now, in [src/shaders](../../src/shaders/): one file for each pass of the particles, ropes and cloths in [particles](../../src/shaders/particles/), and the rigid bodies in [bodies.wgsl](../../src/shaders/bodies.wgsl). The package loads them the same way, as text, in [particle-pipelines.ts](../../src/particle-pipelines.ts) and [body-passes.ts](../../src/body-passes.ts). The shortest shader in the repo, ten lines, is [`free-fall.wgsl`](../../examples/hello-compute/free-fall.wgsl).
 
 ## Try it
 

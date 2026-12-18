@@ -43,7 +43,7 @@ Makes a world with nothing in it. It asks nothing of the GPU: `init` does.
 | `device` | `GPUDevice` | | one FORCE requests at `init` | The device to simulate on. Give the one your renderer draws with ([decision 010](../decisions/010-device-from-outside.md)). |
 | `particles` | `WorldParticlesOptions` | | none: rigid bodies only | Lets the world hold particles, ropes, cloths and soft bodies. See below. |
 | `gravity` | `Gravity` | m/s² | `[0, -9.81, 0]` | A vector, the same everywhere, or up to 8 sources whose pulls add up. See [Gravity](./api-gravity.md). |
-| `ground` | `Ground` | | none | A flat floor at y = 0. Without one, what nothing holds falls for ever. See [Walls and ground](./api-walls.md). |
+| `ground` | `Ground` | | none | The ground: a flat floor at y = 0, or a land with hills. Without one, what nothing holds falls for ever. See [Walls and ground](./api-walls.md). |
 | `friction` | `number` | µ | 0.5 | The friction of the world's own material: what a body, a wall or the ground is made of when it is given no [material](./api-material.md). |
 | `restitution` | `number` | 0 to 1 | 0 | From 0.2.2. How much the world's own material bounces: the share of the speed two things meet with that they part with. 0 is not at all. Particles bounce off what is made of it too. See [Bounce](./rigid-bodies.md#bounce). |
 | `mix` | `Mix` | | √(a × b) for friction, the larger bounce | From 0.2.2. How the numbers of two materials that touch become one. See [Two materials that touch](./api-material.md#two-materials-that-touch). |
@@ -74,8 +74,9 @@ A world keeps its radius: for particles of another size, make another world.
 ### Throws
 
 `RangeError` if `step` is not more than 0, `maxStepsPerFrame` or `substeps` is not a whole number of
-at least 1, the radius of the particles is not more than 0, their friction is less than 0, or the
-gravity cannot be (more than 8 sources, a number that is not one).
+at least 1, `neighbours` is not a whole number from 4 to 256, the radius of the particles is not
+more than 0, a friction is less than 0, the restitution is not from 0 to 1, or the gravity cannot
+be (more than 8 sources, a number that is not one).
 
 ## Filling the world
 
@@ -99,8 +100,8 @@ world and was removed. A body enters where it was last told to be (its `position
 | Throws | When |
 | --- | --- |
 | `TypeError` | the thing is not one a world holds |
-| `Error` | it was already given to this world; a body is in another world; particles, a rope, a cloth or a soft body in a world made without `particles`; particles with sizes in a world made without `sizes: true`; after `init`, a thing that was not prepared, a wall, a rope, a cloth or a soft body; while `init` is on its way |
-| `RangeError` | a seventh wall, the ground counted; a seventeenth set coming or going between two steps |
+| `Error` | it was already given to this world; a body is in another world; particles, a rope, a cloth or a soft body in a world made without `particles`; particles with sizes in a world made without `sizes: true`; after `init`, a thing that was not prepared, a wall, a rope, a cloth or a soft body; after `init`, a body with a hull or a compound in a world started with no body of that kind; while `init` is on its way |
+| `RangeError` | a seventh wall, the ground counted; a seventeenth set coming or going between two steps; a particle larger than the world's `radius`; a thing made of a 33rd material, the world's own counted |
 
 ### prepare
 
@@ -156,8 +157,8 @@ particles get new buffers at every `init`.
 | Throws | When |
 | --- | --- |
 | `WebGPUUnavailableError` | no device was given, and WebGPU is not available |
-| `Error` | the world has started already; `init` is already on its way; `clear` was called while it waited; the contacts of so many bodies need more memory than one buffer of the device holds; the shader of the bodies does not compile |
-| `RangeError` | a rope pinned at a particle it does not have; a tie that names a particle its thing does not have; a mass of a rope or cloth that is not more than 0; two particles tied, or joined by a soft body's spring, that start in the same place with no rest length |
+| `Error` | the world has started already; `init` is already on its way; `clear` was called while it waited; the contacts of so many bodies need more memory than one buffer of the device holds; the shader of the bodies does not compile; the shader given to `ground.compute` does not compile |
+| `RangeError` | a rope pinned at a particle it does not have; a tie that names a particle its thing does not have; a mass of a rope or cloth that is not more than 0; two particles tied, or joined by a soft body's spring, that start in the same place with no rest length; squares of a ground with hills narrower than the particles' radius; cloths given different thicknesses |
 
 ### clear
 
@@ -279,6 +280,12 @@ Changes how the world behaves, from the next step on: only what is given. It can
 | `gravity` | `Gravity` | the gravity, in place of the one the world had; bodies that sleep wake |
 | `substeps` | `number` | the substeps, in a world made with `particles` only: of its particles and of its bodies, also while it holds no particle |
 
+Throws `RangeError` at once for a number that cannot be: a friction less than 0, a restitution not
+from 0 to 1, a `substeps` that is not a whole number of at least 1, a gravity that cannot be; the
+world keeps what it had. Throws `Error` for `substeps` in a world made without `particles`: there
+they are fixed when it is made. A [`PointGravity`](./api-gravity.md) whose fields you change
+afterwards refuses each bad value when it is set.
+
 ### pair
 
 ```ts
@@ -288,10 +295,8 @@ pair(a: Material, b: Material, numbers: { friction?: number; restitution?: numbe
 Gives two materials numbers of their own for when they touch, in place of what the rule mixes from
 theirs. See [Two materials that touch](./api-material.md#two-materials-that-touch).
 
-Throws `RangeError` if `substeps` is not a whole number of at least 1, and `Error` for `substeps` in
-a world made without `particles`: there they are fixed when it is made. `RangeError` at once for a
-gravity that cannot be: the world keeps the one it had. A [`PointGravity`](./api-gravity.md) whose
-fields you change afterwards refuses each bad value when it is set.
+Throws `TypeError` if `a` or `b` is not a `Material`, and `RangeError` if the friction is less than
+0 or the restitution not from 0 to 1.
 
 ## Properties
 
@@ -307,7 +312,7 @@ fields you change afterwards refuses each bad value when it is set.
 | `bodyBuffer` | `GPUBuffer` | The bodies on the GPU, a row of 96 bytes each, for a renderer: see [What a renderer reads](./drawing.md#rigid-bodies). Throws `Error` before `init`. |
 | `bodyCount` | `number` | Rows of `bodyBuffer` in use: the bodies, and the holes that bodies which left keep among them. |
 | `bodyRoom` | `number` | Rows there is room for: the bodies added and prepared, at least. 0 before `init`. |
-| `shapeOf(hull)` | `(hull: Hull) => number \| undefined` | From 0.21.0. The number the rows of `bodyBuffer` hold as the shape of a body with this [convex hull](./shape-hull.md#drawing), 3 or more, or with this [compound](./shape-compound.md#drawing), below 0; nothing for one no body of this world has. |
+| `shapeOf(shape)` | `(shape: Hull \| Compound) => number \| undefined` | From 0.21.0. The number the rows of `bodyBuffer` hold as the shape of a body with this [convex hull](./shape-hull.md#drawing), 3 or more, or with this [compound](./shape-compound.md#drawing), below 0; nothing for one no body of this world has. |
 
 ## world.particles
 
@@ -317,9 +322,10 @@ they are on the GPU.
 | Member | Type | What it is |
 | --- | --- | --- |
 | `set(settings)` | `(settings: ParticleSettings) => void` | Changes how the particles are solved, from the next step on: only what is given. |
+| `material` | `Material` | The particles' own [material](./api-material.md#particles-ropes-and-cloths): what a set of particles, a rope, a cloth or a soft body given none is made of. |
 | `count` | `number` | How many particles are in the world now: ropes, cloths and soft bodies too. 0 before `init`. |
 | `buffer` | `GPUBuffer \| undefined` | A `vec4f` per particle: the center in xyz, in meters, 1 / mass in w. |
-| `sizesBuffer` | `GPUBuffer \| undefined` | A `vec4f` per particle: radius, name, body, and its material or, less than 0, that it is out. With sizes, ropes, cloths or soft bodies. |
+| `sizesBuffer` | `GPUBuffer \| undefined` | A `vec4f` per particle: radius, name, body, and its material or, less than 0, that it is out. With sizes, ropes, cloths or soft bodies, or a set of particles with a material of its own. |
 | `velocityBuffer` | `GPUBuffer \| undefined` | A `vec4f` per particle: the velocity in xyz, in m/s. |
 | `registerBuffer` | `GPUBuffer \| undefined` | A `u32` per name: the row that particle is in now. With springs. |
 

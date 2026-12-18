@@ -4,8 +4,8 @@ group: Rigid body shapes
 order: 1
 ---
 
-A box is a crate, a brick, a table top: six flat faces, square corners. It is the first shape a
-rigid body had, and the one that stacks best.
+A box is a crate, a brick, a table top: six flat faces, square corners. Of the shapes a
+[rigid body](./rigid-bodies.md) can have, it is the one that stacks best.
 
 ## Giving one
 
@@ -44,7 +44,7 @@ a crate stays put on a slope its friction can hold.
 ## Walls, balls, capsules, particles
 
 - **A wall or the ground**: each of its 8 corners within 10 cm of the plane, or that will be within
-  the step, is a point of contact: the 4 under it when it lies flat, all 8 if it is thinner than
+  the [step](./a-step.md), is a point of contact: the 4 under it when it lies flat, all 8 if it is thinner than
   10 cm.
 - **A ball or a capsule**: see [balls](./shape-ball.md) and [capsules](./shape-capsule.md); the
   point of the box nearest the other's core.

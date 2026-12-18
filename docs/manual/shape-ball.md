@@ -5,6 +5,7 @@ order: 2
 ---
 
 A ball is round all over: it rolls whichever way it is pushed, and touches anything at one point.
+It is one of the shapes a [rigid body](./rigid-bodies.md) can have.
 
 ## Giving one
 
@@ -36,7 +37,7 @@ finds the contacts of both.
 ![Two balls along the line between their centers; a box at its point nearest the ball's center; the ground under the center, as the ball rolls](./figures/ball-contacts.svg)
 
 A ball has one point of contact with each thing it touches. The direction toward the other is found
-once a step, and the point is put a radius out along it each time the contact is used, whatever way
+once a [step](./a-step.md), and the point is put a radius out along it each time the contact is used, whatever way
 the ball has turned: not kept on the ball. So a ball that rolls is held at the point under it, not
 at one that has turned away.
 

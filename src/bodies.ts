@@ -81,7 +81,7 @@ export const BODY_WGSL = /* wgsl */ `struct Body {
   moved: f32, // the engine's
   half: vec3f, // its half sizes, in meters
   asleep: f32, // 0 awake; 1 or 2 asleep
-  shape: f32, // 0 a box, 1 a ball, 2 a capsule; 3 or more a convex hull or a body of several parts
+  shape: f32, // 0 a box, 1 a ball, 2 a capsule; 3 or more a convex hull; below 0 a body of several parts
   row: f32, // its material, as the engine numbers it
   kinematic: f32, // 1 for a kinematic body
   gravityScale: f32, // what gravity is multiplied by for this body

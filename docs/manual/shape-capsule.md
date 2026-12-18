@@ -5,8 +5,8 @@ order: 3
 ---
 
 A capsule is a pill: a cylinder with half a ball at each end. It stands for what is long and round,
-a log, a bottle, a limb, and it rolls about its length as a ball rolls. It is the third shape of a
-rigid body, after the [box](./shape-box.md) and the [ball](./shape-ball.md), from 0.2.1
+a log, a bottle, a limb, and it rolls about its length as a ball rolls. It is one of the shapes a
+[rigid body](./rigid-bodies.md) can have. From 0.2.1
 ([decision 092](../decisions/092-a-capsule-as-three-js-draws-it.md)).
 
 ## Giving one
@@ -47,8 +47,8 @@ Two of them touch where their cores pass nearest, if those two points are nearer
 the two radii; the contact is a radius out from each core, along the line between them. Against a
 box, the engine looks for the point of the core that goes deepest into the box, or comes nearest
 it. The distance from a box along a straight line falls, then rises, so it narrows a range along
-the core, keeping each time the part where the distance is smaller, 24 times: every thread of the
-GPU does the same work. Against a wall, each end of the core.
+the core, keeping each time the part where the distance is smaller, 24 times. Always 24, so that
+every thread of the GPU does the same work. Against a wall, each end of the core.
 
 ## One contact, or two
 
@@ -64,8 +64,8 @@ the middle would let it rock, as a plank on a stone. So a capsule gets two:
 ![A capsule lying on a crate, half past its edge: a contact at its end, and one at the edge](./figures/capsule-on-face.svg)
 
 A capsule that leans touches with one end only: the other is dropped once it is more than 10 cm
-away, the margin within which every contact is made. In the
-tests of [chapter 132](../logbook/132-capsules.md), a capsule dropped flat rested at its radius to
+away, the margin within which every contact is made. In tests told in the logbook
+([chapter 132](../logbook/132-capsules.md)), a capsule dropped flat rested at its radius to
 the tenth of a millimeter, one with its middle over the crate stayed and one past the edge fell off,
 and in piles of 400 balls, capsules and crates the deepest overlap was 1.6 mm.
 
@@ -95,6 +95,6 @@ the length, the radius ([what a renderer reads](./drawing.md#rigid-bodies)).
 
 ## Limits
 
-- The contacts of a capsule are measured in the scenes of chapter 132, not proven for every case.
-- Cylinders and cones are made as [convex hulls](./shape-hull.md), from 0.21.0
+- The contacts of a capsule were measured in a few test scenes, above, not proven for every case.
+- Cylinders and cones are made as [convex hulls](./shape-hull.md)
   ([decision 091](../decisions/091-the-order-of-new-shapes.md)).

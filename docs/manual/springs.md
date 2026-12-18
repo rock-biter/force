@@ -24,9 +24,9 @@ their rows: see the register, below.
 
 *Give* says how soft a spring is, in millimeters per newton: with 1 mm/N, a pull of 10 N stretches
 it by 1 cm. 0, the default, is a rod. In the code it is the *compliance*, 1 / stiffness, in meters
-per newton. It is divided by the square of the substep, as XPBD does, so that the same number means
+per newton. It is divided by the square of the [substep](./a-step.md#substeps), as XPBD does, so that the same number means
 the same spring whatever the substeps. And each spring keeps a running total of what it has asked
-for in the substep: without it, every extra pass takes back a share of what is left, and enough
+for in the substep: without it, every extra [pass](#passes-over-the-springs) takes back a share of what is left, and enough
 passes turn any spring into a rod. With it, a weight that should stretch a spring by 4.91%
 stretched it by 4.91% with 3 passes and with 30 ([decision 039](../decisions/039-a-running-total-for-each-spring.md)).
 
@@ -43,7 +43,8 @@ the drag, on every particle, in 1 / s: `world.particles.set({ drag: 0.5 })`
 The GPU solves a spring with one thread, which reads its two ends and writes them back in place.
 If two threads of one launch wrote the same particle, one of the two moves would be lost, and
 nothing would report it. So the springs are sorted into *groups* where no two springs share a
-particle, and each group is a launch of its own, one after the other
+particle, and each group is a launch of its own (one run of the compute shader over the group),
+one after the other
 ([decision 037](../decisions/037-springs-one-by-one-in-groups.md)).
 
 ![A rope in 2 groups, every other spring; group 0 of a cloth, the links along a row that start at an even column](./figures/spring-groups.svg)
@@ -56,7 +57,7 @@ particle, and each group is a launch of its own, one after the other
   neither of its ends already is. The ties come in groups after those of the things. The world
   makes room for 12 groups, or more when the springs need more.
 
-Why springs one by one in groups, and not each particle averaging what its springs ask? In a script,
+Why springs one by one in groups, and not each particle averaging what its springs ask? In a test script,
 rods on a cloth with 8 links stretched 0.1% one by one and 3.1% averaged; the average needed about
 30 passes to do what one by one does with 6.
 
@@ -83,6 +84,9 @@ contacts push the particles, and can stretch the springs again.
 
 ## Ropes, cloths, soft bodies and ties
 
+How each is made, held and grabbed is in [ropes, cloths and soft bodies](./ropes-and-cloths.md);
+here, how their springs are laid out.
+
 - `new Rope({ from, to })`, or a `length` or a number of `particles`: particles one diameter apart.
   `pinStart()`, `pinEnd()` and `pin(k)` hold particles where they start.
 - `new Cloth({ columns, rows, links })`: laid out as a `PlaneGeometry`. With 4 links, each particle
@@ -104,9 +108,8 @@ A held particle stays where it starts: a shape is given at the start, not pulled
 
 A pass corrects each spring from where its two ends are, and the correction reaches only the
 springs next to it. The pull of a held end reaches the middle of a long rope only after many
-passes, and under a load the rope stretches in the meantime. In the net of ropes of
-[chapter 129](../logbook/129-a-sack-of-ropes.md), ropes of 61 particles of 1 kg held up balls of
-72 kg. With 3 substeps and 10 passes, rods that should not stretch at all ended with the edges of
+passes, and under a load the rope stretches in the meantime. In a test, a net of ropes of 61
+particles of 1 kg held up 12 balls of 72 kg ([chapter 129](../logbook/129-a-sack-of-ropes.md)). With 3 substeps and 10 passes, rods that should not stretch at all ended with the edges of
 the net 12% longer, and the most stretched spring 43% longer. Where they stretch, the holes open:
 
 | Substeps | Passes | Give (mm/N) | Balls on the floor, of 12 |
@@ -119,4 +122,4 @@ the net 12% longer, and the most stretched spring 43% longer. Where they stretch
 
 More passes or more substeps make ropes stiffer, and both cost time. The contacts that come after
 the springs stretch them again too: that is our guess for why 8 passes in place of 4 did not keep a
-falling curtain from crossing itself ([decision 043](../decisions/043-three-substeps-for-cloths.md)).
+cloth hung as a curtain, falling, from crossing itself ([decision 043](../decisions/043-three-substeps-for-cloths.md)).

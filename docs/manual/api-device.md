@@ -1,7 +1,7 @@
 ---
 title: Device
 group: API
-order: 10
+order: 11
 ---
 
 Everything a world does on the GPU, it does through a WebGPU *device*: the handle that buffers and

@@ -171,10 +171,13 @@ function bodiesDrawer(
     { shape: SHAPE_BALL, mesh: round(device) },
     { shape: SHAPE_CAPSULE, mesh: round(device, 2) },
     // a hull is drawn as it collides, where a row says the number the world gave it
-    ...hulls.map((hull) => ({
-      shape: world.shapeOf(hull) ?? Number.NaN, // no body of the world has it: nothing is drawn
-      mesh: flat(device, hull.positions, hull.indices),
-    })),
+    // (a hull no body of the world has gets no number, and is left out)
+    ...hulls.flatMap((hull) => {
+      const shape = world.shapeOf(hull)
+      return shape === undefined
+        ? []
+        : [{ shape, mesh: flat(device, hull.positions, hull.indices) }]
+    }),
   ].map(({ shape, mesh }) => ({
     mesh,
     pipeline: device.createRenderPipeline({

@@ -5,16 +5,19 @@ order: 2
 ---
 
 three.js's `WebGPURenderer` can draw what FORCE simulates straight from the world's GPU buffers: the
-positions stay on the GPU, and a vertex shader written in TSL reads them where the world wrote
-them. This page has the pieces, then a complete program to copy. The code is for three.js r187,
+positions stay on the GPU, and a vertex shader reads them where the world wrote them. The shader is
+written in TSL, the *three.js shading language*: shader code written as JavaScript calls
+(`positionGeometry.add(center)`), which three.js turns into WGSL or GLSL, as node materials do. This page has the pieces, then a complete program to copy. The code is for three.js r187,
 the version the demos are made with.
 
-[A first world](../../examples/docs/live/first-world/ "live")
+[Particles, bodies of three shapes and a cloth, drawn with this page's code](../../examples/docs/live/render-threejs/ "live")
 
 ## The same device
 
 Install three.js next to FORCE, and make the renderer on the world's device, so that both use the
-same GPU memory ([what a renderer reads](./drawing.md) says why):
+same GPU memory ([what a renderer reads](./drawing.md) says why). `requestGPUDevice` asks the
+browser for the GPU, and throws `WebGPUUnavailableError` where there is no WebGPU
+([Device](./api-device.md)):
 
 ```sh
 npm install force-gpu three
@@ -32,7 +35,11 @@ await renderer.init()
 
 ## Reading a buffer three.js did not make
 
-three.js r187 has no public way to read a GPU buffer it did not create. This function puts the
+The world keeps the particles in a *storage buffer*: a block of GPU memory that a shader reads as
+an array, by any index, unlike a vertex attribute, which gives each vertex only its own value.
+three.js wraps such a buffer in a `StorageBufferAttribute`, and TSL's `storage()` reads it in a
+shader. But three.js makes the buffer itself, and r187 has no public way to read a GPU buffer it
+did not create. This function puts the
 world's buffer in three.js's private map of buffers, as if three.js had made it
 ([decision 012](../decisions/012-renderers-read-the-gpu-buffer.md)). It is one line, and a later
 three.js may break it. Wrap the buffer in a `StorageInstancedBufferAttribute` (read once per
@@ -88,6 +95,7 @@ import {
   PerspectiveCamera,
   Scene,
   SphereGeometry,
+  type StorageBufferAttribute,
   StorageInstancedBufferAttribute,
   WebGPURenderer,
 } from 'three/webgpu'
@@ -178,7 +186,7 @@ function particlesMesh(renderer: WebGPURenderer, world: World, radius: number): 
  */
 function useExternalBuffer(
   renderer: WebGPURenderer,
-  attribute: StorageInstancedBufferAttribute,
+  attribute: StorageBufferAttribute | StorageInstancedBufferAttribute,
   buffer: GPUBuffer,
 ): void {
   const backend = renderer.backend as unknown as { get(object: object): { buffer?: GPUBuffer } }
@@ -201,7 +209,7 @@ scaled to nothing. The boxes alone:
 
 ```ts
 import { BODY_FLOATS, type World } from 'force-gpu'
-import { cross, instanceIndex, positionGeometry, storage } from 'three/tsl'
+import { abs, cross, instanceIndex, min, positionGeometry, storage } from 'three/tsl'
 import {
   BoxGeometry,
   InstancedMesh,
@@ -221,7 +229,8 @@ function boxesMesh(renderer: WebGPURenderer, world: World): InstancedMesh {
   const center = data.element(first).xyz
   const turn = data.element(first.add(1))
   const half = data.element(first.add(4)).xyz
-  const box = data.element(first.add(5)).x.oneMinus() // 1 for a box, 0 for a ball
+  const shape = data.element(first.add(5)).x // 0 a box, 1 a ball, 2 a capsule, 3 or more a hull…
+  const box = min(abs(shape), 1).oneMinus() // 1 for a box, 0 for any other shape
   // a corner of the box of side 2, made the size of the body, then turned by the quaternion:
   // v + 2 q × (q × v + w v)
   const v = positionGeometry.mul(half).mul(box)
@@ -235,8 +244,8 @@ function boxesMesh(renderer: WebGPURenderer, world: World): InstancedMesh {
 ```
 
 `flatShading` lets three.js work out each face's normal from the moved corners, so the light
-follows the turn. The balls are the same with a `SphereGeometry(1)`, and a body of shape 1 in
-place of `box`; `examples/kit/bodies-view.ts` turns the normals by the quaternion instead, which a
+follows the turn. The balls are the same with a `SphereGeometry(1)`, and
+`min(abs(shape.sub(1)), 1).oneMinus()` in place of `box`: 1 for shape 1, 0 for every other; `examples/kit/bodies-view.ts` turns the normals by the quaternion instead, which a
 ball needs to look round.
 
 A capsule of radius 1 and straight part 2, `CapsuleGeometry(1, 2)`, cannot be scaled whole: its ends
@@ -296,6 +305,13 @@ function clothMesh(renderer: WebGPURenderer, world: World, cloth: Cloth): Mesh {
   return mesh
 }
 ```
+
+**With `particlesMesh` too, the cloth is hidden.** `particlesMesh` draws every particle as a
+sphere, those of the cloth too, and at the cloth's spacing the spheres cover its surface: the live
+example above shows it. Drawing only the loose particles as spheres needs the register and the
+names ([what a renderer reads](./drawing.md#names-and-the-register)), since the rows mix the
+cloth's particles with the others: this page has no recipe for it yet. In a scene with a cloth and
+no loose particles, leave `particlesMesh` out.
 
 The demos give the cloth smooth normals instead, from the four neighbours of each vertex, and a
 second light from behind: [`examples/debug/cloth.ts`](../../examples/debug/cloth.ts), class

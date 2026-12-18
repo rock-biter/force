@@ -68,11 +68,11 @@ const pass = encoder.beginComputePass()
 
 ## Where FORCE uses it
 
-The grid that finds which particles touch, in [`examples/contact-cost`](../../examples/contact-cost/grid.wgsl). On an Apple M1 it places 108 000 particles in 67 microseconds, measured by the page with [timestamp queries](./timestamp-queries.md). And the largest move since the list of neighbours was made, with `atomicMax`, so that the GPU decides by itself when to make the list again ([decision 016](../decisions/016-a-list-made-when-needed.md)).
+The grid that finds which particles touch, in [`examples/contact-cost`](../../examples/contact-cost/grid.wgsl). On an Apple M1 it placed 108 000 particles in 67 microseconds, measured with [timestamp queries](./timestamp-queries.md) by an earlier version of the page ([chapter 030](../logbook/030-the-lazy-list.md)); the page now times whole steps, not the grid alone. The package keeps its grid another way, one long list sorted by cell, but counts the particles of each cell with the same `atomicAdd` ([book-count.wgsl](../../src/shaders/particles/book-count.wgsl)), and clears the counts at every substep ([particle-passes.ts](../../src/particle-passes.ts)). And the largest move since the list of neighbours was made, with `atomicMax`, so that the GPU decides by itself when to make the list again ([decision 016](../decisions/016-a-list-made-when-needed.md)).
 
 ## Try it
 
-The page builds each grid 21 times, to time it, and then checks the last one against the same grid worked out in JavaScript. Delete the `encoder.clearBuffer(counts)` line in its `build()` function and reload: the "same as JS" column turns to NO, because each build adds to the counts of the one before.
+The page first runs 10 steps of a small heap on the GPU and the same steps in JavaScript, and prints "The check": the largest gap between the two, and how many particles were "left out of the grid", which should be 0. In [main.ts](../../examples/contact-cost/main.ts), delete the line `encoder.clearBuffer(counts) // every step starts from empty cells`, in the `encode()` function inside `prepare()`, and reload. Each step now adds to the counts of the one before, so after a few steps every cell that holds a particle looks full: "left out" stops being 0, since that number is read straight from the counts. *Our guess, not tried:* the gap grows too, because particles left out of the grid stop being pushed apart.
 
 ## Sources
 

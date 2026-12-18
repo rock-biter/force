@@ -1,6 +1,6 @@
 # Open points
 
-*Updated December 18, 2026 · chapter 175*
+*Updated December 18, 2026 · chapter 176*
 
 Everything we left behind on the way: faults found and not understood, things asked for and not
 built, questions a decision left open. One list, so that nothing is lost between two sessions.
@@ -86,9 +86,8 @@ and never run.
 ## Rigid bodies and shapes
 
 - **Convex hulls** are built against walls, boxes and other hulls ([chapters 158](./logbook/158-a-hull-from-points.md) to [160](./logbook/160-hull-against-hull.md)).
-  [Decision 116](./decisions/116-how-a-hull-meets-things.md), how a hull's contacts are chosen, is accepted by the user, but for one
-  thing: a hull as a box against what has no pair with it yet is not a decision, and those
-  pairs are next.
+  [Decision 116](./decisions/116-how-a-hull-meets-things.md), how a hull's contacts are chosen, is accepted by the user. Every pair with a hull
+  is built since [chapter 161](./logbook/161-a-hull-against-the-rest.md).
 - **What a hull costs,** by the GPU's clock ([chapter 163](./logbook/163-where-the-time-of-a-hull-goes.md)): finding the contacts of 120 cylinders of
   16 sides takes 5.5 ms a step ([chapter 165](./logbook/165-only-the-edges-that-are-near.md)), of 120 boxes 0.4; the rest of a step is alike. Done: a capsule
   against a hull four times cheaper, pairs with a hull gathered. Inside a pair ([chapter 164](./logbook/164-inside-a-pair.md)): pairs of edges more than half, cutting
@@ -113,9 +112,9 @@ and never run.
   move at a few cm/s after 20 s; up to 32 cylinders sleep ([chapter 160](./logbook/160-hull-against-hull.md)).
 - **Chrome lets a function hold more than 8192 bytes of variables, Safari does not:** a shader
   with large arrays is to be opened in Safari before anything is built on it.
-  Then compounds and meshes that do not move ([decision 091](./decisions/091-the-order-of-new-shapes.md)); meshes to study together first.
+- **Meshes that do not move,** the next shape of [decision 091](./decisions/091-the-order-of-new-shapes.md), compounds being built: to study together first.
 - **Shapes as classes:** `Box`, `Sphere`, `Capsule`, asked by the user.
-- **Joints:** ragdolls, bodies of several parts. Last on the road.
+- **Joints:** ragdolls, doors, chains of bodies. Last on the road.
 - **The hand that grabs:** several hands, a hand on rigid bodies ([decision 093](./decisions/093-a-hand-that-grabs-a-cloth.md)).
 - **Kinematic bodies** among particles, and that turn ([decision 069](./decisions/069-three-kinds-of-bodies.md)).
 - **A body that grows is another body to its contacts:** they start again soft, as for a body made
@@ -128,11 +127,6 @@ and never run.
 
 ## World, walls, gravity
 
-- **A ground with hills:** asked by the user, December 15, 2026, ahead of the order of
-  [decision 091](./decisions/091-the-order-of-new-shapes.md). Studied in [chapter 145](./logbook/145-a-ground-with-hills.md), decided in [104](./decisions/104-a-ground-with-hills-as-a-grid-of-heights.md), [105](./decisions/105-heights-in-a-texture.md) and
-  [106](./decisions/106-how-things-meet-a-ground-with-hills.md). Built for particles, ropes, cloths and soft bodies ([chapter 146](./logbook/146-sand-on-hills.md)), for rigid
-  balls and capsules ([chapter 147](./logbook/147-a-ball-down-a-hill.md)) and for boxes ([chapter 148](./logbook/148-a-crate-on-a-ridge.md)); its heights, its grid
-  and its size can change while the world runs ([chapter 149](./logbook/149-a-ground-given-again.md)).
 - **A box on a ground with hills:** an edge of it across a ridge is pushed by its nearest face,
   not along the way between the two edges; ridges are tried under 8 squares each way at most.
 - **A crate slides 6% farther than its friction asks** on a slope of 20°, 3.20 m in 2 s for
@@ -153,8 +147,9 @@ and never run.
   moved at every frame by a noise; very large places, as a ground in chunks, or one that moves
   with what is looked at, its texture written again. A shader
   that writes the heights is built ([chapter 150](./logbook/150-a-ground-that-waves.md)), and a ground that moves carries the rigid
-  bodies on it ([chapter 151](./logbook/151-a-ground-that-carries.md)). What is still missing: a shader that reads what it wrote, or a
-  part of the grid given alone, to dig; the same function for the shader that draws.
+  bodies on it ([chapter 151](./logbook/151-a-ground-that-carries.md)); passes of one's own read what they wrote a step before and dig
+  ([chapters 152](./logbook/152-passes-of-ones-own.md) to [155](./logbook/155-one-way-to-write-the-ground.md)). What is still missing: a part of the grid given alone, as
+  numbers; the same function for the shader that draws.
 - **Particles on a ground that moves** follow it within 2 to 8 mm, with a speed 5% short: they
   are not given how far it goes. **A ground that moves sideways,** as a belt: not built.
 - **A step in which passes of one's own write the ground wakes every rigid body,** also those
@@ -170,19 +165,25 @@ and never run.
 - **A ball or a capsule wider than about two squares of the ground** is tried against 6 squares
   each way, a box against the ridges of 8: past that a bump can be missed, and nothing refuses
   it.
-- **A ground is centered on the origin,** one for a world, and cannot be taken away.
-- **A ground** not at y = 0, not level; changed while the world runs ([decision 079](./decisions/079-a-ground-one-adds.md)).
+- **A ground is centered on the origin,** one for a world, and cannot be taken away ([decision 079](./decisions/079-a-ground-one-adds.md)).
 - **Walls:** more than 6, that move, that carry what lies on them ([decisions 084](./decisions/084-walls-as-things-met-by-bodies-and-particles.md), [085](./decisions/085-a-wall-travels-where-it-is-told.md)).
 - **Gravity:** toward a plane, by other rules; sleep when it changes ([decision 078](./decisions/078-gravity-as-sources-that-add-up.md)). The user has an idea of how a scene says its gravity, not yet told.
 - **Whether the low-level exports stay public** ([decisions 071](./decisions/071-a-world-for-the-bodies.md), [076](./decisions/076-one-world.md)).
 
 ## Around the engine
 
-- **Hulls and bodies of several parts on a phone:** the user opened the website as put online after chapter 170 on the phone, December 17, 2026: "it works". Not timed there, and the cure of chapter 171 is not yet online.
+- **Hulls and bodies of several parts on a phone:** the user opened the website as put online after chapter 170 on the phone, December 17, 2026: "it works". Not timed there; the cure of chapter 171 went online with 0.21.0, and was not opened on the phone.
 - **Safari and a phone:** the ground with hills is checked on both: every scene of chapters 146 to 149 in Safari on the Mac, and the demo of the hills, with its image loaded as ground, on the user's iPhone (December 15, 2026: "it all runs"). The demos of the waves and of the ground that gives way too, after the site was published with chapters 150 to 154 (December 15, 2026: "it all runs"). Not timed there. The steps before those, 143 and 144, were not opened on a phone.
 - **A new series of benchmarks,** with the limits of each device; one day, side by side with three-avbd on the same demos.
 - **The manual:** the pages on drawing with other renderers are all written, PixiJS 3D the last ([chapter 175](./logbook/175-a-copy-that-stays-on-the-gpu.md)): it reads a copy of the world's rows made on the GPU at every frame, not timed, through one field `@pixi/3d` 0.1.0 marks as internal; to ask its authors whether a batch could take a buffer from outside; not tried with it: the device given to PixiJS, shadows, ropes and cloths as surfaces, compounds. Those for WebGPU with no library, Babylon.js and vgpu ([chapter 172](./logbook/172-three-other-renderers.md)) and for TypeGPU ([chapter 174](./logbook/174-shaders-in-typescript.md)) are written: each longer than the page of three.js; none opened on a phone; ropes, hulls and compounds not drawn with Babylon.js or vgpu, ropes and cloths not with TypeGPU, compounds with none; with TypeGPU, `tsover`, its TypeScript with `*` between vectors, is not tried; the live examples have no picture.
 - **What renderers asked of the engine:** three things are built ([chapter 173](./logbook/173-a-struct-a-label-a-buffer-that-lasts.md), [decision 120](./decisions/120-what-a-renderer-is-given.md)). Left: the buffers of the particles are still destroyed at once by `clear()`; `world.bodyBuffer` throws before `init` where `world.particles.buffer` is undefined; triangles for a compound, as a hull has; what the world needs of a device as a constant; the page of Babylon.js still counts the offsets of a row by hand. From TypeGPU ([chapter 174](./logbook/174-shaders-in-typescript.md)): the row of a body as data too, names, types and offsets, since a library that wants a schema cannot use `BODY_WGSL` and types the 13 fields again; `SHAPE_HULL` is not exported by the package, where the three other shapes are.
+- **From reading the manual against the code** ([chapter 176](./logbook/176-the-manual-read-by-a-stranger.md)): the cloth recipes of the pages for WebGPU,
+  Babylon.js and vgpu never run; drawing only the loose particles as spheres, next to a cloth
+  drawn as a surface, has no recipe (the spheres hide the cloth); `HullFace` and `HullEdge` are
+  exported but type fields that are internal, to keep or take out; `test/tshirt-convert.test.ts`
+  timed out at 5 s twice in a full `npm test` on December 18, and passed alone; the study route
+  of `docs/README.md` leaves items 3 and 4 unchecked, though chapters studied engines and web
+  projects; whether the Mac of the measures is named rightly as "a Mac with an Apple M1".
 - **WebGPU mini guides** for what the page with no library uses for the first time: the render pipeline, the depth texture, the canvas context, vertex buffers, constants given to a pipeline. Not written.
 - **A block of particles that flies up:** layers of the block of the first program of the manual rose to 4.7 m in the first second, read from the buffer by an agent ([chapter 172](./logbook/172-three-other-renderers.md)). *(not run again)*
 - **Renderers:** helpers for three.js, as a second package or as examples ([decision 072](./decisions/072-no-three-js-where-we-simulate.md)); a pull request to three.js for buffers it did not make ([decision 012](./decisions/012-renderers-read-the-gpu-buffer.md)).
@@ -191,6 +192,10 @@ and never run.
 
 ## Closed
 
+- **December 18, 2026, [chapter 176](./logbook/176-the-manual-read-by-a-stranger.md).** The manual, the skill, the guides and the README
+  read against the code: the pages that had fallen behind fixed, an API page for hulls and
+  compounds, three pages on walls and the ground, ropes and cloths, materials and gravity, and a
+  live example that runs the three.js page's code.
 - **December 18, 2026, [chapter 175](./logbook/175-a-copy-that-stays-on-the-gpu.md).** A page of the manual on drawing with PixiJS 3D, the last renderer
   asked for, with an example that runs in Chrome and in Safari.
 - **December 18, 2026, [chapter 174](./logbook/174-shaders-in-typescript.md).** A page of the manual on drawing with TypeGPU, with an example that

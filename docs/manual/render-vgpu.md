@@ -231,8 +231,11 @@ sizes and its shape ([what a renderer reads](./drawing.md#rigid-bodies)). In WGS
 balls and one of capsules: a mesh of half size 1 is scaled by the half sizes, turned by the
 quaternion and moved to the center, and a body of another shape is scaled to nothing. Which shape a
 draw is for is a constant written into its shader. WGSL has a kind of constant given when the
-pipeline is made, `override`, and vgpu fills it with `constants`: Safari 26.3 refuses the pipeline
-when only the vertex shader uses it, so it is not used here.
+pipeline is made, `override`, and vgpu fills it with `constants`. Through vgpu, Safari 26.3
+refused the pipeline when only the vertex shader used it ("Fragment library could not be created"),
+so it is not used here. Safari is not against such a constant itself: the
+[WebGPU page](./render-webgpu.md#rigid-bodies) gives one to its vertex shader alone, and runs there.
+Why it fails through vgpu we did not find.
 
 ```ts
 import { prepareShader } from '@vgpu/wgsl/prepare'

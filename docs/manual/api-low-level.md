@@ -1,7 +1,7 @@
 ---
 title: Low-level exports
 group: API
-order: 11
+order: 12
 ---
 
 > **These are the engine's inside.** The package exports them because some demos and lab pages
@@ -26,6 +26,7 @@ directly, with no world around them.
 | `Bodies` | The table of the bodies on the CPU: a row of `BODY_FLOATS` numbers for each, holes where bodies left, and the rows to write on the GPU before the next steps. No GPU. |
 | `writeBody(row, options)` | Writes one body, as `BodyOptions` say it, in a row of 24 numbers as the GPU holds it. Throws `RangeError` as `new Body` does. |
 | `pairTable(materials, mix, pairs)` | The friction and the bounce of every two materials, as the shaders read them: four numbers for the rows a and b, at a × `MATERIALS` + b. Throws `RangeError` if the rule gives a number that cannot be. No GPU. |
+| `makeGroundTextures(device, columns, rows)` | Makes the textures of a ground with hills on the GPU, with nothing in them yet; returns `GroundTextures`, which also writes heights into them. A world makes its own: `ground.compute` gives yours the textures, as a [`GroundStep`](./api-walls.md#passes-of-your-own). |
 | `gravityTable(gravity)` | A gravity as the shaders read it: how many sources, and 8 numbers for each of the 8 places. Throws `RangeError` for a gravity that cannot be. |
 
 ## Numbers
@@ -34,7 +35,7 @@ directly, with no world around them.
 | --- | --- | --- |
 | `BODY_FLOATS` | 24 | Numbers in a row of the body buffer: six `vec4f`, 96 bytes. A renderer needs it: see [What a renderer reads](./drawing.md#rigid-bodies). |
 | `BODY_WGSL` | a string | From 0.21.1. A row of the body buffer as a WGSL `struct Body`, for the shader of who draws: see [What a renderer reads](./drawing.md#rigid-bodies). |
-| `SHAPE_BOX`, `SHAPE_BALL`, `SHAPE_CAPSULE` | 0, 1, 2 | The shape of a body, as its row says it. The capsule from 0.2.1. |
+| `SHAPE_BOX`, `SHAPE_BALL`, `SHAPE_CAPSULE` | 0, 1, 2 | The shape of a body, as its row says it. The capsule from 0.2.1. A hull is 3 or more, a compound below 0, one number each: [`world.shapeOf`](./api-world.md#properties) gives it. |
 | `WALLS` | 6 | Walls a world can have, the ground among them. |
 | `MATERIALS` | 32 | Materials a world can have, its own among them. |
 | `LINKS` | 20 | Neighbours a body can have, in passes made with the default: `makeBodyPasses({ neighbours })` takes another number from 0.21.0, and the passes say it in `neighbours` and `slots`. |
@@ -55,6 +56,9 @@ directly, with no world around them.
 | `Link` | one spring as the passes take it: two particle names, its group, its rest length, whether it resists folding, its compliance in m/N, its damping |
 | `ParticleNet` | a cloth as a sheet, for the trial of its surface |
 | `Profile` | a GPU timer and the names of the passes it times |
+| `BodyChange` | a row of `Bodies` to write on the GPU before the next steps, and what changed in it |
+| `GroundOnGpu`, `GroundTextures` | a ground with hills as the passes take it: its grid and its textures |
+| `WovenThing` | `Rope \| Cloth \| SoftBody`: what a [tie](./api-soft-body.md#ties) joins |
 
 The options of these functions, and what each returned member does, are documented in the source,
 in `src/body-passes.ts`, `src/particle-pipelines.ts`, `src/particle-passes.ts` and `src/bodies.ts`.

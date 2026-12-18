@@ -182,6 +182,7 @@ This is where we tell how FORCE gets built, one step at a time. If you are new h
 | 173 | [A Struct, a Label, a Buffer That Lasts](./logbook/173-a-struct-a-label-a-buffer-that-lasts.md) | What the three renderers asked of the engine, built: the row of a body as WGSL text, `BODY_WGSL`, a label on every buffer of the world, and a buffer of the bodies that lasts until `init` has made its replacement |
 | 174 | [Shaders in TypeScript](./logbook/174-shaders-in-typescript.md) | The manual says how to draw a world with TypeGPU, where a shader is a function of TypeScript, with an example that runs in Chrome and in Safari: the engine needed nothing new, and the row of a body, given as WGSL text, had to be typed again as a schema |
 | 175 | [A Copy That Stays on the GPU](./logbook/175-a-copy-that-stays-on-the-gpu.md) | The manual says how to draw a world with PixiJS 3D, which has no whole shader to write and reads no buffer from outside: the world's rows are copied at every frame, buffer to buffer on the GPU, into the numbers it keeps for each copy of a mesh, and a piece of shader moves the copies by them |
+| 176 | [The Manual Read by a Stranger](./logbook/176-the-manual-read-by-a-stranger.md) | The manual, the skill, the guides and the README read against the code as a stranger would: about forty places where the pages had fallen behind the engine fixed, a three.js example that runs the page's own code, and four new pages: hulls and compounds, walls and the ground, ropes and cloths, materials and gravity |
 
 ## For reference
 

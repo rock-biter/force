@@ -15,10 +15,16 @@ A GPU-first physics engine for the web, built on [WebGPU](https://www.w3.org/TR/
 npm install force-gpu
 ```
 
-```js
-import { Body, Cloth, Ground, Particles, Rope, SoftBody, World } from 'force-gpu'
+FORCE simulates and draws nothing: you fill a `World`, start it, and at every frame it moves
+everything on, on the GPU. Your renderer draws from the world's GPU buffers.
 
-// a flat ground, and particles of 10 cm
+```js
+import { Body, Cloth, Ground, Particles, requestGPUDevice, Rope, SoftBody, World } from 'force-gpu'
+
+// the GPU: give the same device to your renderer, e.g. new WebGPURenderer({ device })
+const device = await requestGPUDevice()
+
+// a flat ground, and particles of 10 cm of radius
 const world = new World({ device, ground: new Ground(), particles: { radius: 0.1 } })
 
 // a crate of 1 m, a ball that you move and nothing else does, and two particles:
@@ -51,11 +57,17 @@ world.prepare(ball)
 // all is given: the world keeps the room, compiles its shaders and starts
 await world.init()
 
-function frame(frameTime) {
-  hand.moveTo([x, y, z])
-  // seconds since the last frame: the engine runs as many fixed steps as they hold
-  world.update(frameTime)
+// at every frame, with the seconds since the last frame (not the absolute time, not milliseconds):
+// the engine runs as many fixed steps of 1/60 s as they hold, then your renderer draws
+let last
+function frame(now) {
+  const seconds = last === undefined ? 0 : (now - last) / 1000
+  last = now
+  hand.moveTo([Math.sin(now / 1000), 0.6, 0]) // the kinematic ball goes where you say
+  world.update(seconds)
+  requestAnimationFrame(frame)
 }
+requestAnimationFrame(frame)
 
 function throwBall() {
   ball.reset({ position: [0, 2, 5], velocity: [0, 3, -8] })
@@ -89,20 +101,12 @@ served from HTTPS or localhost. On TypeScript 5, also install
 
 ## Where we are
 
-*December 18, 2026.* Version 0.21.1: rigid boxes, balls, capsules and
-[convex hulls](./docs/logbook/160-hull-against-hull.md), for cylinders, cones and stones, and
-bodies of [several parts as one](./docs/logbook/169-parts-that-touch.md), a table, a cup, a hammer;
-particles, ropes, cloths and soft bodies, each with its own material; walls, and a
-[ground with hills](./docs/logbook/146-sand-on-hills.md) that can
-[change while the world runs](./docs/logbook/150-a-ground-that-waves.md). A hull or a body of
-several parts still costs a few times what a box does. Since then the manual says how to draw a
-world with [three renderers more](./docs/logbook/172-three-other-renderers.md): WebGPU with no
-library, Babylon.js and vgpu, and the package
-[gives them](./docs/logbook/173-a-struct-a-label-a-buffer-that-lasts.md) the row of a body as
-shader text; and with [TypeGPU](./docs/logbook/174-shaders-in-typescript.md), where a shader is a
-function of TypeScript, and [PixiJS 3D](./docs/logbook/175-a-copy-that-stays-on-the-gpu.md), which
-has its own lights and materials. Next: meshes that do not move. What else is open is in
-[one list](./docs/open-points.md), and the whole story in the [logbook](./docs/README.md).
+*December 18, 2026.* Version 0.21.1: rigid bodies of five shapes, particles, ropes, cloths, soft
+bodies, walls and a ground with hills, drawn by six renderers. The last step
+[read the whole manual against the code](./docs/logbook/176-the-manual-read-by-a-stranger.md), as
+someone new to FORCE would, and fixed where it had fallen behind. Next: meshes that do not move.
+What else is open is in [one list](./docs/open-points.md), and the whole story in the
+[logbook](./docs/README.md).
 
 ## Development
 

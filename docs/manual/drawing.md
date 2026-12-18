@@ -31,16 +31,28 @@ const world = new World({ device /* , … */ })
 // then the renderer, on `device`: three.js takes it as new WebGPURenderer({ device })
 ```
 
-One device has one queue, and the GPU runs what it is sent in that order. The steps that
-`world.update` sends run before the render that follows reads their results: there is nothing to
-wait for.
+## At every frame
+
+Two calls, in this order: `world.update(seconds)`, with the seconds since the last frame, then your
+renderer draws. Nothing to copy, nothing to wait for: one device has one queue, and the GPU runs
+what it is sent in that order, so the steps that `update` sends run before the render that
+follows reads their results.
+
+```ts
+world.update(seconds) // sends the steps to the GPU, and returns at once
+renderer.render(scene, camera) // reads the buffers the steps wrote
+```
+
+The vertex shader of each mesh reads the world's buffers: for each copy of a sphere, the center of
+its particle; for each copy of a box, the position, turn and sizes of its body. The pages of each
+library show how.
 
 ## The buffers
 
 | Buffer | Exists | One row | Rows to draw |
 | --- | --- | --- | --- |
 | `world.particles.buffer` | in a world started with particles | `vec4f`: the center in xyz, in meters; 1 / mass in w, in 1/kg, 0 for a particle held still | the first `world.particles.count` |
-| `world.particles.sizesBuffer` | with `particles: { sizes: true }`, or a rope, a cloth or a soft body | `vec4f`: radius, name, body, out (below) | the same rows |
+| `world.particles.sizesBuffer` | with `particles: { sizes: true }`, a rope, a cloth or a soft body, or a set of particles given a material of its own | `vec4f`: radius, name, body, out (below) | the same rows |
 | `world.particles.velocityBuffer` | with particles | `vec4f`: the velocity in xyz, in m/s | the same rows |
 | `world.particles.registerBuffer` | with springs: a rope, a cloth, a soft body with springs, a tie | `u32`: for each name, the row its particle is in now | one per name |
 | `world.bodyBuffer` | after `init` | six `vec4f`, 96 bytes (below) | the first `world.bodyCount` |
@@ -79,7 +91,7 @@ positions. Its name says sizes, but it holds more:
 | z | the body: 0 for a loose particle; 1 for one of the first rope, cloth or soft body added, 2 for the second, and so on |
 | w | 0 or more for a particle that is in the world now: the number of its [material](./api-material.md). Less than 0 for one that is not (before 0.2.2: 0 in the world, 1 out of it) |
 
-Without sizes, ropes, cloths or soft bodies it does not exist, and every particle has the radius the world was
+Without sizes, ropes, cloths, soft bodies or a set of particles with a material of its own it does not exist, and every particle has the radius the world was
 made with.
 
 ### Names and the register
@@ -119,13 +131,13 @@ yours to use yet.
 | 4 | 16–18 | half its sizes, in meters; a ball has its radius three times; a capsule those of the box around it, its radius, its radius plus half its length, its radius; a hull those of the box around it, from its center of mass |
 | | 19 | 0 awake; 1 or 2 asleep |
 | 5 | 20 | its shape: 0 a box (`SHAPE_BOX`), 1 a ball (`SHAPE_BALL`), 2 a capsule (`SHAPE_CAPSULE`, from 0.2.1); 3 or more a [convex hull](./shape-hull.md#drawing), from 0.21.0, each hull with a number of its own that `world.shapeOf(hull)` gives; below 0 a [body of several parts](./shape-compound.md#drawing), `world.shapeOf(compound)` |
-| | 21 | not used yet |
+| | 21 | the engine's: the row of its [material](./api-material.md) in the world's table |
 | | 22 | 1 for a kinematic body |
 | | 23 | its gravity scale |
 
 For a shader in WGSL the package gives the row as a struct, in text, from 0.21.1: `BODY_WGSL`,
 with the fields `position`, `mass`, `turn`, `velocity`, `spin`, `half`, `asleep`, `shape`,
-`kinematic` and `gravityScale`, and three of the engine's own.
+`kinematic` and `gravityScale`, and three of the engine's own: `fall`, `moved` and `row`.
 
 ```ts
 import { BODY_WGSL } from 'force-gpu'
@@ -163,7 +175,8 @@ A rope, a cloth or a soft body is drawn through the register: particle `i` of it
 - **A net or a soft body** of your own: you know which particles each line or triangle joins, since
   you gave them.
 
-With three.js: [ropes and cloths](./render-threejs.md#ropes-and-cloths).
+With three.js: [ropes and cloths](./render-threejs.md#ropes-and-cloths). How they are made:
+[ropes, cloths and soft bodies](./ropes-and-cloths.md).
 
 ## When a buffer is replaced
 

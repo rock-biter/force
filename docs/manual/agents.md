@@ -17,10 +17,12 @@ The npm package carries it too, from 0.2.1.
 
 - The shape of every program: a device, a world, things added, `await world.init()`,
   `world.update(seconds)` at every frame.
-- The ten rules that most often break a scene: one device for the world and the renderer; fill,
-  then start; what can enter after the start; the radius that belongs to a world; units and the
-  layout of the data; walls that never move; held particles that stay where they start; what
-  `give` and `damping` mean; kinematic bodies.
+- The rules that most often break a scene: one device for the world and the renderer; fill, then
+  start; what can enter after the start; the radius that belongs to a world; units and the layout
+  of the data; hulls and compounds given before the start; held particles that stay where they
+  start.
+- A section for each kind of thing: rigid bodies and their shapes, walls and the ground with
+  hills, particles, ropes, cloths and soft bodies, materials and gravity.
 - How to draw from the GPU buffers with three.js, and the layout of a rigid body in its buffer.
 - What to change when a scene looks wrong.
 - The API at a glance, and where the full manual is.

@@ -19,7 +19,7 @@ In three.js with WebGL, `renderer.readRenderTargetPixels()` reads pixels back an
 
 ## The code
 
-`readPositions()`, from FORCE's `World`. `this.positions` is the buffer the shader writes, created with `STORAGE` and `COPY_SRC`, "can be copied from". `size` is its length in bytes:
+`readPositions()`, from the early study version of FORCE's `World`. `this.positions` is the buffer the shader writes, created with `STORAGE` and `COPY_SRC`, "can be copied from". `size` is its length in bytes:
 
 ```ts
 const readback = this.device.createBuffer({
@@ -67,7 +67,7 @@ So the wait is short here. What it costs is the `await`: the function that needs
 
 ## Where FORCE uses it
 
-Only for checks. [`World.readPositions()`](../../examples/first-world/world.ts) feeds [falling-particles](../../examples/falling-particles/main.ts), the example that prints numbers. Drawing never reads back: the debug viewer draws straight from the buffer on the GPU ([decision 012](../decisions/012-renderers-read-the-gpu-buffer.md)). Whether the engine will need a readback at every step of the simulation is an open question, told in [chapter 021](../logbook/021-a-short-trip.md) of the logbook.
+Rarely. The package's [`World`](../../src/world.ts) reads back for a grab, for example: `world.grab()` is async because it copies the particles into a `MAP_READ` buffer to find the one a ray meets. The early study [`World.readPositions()`](../../examples/first-world/world.ts) feeds [falling-particles](../../examples/falling-particles/main.ts), the example that prints numbers. Drawing never reads back: the debug viewer draws straight from the buffer on the GPU ([decision 012](../decisions/012-renderers-read-the-gpu-buffer.md)). Whether the engine will need a readback at every step of the simulation is an open question, told in [chapter 021](../logbook/021-a-short-trip.md) of the logbook.
 
 ## Try it
 

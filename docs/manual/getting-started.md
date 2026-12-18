@@ -113,14 +113,29 @@ await world.init()
 ```
 
 `init` is where the GPU comes in: the world keeps room in GPU memory for everything it was given,
-writes the particles there, and compiles the shaders it needs. It takes a moment, the first time
+writes the particles there, and compiles the shaders it needs. The *shaders* are the programs
+that move things, run on the GPU; *compiling* them turns their text into code for your graphics
+card, as three.js does with a material's shaders the first time it draws it. It takes a moment, the first time
 most of all. After it, the world can step, and `world.particles.buffer` holds the particles. What
 happens in what order is in [The life of a world](./world-lifecycle.md).
 
 ### 5. Move it on at every frame
 
+`update` takes the time that passed since the last frame, in seconds. `requestAnimationFrame` (and
+three.js's `setAnimationLoop`) gives the time since the page opened, in milliseconds: take the
+difference between two frames, and divide it by 1000.
+
 ```ts
-world.update(seconds) // the real time since the last frame, in seconds
+let last: number | undefined
+function frame(now: number) {
+  // seconds since the last frame: 0 the first time, a tenth of a second at most after a pause
+  const seconds = last === undefined ? 0 : Math.min((now - last) / 1000, 0.1)
+  last = now
+  world.update(seconds) // the world moves on
+  // … then your renderer draws: see below
+  requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
 ```
 
 The world moves in fixed steps of 1/60 s. `update` spends the time of your frame in whole steps,
@@ -137,7 +152,7 @@ FORCE draws nothing: a renderer on the same device draws from the world's buffer
 How depends on the renderer. Pick yours:
 
 - [three.js](./render-threejs.md), with `WebGPURenderer`: a complete program to copy, with this
-  very scene.
+  very scene, about 100 lines. Start here if you know three.js.
 - [WebGPU, no library](./render-webgpu.md): a render pipeline of your own, nothing to install.
 - [Babylon.js](./render-babylonjs.md), with `WebGPUEngine`.
 - [vgpu](./render-vgpu.md).
@@ -153,3 +168,5 @@ What any renderer reads, whatever the library, is in [What a renderer reads](./d
 - [World](./api-world.md): every option of a world, and every method.
 - [Body](./api-body.md), [Rope](./api-rope.md), [Cloth](./api-cloth.md): the other things a world
   holds.
+- [The life of a world](./world-lifecycle.md) and [a step](./a-step.md): how the engine works
+  inside, to know which setting to change and why.

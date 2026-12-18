@@ -90,6 +90,8 @@ the density) is not more than 0, the turn has a length of 0, or the gravity scal
 | --- | --- | --- |
 | `type` | `BodyType` | Read only. |
 | `index` | `number` | Its row in the world's body buffer while it is in a world, -1 when it is in none. Read only. A renderer finds the body there: see [What a renderer reads](./drawing.md#rigid-bodies). |
+| `shape` | `BodyShape` | Read only: the shape last given, in `new Body`, `reset` or `reshape`. |
+| `material` | `Material \| undefined` | Read only: the material it was made with, `undefined` for one that takes the world's own. |
 | `gravityScale` | `number` | Read and written. Changed while the world runs, the body goes on from where it is, and wakes if it slept. Throws `RangeError` if it is not a number. |
 
 ## Methods
@@ -123,11 +125,12 @@ body that must push things moves with `moveTo`.
 ### reset
 
 ```ts
-reset(options: Partial<Omit<BodyOptions, 'type'>>): void
+reset(options: Partial<Omit<BodyOptions, 'type' | 'material'>>): void
 ```
 
 Makes the body again, with what is given in place of what it had: where it is, how it is turned,
-its shape, its mass, its speed. It is at rest unless a `velocity` or a `spin` is given. For a body
+its shape, its mass, its speed. Not its type, nor its material: those stay as the body was made. It
+is at rest unless a `velocity` or a `spin` is given. For a body
 used again, as a ball shot a second time:
 
 ```ts
@@ -148,7 +151,10 @@ A dynamic body goes on from where it is, as fast as it went, and wakes if it sle
 follows its new volume if it was made with a `density`, and stays if it was made with a `mass`.
 What it now overlaps pushes it out over the next steps, as it does a body made inside another.
 
-Throws `RangeError` at once for a size that cannot be: the body keeps the shape it had.
+Throws `RangeError` at once for a size that cannot be: the body keeps the shape it had. Throws
+`Error` for a dynamic body in a world that runs, given a hull or a compound when the world was
+started with no body of that kind: the code that meets such a shape was not compiled. Add or
+prepare one before `init`.
 
 ## What the CPU knows of a body
 

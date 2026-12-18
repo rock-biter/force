@@ -1,14 +1,15 @@
 ---
 title: Cloth
 group: API
-order: 5
+order: 6
 ---
 
 A `Cloth` is a sheet of `columns` × `rows` particles, one diameter apart, each joined to its
 neighbours by springs. It hangs, folds over bodies and lies on the ground. It is laid out as a
 three.js `PlaneGeometry` is, so that a plane with the same number of vertices draws it
 ([decision 082](../decisions/082-a-cloth-and-a-rope-placed-like-a-mesh.md)). How springs are
-solved is in [Springs](./springs.md).
+solved is in [Springs](./springs.md). How ropes, cloths and soft bodies are made and held, from the start: [ropes, cloths and soft
+bodies](./ropes-and-cloths.md).
 
 ```ts
 import { Cloth, Ground, World } from 'force-gpu'
@@ -43,7 +44,7 @@ new Cloth(options: ClothOptions)
 | `bendGive` | `number` | mm/N | 1 | How much a link against folding gives. |
 | `damping` | `number` | | 0 | How fast a spring's own swing dies, a damping ratio: 0 never, 1 with no bounce. |
 | `mass` | `number \| (column: number, row: number) => number` | kg | 1 | The mass of every particle, or of the one in that column of that row. |
-| `thickness` | `number` | m | none | Rigid bodies and loose particles meet the cloth as a surface this thick, pushed along its normal blended over its neighbours, not as its spheres ([decision 094](../decisions/094-a-cloth-with-a-thickness.md)). As thick as its particles, no corner of a crate passes between two of them; thinner, some do. Every cloth of a world that has one has the same. From 0.2.1. |
+| `thickness` | `number` | m | none | Rigid bodies and loose particles meet the cloth as a surface this thick, pushed along its normal blended over its neighbours, not as its spheres ([decision 094](../decisions/094-a-cloth-with-a-thickness.md)). As thick as its particles, no corner of a crate passes between two of them; thinner, some do. The cloths of a world given a thickness must all have the same one: `init` throws `RangeError` otherwise. From 0.2.1. |
 | `material` | `Material` | | the particles' own | From 0.2.2. What it is made of: how much it grips where it touches another thing. See [Material](./api-material.md#particles-ropes-and-cloths). |
 
 ### Links
@@ -63,8 +64,8 @@ threads and still soft to fold: 1 mm/N by default, more for a cloth that falls i
 ### Throws
 
 At once, `RangeError` if `columns` or `rows` is not a whole number of at least 2, `links` is not 4,
-8 or 12, `give`, `bendGive` or `damping` is less than 0, or `mass` is a number that is not more
-than 0. At `world.init`, `RangeError` if `mass` is a function that gives one that is not more than
+8 or 12, `give`, `bendGive` or `damping` is less than 0, `mass` is a number that is not more
+than 0, or `thickness` is not more than 0. At `world.init`, `RangeError` if `mass` is a function that gives one that is not more than
 0: the world asks it then.
 
 ## The layout
@@ -105,8 +106,11 @@ moved, once the world runs.
 | `columns`, `rows` | `number` | As given. Read only. |
 | `count` | `number` | `columns × rows`. |
 | `first` | `number` | The name of its first particle in the world, once the world has started; -1 before. Particle `i` is name `first + i`. A plain field: do not write it. |
+| `material` | `Material \| undefined` | As given; `undefined` for one made of the particles' own. Read only. |
+| `thickness` | `number \| undefined` | As given, in meters, if any. Read only. |
 
-`weave` is public in the types, but it is the world's: it lays the particles out when the world starts.
+`weave`, which lays the particles out when the world starts, is the world's: it is not in the
+types of the package.
 
 ## In a world
 

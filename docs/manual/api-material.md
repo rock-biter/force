@@ -1,12 +1,12 @@
 ---
 title: Material
 group: API
-order: 8
+order: 9
 ---
 
-A `Material`, from 0.2.2, is what a body, a wall, the ground, or a set of particles, a rope or a
-cloth is made of, for what happens where it touches another thing: how much it grips, its *friction*, and how much it bounces, its *restitution*. A
-rubber ball and a wooden crate in the same world each behave as what they are made of.
+A `Material`, from 0.2.2, is what a body, a wall, the ground, or a set of particles, a rope, a
+cloth or a soft body is made of, for what happens where it touches another thing: how much it grips, its *friction*, and how much it bounces, its *restitution*. A
+rubber ball and a wooden crate in the same world each behave as what they are made of. Told from the start, with examples: [materials and gravity](./materials-and-gravity.md).
 
 ```ts
 import { Body, Ground, Material, World } from 'force-gpu'
@@ -151,7 +151,7 @@ materials, and are not understood yet.
   when the thing made of it is given to the world. `world.clear` counts them again from what is
   given next.
 - **A body keeps the material it was made with.** `reset` and `reshape` do not change it.
-- **A set of particles, a rope or a cloth keeps the material it was made with**, as a body does.
+- **A set of particles, a rope, a cloth or a soft body keeps the material it was made with**, as a body does.
 - How much a ball resists rolling is still one number for all, the world's `rolling`.
 
 ## Types

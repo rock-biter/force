@@ -1,13 +1,13 @@
 ---
 title: Gravity
 group: API
-order: 9
+order: 10
 ---
 
 Gravity is an option of the world. By default it is 9.81 m/s² down the Y axis, as on Earth. It can
 be any vector, the same everywhere, or a pull toward a point, a planet or a black hole, or up to 8
 of these whose pulls add up ([decision 078](../decisions/078-gravity-as-sources-that-add-up.md)).
-It pulls bodies and particles alike.
+It pulls bodies and particles alike. Told from the start, with examples: [materials and gravity](./materials-and-gravity.md).
 
 ```ts
 import { PointGravity, World } from 'force-gpu'

@@ -1,6 +1,6 @@
 # How do you give every thread the same values?
 
-*WebGPU mini guide · 5 min read · Code: [examples/net-surface](../../src/shaders/particles/round-cells-surface.wgsl) · Read first: [buffers](./buffers.md), [bind groups](./bind-groups.md)*
+*WebGPU mini guide · 5 min read · Code: [round-cells-surface.wgsl](../../src/shaders/particles/round-cells-surface.wgsl), [particle-passes.ts](../../src/particle-passes.ts) · Read first: [buffers](./buffers.md), [bind groups](./bind-groups.md)*
 
 **In short:** a compute shader runs many times at once, each run a *thread*: in a physics engine, one per particle. A *uniform buffer* is a small buffer that a shader can only read, declared `var<uniform>`: the place for the few values every thread shares, such as a friction or the planes of a floor. A *storage buffer*, `var<storage>`, is for the big arrays. A shader stage (compute, vertex or fragment: a compute shader is one stage) may read only 8 storage buffers unless the device is asked for more, and 12 uniform buffers on top of them: moving a small fixed array to a uniform frees a place.
 
@@ -24,27 +24,30 @@ The numbers are the default *limits* of a device: what every device gives withou
 
 ## The code
 
-From the shader that pushes touching particles apart in FORCE, a physics engine. Three of its uniforms, shortened: one number, one struct, and one array. The loop is from inside `main()`, where `p` and `radius` are this thread's particle; `params` is one more uniform struct, not shown.
+From the shader that pushes touching particles apart in FORCE, a physics engine. Three of its uniforms, shortened: two structs and one array. The loop is from inside `main()`, where `p` and `radius` are this thread's particle; `params` and `materials` are more uniforms, not shown.
 
 ```wgsl
+struct Rub {
+  friction: f32,
+  wallRows: u32,
+  walls: array<vec4f, 2>, // for the rounds with one material for all particles
+}
 struct Surface {
-  method: u32,
-  half: f32,  // meters: half the thickness of a cloth
-  large: f32,
-  rounded: u32,
+  half: f32,    // meters: half the thickness of a cloth
+  rounded: u32, // 1: a cloth ends with a rounded edge
 }
 
-@group(0) @binding(9) var<uniform> friction: f32;
-@group(0) @binding(12) var<uniform> surface: Surface;
 @group(0) @binding(5) var<uniform> planes: array<vec4f, 6>; // the floor and the walls
+@group(0) @binding(8) var<uniform> rubs: Rub;
+@group(0) @binding(11) var<uniform> surface: Surface;
 
 for (var k = 0u; k < params.planeCount; k++) {
   let plane = planes[k];
   let overlap = radius - (dot(p, plane.xyz) - plane.w);
 ```
 
-- `friction` is a whole buffer of 4 bytes for one `f32`. From JavaScript, where `rub` is that buffer: `device.queue.writeBuffer(rub, 0, new Float32Array([mu]))`.
-- `surface` mixes whole numbers and floats, so JavaScript writes one `ArrayBuffer` through two views of it, a `Uint32Array` and a `Float32Array`, in the order of the struct.
+- `rubs` is a buffer of 48 bytes: the friction at byte 0, the materials of the walls at byte 4, and the array from byte 16, because an array of `vec4f` starts on 16 bytes. JavaScript writes each part at its own offset: `device.queue.writeBuffer(rub, 0, new Float32Array([mu]))` for the first, where `rub` is that buffer.
+- `surface` mixes a float and a whole number, so JavaScript writes one `ArrayBuffer` through two views of it, a `Float32Array` and a `Uint32Array`, in the order of the struct.
 - `planes` is an array with a fixed length, 6, and the shader reads only the first `planeCount` of them. Its length is part of the type: the buffer must hold all 6, even when only 5 are used.
 
 The other shaders of the page read the same bytes as a storage buffer, declared `array<vec4f>` with no fixed length: they have places to spare, so they were left alone. One buffer can be both, if it is created with both usages:
@@ -70,7 +73,7 @@ Nothing else changes in JavaScript: the bind group still gives this buffer to bi
 
 ## Where FORCE uses it
 
-In [round-cells-surface.wgsl](../../src/shaders/particles/round-cells-surface.wgsl): the normals of a cloth needed a storage buffer, the shader had 8 already, and the planes gave up their place ([chapter 077](../logbook/077-the-surface-of-a-cloth.md)). The page of `examples/net-surface` runs the script of another folder, [main.ts](../../examples/heap-lab/main.ts): the buffers are made there.
+In [round-cells-surface.wgsl](../../src/shaders/particles/round-cells-surface.wgsl): the normals of a cloth needed a storage buffer, the shader had 8 already, and the planes gave up their place ([chapter 077](../logbook/077-the-surface-of-a-cloth.md)). The buffers are made in the package, in [particle-passes.ts](../../src/particle-passes.ts); the page of `examples/net-surface` runs the script of another folder, [main.ts](../../examples/heap-lab/main.ts), which builds the scene with the package.
 
 ## Try it
 

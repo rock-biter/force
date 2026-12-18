@@ -6,12 +6,14 @@ order: 7
 
 A crate falls on a heap of sand. The grains must get out of the crate, and the crate must be held
 up by the grains. But the two are solved in different ways: the grains by rounds of pushes on their
-positions ([contacts](./contacts.md)), the crate by its own solver ([rigid bodies](./rigid-bodies.md)).
+positions ([contacts](./contacts.md)), the crate by its own *solver*, the part of the engine that moves and turns bodies
+([rigid bodies](./rigid-bodies.md#how-the-solver-works)).
 This page is about where the two meet.
 
 ## When, in a substep
 
-After the rounds of pushes between particles, every particle that is inside a body, or nearer to it
+A step is cut into [substeps](./a-step.md#substeps), small slices of time. In each, after the
+rounds of pushes between particles, every particle that is inside a body, or nearer to it
 than its radius, is pushed out of it, and the body is pushed back. Then the bodies are solved
 against each other and the walls, starting from where the particles left them. The particles
 finish last ([decision 053](../decisions/053-rigid-bodies-as-blocks-after-the-particles.md)). With
@@ -28,20 +30,17 @@ particle then reads only the one cell its center is in, and finds there every bo
 ![A turned body, the box along the axes around it a particle wider, and the cells it is written in](./figures/body-in-cover-cells.svg)
 
 The grid is made again once a step, at the end of its last substep, from where the bodies are then.
-A kinematic body's box is stretched by how far it will go in the next step, so that a particle in
+A [kinematic](./rigid-bodies.md#dynamic-kinematic-fixed) body's box, one you move yourself, is stretched by how far it will go in the next step, so that a particle in
 its way finds it before it arrives. The cells are kept in a hashed table, as the particles' own
 (see [particles and cells](./particles-and-cells.md)), with at least 16 384 places for cells.
 
 A cell has places for 16 bodies ([decision 090](../decisions/090-the-grid-where-particles-find-bodies.md)).
 A seventeenth body is not written there, and the particles of that cell go through it, with no
-warning. With 8 places, the balls packed in the net of ropes lost contacts: over 300 steps, 7
+warning. In a test with 8 places, balls packed in a net of ropes lost contacts: over 300 steps, 7
 particles of the net ended inside a ball with 12 balls, 65 with 20; with 16 places, none.
 
 A cell's place in the table comes from its three coordinates, each times a large odd number, the
-three added. In 0.2.0 they were joined with XOR: then a cell and the one mirrored through the
-origin on two axes, (1, 1, 1) and (−1, −1, 1), shared a place, and four cells around the middle of
-a scene shared one. Under a cloth that covered a pile there, a ball came seventeenth in such a place
-and the cloth sank into it ([chapter 133](../logbook/133-a-cloth-over-a-pile.md)).
+three added.
 
 A cloth with a `thickness` ([decision 094](../decisions/094-a-cloth-with-a-thickness.md)) meets a
 body as a surface: its particle leaves the body along the cloth's normal, away from the body, until
@@ -76,7 +75,7 @@ substep meets each as a copy of itself N times lighter, and moves by the average
 moved. Here the crate goes up by about 0.9 mm and each particle down by about 0.1 mm: the overlap is
 gone, and no more.
 
-That is why there are two passes ([meeting.wgsl](../../src/shaders/meeting.wgsl)):
+That is why there are two [passes](./a-step.md#the-passes-in-order), two runs of a compute shader over all the particles ([meeting.wgsl](../../src/shaders/meeting.wgsl)):
 
 1. **count**: each particle adds one to every body it touches, and tells a body when a particle
    that moves touches it (see waking, below).
@@ -110,5 +109,5 @@ is touched by fewer than half of the particles that held it when it fell asleep 
 - A body is written in 16 cells along each axis at most, 9.6 m. Past that, particles do not find it.
 - The grid is made once a step. From the code: a body that moves farther than a particle's
   diameter within a step reaches cells it was not written in, and the particles there do not see it
-  until the step ends. [Chapter 129](../logbook/129-a-sack-of-ropes.md) tried a wider box around a
-  falling ball, and it was worse: a wider box fills more cells.
+  until the step ends. A test with a wider box around a falling ball did worse: a wider box fills
+  more cells ([chapter 129](../logbook/129-a-sack-of-ropes.md)).
