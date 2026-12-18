@@ -3,8 +3,8 @@
 # These two packages come with vgpu and fetch a native WebGPU for Node when installed: the website
 # runs in a browser and uses neither, so their scripts are never run.
 allowBuilds:
-  '@vgpu/adapter-node': false
+  "@vgpu/adapter-node": false
   webgpu: false
 # pnpm 9 asks for this list in any file with this name: the repo is one package.
 packages:
-  - '.'
+  - "."
