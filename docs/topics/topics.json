@@ -898,7 +898,8 @@
         "docs/topics/collider-shape.md",
         "docs/logbook/176-a-surface-with-no-inside.md",
         "docs/logbook/177-a-tree-walked-with-no-memory.md",
-        "docs/logbook/178-sand-on-a-knot.md"
+        "docs/logbook/178-sand-on-a-knot.md",
+        "docs/logbook/183-a-thickness-that-costs-nothing.md"
       ],
       "code": ["src/mesh.ts", "src/shaders/particles/mesh.wgsl"]
     },

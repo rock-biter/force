@@ -117,8 +117,8 @@ through a `Wall`. It is put back through the nearest face it is behind.
 A thickness is for a level that is a floor and what stands on it. Whatever is under a part of the
 mesh, within the thickness, is pulled up through it: under a table, under a bridge, under the roof
 of a cave, between two rooms. A world has one mesh, so a level with such places gets none. It does
-nothing on a mesh made with `doubleSided`. And it costs: every particle looks for triangles that
-much farther around it.
+nothing on a mesh made with `doubleSided`. It costs nothing at each step: it is worked into the
+mesh when the mesh is made.
 
 ## Edges that count
 
@@ -138,12 +138,14 @@ a `Wall`, to a tenth of a millimeter, with and without friction.
 
 A rigid body looks for the triangles near it once a step, and not at all while it rests: 2000
 balls in a heap took about a tenth longer a step on a mesh of 200 000 triangles than on a wall.
-Boxes and hulls cost more, since every edge of the mesh under them is tried: 1000 crates on that
-mesh, whose triangles are 20 cm wide, took about 1.8 times as long as on a wall.
+Boxes and hulls try every edge that counts of the mesh under them: 1000 crates on that mesh,
+whose triangles are 20 cm wide, took as long as on a wall where it is smooth, and a fifth to a quarter
+longer where it is rough, with 75 000 edges that count.
 
 The triangles near a particle are found in a tree of boxes built when the mesh is made. A heap of
 100 000 particles took a third to a half longer a step on a mesh as on a wall, on an M1, and
-almost the same for 20 000 triangles as for 200 000.
+almost the same for 20 000 triangles as for 200 000; in another scene, with particles of 5 cm on
+triangles of 20, two to three times as long.
 
 ## What it does not do yet
 

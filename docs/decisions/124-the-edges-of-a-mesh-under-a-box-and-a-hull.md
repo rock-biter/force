@@ -27,7 +27,7 @@ A point behind a face is put back in front while it is within its reach of the f
 - An edge of a body against an edge of the mesh, two rails crossed, is still not met.
 - A mesh given no thickness can lose bodies under a very deep heap; one given a thickness pulls up through it whatever stands under it within that thickness: under a table, a bridge, the roof of a cave. A mesh is one for the whole world, so a thickness is for a level that is a floor and what stands on it.
 - A thickness does nothing on a mesh met from both sides.
-- With a thickness every particle and every point of a body looks for triangles that much farther: not timed.
+- With a thickness every particle and every point of a body looked for triangles that much farther: timed since, it was most of the cost above, and ten times a step for particles; cured by [decision 125](./125-the-thickness-of-a-mesh-is-in-its-tree.md).
 
 ## Still open
 

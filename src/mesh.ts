@@ -128,7 +128,10 @@ export class Mesh {
    * node −1. The first child of a node is the next node.
    */
   readonly nodes: Float32Array
-  /** The low and the high corner of the box around the whole mesh, in the world. */
+  /**
+   * The low and the high corner of the box around the whole mesh, in the world: with what is
+   * behind its faces within its `thickness`.
+   */
   readonly bounds: readonly [low: Vec3, high: Vec3]
   /** What it is made of, as it was made; nothing for the material of the world it is in. */
   readonly material: Material | undefined
@@ -218,7 +221,10 @@ export class Mesh {
     }
 
     const flags = edgeFlags(joined, corners, normals, fold, this.doubleSided)
-    const tree = grow(joined, corners)
+    // What is behind a face, within the thickness, is the face's too: its box holds it, so that
+    // a thing there finds the face by looking no farther than its own size.
+    const behind = this.doubleSided ? 0 : this.thickness
+    const tree = grow(joined, corners, normals, behind)
 
     this.positions = new Float32Array(joined.flat())
     this.indices = new Uint32Array(tree.order.flatMap((t) => corners[t]))
@@ -391,26 +397,35 @@ function edgeFlags(
  * The tree of boxes over the triangles: the triangles of a node are cut in two halves along the
  * longest side of the box of their middles, at the middle one, until four or fewer are left. It
  * gives the nodes in the order of a walk from the root, and the order the triangles come in, so
- * that those of a leaf lie one after another.
+ * that those of a leaf lie one after another. The box of a triangle holds the triangle and, for
+ * a mesh with a thickness, what is behind it by `behind` meters at most, against its normal.
  */
 function grow(
   points: V[],
   corners: [number, number, number][],
+  normals: V[],
+  behind: number,
 ): { nodes: Float32Array; order: number[] } {
   const lows: V[] = []
   const highs: V[] = []
   const middles: V[] = []
-  for (const [a, b, c] of corners) {
+  corners.forEach(([a, b, c], t) => {
     const low: V = [0, 0, 0]
     const high: V = [0, 0, 0]
     for (let k = 0; k < 3; k++) {
       low[k] = Math.min(points[a][k], points[b][k], points[c][k])
       high[k] = Math.max(points[a][k], points[b][k], points[c][k])
     }
+    // the triangles are cut in halves by where they are, not by how far behind them they reach
+    middles.push([(low[0] + high[0]) / 2, (low[1] + high[1]) / 2, (low[2] + high[2]) / 2])
+    for (let k = 0; k < 3; k++) {
+      const back = -normals[t][k] * behind
+      low[k] += Math.min(back, 0)
+      high[k] += Math.max(back, 0)
+    }
     lows.push(low)
     highs.push(high)
-    middles.push([(low[0] + high[0]) / 2, (low[1] + high[1]) / 2, (low[2] + high[2]) / 2])
-  }
+  })
   const order = corners.map((_, t) => t)
   const nodes: number[] = []
   // A float keeps a number a little off: a box is written a little larger, never smaller.

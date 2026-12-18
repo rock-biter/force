@@ -116,10 +116,11 @@ fn meshTouches(touches: ptr<function, Touches>, p: vec3f, radius: f32, behind: f
   let head = meshTexel(0u);
   let nodes = u32(head.x);
   let triangles = u32(head.z);
-  // as far as the sphere reaches, and as far as the mesh is thick: a thing deep behind a face
-  // must find it
-  let low = p - vec3f(radius + meshValues.thickness);
-  let high = p + vec3f(radius + meshValues.thickness);
+  // As far as the sphere reaches, and no farther for a mesh with a thickness: the box of a
+  // triangle in the tree holds what is behind it within that thickness, as src/mesh.ts made it,
+  // so a thing deep behind a face finds it all the same.
+  let low = p - vec3f(radius);
+  let high = p + vec3f(radius);
   // away from the whole mesh: nothing to walk
   if (any(low > meshValues.high) || any(high < meshValues.low)) {
     return;

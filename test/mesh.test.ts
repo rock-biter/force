@@ -176,6 +176,28 @@ describe('a mesh that does not move', () => {
     expect(() => new Mesh({ positions: corners, thickness: Number.NaN })).toThrow(RangeError)
   })
 
+  it('keeps in the boxes of its tree what is behind its faces within its thickness', () => {
+    // a floor of 8 by 8 squares at y 0, facing up: 2 m thick, its boxes go down to -2 and no wider
+    const floor = () => from(new PlaneGeometry(8, 8, 8, 8).rotateX(-Math.PI / 2))
+    const thin = new Mesh(floor())
+    const thick = new Mesh({ ...floor(), thickness: 2 })
+    expect(thin.bounds[0][1]).toBeCloseTo(0, 4)
+    expect(thick.bounds[0][1]).toBeCloseTo(-2, 4)
+    expect(thick.bounds[1][1]).toBeCloseTo(0, 4)
+    expect(thick.bounds[0][0]).toBeCloseTo(-4, 4)
+    expect(thick.bounds[1][0]).toBeCloseTo(4, 4)
+    for (let node = 0; node < thick.nodes.length / 8; node++) {
+      expect(thick.nodes[node * 8 + 1]).toBeCloseTo(-2, 4)
+      expect(thick.nodes[node * 8 + 5]).toBeCloseTo(0, 4)
+    }
+    // the triangles are cut in halves as those of the thin one: the same tree, with deeper boxes
+    expect(thick.nodes.length).toBe(thin.nodes.length)
+    expect(Array.from(thick.indices)).toEqual(Array.from(thin.indices))
+    // a mesh met from both sides has nothing behind it
+    const both = new Mesh({ ...floor(), thickness: 2, doubleSided: true })
+    expect(both.bounds[0][1]).toBeCloseTo(0, 4)
+  })
+
   it('counts no ridge with a fold of 180 degrees, only where the surface ends', () => {
     expect(edgesThatCount(new Mesh({ ...from(new BoxGeometry(2, 2, 2)), fold: 180 })).length).toBe(
       0,

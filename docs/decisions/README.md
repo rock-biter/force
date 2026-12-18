@@ -137,6 +137,7 @@ The choices that shape FORCE, one per page: what we decided, why, what we left o
 | 122 | [How particles meet a mesh](./122-how-particles-meet-a-mesh.md) | Accepted | December 18, 2026 |
 | 123 | [How rigid bodies meet a mesh](./123-how-rigid-bodies-meet-a-mesh.md) | Accepted | December 18, 2026 |
 | 124 | [The edges of a mesh under a box and a hull](./124-the-edges-of-a-mesh-under-a-box-and-a-hull.md) | Accepted | December 18, 2026 |
+| 125 | [The thickness of a mesh is in the boxes of its tree](./125-the-thickness-of-a-mesh-is-in-its-tree.md) | Accepted | December 18, 2026 |
 
 ## Rules
 
