@@ -18,6 +18,7 @@ import {
   type PairOptions,
   pairTable,
 } from './material.js'
+import { MESH_WIDE, Mesh } from './mesh.js'
 import { type Link, makeParticlePasses, type ParticlePasses } from './particle-passes.js'
 import { makeParticlePipelines, type ParticlePipelines } from './particle-pipelines.js'
 import { Particles } from './particles.js'
@@ -185,7 +186,7 @@ export interface WorldParticles {
 }
 
 /** What a world holds: rigid bodies, sets of loose particles, and walls. */
-export type Thing = Body | Particles | Wall | Rope | Cloth | SoftBody
+export type Thing = Body | Particles | Wall | Mesh | Rope | Cloth | SoftBody
 
 /** A rope, a cloth or a soft body of a world, with the names of its particles. */
 interface WovenNames {
@@ -344,6 +345,10 @@ export class World {
   private readonly solver: Required<ParticleSettings>
   /** The walls given: written on the GPU when the world starts, and never again (decision 086). */
   private walls: Wall[] = []
+  /** The mesh that does not move (decision 121), if one was given: written on the GPU at the start. */
+  private mesh: Mesh | undefined
+  /** Its texture on the GPU, once the world has started. */
+  private meshTexture: GPUTexture | undefined
   /** A ground with hills on the GPU, once the world has started: its textures, and its grid. */
   private groundTextures: GroundTextures | undefined
   private groundOnGpu: GroundOnGpu | undefined
@@ -450,6 +455,7 @@ export class World {
       else {
         this.check(each)
         if (each instanceof Wall) this.walls.push(each)
+        else if (each instanceof Mesh) this.mesh = each
         else this.added.push(each)
       }
     }
@@ -467,6 +473,7 @@ export class World {
     if (this.started) throw new Error('things are prepared before init, not after')
     for (const thing of things) {
       if (thing instanceof Wall) throw new Error('a wall is added, not prepared: walls stay')
+      if (thing instanceof Mesh) throw new Error('a mesh is added, not prepared: it stays')
       if (isWoven(thing)) {
         throw new Error(
           'ropes, cloths and soft bodies are added before init: they cannot wait to come in yet',
@@ -597,6 +604,12 @@ export class World {
     // No square of it narrower than the radius of the particles: a particle is tried against
     // three squares along each way. Said to the ground, which then refuses heights that break it.
     if (hills && grains) hills.atLeast(grains.radius)
+    // A mesh that does not move (decision 121): its tree and its triangles in a texture, which
+    // the passes of the particles and those of the bodies read, beside a ground with hills or
+    // without.
+    const mesh = this.mesh
+    this.meshTexture?.destroy()
+    this.meshTexture = mesh ? writeMesh(device, mesh) : undefined
     if (hills) {
       this.writeGround(device, hills)
       // its shader, if it has one (decision 109), compiled now; and from here on the ground
@@ -617,6 +630,7 @@ export class World {
       !this.bodyPasses ||
       room > this.bodyPasses.capacity ||
       hulled !== this.bodyPasses.hulls ||
+      (mesh !== undefined) !== this.bodyPasses.mesh ||
       this.compounded !== this.bodyPasses.compounds
     if (!this.bodyPasses || remake) {
       // the old ones stay, and `bodyBuffer` is theirs, until the new are made; `init` destroys
@@ -634,6 +648,7 @@ export class World {
         colors: options.colors,
         neighbours: options.neighbours,
         hills: hills !== undefined,
+        mesh: mesh !== undefined,
         hulls: hulled,
         compounds: this.compounded,
         // with particles, the bodies keep a second grid where a particle finds those near it
@@ -655,6 +670,10 @@ export class World {
       this.everyWall().map((wall) => this.rowOf(wall.material)),
     )
     bodyPasses.setGround(this.groundOnGpu, this.rowOf(options.ground?.material))
+    bodyPasses.setMesh(
+      mesh && this.meshTexture ? { texture: this.meshTexture, bounds: mesh.bounds } : undefined,
+      this.rowOf(mesh?.material),
+    )
     this.table = new Bodies(bodyPasses.capacity)
     for (const body of bodies) {
       body.madeOf(this.rowOf(body.material))
@@ -699,7 +718,7 @@ export class World {
         throw new RangeError(`the cloths of a world have one thickness, got ${thick.join(', ')}`)
       }
       const surfaced = thick.length > 0
-      const key = `${sized}:${springing}:${surfaced}:${hills !== undefined}:${hulled}:${this.compounded}`
+      const key = `${sized}:${springing}:${surfaced}:${hills !== undefined}:${hulled}:${this.compounded}:${mesh !== undefined}`
       if (!this.kit || this.kitKey !== key) {
         this.kit = await makeParticlePipelines(device, {
           sizes: sized,
@@ -709,6 +728,7 @@ export class World {
           surface: surfaced,
           meeting: true,
           hills: hills !== undefined,
+          mesh: mesh !== undefined,
           hulls: hulled,
           compounds: this.compounded,
         })
@@ -806,6 +826,7 @@ export class World {
         ),
         walls: particleWalls(walls),
         ground: this.groundOnGpu,
+        mesh: mesh && this.meshTexture && { texture: this.meshTexture, bounds: mesh.bounds },
         cell: 2 * radius + margin,
         margin,
         radius,
@@ -853,6 +874,7 @@ export class World {
     this.added = []
     this.ties = []
     this.walls = []
+    this.mesh = undefined
     // The materials are counted again from what is given next; the pairs told stay told.
     this.materials = [this.material]
     this.rowOf(this.options.ground?.material)
@@ -1286,6 +1308,7 @@ export class World {
     this.bodyPasses?.destroy()
     this.retired?.destroy()
     this.groundTextures?.destroy()
+    this.meshTexture?.destroy()
     this.started = false
     if (this.ownsDevice) {
       this.gpu?.destroy()
@@ -1392,6 +1415,11 @@ export class World {
       this.rowOf(thing.material)
       return
     }
+    if (thing instanceof Mesh) {
+      if (this.mesh) throw new Error('a world has one mesh that does not move, for now')
+      this.rowOf(thing.material)
+      return
+    }
     const woven = isWoven(thing)
     if (!(thing instanceof Body) && !(thing instanceof Particles) && !woven) {
       throw new TypeError(
@@ -1442,6 +1470,9 @@ export class World {
   private enter(thing: Thing): void {
     if (thing instanceof Wall) {
       throw new Error('walls are given before init, and stay where they are')
+    }
+    if (thing instanceof Mesh) {
+      throw new Error('a mesh is given before init, and stays where it is')
     }
     const known = this.prepared.has(thing) || this.added.includes(thing)
     if (!known) {
@@ -1535,6 +1566,10 @@ export class World {
     const own = this.rowOf(this.particles?.material)
     const wallRows = this.everyWall().map((wall) => this.rowOf(wall.material))
     // a ground with hills: its material, and µ between it and the particles' own
+    // a mesh that does not move: the same two numbers
+    const meshRow = this.rowOf(this.mesh?.material)
+    passes.setMeshFriction(meshRow, pairs[(own * MATERIALS + meshRow) * 4])
+    // a ground with hills: its material, and µ between it and the particles' own
     const groundRow = this.rowOf(this.options.ground?.material)
     passes.setGroundFriction(groundRow, pairs[(own * MATERIALS + groundRow) * 4])
     let most = 0
@@ -1573,6 +1608,25 @@ export class World {
       this.materials.map((_, row) => restOf(pairs[(row * MATERIALS + row) * 4])),
     )
   }
+}
+
+/**
+ * A mesh on the GPU: its head, its tree and its triangles as `mesh.texels()` gives them, four
+ * numbers a texel, in rows of `MESH_WIDE` texels.
+ */
+function writeMesh(device: GPUDevice, mesh: Mesh): GPUTexture {
+  const texels = mesh.texels()
+  const rows = Math.ceil(texels.length / 4 / MESH_WIDE)
+  const data = new Float32Array(rows * MESH_WIDE * 4)
+  data.set(texels)
+  const texture = device.createTexture({
+    label: 'force-gpu mesh',
+    size: [MESH_WIDE, rows],
+    format: 'rgba32float',
+    usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
+  })
+  device.queue.writeTexture({ texture }, data, { bytesPerRow: MESH_WIDE * 16 }, [MESH_WIDE, rows])
+  return texture
 }
 
 /**

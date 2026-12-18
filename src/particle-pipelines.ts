@@ -2,6 +2,7 @@
 // compiled, in the variants a scene asks for. Moved as it was from the page of the heaps
 // (examples/heap-simulation), with what the page read from its address made options.
 
+import { MESH_HEAD, MESH_WIDE } from './mesh.js'
 import gravityCode from './shaders/gravity.wgsl?raw'
 import meetingCode from './shaders/meeting.wgsl?raw'
 import bookBlocksCode from './shaders/particles/book-blocks.wgsl?raw'
@@ -20,6 +21,8 @@ import groundCode from './shaders/particles/ground.wgsl?raw'
 import groundNoneCode from './shaders/particles/ground-none.wgsl?raw'
 import levelsCellsCode from './shaders/particles/levels-cells.wgsl?raw'
 import levelsCellsSizedCode from './shaders/particles/levels-cells-sized.wgsl?raw'
+import meshCode from './shaders/particles/mesh.wgsl?raw'
+import meshNoneCode from './shaders/particles/mesh-none.wgsl?raw'
 import normalsCode from './shaders/particles/normals.wgsl?raw'
 import predictCode from './shaders/particles/predict.wgsl?raw'
 import predictDriftCode from './shaders/particles/predict-drift.wgsl?raw'
@@ -31,6 +34,8 @@ import roundCellsSizedCode from './shaders/particles/round-cells-sized.wgsl?raw'
 import roundCellsSurfaceCode from './shaders/particles/round-cells-surface.wgsl?raw'
 import springsCode from './shaders/particles/springs.wgsl?raw'
 import tethersCode from './shaders/particles/tethers.wgsl?raw'
+import touchCode from './shaders/particles/touch.wgsl?raw'
+import underBothCode from './shaders/particles/under.wgsl?raw'
 
 // One radius for all the particles, or a radius for each (decisions 031 and 032). The levels and
 // the rounds have a copy for each case: the second reads `properties`, four numbers per particle,
@@ -61,6 +66,11 @@ export interface ParticlePipelinesOptions {
    * a texture (ground.wgsl), and a scene must then give them. Default: none, and nothing is read.
    */
   hills?: boolean
+  /**
+   * A mesh that does not move (decision 121): the rounds, the levels and finish read its
+   * triangles from a texture (mesh.wgsl), and a scene must then give it. With `hills` or without.
+   */
+  mesh?: boolean
 }
 
 /** The compute pipelines of the particles, made once: every restart uses them again. */
@@ -75,7 +85,17 @@ export async function makeParticlePipelines(
     surface: SURFACE = false,
     drift: DRIFT = false,
     hills: HILLS = false,
+    mesh: MESH = false,
   } = options
+  // What a particle meets beside walls: a ground with hills, a mesh, both, or nothing. What the
+  // two share first, then each or what stands for it, then what asks both.
+  const underCode =
+    touchCode +
+    (HILLS ? groundCode : groundNoneCode) +
+    (MESH
+      ? `const MESH_WIDE = ${MESH_WIDE}u;\nconst MESH_HEAD = ${MESH_HEAD}u;\n${meshCode}`
+      : meshNoneCode) +
+    underBothCode
   const tableCode = cellsTableCode
   const make = (code: string) =>
     device.createComputePipelineAsync({
@@ -84,7 +104,7 @@ export async function makeParticlePipelines(
         module: device.createShaderModule({
           // common.wgsl has the params, gravity.wgsl how gravity is worked out from them, and
           // the ground how a particle meets one with hills: nothing, in a world that has none
-          code: commonCode + gravityCode + (HILLS ? groundCode : groundNoneCode) + code,
+          code: commonCode + gravityCode + underCode + code,
         }),
       },
     })
@@ -241,6 +261,8 @@ fn repeated(home: vec3i, offset: vec3i, slots: u32) -> bool {
     surface: SURFACE,
     /** Whether the rounds, the levels and finish read the heights of a ground with hills. */
     hills: HILLS,
+    /** Whether they read the triangles of a mesh that does not move. */
+    mesh: MESH,
     /** Whether the passes that meet rigid bodies read the texture of the hulls. */
     hulls: options.hulls === true,
     grab,

@@ -81,6 +81,11 @@ export interface ParticlePassesOptions {
    */
   ground?: GroundOnGpu
   /**
+   * A mesh that does not move (decision 121), for pipelines made with `mesh`: the texture of its
+   * tree and triangles, which stays whose made it, and the box around it.
+   */
+  mesh?: { texture: GPUTexture; bounds: readonly [readonly number[], readonly number[]] }
+  /**
    * The corner the cells are counted from, in meters. They are kept in a table with no border
    * (spatial hashing), so it is only where cell 0 is. Default: the origin.
    */
@@ -149,6 +154,7 @@ export function makeParticlePasses(
     nets = [],
     walls,
     ground,
+    mesh,
     origin = [0, 0, 0],
     cell,
     margin,
@@ -279,6 +285,9 @@ export function makeParticlePasses(
     new Uint32Array(values, 16, 2).set([given.columns, given.rows])
     device.queue.writeBuffer(groundValues, 0, values)
   }
+  if (kit.mesh !== (mesh !== undefined)) {
+    throw new Error('a mesh goes with pipelines made with `mesh`, and only with them')
+  }
   if (ground) {
     groundValues = device.createBuffer({
       size: 32,
@@ -287,18 +296,39 @@ export function makeParticlePasses(
     buffers.push(groundValues)
     writeGround(ground)
   }
+  // A mesh that does not move: the struct MeshValues of mesh.wgsl, the box around it with the
+  // friction and the material in the fourth place of each corner.
+  let meshValues: GPUBuffer | undefined
+  if (mesh) {
+    meshValues = device.createBuffer({
+      size: 32,
+      usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+    })
+    buffers.push(meshValues)
+    device.queue.writeBuffer(meshValues, 0, new Float32Array(mesh.bounds[0]))
+    device.queue.writeBuffer(meshValues, 16, new Float32Array(mesh.bounds[1]))
+  }
   /** The group of the ground for a pipeline that meets it: nothing, in a world with no hills. */
-  const groundGroup = (p: GPUComputePipeline) =>
-    groundValues && groundNow
-      ? device.createBindGroup({
-          layout: p.getBindGroupLayout(1),
-          entries: [
-            { binding: 0, resource: { buffer: groundValues } },
-            { binding: 1, resource: groundNow.heights.createView() },
-            { binding: 2, resource: groundNow.tops.createView() },
-          ],
-        })
+  const groundGroup = (p: GPUComputePipeline) => {
+    const entries: GPUBindGroupEntry[] = []
+    if (groundValues && groundNow) {
+      entries.push(
+        { binding: 0, resource: { buffer: groundValues } },
+        { binding: 1, resource: groundNow.heights.createView() },
+        { binding: 2, resource: groundNow.tops.createView() },
+      )
+    }
+    // after those of the hills: what the mesh is, and its texture
+    if (meshValues && mesh) {
+      entries.push(
+        { binding: 3, resource: { buffer: meshValues } },
+        { binding: 4, resource: mesh.texture.createView() },
+      )
+    }
+    return entries.length > 0
+      ? device.createBindGroup({ layout: p.getBindGroupLayout(1), entries })
       : undefined
+  }
   // The drift of predict-drift.wgsl: the time, how strong it is and how wide its currents.
   const drift = device.createBuffer({
     size: 16,
@@ -966,6 +996,17 @@ export function makeParticlePasses(
       new Float32Array(data, 0, 1).set([mu])
       new Uint32Array(data, 4, 1).set([row])
       device.queue.writeBuffer(groundValues, 24, data)
+    },
+
+    /**
+     * The friction against a mesh that does not move: the row of its material in the table of
+     * pairs, and µ between it and the one material of the particles.
+     */
+    setMeshFriction(row: number, mu: number) {
+      if (!meshValues) return
+      // in the struct of mesh.wgsl: after the low corner of its box, and after the high one
+      device.queue.writeBuffer(meshValues, 12, new Float32Array([mu]))
+      device.queue.writeBuffer(meshValues, 28, new Uint32Array([row]))
     },
 
     /**

@@ -14,7 +14,7 @@ const BELOW = 0.5;   // the other one is below: within 60 degrees of straight do
 
 /** Whether a particle lies on a ground with hills (decision 106), on a slope that holds it up. */
 fn rests(p: vec3f, radius: f32) -> bool {
-  var touches = groundTouches(p, radius + RESTS);
+  var touches = underTouches(p, radius + RESTS);
   var held = false;
   for (var k = 0u; k < touches.count; k++) {
     held = held || touches.list[k].normal.y > BELOW;

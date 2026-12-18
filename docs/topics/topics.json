@@ -895,8 +895,12 @@
         "docs/logbook/023-the-first-free-turn.md",
         "docs/logbook/024-twenty-seven-cells.md",
         "docs/logbook/131-the-shapes-of-other-engines.md",
-        "docs/topics/collider-shape.md"
-      ]
+        "docs/topics/collider-shape.md",
+        "docs/logbook/176-a-surface-with-no-inside.md",
+        "docs/logbook/177-a-tree-walked-with-no-memory.md",
+        "docs/logbook/178-sand-on-a-knot.md"
+      ],
+      "code": ["src/mesh.ts", "src/shaders/particles/mesh.wgsl"]
     },
     {
       "id": "joint",
@@ -6218,7 +6222,11 @@
         "mentioned": "2026-11-17"
       },
       "partOf": "contact-manifold",
-      "citedIn": ["iterative-dynamics-paper"]
+      "citedIn": [
+        "iterative-dynamics-paper",
+        "docs/logbook/176-a-surface-with-no-inside.md",
+        "docs/logbook/180-a-ball-on-a-knot.md"
+      ]
     },
     {
       "id": "face-clipping",
@@ -7095,7 +7103,8 @@
         "docs/topics/collider-shape.md",
         "docs/logbook/132-capsules.md",
         "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md",
-        "docs/logbook/144-asleep-in-name-only.md"
+        "docs/logbook/144-asleep-in-name-only.md",
+        "docs/logbook/176-a-surface-with-no-inside.md"
       ],
       "url": "https://github.com/sbobyn/three-avbd",
       "claudeRead": "parts"
@@ -7277,7 +7286,8 @@
         "docs/logbook/071-the-gate.md",
         "docs/logbook/072-read-to-the-end.md",
         "docs/logbook/089-crates-that-hold.md",
-        "docs/logbook/098-a-contact-made-in-advance.md"
+        "docs/logbook/098-a-contact-made-in-advance.md",
+        "docs/logbook/176-a-surface-with-no-inside.md"
       ]
     },
     {
@@ -8346,7 +8356,8 @@
         "docs/logbook/081-a-t-shirt-shows-the-limits.md",
         "docs/logbook/084-a-particle-that-jumps-to-balance.md",
         "docs/logbook/099-their-fold-on-our-page.md",
-        "docs/logbook/126-two-pages-move-over.md"
+        "docs/logbook/126-two-pages-move-over.md",
+        "docs/logbook/176-a-surface-with-no-inside.md"
       ],
       "code": ["src/shaders/particles/finish-limit.wgsl"]
     },
@@ -11498,7 +11509,8 @@
       "citedIn": [
         "forged-lab-squishies",
         "docs/logbook/131-the-shapes-of-other-engines.md",
-        "docs/topics/collider-shape.md"
+        "docs/topics/collider-shape.md",
+        "docs/logbook/176-a-surface-with-no-inside.md"
       ]
     },
     {
@@ -11879,7 +11891,9 @@
         "docs/logbook/152-passes-of-ones-own.md",
         "docs/logbook/153-two-demos.md",
         "docs/logbook/155-one-way-to-write-the-ground.md",
-        "docs/logbook/161-a-hull-against-the-rest.md"
+        "docs/logbook/161-a-hull-against-the-rest.md",
+        "docs/logbook/176-a-surface-with-no-inside.md",
+        "docs/logbook/179-a-bridge-over-hills.md"
       ],
       "code": [
         "src/ground.ts",
@@ -11902,8 +11916,15 @@
         "docs/logbook/116-gravity-and-ground-in-other-engines.md",
         "godot-concavepolygonshape3d",
         "docs/logbook/131-the-shapes-of-other-engines.md",
-        "docs/topics/collider-shape.md"
-      ]
+        "docs/topics/collider-shape.md",
+        "docs/logbook/176-a-surface-with-no-inside.md",
+        "docs/topics/static-mesh.md",
+        "docs/logbook/177-a-tree-walked-with-no-memory.md",
+        "docs/logbook/178-sand-on-a-knot.md",
+        "docs/logbook/179-a-bridge-over-hills.md",
+        "docs/logbook/180-a-ball-on-a-knot.md"
+      ],
+      "code": ["src/mesh.ts", "src/shaders/particles/mesh.wgsl", "src/shaders/bodies-ground.wgsl"]
     },
     {
       "id": "rapier-js-colliders",
@@ -12798,7 +12819,8 @@
       "about": ["collider-shape", "triangle-mesh-collider", "compound-shape"],
       "citedIn": [
         "docs/logbook/131-the-shapes-of-other-engines.md",
-        "docs/topics/collider-shape.md"
+        "docs/topics/collider-shape.md",
+        "docs/logbook/176-a-surface-with-no-inside.md"
       ],
       "url": "https://github.com/sbobyn/three-avbd/blob/main/docs/WORLD_COLLIDERS_DESIGN.md",
       "claudeRead": "parts"
@@ -13262,7 +13284,9 @@
       "citedIn": [
         "docs/logbook/145-a-ground-with-hills.md",
         "docs/logbook/146-sand-on-hills.md",
-        "docs/logbook/147-a-ball-down-a-hill.md"
+        "docs/logbook/147-a-ball-down-a-hill.md",
+        "docs/logbook/176-a-surface-with-no-inside.md",
+        "docs/logbook/178-sand-on-a-knot.md"
       ],
       "code": ["src/shaders/particles/ground.wgsl"]
     },
@@ -13283,9 +13307,13 @@
         "docs/logbook/146-sand-on-hills.md",
         "docs/logbook/147-a-ball-down-a-hill.md",
         "docs/logbook/148-a-crate-on-a-ridge.md",
-        "docs/logbook/154-a-ground-that-gives-way.md"
+        "docs/logbook/154-a-ground-that-gives-way.md",
+        "docs/logbook/176-a-surface-with-no-inside.md",
+        "docs/logbook/177-a-tree-walked-with-no-memory.md",
+        "docs/logbook/178-sand-on-a-knot.md",
+        "docs/logbook/180-a-ball-on-a-knot.md"
       ],
-      "code": ["src/shaders/particles/ground.wgsl"]
+      "code": ["src/shaders/particles/ground.wgsl", "src/shaders/particles/mesh.wgsl"]
     },
     {
       "id": "texture-load",
@@ -13482,6 +13510,255 @@
       ],
       "url": "https://github.com/pixijs/3d",
       "claudeRead": "parts"
+    },
+    {
+      "id": "mesh-cooking",
+      "kind": "concept",
+      "title": "Cooking a mesh",
+      "summary": "What is worked out once from the triangles of a mesh before it can collide: joined vertices, the structure that finds triangles, the bits of its edges",
+      "area": "physics",
+      "partOf": "triangle-mesh-collider",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-18"
+      },
+      "citedIn": [
+        "docs/logbook/176-a-surface-with-no-inside.md",
+        "docs/topics/static-mesh.md",
+        "docs/logbook/177-a-tree-walked-with-no-memory.md"
+      ],
+      "code": ["src/mesh.ts"]
+    },
+    {
+      "id": "grid-of-triangle-lists",
+      "kind": "concept",
+      "title": "Grid of triangle lists",
+      "summary": "Space cut in cells, each with the list of the triangles near it: one read finds the triangles near a small thing; no engine we read uses it for a mesh, and it is the hypothesis for FORCE",
+      "area": "gpu",
+      "related": ["uniform-grid", "bounding-volume-hierarchy"],
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-18"
+      },
+      "citedIn": ["docs/logbook/176-a-surface-with-no-inside.md", "docs/topics/static-mesh.md"]
+    },
+    {
+      "id": "box2d-ghost-collisions",
+      "kind": "article",
+      "title": "Ghost Collisions",
+      "summary": "Why a box trips on the seam of two segments, and the cure by the neighbours of each segment",
+      "area": "physics",
+      "about": ["ghost-collision"],
+      "url": "https://box2d.org/posts/2020/06/ghost-collisions/",
+      "claudeRead": "parts",
+      "authors": "Erin Catto",
+      "year": 2020,
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-18"
+      },
+      "citedIn": ["docs/logbook/176-a-surface-with-no-inside.md", "docs/topics/static-mesh.md"]
+    },
+    {
+      "id": "terdiman-mesh-contacts",
+      "kind": "article",
+      "title": "Contact generation for meshes",
+      "summary": "Contacts on faces first, then those on edges and corners no face has taken away: a cure for ghost collisions that needs nothing made beforehand",
+      "area": "physics",
+      "about": ["ghost-collision", "triangle-mesh-collider"],
+      "url": "https://www.codercorner.com/MeshContacts.pdf",
+      "claudeRead": "parts",
+      "authors": "Pierre Terdiman",
+      "file": "library/terdiman-contact-generation-for-meshes.pdf",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-18"
+      },
+      "citedIn": ["docs/logbook/176-a-surface-with-no-inside.md", "docs/topics/static-mesh.md"]
+    },
+    {
+      "id": "jolt-active-edges",
+      "kind": "code",
+      "title": "Jolt, ActiveEdges.h",
+      "summary": "How an edge is marked active, at 5 degrees by default, and how a normal on an edge that is not becomes the face's",
+      "area": "physics",
+      "about": ["ghost-collision"],
+      "url": "https://github.com/jrouwe/JoltPhysics/blob/master/Jolt/Physics/Collision/ActiveEdges.h",
+      "claudeRead": "parts",
+      "partOf": "jolt",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-18"
+      },
+      "citedIn": ["docs/logbook/176-a-surface-with-no-inside.md", "docs/topics/static-mesh.md"]
+    },
+    {
+      "id": "jolt-mesh-shape",
+      "kind": "code",
+      "title": "Jolt, MeshShape",
+      "summary": "A mesh as a tree with 4 children a node and up to 8 triangles a leaf, one side for simulation, 3 bits of active edges a triangle",
+      "area": "physics",
+      "about": ["triangle-mesh-collider", "bounding-volume-hierarchy"],
+      "url": "https://github.com/jrouwe/JoltPhysics/blob/master/Jolt/Physics/Collision/Shape/MeshShape.h",
+      "claudeRead": "parts",
+      "partOf": "jolt",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-18"
+      },
+      "citedIn": ["docs/logbook/176-a-surface-with-no-inside.md", "docs/topics/static-mesh.md"]
+    },
+    {
+      "id": "parry-trimesh",
+      "kind": "code",
+      "title": "Parry, trimesh.rs",
+      "summary": "A mesh with a tree of 2 children, flags for what is worked out once, and a cone of normals at each edge that contact normals are bent into",
+      "area": "physics",
+      "about": ["triangle-mesh-collider", "ghost-collision"],
+      "url": "https://github.com/dimforge/parry/blob/master/src/shape/trimesh.rs",
+      "claudeRead": "parts",
+      "partOf": "rapier",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-18"
+      },
+      "citedIn": ["docs/logbook/176-a-surface-with-no-inside.md", "docs/topics/static-mesh.md"]
+    },
+    {
+      "id": "physx-pcm-mesh-contacts",
+      "kind": "code",
+      "title": "PhysX, GuPCMContactConvexCommon.cpp",
+      "summary": "A convex shape against the triangles of a mesh: faces first, edges that are not convex taken away, patches of contacts joined within 5 degrees",
+      "area": "physics",
+      "about": ["triangle-mesh-collider", "ghost-collision", "contact-reduction"],
+      "url": "https://github.com/NVIDIA-Omniverse/PhysX/blob/main/physx/source/geomutils/src/pcm/GuPCMContactConvexCommon.cpp",
+      "claudeRead": "parts",
+      "partOf": "physx",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-18"
+      },
+      "citedIn": ["docs/logbook/176-a-surface-with-no-inside.md", "docs/topics/static-mesh.md"]
+    },
+    {
+      "id": "bullet-internal-edge-utility",
+      "kind": "code",
+      "title": "Bullet, btInternalEdgeUtility",
+      "summary": "An optional cure for the seams: angles of the edges kept for each triangle, and a contact normal clamped between the two faces",
+      "area": "physics",
+      "about": ["ghost-collision"],
+      "url": "https://github.com/bulletphysics/bullet3/blob/master/src/BulletCollision/CollisionDispatch/btInternalEdgeUtility.h",
+      "claudeRead": "parts",
+      "partOf": "bullet",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-18"
+      },
+      "citedIn": ["docs/logbook/176-a-surface-with-no-inside.md", "docs/topics/static-mesh.md"]
+    },
+    {
+      "id": "bullet3-bvh-traversal",
+      "kind": "code",
+      "title": "Bullet 3, bvhTraversal.cl",
+      "summary": "A tree of boxes walked on the GPU with no stack: nodes in the order of the walk, each saying where to jump if missed",
+      "area": "gpu",
+      "about": ["bounding-volume-hierarchy"],
+      "url": "https://github.com/bulletphysics/bullet3/blob/master/src/Bullet3OpenCL/NarrowphaseCollision/kernels/bvhTraversal.cl",
+      "claudeRead": "parts",
+      "partOf": "bullet",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-18"
+      },
+      "citedIn": [
+        "docs/logbook/176-a-surface-with-no-inside.md",
+        "docs/topics/static-mesh.md",
+        "docs/logbook/177-a-tree-walked-with-no-memory.md",
+        "docs/logbook/178-sand-on-a-knot.md"
+      ]
+    },
+    {
+      "id": "macklin-sdf-collision-paper",
+      "kind": "paper",
+      "title": "Local Optimization for Robust Signed Distance Field Collision",
+      "summary": "What sampling a distance field at points misses, sharp features and edges against edges, and a search over each triangle and edge that finds them",
+      "area": "physics",
+      "about": ["signed-distance-field", "sdf-collision"],
+      "url": "https://mmacklin.com/sdfcontact.pdf",
+      "claudeRead": "parts",
+      "authors": "Macklin, Erleben, Müller, Chentanez, Jeschke, Corse",
+      "year": 2020,
+      "file": "library/local-optimization-sdf-collision.pdf",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-18"
+      },
+      "citedIn": ["docs/logbook/176-a-surface-with-no-inside.md", "docs/topics/static-mesh.md"]
+    },
+    {
+      "id": "karras-parallel-bvh-paper",
+      "kind": "paper",
+      "title": "Maximizing Parallelism in the Construction of BVHs, Octrees, and k-d Trees",
+      "summary": "Every node of a tree of boxes built at once on the GPU from sorted codes; his posts say why a grid suffers with things of uneven size",
+      "area": "gpu",
+      "about": ["bounding-volume-hierarchy"],
+      "url": "https://research.nvidia.com/publication/2012-06_maximizing-parallelism-construction-bvhs-octrees-and-k-d-trees",
+      "claudeRead": "parts",
+      "authors": "Tero Karras",
+      "year": 2012,
+      "file": "library/karras-maximizing-parallelism-bvh.pdf",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-18"
+      },
+      "citedIn": ["docs/logbook/176-a-surface-with-no-inside.md", "docs/topics/static-mesh.md"]
+    },
+    {
+      "id": "three-mesh-bvh",
+      "kind": "project",
+      "title": "three-mesh-bvh",
+      "summary": "A tree of boxes over a three.js geometry, also packed in storage buffers and read in WGSL with a stack of 60; it can make a distance field from a mesh",
+      "area": "gpu",
+      "about": ["bounding-volume-hierarchy", "signed-distance-field"],
+      "url": "https://github.com/gkjohnson/three-mesh-bvh",
+      "claudeRead": "parts",
+      "related": ["three-js"],
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-18"
+      },
+      "citedIn": ["docs/logbook/176-a-surface-with-no-inside.md", "docs/topics/static-mesh.md"]
+    },
+    {
+      "id": "warp",
+      "kind": "project",
+      "title": "NVIDIA Warp",
+      "summary": "Kernels on the GPU from Python: its mesh has a tree walked with a stack of 32, and a query for the nearest point with the side",
+      "area": "gpu",
+      "about": ["bounding-volume-hierarchy", "triangle-mesh-collider"],
+      "url": "https://github.com/NVIDIA/warp",
+      "claudeRead": "parts",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-18"
+      },
+      "citedIn": ["docs/logbook/176-a-surface-with-no-inside.md", "docs/topics/static-mesh.md"]
+    },
+    {
+      "id": "newton-physics",
+      "kind": "project",
+      "title": "Newton",
+      "summary": "A physics engine on Warp: particles and shapes against a mesh by its tree, triangles of one side, and a distance field advised for meshes that meet meshes",
+      "area": "physics",
+      "about": ["triangle-mesh-collider", "signed-distance-field"],
+      "url": "https://github.com/newton-physics/newton",
+      "claudeRead": "parts",
+      "related": ["warp"],
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-18"
+      },
+      "citedIn": ["docs/logbook/176-a-surface-with-no-inside.md", "docs/topics/static-mesh.md"]
     }
   ]
 }

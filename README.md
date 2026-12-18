@@ -101,7 +101,13 @@ library, Babylon.js and vgpu, and the package
 [gives them](./docs/logbook/173-a-struct-a-label-a-buffer-that-lasts.md) the row of a body as
 shader text; and with [TypeGPU](./docs/logbook/174-shaders-in-typescript.md), where a shader is a
 function of TypeScript, and [PixiJS 3D](./docs/logbook/175-a-copy-that-stays-on-the-gpu.md), which
-has its own lights and materials. Next: meshes that do not move. What else is open is in
+has its own lights and materials. Then [a study](./docs/logbook/176-a-surface-with-no-inside.md)
+of how things could collide with a level made of triangles, and
+the first pieces: a mesh [prepared once](./docs/logbook/177-a-tree-walked-with-no-memory.md), with
+the tree that finds its triangles, and [particles that fall on it](./docs/logbook/178-sand-on-a-knot.md),
+ropes and cloths with them, also [beside a ground with hills](./docs/logbook/179-a-bridge-over-hills.md);
+and [rigid bodies](./docs/logbook/180-a-ball-on-a-knot.md): balls and capsules fully, crates by their
+corners. Next: the edges of a mesh under a crate. What else is open is in
 [one list](./docs/open-points.md), and the whole story in the [logbook](./docs/README.md).
 
 ## Development

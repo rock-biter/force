@@ -7,6 +7,7 @@ import { EARTH, type Gravity, gravityTable } from './gravity.js'
 import type { GroundOnGpu } from './ground-textures.js'
 import { HULL_WIDE } from './hull.js'
 import { MATERIALS } from './material.js'
+import { MESH_HEAD, MESH_WIDE } from './mesh.js'
 import bodiesCode from './shaders/bodies.wgsl?raw'
 import bodiesCompoundsCode from './shaders/bodies-compounds.wgsl?raw'
 import bodiesCompoundsNoneCode from './shaders/bodies-compounds-none.wgsl?raw'
@@ -16,19 +17,30 @@ import bodiesHullsCode from './shaders/bodies-hulls.wgsl?raw'
 import bodiesHullsNoneCode from './shaders/bodies-hulls-none.wgsl?raw'
 import gravityCode from './shaders/gravity.wgsl?raw'
 import groundCode from './shaders/particles/ground.wgsl?raw'
+import meshCode from './shaders/particles/mesh.wgsl?raw'
+import meshNoneCode from './shaders/particles/mesh-none.wgsl?raw'
+import touchCode from './shaders/particles/touch.wgsl?raw'
 
 // The shader of the bodies, and after it how gravity is worked out at a point (decision 078).
 // Then how a body meets a ground with hills (decision 106): the ground as the particles read it,
 // its uniform and its two textures moved to the third group, after the color a launch solves,
 // which the pass that finds the contacts does not read; or nothing, in a world with no hills.
 const plainCode = bodiesCode + gravityCode + bodiesGroundNoneCode
-const hillsCode =
+// And a mesh that does not move (decision 123): its uniform and its texture after those of the
+// ground, in the same group; or what stands for it, which finds nothing.
+const groundedCode = (mesh: boolean) =>
   bodiesCode +
   gravityCode +
+  touchCode + // what a touch is, shared by the ground and the mesh
   groundCode
     .replace('@group(1) @binding(0)', '@group(2) @binding(1)')
     .replace('@group(1) @binding(1)', '@group(2) @binding(2)')
     .replace('@group(1) @binding(2)', '@group(2) @binding(3)') +
+  (mesh
+    ? `const MESH_WIDE = ${MESH_WIDE}u;\nconst MESH_HEAD = ${MESH_HEAD}u;\n${meshCode
+        .replace('@group(1) @binding(3)', '@group(2) @binding(5)')
+        .replace('@group(1) @binding(4)', '@group(2) @binding(6)')}`
+    : meshNoneCode) +
   bodiesGroundCode
 
 const START_FLOATS = 16 // the struct Start
@@ -114,6 +126,11 @@ export interface BodyPassesOptions {
    * `setGround` must then give them before the first step. Default: none.
    */
   hills?: boolean
+  /**
+   * A mesh that does not move (decision 123): the shader that reads its triangles is compiled,
+   * and `setMesh` must then give it before the first step. With `hills` or without. Default: none.
+   */
+  mesh?: boolean
   /**
    * Convex hulls (decision 114): the code that meets them is compiled, and `setHulls` gives
    * them. Default: none, and a world of boxes, balls and capsules pays nothing for them.
@@ -228,9 +245,11 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
     const wallRows = new Uint32Array(8)
     wallRows.set(rows.slice(0, WALLS))
     wallRows[WALLS] = groundRow // after the walls, the material of a ground with hills
+    wallRows[WALLS + 1] = meshRow // and that of a mesh that does not move
     device.queue.writeBuffer(params, 416, wallRows)
   }
   let groundRow = 0 // the material of a ground with hills, as `setGround` gives it
+  let meshRow = 0 // and of a mesh that does not move, as `setMesh` gives it
   let groundSets = 0 // sets of contacts with it each body has: GROUNDS once it is given
   const values = new ArrayBuffer(64)
   new Float32Array(values, 0, 1).set([STEP / substeps])
@@ -274,7 +293,7 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
   // With hulls, the constant that says so in the shader and the code that meets them
   // (decision 114); without, neither.
   const code =
-    (options.hills ? hillsCode : plainCode)
+    (options.hills || options.mesh ? groundedCode(options.mesh === true) : plainCode)
       .replace('const HULLS = false;', `const HULLS = ${options.hulls ? 'true' : 'false'};`)
       // bodies made of several parts (decision 118), with the code that meets them below
       .replace(
@@ -350,21 +369,24 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
   ]
   // With a ground with hills, a third group: what says its grid, and the two textures of its
   // heights (decision 105). A texture of 32-bit floats is read whole, never filtered.
-  const groundLayout = options.hills
-    ? device.createBindGroupLayout({
-        entries: [
-          entry(1, 'uniform'),
-          // its heights, the highest near each point, and the heights it had before
-          ...[2, 3, 4].map(
-            (binding): GPUBindGroupLayoutEntry => ({
-              binding,
-              visibility: GPUShaderStage.COMPUTE,
-              texture: { sampleType: 'unfilterable-float' },
-            }),
-          ),
-        ],
-      })
-    : undefined
+  // A mesh that does not move adds what says its box, and the texture of its tree and triangles.
+  const groundLayout =
+    options.hills || options.mesh
+      ? device.createBindGroupLayout({
+          entries: [
+            entry(1, 'uniform'),
+            ...(options.mesh ? [entry(5, 'uniform')] : []),
+            // its heights, the highest near each point, and the heights it had before; the mesh
+            ...[2, 3, 4, ...(options.mesh ? [6] : [])].map(
+              (binding): GPUBindGroupLayoutEntry => ({
+                binding,
+                visibility: GPUShaderStage.COMPUTE,
+                texture: { sampleType: 'unfilterable-float' },
+              }),
+            ),
+          ],
+        })
+      : undefined
   const toFind = device.createPipelineLayout({
     bindGroupLayouts: groundLayout ? [...findLayouts, groundLayout] : findLayouts,
   })
@@ -374,6 +396,64 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
   })
   owned.push(groundValues)
   let groundGroup: GPUBindGroup | undefined
+  let groundNow: GroundOnGpu | undefined
+  let meshNow:
+    | { texture: GPUTexture; bounds: readonly [readonly number[], readonly number[]] }
+    | undefined
+  // The struct MeshValues of mesh.wgsl: the box around the mesh.
+  const meshValues = device.createBuffer({
+    size: 32,
+    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+  })
+  owned.push(meshValues)
+  // A world with a mesh and no ground with hills: the shader of the ground is compiled all the
+  // same, since the two share the places of a body, and is given a ground of four heights so far
+  // away that nothing is ever over it. One texture stands for its three.
+  let noGround: GPUTexture | undefined
+  /**
+   * The group of the ground and the mesh as they are now, and how many sets of contacts a body
+   * has for them: GROUNDS if there is either, none if there is neither.
+   */
+  const regroup = () => {
+    groundGroup = undefined
+    const any = groundNow !== undefined || meshNow !== undefined
+    groundSets = any ? GROUNDS : 0
+    device.queue.writeBuffer(params, 16, new Uint32Array([groundSets]))
+    if (!groundLayout || !any) return
+    const values = new ArrayBuffer(32)
+    if (groundNow) {
+      new Float32Array(values, 0, 4).set([...groundNow.origin, ...groundNow.cell])
+      new Uint32Array(values, 16, 2).set([groundNow.columns, groundNow.rows])
+    } else {
+      new Float32Array(values, 0, 4).set([1e9, 1e9, 1, 1])
+      new Uint32Array(values, 16, 2).set([2, 2])
+      noGround ??= device.createTexture({
+        label: 'force-gpu no ground',
+        size: [2, 2],
+        format: 'r32float',
+        usage: GPUTextureUsage.TEXTURE_BINDING,
+      })
+    }
+    device.queue.writeBuffer(groundValues, 0, values)
+    const heights = groundNow?.heights ?? noGround
+    if (!heights) return
+    const entries: GPUBindGroupEntry[] = [
+      { binding: 1, resource: { buffer: groundValues } },
+      { binding: 2, resource: heights.createView() },
+      { binding: 3, resource: (groundNow?.tops ?? heights).createView() },
+      { binding: 4, resource: (groundNow?.previous ?? heights).createView() },
+    ]
+    if (options.mesh) {
+      if (!meshNow) return // made for a mesh, and not given one yet
+      device.queue.writeBuffer(meshValues, 0, new Float32Array(meshNow.bounds[0]))
+      device.queue.writeBuffer(meshValues, 16, new Float32Array(meshNow.bounds[1]))
+      entries.push(
+        { binding: 5, resource: { buffer: meshValues } },
+        { binding: 6, resource: meshNow.texture.createView() },
+      )
+    }
+    groundGroup = device.createBindGroup({ layout: groundLayout, entries })
+  }
   // And the pass that marks what has moved: where each crate was, in the place of the colors.
   const markLayout = device.createBindGroupLayout({ entries: [entry(0, 'storage')] })
   const toMark = device.createPipelineLayout({ bindGroupLayouts: [layouts[0], markLayout] })
@@ -726,30 +806,35 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
      * ground any more.
      */
     setGround(ground?: GroundOnGpu, row = 0) {
-      if (!groundLayout) {
+      if (!groundLayout || (!options.hills && ground)) {
         if (ground) throw new Error('a ground with hills goes with passes made with `hills`')
         return
       }
-      groundGroup = undefined
-      groundSets = ground ? GROUNDS : 0
-      device.queue.writeBuffer(params, 16, new Uint32Array([groundSets]))
-      if (!ground) return
-      const values = new ArrayBuffer(32)
-      new Float32Array(values, 0, 4).set([...ground.origin, ...ground.cell])
-      new Uint32Array(values, 16, 2).set([ground.columns, ground.rows])
-      device.queue.writeBuffer(groundValues, 0, values)
+      groundNow = ground
       // its material, in the place after those of the walls
       groundRow = row
       device.queue.writeBuffer(params, 416 + WALLS * 4, new Uint32Array([row]))
-      groundGroup = device.createBindGroup({
-        layout: groundLayout,
-        entries: [
-          { binding: 1, resource: { buffer: groundValues } },
-          { binding: 2, resource: ground.heights.createView() },
-          { binding: 3, resource: ground.tops.createView() },
-          { binding: 4, resource: ground.previous.createView() },
-        ],
-      })
+      regroup()
+    },
+    /**
+     * Gives a mesh that does not move, for passes made with `mesh`: the texture of its tree and
+     * its triangles, which stays whose made it, the box around it, and its material as a row of
+     * the table of pairs. From then on each body keeps GROUNDS sets of contacts for its faces
+     * and the slopes of the ground together. With nothing, there is no mesh any more.
+     */
+    setMesh(
+      mesh?: { texture: GPUTexture; bounds: readonly [readonly number[], readonly number[]] },
+      row = 0,
+    ) {
+      if (!options.mesh) {
+        if (mesh) throw new Error('a mesh goes with passes made with `mesh`')
+        return
+      }
+      meshNow = mesh
+      // its material, after that of the ground
+      meshRow = row
+      device.queue.writeBuffer(params, 416 + (WALLS + 1) * 4, new Uint32Array([row]))
+      regroup()
     },
     /**
      * Says that the ground was given other heights (decision 108): while it is said, the steps
@@ -764,6 +849,8 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
     },
     /** Whether the passes were made for a ground with hills. */
     hills: options.hills === true,
+    /** Whether they were made for a mesh that does not move. */
+    mesh: options.mesh === true,
     /** Writes a few numbers of one body's row, from the number `offset` of the row on. */
     patch(index: number, offset: number, numbers: Float32Array) {
       device.queue.writeBuffer(crates, (index * BODY_FLOATS + offset) * 4, numbers)
@@ -811,6 +898,7 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
     /** Gives the buffers back to the device: the simulation is over. */
     destroy() {
       hulls.destroy()
+      noGround?.destroy()
       for (const buffer of owned) buffer.destroy()
     },
     /** The second grid, where a particle finds the crates near it, and how many cells it has. */

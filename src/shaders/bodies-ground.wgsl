@@ -1,6 +1,6 @@
-// Rigid bodies on a ground with hills (decisions 104 to 106). Added to bodies.wgsl, after
-// particles/ground.wgsl, in a world whose ground has heights; bodies-ground-none.wgsl is added
-// in the others.
+// Rigid bodies on a ground with hills (decisions 104 to 106), and on a mesh that does not move
+// (decision 123). Added to bodies.wgsl, after particles/ground.wgsl and particles/mesh.wgsl or
+// what stands for it, in a world that has either; bodies-ground-none.wgsl is added in the others.
 //
 // To a body the ground is a few walls more, GROUNDS of them, one for each slope it touches: a
 // set of contacts with one normal, kept after the sets of the walls. So the passes of a substep
@@ -32,6 +32,9 @@ fn groundRise(point: vec3f) -> f32 {
   return textureLoad(heights, near, 0).r - textureLoad(groundBefore, near, 0).r;
 }
 
+// How far behind a face of a mesh a point of a body may be and still be put back in front of it,
+// beside its radius and how far it goes in a step: more, and it is on the other side of the mesh.
+const MESH_SLOP = 0.02;
 const CORE_POINTS = 5u; // points along the core of a capsule that are tried, at most
 const BOX_SPAN = 8;     // squares along x and along z under a box whose ridges are tried, at most
 const RIDGE_KEYS = 16u; // the keys of a box's contacts with ridges begin here, after its corners
@@ -61,38 +64,43 @@ fn slopePlace(normals: array<vec3f, GROUNDS>, counts: array<u32, GROUNDS>, norma
   return place;
 }
 
-/** The touch a point is deepest in, of those it has: one of no overlap if it has none. */
-fn deepestOf(touches: Touches) -> Touch {
-  var those = touches;
-  var best = Touch(vec3f(0.0), 0.0);
-  for (var m = 0u; m < those.count; m++) {
-    if (those.list[m].overlap > best.overlap) {
-      best = those.list[m];
-    }
-  }
-  return best;
-}
-
 // The slopes of the ground a body keeps contacts with, GROUNDS at most, of all those its points
 // touch. First the slope each point is deepest in, the deepest of them: so that every point
 // that touches the ground is held by it, as far as there are places. Then the others, while
 // there is room. In a pit a capsule, or the corners of a box, are near more slopes than a body
 // has places for: with the first ones found, in the order they came, some points were held by
-// several slopes and others by none, and the body went through the ground.
+// several slopes and others by none, and the body went through the ground. Each keeps the bit
+// that says it is a face of a mesh that does not move, and not a slope of the ground.
 fn slopesKept(found: ptr<function, array<Touches, 8>>, points: u32) -> Touches {
   var kept: Touches;
   kept.count = 0u;
   for (var k = 0u; k < points; k++) {
-    keepTouch(&kept, deepestOf((*found)[k]));
+    var those = (*found)[k];
+    var best = Touch(vec3f(0.0), 0.0);
+    var mesh = false;
+    for (var m = 0u; m < those.count; m++) {
+      if (those.list[m].overlap > best.overlap) {
+        best = those.list[m];
+        mesh = (those.mesh & (1u << m)) != 0u;
+      }
+    }
+    keepFrom(&kept, best, mesh);
   }
   for (var k = 0u; k < points; k++) {
     for (var m = 0u; m < (*found)[k].count; m++) {
       if (kept.count < 4u) {
-        keepTouch(&kept, (*found)[k].list[m]);
+        keepFrom(&kept, (*found)[k].list[m], ((*found)[k].mesh & (1u << m)) != 0u);
       }
     }
   }
   return kept;
+}
+
+// What the materials of a body and of the mesh are to each other, their friction in x and their
+// bounce in y: the material of the mesh is kept after that of the ground, the last of the rows.
+fn meshMix(owner: u32) -> vec2f {
+  let mine = min(u32(bodies[owner].row), MATERIALS - 1u);
+  return materials.pairs[mine * MATERIALS + min(params.wallRows[1].w, MATERIALS - 1u)].xy;
 }
 
 // Which of the slopes kept a touch with this way out belongs to: the first within 5° of it, or
@@ -115,7 +123,15 @@ fn findGround(i: u32) {
   // given other heights since (decision 108): the higher bits of `grounds` say so.
   if ((params.grounds >> 8u) == 0u && unmoved(first, i, NONE)) {
     for (var t = 0u; t < GROUNDS; t++) {
+      // In a world with a mesh a set is with the ground or with the mesh, and nothing in it
+      // says which: it keeps the friction and the bounce it had, and not those of the ground,
+      // which `copySet` reads again. A sign on the 0 of its `lift` was tried as the mark: the
+      // arithmetic of a GPU does not keep the sign of a zero.
+      let before = oldSets[first + t].mix;
       copySet(first + t);
+      if (MESHED) {
+        sets[first + t].mix = before;
+      }
     }
     return;
   }
@@ -123,6 +139,8 @@ fn findGround(i: u32) {
   var counts: array<u32, GROUNDS>;
   // how far each slope goes along its normal in this step: more than 0 only for a ground that moves
   var lifts: array<f32, GROUNDS>;
+  // which of them are with a mesh that does not move: 1, and 0 for a slope of the ground
+  var ofMesh: array<u32, GROUNDS>;
   var setKeys: array<array<u32, POINTS>, GROUNDS>;
   var setA: array<array<vec3f, POINTS>, GROUNDS>;
   var setB: array<array<vec3f, POINTS>, GROUNDS>;
@@ -155,7 +173,10 @@ fn findGround(i: u32) {
         along = core * (2.0 * f32(k) / f32(points - 1u) - 1.0);
       }
       // a body can be wider than a square of the ground: more squares, and no short way out
-      found[k] = groundTouchesIn(body.position + axis * along, radius + reach, GROUND_SPAN_WIDE);
+      var touched = groundTouchesIn(body.position + axis * along, radius + reach, GROUND_SPAN_WIDE);
+      // and the faces of a mesh that does not move, with them
+      meshTouches(&touched, body.position + axis * along, radius + reach, radius + reach - MARGIN + MESH_SLOP);
+      found[k] = touched;
     }
     let deepest = slopesKept(&found, points);
     // A place for each slope kept, once: the one it had a step ago, or a free one. Its touches
@@ -171,6 +192,7 @@ fn findGround(i: u32) {
         if (places[j] != GROUNDS) {
           normals[places[j]] = deepest.list[j].normal;
           marks[places[j]] = 1u;
+          ofMesh[places[j]] = (deepest.mesh >> j) & 1u;
         }
       }
     }
@@ -191,7 +213,8 @@ fn findGround(i: u32) {
           continue; // this point is on that slope already, by a touch a few degrees from this one
         }
         if (n == 0u) {
-          lifts[place] = groundRise(point) * touch.normal.y;
+          // a mesh never moves
+          lifts[place] = groundRise(point) * touch.normal.y * f32(1u - ofMesh[place]);
         }
         setKeys[place][n] = k;
         setA[place][n] = vec3f(0.0, along, 0.0);
@@ -270,7 +293,9 @@ fn findGround(i: u32) {
     }
     var found: array<Touches, 8>;
     for (var k = 0u; k < 8u; k++) {
-      found[k] = groundTouches(body.position + rotate(body.turn, locals[k]), radii[k] + reach);
+      var touched = groundTouches(body.position + rotate(body.turn, locals[k]), radii[k] + reach);
+      meshTouches(&touched, body.position + rotate(body.turn, locals[k]), radii[k] + reach, radii[k] + reach - MARGIN + MESH_SLOP);
+      found[k] = touched;
     }
     let deepest = slopesKept(&found, 8u);
     var places: array<u32, 5>;
@@ -283,6 +308,7 @@ fn findGround(i: u32) {
         if (places[j] != GROUNDS) {
           normals[places[j]] = deepest.list[j].normal;
           marks[places[j]] = 1u;
+          ofMesh[places[j]] = (deepest.mesh >> j) & 1u;
         }
       }
     }
@@ -303,7 +329,7 @@ fn findGround(i: u32) {
           continue; // this corner is on that slope already, by a touch a few degrees from this one
         }
         if (n == 0u) {
-          lifts[place] = groundRise(corner) * touch.normal.y;
+          lifts[place] = groundRise(corner) * touch.normal.y * f32(1u - ofMesh[place]);
         }
         setKeys[place][n] = names[k];
         setA[place][n] = local;
@@ -421,5 +447,9 @@ fn findGround(i: u32) {
     // a round body's contact keeps its force and never the two points that held, as with a wall
     keepSet(first + t, normals[t], counts[t], body.mass, isRound(body.shape), &keys, &pointsA, &pointsB);
     sets[first + t].lift = lifts[t];
+    // a face of the mesh: its own material, not the ground's
+    if (ofMesh[t] == 1u && counts[t] > 0u) {
+      sets[first + t].mix = meshMix(i);
+    }
   }
 }

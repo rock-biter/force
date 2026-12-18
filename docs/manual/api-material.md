@@ -1,7 +1,7 @@
 ---
 title: Material
 group: API
-order: 8
+order: 9
 ---
 
 A `Material`, from 0.2.2, is what a body, a wall, the ground, or a set of particles, a rope or a

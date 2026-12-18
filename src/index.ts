@@ -61,6 +61,7 @@ export {
   type PairOptions,
   pairTable,
 } from './material.js'
+export { MESH_TRIANGLES, Mesh, type MeshOptions } from './mesh.js'
 export {
   type Link,
   MAX_ROUNDS,

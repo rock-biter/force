@@ -1,6 +1,6 @@
 # Open points
 
-*Updated December 18, 2026 · chapter 175*
+*Updated December 18, 2026 · chapter 180*
 
 Everything we left behind on the way: faults found and not understood, things asked for and not
 built, questions a decision left open. One list, so that nothing is lost between two sessions.
@@ -113,7 +113,7 @@ and never run.
   move at a few cm/s after 20 s; up to 32 cylinders sleep ([chapter 160](./logbook/160-hull-against-hull.md)).
 - **Chrome lets a function hold more than 8192 bytes of variables, Safari does not:** a shader
   with large arrays is to be opened in Safari before anything is built on it.
-  Then compounds and meshes that do not move ([decision 091](./decisions/091-the-order-of-new-shapes.md)); meshes to study together first.
+  Then compounds and meshes that do not move ([decision 091](./decisions/091-the-order-of-new-shapes.md)); meshes are studied ([chapter 176](./logbook/176-a-surface-with-no-inside.md), [theory](./topics/static-mesh.md)), with a hypothesis the user has not yet gone through: triangles of one side in textures, found by a grid of lists made once, touched as the hills are. The user chose to start with a tree of boxes, as the other engines, and to compare a grid later (December 18, 2026). To measure then: a grid against the tree on 100 000 particles and 100 000 triangles, Mac and phone; the longest list of a cell on a real level; then the edges of a mesh against the faces of a box or a hull. Built: the class `Mesh` on the CPU, with its tree ([chapter 177](./logbook/177-a-tree-walked-with-no-memory.md), [decision 121](./decisions/121-how-a-mesh-that-does-not-move-is-kept.md), proposed, for the user to accept or change); and particles on it, ropes, cloths and soft bodies with them ([chapter 178](./logbook/178-sand-on-a-knot.md), [decision 122](./decisions/122-how-particles-meet-a-mesh.md), proposed), with a demo, `examples/mesh`, and a page of the manual. Rigid bodies meet it too ([chapter 180](./logbook/180-a-ball-on-a-knot.md), [decision 123](./decisions/123-how-rigid-bodies-meet-a-mesh.md), proposed): balls and capsules fully, boxes, hulls and compounds by their points. Next: the edges of a mesh against the faces of a box and a hull, without which a crate astride a step touches nothing there. Also left: a slope of the ground and a face of the mesh within 5 degrees are one place, with one material; a body at rest on a mesh does not see a material that changes until it moves; the bodies of a world with a mesh and no hills compile the hills' code, with a ground far away; a body shares 4 places between hills and mesh; fast bodies on a mesh not tried. Left on the way: one mesh a world, beside hills or not ([chapter 179](./logbook/179-a-bridge-over-hills.md)); every particle walks the tree, also far from the mesh; a particle more than a radius behind a face is lost; nothing bounces off a mesh, and a particle put back in front of a face keeps the speed of that push; ropes and cloths on a mesh not tried by themselves; the cost timed once, by the page's clock, not on a phone. Not measured: a tree made by weighing each cut; the walk with no memory against one with a list.
 - **Shapes as classes:** `Box`, `Sphere`, `Capsule`, asked by the user.
 - **Joints:** ragdolls, bodies of several parts. Last on the road.
 - **The hand that grabs:** several hands, a hand on rigid bodies ([decision 093](./decisions/093-a-hand-that-grabs-a-cloth.md)).
@@ -191,6 +191,12 @@ and never run.
 
 ## Closed
 
+- **December 18, 2026, [chapters 179](./logbook/179-a-bridge-over-hills.md) and [180](./logbook/180-a-ball-on-a-knot.md).** A mesh beside a ground with hills, and rigid
+  bodies on a mesh.
+- **December 18, 2026, [chapters 177](./logbook/177-a-tree-walked-with-no-memory.md) and [178](./logbook/178-sand-on-a-knot.md).** A mesh that does not move, prepared on the CPU, and
+  particles that meet it.
+- **December 18, 2026, [chapter 176](./logbook/176-a-surface-with-no-inside.md).** Meshes that do not move, studied: how engines find triangles, cure
+  the seams and deal with no thickness, and a hypothesis for FORCE.
 - **December 18, 2026, [chapter 175](./logbook/175-a-copy-that-stays-on-the-gpu.md).** A page of the manual on drawing with PixiJS 3D, the last renderer
   asked for, with an example that runs in Chrome and in Safari.
 - **December 18, 2026, [chapter 174](./logbook/174-shaders-in-typescript.md).** A page of the manual on drawing with TypeGPU, with an example that

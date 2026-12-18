@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { Body, Ground, Particles, Wall, WebGPUUnavailableError, World } from '../src/index.js'
+import { Body, Ground, Mesh, Particles, Wall, WebGPUUnavailableError, World } from '../src/index.js'
 
 // Only what runs before the GPU is touched: the GPU part is checked by the demos, with no screen.
 const ball = () => new Body({ shape: { ball: 1 } })
@@ -23,6 +23,21 @@ describe('World', () => {
     const world = new World({ restitution: 0.5 })
     expect(() => world.set({ restitution: 2 })).toThrow(RangeError)
     world.set({ restitution: 1 })
+  })
+
+  it('takes one mesh that does not move, beside a ground with hills or without', () => {
+    const triangle = () => new Mesh({ positions: [0, 0, 0, 1, 0, 0, 0, 0, -1] })
+    const world = new World({ particles: { radius: 0.1 } })
+    world.add(triangle())
+    expect(() => world.add(triangle())).toThrow('one mesh')
+    expect(() => world.prepare(triangle() as never)).toThrow('added, not prepared')
+    // after a clear the world has none, and takes another
+    world.clear()
+    world.add(triangle())
+    const hills = new World({
+      ground: new Ground({ heights: new Float32Array(4), rows: 2, columns: 2, size: [1, 1] }),
+    })
+    hills.add(triangle())
   })
 
   it('requests a device of its own when it starts, if none was given', async () => {

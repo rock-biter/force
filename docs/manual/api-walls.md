@@ -6,7 +6,7 @@ order: 7
 
 A `Wall` is a flat plane with no end that bodies and particles meet: the four sides of a box that
 keeps a heap in, a slope, a ceiling. The `Ground` is the floor at y = 0, which is a wall too, or
-[a ground with hills](#a-ground-with-hills), which is a grid of heights. Walls
+[a ground with hills](#a-ground-with-hills), which is a grid of heights. A surface of any triangles is a [mesh](./api-mesh.md). Walls
 set the limits of a scene, and never move: what moves and pushes is a kinematic body
 ([decision 086](../decisions/086-walls-stay-where-they-are.md)).
 
