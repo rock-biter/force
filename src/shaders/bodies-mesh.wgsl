@@ -107,26 +107,25 @@ fn edgeOnHull(
     }
     let out = -(axes * face.xyz); // from the mesh to the hull, through that face
     let place = slopePlace(*normals, *counts, out);
-    if (place == GROUNDS || (*counts)[place] >= POINTS) {
+    if (place == GROUNDS) {
       continue;
     }
-    let n = (*counts)[place];
-    if (n == 0u) {
+    if ((*counts)[place] == 0u) {
       (*lifts)[place] = 0.0;
       (*ofMesh)[place] = 1u;
     }
     (*normals)[place] = out;
-    (*setKeys)[place][n] = RIDGE_KEYS + ((edge + end) & 0x0fffffffu);
-    (*setA)[place][n] = q - face.xyz * high; // the point of the face over this end
-    (*setB)[place][n] = position + axes * q;
-    (*counts)[place] = n + 1u;
+    // the point of the face over this end, and the end
+    keepSpread(place, RIDGE_KEYS + ((edge + end) & 0x0fffffffu), q - face.xyz * high,
+      position + axes * q, counts, setKeys, setA, setB);
   }
 }
 
-// The edges of the mesh near a box or a hull, each tried against its faces. The tree is walked
+// The edges of the mesh near a box or a hull of this `shape`, a body or a part of one, each
+// tried against its faces. The tree is walked
 // with the box around the body, grown by `reach`, as a particle walks it with its own.
 fn meshEdges(
-  i: u32,
+  shape: f32,
   hulled: bool,
   position: vec3f,
   axes: mat3x3f,
@@ -140,7 +139,6 @@ fn meshEdges(
   setA: ptr<function, array<array<vec3f, POINTS>, GROUNDS>>,
   setB: ptr<function, array<array<vec3f, POINTS>, GROUNDS>>,
 ) {
-  let shape = bodies[i].shape;
   // the box around the body: a box's own, or the one that holds a hull tightly, in its head
   var middle = position;
   var sizes = half;

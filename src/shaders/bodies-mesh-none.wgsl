@@ -1,7 +1,7 @@
 // A world with no mesh: bodies-mesh.wgsl with nothing to find.
 
 fn meshEdges(
-  i: u32,
+  shape: f32,
   hulled: bool,
   position: vec3f,
   axes: mat3x3f,

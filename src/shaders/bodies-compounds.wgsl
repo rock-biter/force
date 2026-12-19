@@ -415,3 +415,35 @@ fn compoundLowest(
     (*locals)[s] = rotate(conjugate(bodies[i].turn), point - bodies[i].position);
   }
 }
+
+// The edges of a mesh that does not move against a body of several parts (decision 127): each
+// part that is a box or a hull is tried as a body of that shape is, where the part is in the
+// world. What it finds is a point of the part, as the part sees it: `keepSpread` writes it as
+// the body sees it, told here which part it is.
+fn compoundEdges(
+  i: u32,
+  reach: f32,
+  normals: ptr<function, array<vec3f, GROUNDS>>,
+  counts: ptr<function, array<u32, GROUNDS>>,
+  lifts: ptr<function, array<f32, GROUNDS>>,
+  ofMesh: ptr<function, array<u32, GROUNDS>>,
+  setKeys: ptr<function, array<array<u32, POINTS>, GROUNDS>>,
+  setA: ptr<function, array<array<vec3f, POINTS>, GROUNDS>>,
+  setB: ptr<function, array<array<vec3f, POINTS>, GROUNDS>>,
+) {
+  let start = compoundOf(bodies[i].shape);
+  let parts = u32(hullTexel(start).x);
+  for (var k = 0u; k < parts; k++) {
+    let part = partOf(start, k);
+    if (isRound(part.shape)) {
+      continue; // a ball or a capsule meets edges by its core, with the body's points
+    }
+    partTried = k;
+    partAt = part.position;
+    partTurn = part.turn;
+    let position = bodies[i].position + rotate(bodies[i].turn, part.position);
+    meshEdges(part.shape, HULLS && part.shape >= HULL, position, axesOf(multiply(bodies[i].turn, part.turn)),
+      part.half, reach, normals, counts, lifts, ofMesh, setKeys, setA, setB);
+  }
+  partTried = 0xffffffffu;
+}

@@ -37,6 +37,7 @@ fn groundRise(point: vec3f) -> f32 {
 const MESH_SLOP = 0.02;
 const CORE_POINTS = 5u; // points along the core of a capsule that are tried, at most
 const BOX_SPAN = 8;     // squares along x and along z under a box whose ridges are tried, at most
+const MESH_CROSSED = 0x04000000u; // in the key of a contact: an edge of a mesh crossed by an edge of the box
 const RIDGE_KEYS = 16u; // the keys of a box's contacts with ridges begin here, after its corners
 
 // The place, among the sets a body has for the ground, of a slope with this way out: the one
@@ -115,6 +116,155 @@ fn slopeOf(kept: Touches, normal: vec3f) -> u32 {
   return 4u;
 }
 
+// One more contact for a place: after those it has, while there is room. In a place that is
+// full, the two points nearest each other are found, among its own and the new one, and one
+// of the two is left out: a box on a rail cut in many short edges has more ends of edges
+// under it than a place holds, and with the first ones found, all on one side of the rail,
+// the box tipped off the other. `a` is the body's point, as the body sees it; `b` the
+// ground's, in the world.
+//
+// For a part of a body of several parts, `a` comes as the part sees it and is written as the
+// body does, and the key takes the part's number: bodies-compounds.wgsl says which part is
+// tried, in `partTried`, `partAt` and `partTurn` of bodies.wgsl.
+fn keepSpread(
+  place: u32,
+  name: u32,
+  point: vec3f,
+  b: vec3f,
+  counts: ptr<function, array<u32, GROUNDS>>,
+  setKeys: ptr<function, array<array<u32, POINTS>, GROUNDS>>,
+  setA: ptr<function, array<array<vec3f, POINTS>, GROUNDS>>,
+  setB: ptr<function, array<array<vec3f, POINTS>, GROUNDS>>,
+) {
+  var key = name;
+  var a = point;
+  if (partTried != 0xffffffffu) {
+    a = partAt + rotate(partTurn, point);
+    // the edge's number in the low bits, whether it was crossed, the part; and the bits that
+    // say "a round part" left at 0 (`armOf`)
+    key = (name & 0x0c0fffffu) | ((partTried & 15u) << 22u);
+  }
+  var at = (*counts)[place];
+  if (at < POINTS) {
+    (*counts)[place] = at + 1u;
+  } else {
+    var least = 1e30;
+    for (var i = 0u; i < POINTS; i++) {
+      let far = distance((*setA)[place][i], a);
+      if (far < least) {
+        least = far;
+        at = POINTS; // the new one is one of the two nearest: it is the one left out
+      }
+      for (var j = 0u; j < i; j++) {
+        let between = distance((*setA)[place][i], (*setA)[place][j]);
+        if (between < least) {
+          least = between;
+          at = i;
+        }
+      }
+    }
+    if (at == POINTS) {
+      return;
+    }
+  }
+  (*setKeys)[place][at] = key;
+  (*setA)[place][at] = a;
+  (*setB)[place][at] = b;
+}
+
+// An edge of a mesh against an edge of a box: a crate that lands on one of its edges across a
+// rail, or across the ridge of a roof. No face of the box is over the mesh's edge there, which
+// goes in under one face and out under the next, and no corner touches. `start` and `along`
+// are the edge as the box sees it. It gives true, and one contact, where the two edges cross.
+//
+// By the directions the two can be parted along (separating axes): out of each face of the box,
+// and across the mesh's edge and each of the three directions of the box's edges. Along each,
+// how far apart they are, less than 0 when one is in the other; the one they are least in is
+// where they touch. A face wins unless an edge is clearly better, by MESH_SLOP: a crate flat on
+// a table is held by its face.
+fn edgeOnEdge(
+  start: vec3f,
+  along: vec3f,
+  edge: u32,
+  position: vec3f,
+  axes: mat3x3f,
+  half: vec3f,
+  reach: f32,
+  normals: ptr<function, array<vec3f, GROUNDS>>,
+  counts: ptr<function, array<u32, GROUNDS>>,
+  lifts: ptr<function, array<f32, GROUNDS>>,
+  ofMesh: ptr<function, array<u32, GROUNDS>>,
+  setKeys: ptr<function, array<array<u32, POINTS>, GROUNDS>>,
+  setA: ptr<function, array<array<vec3f, POINTS>, GROUNDS>>,
+  setB: ptr<function, array<array<vec3f, POINTS>, GROUNDS>>,
+) -> bool {
+  let span = length(along);
+  // Out of a face: only of one the edge runs along, rising less than MESH_SLOP over the length
+  // of the box. An edge that leans on a face goes in under it and out under the next, however
+  // short the piece of it at hand: its line is what is measured, across the box's edges.
+  let end = start + along;
+  let outOf = max(min(start, end) - half, -max(start, end) - half);
+  let across = 2.0 * max(half.x, max(half.y, half.z));
+  var byFace = -1e30;
+  for (var k = 0u; k < 3u; k++) {
+    if (abs(along[k]) * across <= MESH_SLOP * span) {
+      byFace = max(byFace, outOf[k]);
+    }
+  }
+  var apart = -1e30;
+  var way = vec3f(0.0); // from the box to the mesh's edge
+  var which = 3u;
+  for (var k = 0u; k < 3u; k++) {
+    var own = vec3f(0.0);
+    own[k] = 1.0;
+    var over = cross(along, own);
+    let size = length(over);
+    if (size < 0.05 * span) {
+      continue; // the two run nearly the same way: they do not cross
+    }
+    over /= size;
+    let far = dot(over, start);
+    let gap = abs(far) - dot(abs(over), half);
+    if (gap > apart) {
+      apart = gap;
+      way = over * side(far);
+      which = k;
+    }
+  }
+  // A face holds it; or the two are too far to touch; or the line goes deep through the box,
+  // and is no edge resting on an edge: the end of an edge inside a face, the top of a spike.
+  let deep = 0.5 * min(half.x, min(half.y, half.z));
+  if (which == 3u || apart <= byFace + MESH_SLOP || apart > reach || apart < -deep) {
+    return false;
+  }
+  // The edge of the box nearest the mesh's: along `which`, at the corner farthest that way.
+  var corner = vec3f(side(way.x), side(way.y), side(way.z)) * half;
+  corner[which] = 0.0;
+  // Where the two lines are nearest: u along the mesh's edge, v along the box's.
+  let between = start - corner;
+  let u = (along[which] * between[which] - dot(along, between)) / (span * span - along[which] * along[which]);
+  let v = along[which] * u + between[which];
+  if (u < 0.0 || u > 1.0 || abs(v) > half[which]) {
+    // They cross beyond an end: on the next piece of the mesh's edge, which will say so, or
+    // past a corner of the box, which is tried as a point. This piece pushes nothing.
+    return true;
+  }
+  let out = -(axes * way); // from the mesh to the box
+  let place = slopePlace(*normals, *counts, out);
+  if (place == GROUNDS) {
+    return true;
+  }
+  if ((*counts)[place] == 0u) {
+    (*lifts)[place] = 0.0;
+    (*ofMesh)[place] = 1u;
+  }
+  corner[which] = v;
+  (*normals)[place] = out;
+  keepSpread(place, RIDGE_KEYS + ((edge | MESH_CROSSED) & 0x0fffffffu), corner,
+    position + axes * (start + along * u), counts, setKeys, setA, setB);
+  return true;
+}
+
 // An edge of the ground under a box: a ridge of a ground with hills, or an edge that counts of a
 // mesh that does not move. The part of it inside the box pushes, with its two ends, the face of
 // the box it is under: where the ground comes up into a face between its corners, the corners
@@ -157,6 +307,9 @@ fn edgeOnBox(
     }
   }
   if (s > t) {
+    return;
+  }
+  if (mesh && edgeOnEdge(start, along, edge, position, axes, half, reach, normals, counts, lifts, ofMesh, setKeys, setA, setB)) {
     return;
   }
   // The face of the box this part of the edge is under: the one its middle is least far inside,
@@ -204,23 +357,21 @@ fn edgeOnBox(
     let way = side(q[axis]);
     let out = -axes[axis] * way; // from the ground to the box, through that face
     let place = slopePlace(*normals, *counts, out);
-    if (place == GROUNDS || (*counts)[place] >= POINTS) {
+    // a place that is full: for the hills, nothing more; for a mesh, see `keepSpread`
+    if (place == GROUNDS || (!mesh && (*counts)[place] >= POINTS)) {
       continue;
     }
     var onFace = q;
     onFace[axis] = way * half[axis];
-    let n = (*counts)[place];
     let world = position + axes * q;
-    if (n == 0u) {
+    if ((*counts)[place] == 0u) {
       // a mesh never moves; a ground with hills may
       (*lifts)[place] = select(groundRise(world) * out.y, 0.0, mesh);
       (*ofMesh)[place] = u32(mesh);
     }
     (*normals)[place] = out;
-    (*setKeys)[place][n] = RIDGE_KEYS + ((edge + end) & 0x0fffffffu);
-    (*setA)[place][n] = onFace;
-    (*setB)[place][n] = world - out * (*lifts)[place];
-    (*counts)[place] = n + 1u;
+    keepSpread(place, RIDGE_KEYS + ((edge + end) & 0x0fffffffu), onFace,
+      world - out * (*lifts)[place], counts, setKeys, setA, setB);
   }
 }
 
@@ -479,8 +630,12 @@ fn findGround(i: u32) {
     }
     // And the edges of a mesh that does not move (decision 124): those that count, each once.
     if (MESHED && !parted) {
-      meshEdges(i, hulled, body.position, axes, body.half, reach,
+      meshEdges(body.shape, hulled, body.position, axes, body.half, reach,
         &normals, &counts, &lifts, &ofMesh, &setKeys, &setA, &setB);
+    }
+    // For a body of several parts, against the faces of each part that is a box or a hull.
+    if (MESHED && parted) {
+      compoundEdges(i, reach, &normals, &counts, &lifts, &ofMesh, &setKeys, &setA, &setB);
     }
   }
   for (var t = 0u; t < GROUNDS; t++) {

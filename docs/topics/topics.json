@@ -11081,7 +11081,8 @@
         "docs/logbook/148-a-crate-on-a-ridge.md",
         "docs/logbook/156-a-film-around-points.md",
         "docs/topics/convex-hull.md",
-        "docs/logbook/160-hull-against-hull.md"
+        "docs/logbook/160-hull-against-hull.md",
+        "docs/logbook/186-a-crate-on-its-edge.md"
       ],
       "code": ["src/shaders/bodies.wgsl", "src/shaders/bodies-hulls.wgsl"],
       "page": "docs/topics/convex-hull.md#how-it-works"

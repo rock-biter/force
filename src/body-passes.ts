@@ -27,7 +27,8 @@ import touchCode from './shaders/particles/touch.wgsl?raw'
 // Then how a body meets a ground with hills (decision 106): the ground as the particles read it,
 // its uniform and its two textures moved to the third group, after the color a launch solves,
 // which the pass that finds the contacts does not read; or nothing, in a world with no hills.
-const plainCode = bodiesCode + gravityCode + bodiesGroundNoneCode
+// With the edges of a mesh, which find nothing: a body of several parts names them.
+const plainCode = bodiesCode + gravityCode + bodiesGroundNoneCode + bodiesMeshNoneCode
 // And a mesh that does not move (decision 123): its uniform and its texture after those of the
 // ground, in the same group; or what stands for it, which finds nothing.
 const groundedCode = (mesh: boolean) =>

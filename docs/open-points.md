@@ -191,6 +191,8 @@ and never run.
 
 ## Closed
 
+- **December 18, 2026, [chapter 186](./logbook/186-a-crate-on-its-edge.md).** Compounds on the edges of a mesh, and an edge of a box against an edge of
+  a mesh.
 - **December 18, 2026, [chapter 184](./logbook/184-the-grid-against-the-tree.md).** The grid against the tree, for particles on a mesh.
 - **December 18, 2026, [chapter 183](./logbook/183-a-thickness-that-costs-nothing.md).** The cost of crates on a fine mesh, which was the thickness and not the
   edges, and the cost of a thickness for particles, timed and cured.

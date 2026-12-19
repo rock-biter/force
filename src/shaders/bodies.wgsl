@@ -299,6 +299,12 @@ const GROUNDS = 4u; // slopes of a ground with hills a body can touch: a set of 
 // the slope t is LINKS + WALLS + t
 const SLOTS = 30u;
 const POINTS = 8u; // contacts a set can have
+// While the edges of a mesh are tried against one part of a body of several parts
+// (bodies-compounds.wgsl): which part, or none; where it is in its body; how it is turned
+// there. Each thread has its own.
+var<private> partTried: u32 = 0xffffffffu;
+var<private> partAt: vec3f;
+var<private> partTurn: vec4f;
 const NONE = 0xffffffffu;
 const HELD = 0x80000000u; // in a contact's key: the contact is stuck
 const LIVE = 0x40000000u; // in a contact's key: it bounces in this substep (see `finish`)

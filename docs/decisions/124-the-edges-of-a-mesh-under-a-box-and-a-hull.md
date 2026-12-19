@@ -31,7 +31,7 @@ A point behind a face is put back in front while it is within its reach of the f
 
 ## Still open
 
-Bodies of several parts on the edges of a mesh. Edges against edges. Fewer edges tried for a body on a fine mesh. The same rim rule for the ridges of the hills, where a box sliding off a plateau may be stopped as the crate was.
+Bodies of several parts on the edges of a mesh, and edges against edges: done since for boxes ([decision 127](./127-an-edge-of-a-box-against-an-edge-of-a-mesh.md)). Fewer edges tried for a body on a fine mesh. The same rim rule for the ridges of the hills, where a box sliding off a plateau may be stopped as the crate was.
 
 ## Revisit if
 

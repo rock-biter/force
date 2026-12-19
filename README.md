@@ -106,7 +106,8 @@ bodies, walls and a ground with hills, drawn by six renderers. Since then things
 [a mesh that does not move](./docs/logbook/176-a-surface-with-no-inside.md), the triangles of a
 room or a rock: [particles](./docs/logbook/178-sand-on-a-knot.md), ropes and cloths, and
 [rigid bodies](./docs/logbook/180-a-ball-on-a-knot.md); a crate
-[rests on the edge of a table](./docs/logbook/182-a-crate-on-the-edge-of-a-table.md), and a floor
+[rests on the edge of a table](./docs/logbook/182-a-crate-on-the-edge-of-a-table.md) and
+[on its own edge across a rail](./docs/logbook/186-a-crate-on-its-edge.md), and a floor
 can be given [a thickness that costs nothing](./docs/logbook/183-a-thickness-that-costs-nothing.md).
 A grid was [tried against the tree](./docs/logbook/184-the-grid-against-the-tree.md) that finds
 the triangles, and the tree stays. And the

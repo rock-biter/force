@@ -118,7 +118,8 @@ A thickness is for a level that is a floor and what stands on it. Whatever is un
 mesh, within the thickness, is pulled up through it: under a table, under a bridge, under the roof
 of a cave, between two rooms. A world has one mesh, so a level with such places gets none. It does
 nothing on a mesh made with `doubleSided`. It costs nothing at each step: it is worked into the
-mesh when the mesh is made.
+mesh when the mesh is made. Keep it under the thinnest solid thing of the mesh: with 1 m on a rail
+20 cm wide, what is beside the rail is "behind" its far side, and is thrown through it.
 
 ## Edges that count
 
@@ -129,7 +130,9 @@ an edge as from a rounded corner. On every other edge it is pushed along the fac
 were not there.
 
 The same edges hold a box and a convex hull where no corner of theirs touches: a crate with a
-third of it over the edge of a table, or laid across a rail, rests there.
+third of it over the edge of a table, or laid across a rail, rests there. So do the parts of a
+compound that are boxes and hulls. And a box that lands on one of its own edges across a rail is
+held where the two edges cross.
 
 Checked: 100 particles sliding for 2 s over the seams of 12 800 triangles ended where they did on
 a `Wall`, to a tenth of a millimeter, with and without friction.
@@ -149,9 +152,10 @@ triangles of 20, two to three times as long.
 
 ## What it does not do yet
 
-- A body of several parts touches a mesh with 8 of its points only: it stands on faces and
-  slopes, and does not feel an edge of the mesh under one of its faces.
-- An edge of a box or a hull against an edge of the mesh, two rails crossed, is not met.
+- A convex hull that lands on one of its own edges across an edge of the mesh sinks a little
+  into it before it rights itself. A box does not: it is held where the two edges cross.
+- A part of a compound that is a ball or a capsule meets the mesh by the compound's 8 points.
+- An edge of the mesh right under the seam between two parts of a compound is not felt.
 - A kinematic body does not meet a mesh, as it does not meet walls.
 - One mesh a world.
 - A mesh is no wall for the limits of a world: a particle that goes around it, or through a hole
