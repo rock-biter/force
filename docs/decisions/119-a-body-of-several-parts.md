@@ -1,6 +1,6 @@
 # 119 · A body of several parts
 
-*Accepted · December 17, 2026 · The user, on Claude's proposal, after the idea was gone through in chat ([chapter 167](../logbook/167-how-many-neighbours.md)); built in [chapters 168](../logbook/168-a-body-of-several-parts.md) and [169](../logbook/169-parts-that-touch.md). The choices listed under "On the way" were Claude's, made while the user had said to go on until done: for the user to keep or change*
+*Accepted · December 17, 2026 · The user, on Claude's proposal, after the idea was gone through in chat ([chapter 167](../logbook/167-how-many-neighbours.md)); built in [chapters 168](../logbook/168-a-body-of-several-parts.md) and [169](../logbook/169-parts-that-touch.md). The choices listed under "On the way" were Claude's, made while the user had said to go on until done, and the user confirmed them all on December 19, 2026*
 
 **Decision:** we will make a body of several parts with `new Compound(parts)`, given to a body as `shape: { compound }`: 1 to 16 parts, each a box, a ball, a capsule or a hull with a place, a turn and a density; and keep between two bodies, one of them a compound, up to 4 directions of contact, the parts that push the same way sharing one.
 
