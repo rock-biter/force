@@ -7,7 +7,7 @@ import type { BodyPasses } from './body-passes.js'
 import { EARTH, type Gravity, gravityTable } from './gravity.js'
 import type { GroundOnGpu } from './ground-textures.js'
 import { MATERIALS } from './material.js'
-import type { ParticlePipelines } from './particle-pipelines.js'
+import { KEPT_WIDE, type ParticlePipelines } from './particle-pipelines.js'
 
 /** The most rounds of pushes a substep can have (decision 029). */
 export const MAX_ROUNDS = 12
@@ -313,8 +313,23 @@ export function makeParticlePasses(
     device.queue.writeBuffer(meshValues, 16, new Float32Array(mesh.bounds[1]))
     device.queue.writeBuffer(meshValues, 32, new Float32Array([mesh.thickness]))
   }
-  /** The group of the ground for a pipeline that meets it: nothing, in a world with no hills. */
-  const groundGroup = (p: GPUComputePipeline) => {
+  // The planes kept for a substep (decision 128), in a world with a mesh: what each particle has
+  // under it, asked once by kept-ask.wgsl and read by the levels, the rounds and finish. Four
+  // texels a particle, in a texture, since those passes have no storage buffer to spare.
+  const kept = kit.ask
+    ? device.createTexture({
+        label: 'force-gpu kept planes',
+        size: [KEPT_WIDE * 4, Math.max(Math.ceil(count / KEPT_WIDE), 1)],
+        format: 'rgba32float',
+        usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING,
+      })
+    : undefined
+  /**
+   * The second group of a pipeline that meets a ground with hills or a mesh: nothing, in a world
+   * with neither. The levels, the rounds and finish read the hills and the mesh; with a mesh
+   * they read the planes kept too, and the pass that asks reads all but those, which it writes.
+   */
+  const groundGroup = (p: GPUComputePipeline, withKept: boolean) => {
     const entries: GPUBindGroupEntry[] = []
     if (groundValues && groundNow) {
       entries.push(
@@ -330,6 +345,7 @@ export function makeParticlePasses(
         { binding: 4, resource: mesh.texture.createView() },
       )
     }
+    if (kept && withKept) entries.push({ binding: 5, resource: kept.createView() })
     return entries.length > 0
       ? device.createBindGroup({ layout: p.getBindGroupLayout(1), entries })
       : undefined
@@ -575,10 +591,24 @@ export function makeParticlePasses(
     ]),
   )
   const groundGroups = () => ({
-    levels: groundGroup(levelsKit),
-    round: groundGroup(roundKit),
-    finish: groundGroup(kit.finish),
+    ask: kit.ask ? groundGroup(kit.ask, false) : undefined,
+    levels: groundGroup(levelsKit, true),
+    round: groundGroup(roundKit, true),
+    finish: groundGroup(kit.finish, true),
   })
+  // The pass that asks, on the positions the levels and the first round read.
+  const askGroup =
+    kit.ask && kept
+      ? device.createBindGroup({
+          layout: kit.ask.getBindGroupLayout(0),
+          entries: [
+            { binding: 0, resource: { buffer: params } },
+            { binding: 1, resource: { buffer: predicted[0] } },
+            { binding: 2, resource: kept.createView() },
+            ...(sizes ? [{ binding: 3, resource: { buffer: properties } }] : []),
+          ],
+        })
+      : undefined
   let groundOf = groundGroups()
   // Where the particles meet the crates (grains.wgsl): on the positions the rounds leave.
   let meetingGroups: GPUBindGroup[] | undefined
@@ -769,6 +799,8 @@ export function makeParticlePasses(
         // The tethers of a net, before the rounds, on the buffer the first round reads: after
         // them, a net pulled back up went through the loose particles lying on it.
         if (tetherGroups && kit.tethers) dispatch('tethers', kit.tethers, tetherGroups[0])
+        // with a mesh: what each particle has under it, asked once for the whole substep
+        if (kit.ask && askGroup) dispatch('ask', kit.ask, askGroup, workgroups, groundOf.ask)
         if (levelsOn) {
           dispatch('levels', levelsKit, levelGroups[parity], workgroups, groundOf.levels)
         }
@@ -1112,6 +1144,7 @@ export function makeParticlePasses(
     },
 
     destroy() {
+      kept?.destroy()
       for (const b of buffers) b.destroy()
     },
   }

@@ -15,6 +15,19 @@ struct Touches {
   list: array<Touch, 4>,
 }
 
+// The radius a sphere really has, where it asks farther than it reaches (kept-ask.wgsl, decision
+// 128): less than 0, as everywhere else, says it is the radius it asks with.
+var<private> realRadius: f32 = -1.0;
+
+// Whether a sphere this far from the nearest point of a triangle really touches it. On a seam
+// that is no edge the way out is the normal of the face, and how deep is measured from its
+// plane, not from that point: so a sphere that asks farther than it reaches would be given the
+// plane of a face it is beside, and not on, as one it is in. Particles at rest on a ridge cut in
+// pieces were pushed off it by the faces of the triangles beside them.
+fn reallyTouches(far: f32, radius: f32) -> bool {
+  return far < select(radius, realRadius, realRadius >= 0.0);
+}
+
 const GROUND_SAME = 0.9962;   // the cosine of 5°: two ways out nearer than this are one
 
 // The point of the triangle a b c nearest to p, and where on the triangle it is: 0 on its face,

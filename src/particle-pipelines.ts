@@ -19,6 +19,9 @@ import finishLimitCode from './shaders/particles/finish-limit.wgsl?raw'
 import grabCode from './shaders/particles/grab.wgsl?raw'
 import groundCode from './shaders/particles/ground.wgsl?raw'
 import groundNoneCode from './shaders/particles/ground-none.wgsl?raw'
+import keptCode from './shaders/particles/kept.wgsl?raw'
+import keptAskCode from './shaders/particles/kept-ask.wgsl?raw'
+import keptNoneCode from './shaders/particles/kept-none.wgsl?raw'
 import levelsCellsCode from './shaders/particles/levels-cells.wgsl?raw'
 import levelsCellsSizedCode from './shaders/particles/levels-cells-sized.wgsl?raw'
 import meshCode from './shaders/particles/mesh.wgsl?raw'
@@ -41,6 +44,17 @@ import underBothCode from './shaders/particles/under.wgsl?raw'
 // the rounds have a copy for each case: the second reads `properties`, four numbers per particle,
 // the radius first, and is about 5% slower on a heap (chapter 111). Who uses the engine says
 // which, here, before any scene: only that copy is compiled (decision 075).
+/**
+ * How many particles a row of the texture of the kept planes holds, four texels each (decision
+ * 128): 8192 texels is the widest a texture may be on every device.
+ */
+export const KEPT_WIDE = 2048
+/**
+ * How much farther than its radius a particle asks what is under it, as a part of the radius:
+ * what the pushes of a substep may move it by, after it asked.
+ */
+export const KEPT_REACH = 0.1
+
 export interface ParticlePipelinesOptions {
   /**
    * Particles of different sizes: the shaders that read a radius for each, and a scene must then
@@ -95,7 +109,11 @@ export async function makeParticlePipelines(
     (MESH
       ? `const MESH_WIDE = ${MESH_WIDE}u;\nconst MESH_HEAD = ${MESH_HEAD}u;\n${meshCode}`
       : meshNoneCode) +
-    underBothCode
+    underBothCode +
+    // and, with a mesh, the planes kept of it for a substep, which the levels, the rounds and
+    // finish read
+    `const KEPT_WIDE = ${KEPT_WIDE}u;\nconst KEPT_REACH = ${KEPT_REACH};\nconst KEPT_NONE = -1e30;\n` +
+    (MESH ? keptCode : keptNoneCode)
   const tableCode = cellsTableCode
   const make = (code: string) =>
     device.createComputePipelineAsync({
@@ -123,6 +141,16 @@ export async function makeParticlePipelines(
       tableCode + bookFillCode,
     ].map(make),
   )
+  // What is under each particle, asked once a substep and kept as planes (decision 128): in a
+  // world with a mesh, where asking is dear. With a radius for each particle it reads the
+  // properties.
+  const ask = MESH
+    ? await make(
+        (MIXED
+          ? '@group(0) @binding(3) var<storage, read> properties: array<vec4f>;\nfn askRadius(i: u32) -> f32 { return properties[i].x; }\n'
+          : 'fn askRadius(i: u32) -> f32 { return params.radius; }\n') + keptAskCode,
+      )
+    : undefined
   // the rest of the address book: the sums that say where each cell begins, and the particles
   // moved into its order
   const [bookBlocks, bookScan, bookEnds, bookMove, bookSettle] = await Promise.all(
@@ -242,6 +270,8 @@ fn repeated(home: vec3i, offset: vec3i, slots: u32) -> bool {
   return {
     predict,
     finish,
+    /** The pass that asks what is under each particle, in a world with a mesh. */
+    ask,
     bookBlocks,
     bookScan,
     bookEnds,

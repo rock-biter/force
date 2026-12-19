@@ -99,6 +99,10 @@ fn touchMesh(
   // the mesh, whatever the other edge is, the seam across a flat face or another ridge.
   let sharp = (flags & (1u << first)) != 0u || (flags & (1u << second)) != 0u;
   if (!sharp) {
+    // the plane of the face, for a sphere that reaches the triangle, not one that asks beyond
+    if (!reallyTouches(far, radius)) {
+      return Touch(vec3f(0.0), 0.0);
+    }
     return onFace;
   }
   if (above < 0.0) {
@@ -152,6 +156,11 @@ fn meshTouches(touches: ptr<function, Touches>, p: vec3f, radius: f32, behind: f
   if (deepest.w < 1e29 && deepest.w <= nearest + 0.0001) {
     keepFrom(touches, Touch(deepest.xyz, radius + deepest.w), true);
   }
+}
+
+/** Whether a sphere at p is clear of the mesh: outside the box around all of it. */
+fn meshClear(p: vec3f, radius: f32) -> bool {
+  return any(p - vec3f(radius) > meshValues.high) || any(p + vec3f(radius) < meshValues.low);
 }
 
 /** µ between the mesh and the one material of the particles, and the mesh's material. */

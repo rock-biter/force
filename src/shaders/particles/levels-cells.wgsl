@@ -13,8 +13,8 @@ const RESTS = 0.001; // touching, within 1 mm
 const BELOW = 0.5;   // the other one is below: within 60 degrees of straight down
 
 /** Whether a particle lies on a ground with hills (decision 106), on a slope that holds it up. */
-fn rests(p: vec3f, radius: f32) -> bool {
-  var touches = underTouches(p, radius + RESTS);
+fn rests(i: u32, p: vec3f, radius: f32) -> bool {
+  var touches = keptTouches(i, p, radius + RESTS);
   var held = false;
   for (var k = 0u; k < touches.count; k++) {
     held = held || touches.list[k].normal.y > BELOW;
@@ -36,7 +36,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
       level = 0u;
     }
   }
-  if (rests(p, params.radius)) {
+  if (rests(i, p, params.radius)) {
     level = 0u;
   }
   let slots = arrayLength(&counts) - 1u; // the last slot is for the particles that are not in

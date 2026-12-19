@@ -140,6 +140,7 @@ The choices that shape FORCE, one per page: what we decided, why, what we left o
 | 125 | [The thickness of a mesh is in the boxes of its tree](./125-the-thickness-of-a-mesh-is-in-its-tree.md) | Accepted | December 18, 2026 |
 | 126 | [The tree stays, and a mesh gets no grid](./126-the-tree-stays-and-no-grid.md) | Proposed | December 18, 2026 |
 | 127 | [An edge of a box against an edge of a mesh, and the parts of a compound](./127-an-edge-of-a-box-against-an-edge-of-a-mesh.md) | Proposed | December 18, 2026 |
+| 128 | [On a mesh, what is under a particle is asked once a substep](./128-what-is-under-a-particle-is-asked-once-a-substep.md) | Proposed | December 19, 2026 |
 
 ## Rules
 

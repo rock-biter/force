@@ -10,6 +10,13 @@ fn underTouches(p: vec3f, radius: f32) -> Touches {
   return touches;
 }
 
+// Whether a sphere at p is clear of both: higher than the hills near it, or beside them, and
+// outside the box around the mesh. One read of a small texture at most, where `underTouches`
+// may walk a tree.
+fn underClear(p: vec3f, radius: f32) -> bool {
+  return groundClear(p, radius) && meshClear(p, radius);
+}
+
 /** µ between the particles' one material and what the touch at this place is with. */
 fn underFriction(touches: Touches, place: u32) -> f32 {
   if ((touches.mesh & (1u << place)) != 0u) {

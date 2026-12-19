@@ -182,7 +182,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
   if (finish.material < 0) {
     radius = properties[i].x;
   }
-  var touches = underTouches(place, radius);
+  var touches = keptTouches(i, place, radius);
   let reached = place;
   for (var k = 0u; k < touches.count; k++) {
     let touch = touches.list[k];

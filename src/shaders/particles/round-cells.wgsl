@@ -143,7 +143,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
     }
   }
   // A ground with hills (decision 106): each slope it touches, as a wall.
-  var touches = underTouches(p, params.radius);
+  var touches = keptTouches(i, p, params.radius);
   for (var k = 0u; k < touches.count; k++) {
     let touch = touches.list[k];
     sum += touch.normal * touch.overlap;

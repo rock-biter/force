@@ -104,6 +104,10 @@ fn touchTriangle(p: vec3f, radius: f32, a: vec3f, b: vec3f, c: vec3f, beyond: ar
   if (sharp) {
     return Touch(out / far, radius - far);
   }
+  // the plane of the face, for a sphere that reaches the triangle, not one that asks beyond
+  if (!reallyTouches(far, radius)) {
+    return Touch(vec3f(0.0), 0.0);
+  }
   return onFace;
 }
 

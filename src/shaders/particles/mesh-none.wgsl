@@ -6,6 +6,10 @@ const MESHED = false;
 fn meshTouches(touches: ptr<function, Touches>, p: vec3f, radius: f32, behind: f32, center: vec3f) {
 }
 
+fn meshClear(p: vec3f, radius: f32) -> bool {
+  return true;
+}
+
 fn meshFriction() -> f32 {
   return 0.0;
 }

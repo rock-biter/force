@@ -101,7 +101,7 @@ served from HTTPS or localhost. On TypeScript 5, also install
 
 ## Where we are
 
-*December 18, 2026.* Version 0.21.1: rigid bodies of five shapes, particles, ropes, cloths, soft
+*December 19, 2026.* Version 0.21.1: rigid bodies of five shapes, particles, ropes, cloths, soft
 bodies, walls and a ground with hills, drawn by six renderers. Since then things collide with
 [a mesh that does not move](./docs/logbook/176-a-surface-with-no-inside.md), the triangles of a
 room or a rock: [particles](./docs/logbook/178-sand-on-a-knot.md), ropes and cloths, and
@@ -110,7 +110,9 @@ room or a rock: [particles](./docs/logbook/178-sand-on-a-knot.md), ropes and clo
 [on its own edge across a rail](./docs/logbook/186-a-crate-on-its-edge.md), and a floor
 can be given [a thickness that costs nothing](./docs/logbook/183-a-thickness-that-costs-nothing.md).
 A grid was [tried against the tree](./docs/logbook/184-the-grid-against-the-tree.md) that finds
-the triangles, and the tree stays. And the
+the triangles, and the tree stays; what a mesh cost particles was
+[asking it five times a substep](./docs/logbook/185-five-questions-a-substep.md), and they now
+[ask once](./docs/logbook/187-asked-once.md), for a seventh to a half less a step. And the
 whole manual was [read against the code](./docs/logbook/181-the-manual-read-by-a-stranger.md), as
 someone new to FORCE would, and fixed where it had fallen behind. What else is open is in
 [one list](./docs/open-points.md), and the whole story in the [logbook](./docs/README.md).

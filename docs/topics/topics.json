@@ -7760,7 +7760,8 @@
         "docs/logbook/043-other-peoples-devices.md",
         "docs/logbook/047-once-per-pixel.md",
         "docs/logbook/093-grains-and-crates.md",
-        "docs/logbook/185-five-questions-a-substep.md"
+        "docs/logbook/185-five-questions-a-substep.md",
+        "docs/logbook/187-asked-once.md"
       ],
       "code": ["examples/dispatch-cost/main.ts", "examples/heap-lab/main.ts"],
       "page": "docs/guides/timestamp-queries.md"
@@ -11355,7 +11356,11 @@
         "seen": "2026-12-04"
       },
       "related": ["contact-manifold", "narrow-phase"],
-      "citedIn": ["docs/logbook/090-what-a-step-costs.md", "three-avbd"],
+      "citedIn": [
+        "docs/logbook/090-what-a-step-costs.md",
+        "three-avbd",
+        "docs/logbook/187-asked-once.md"
+      ],
       "code": ["src/shaders/bodies.wgsl"]
     },
     {
@@ -11929,7 +11934,8 @@
         "docs/logbook/178-sand-on-a-knot.md",
         "docs/logbook/179-a-bridge-over-hills.md",
         "docs/logbook/180-a-ball-on-a-knot.md",
-        "docs/logbook/182-a-crate-on-the-edge-of-a-table.md"
+        "docs/logbook/182-a-crate-on-the-edge-of-a-table.md",
+        "docs/logbook/187-asked-once.md"
       ],
       "code": [
         "src/mesh.ts",

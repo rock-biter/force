@@ -145,10 +145,10 @@ Boxes and hulls try every edge that counts of the mesh under them: 1000 crates o
 whose triangles are 20 cm wide, took as long as on a wall where it is smooth, and a fifth to a quarter
 longer where it is rough, with 75 000 edges that count.
 
-The triangles near a particle are found in a tree of boxes built when the mesh is made. A heap of
-100 000 particles took a third to a half longer a step on a mesh as on a wall, on an M1, and
-almost the same for 20 000 triangles as for 200 000; in another scene, with particles of 5 cm on
-triangles of 20, two to three times as long.
+The triangles near a particle are found in a tree of boxes built when the mesh is made, once a
+substep: what it touches is kept as planes for the rest of the substep, 64 bytes a particle. A
+heap of 100 000 particles of 5 cm took a third longer a step on a terrain of 200 000 triangles
+than on a wall, on an M1, and about twice as long where it lies in a thin layer on 500 000.
 
 ## What it does not do yet
 
