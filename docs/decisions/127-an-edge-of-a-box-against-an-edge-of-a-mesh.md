@@ -1,6 +1,6 @@
 # 127 · An edge of a box against an edge of a mesh, and the parts of a compound
 
-*Proposed · December 18, 2026 · Claude, after a crate dropped on its edge went through the ridge of a roof ([chapter 186](../logbook/186-a-crate-on-its-edge.md)); settles two points [decision 124](./124-the-edges-of-a-mesh-under-a-box-and-a-hull.md) left open*
+*Accepted · December 19, 2026 · Proposed by Claude and accepted by the user as built, after a crate dropped on its edge went through the ridge of a roof ([chapter 186](../logbook/186-a-crate-on-its-edge.md)); settles two points [decision 124](./124-the-edges-of-a-mesh-under-a-box-and-a-hull.md) left open*
 
 **Decision:** we will try each edge of a mesh that counts against the edges of a box too, by the directions the two can be parted along, and give one contact where they cross; and we will try the edges of a mesh against each part of a compound that is a box or a hull, as against a body of that shape.
 

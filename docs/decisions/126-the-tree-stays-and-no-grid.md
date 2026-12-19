@@ -1,6 +1,6 @@
 # 126 · The tree stays, and a mesh gets no grid
 
-*Proposed · December 18, 2026 · Claude, after timing a grid against the tree ([chapter 184](../logbook/184-the-grid-against-the-tree.md)); settles what [decision 121](./121-how-a-mesh-that-does-not-move-is-kept.md) had put off*
+*Accepted · December 19, 2026 · Proposed by Claude and accepted by the user, after timing a grid against the tree ([chapter 184](../logbook/184-the-grid-against-the-tree.md)); settles what [decision 121](./121-how-a-mesh-that-does-not-move-is-kept.md) had put off*
 
 **Decision:** we will keep the tree of boxes as the one way the triangles of a mesh are found, and build no grid of lists of triangles.
 

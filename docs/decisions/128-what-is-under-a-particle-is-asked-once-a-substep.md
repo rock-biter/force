@@ -1,6 +1,6 @@
 # 128 · On a mesh, what is under a particle is asked once a substep
 
-*Proposed · December 19, 2026 · Claude; the user chose to build it after [chapter 185](../logbook/185-five-questions-a-substep.md), and what building it changed ([chapter 187](../logbook/187-asked-once.md)) waits for their yes*
+*Accepted · December 19, 2026 · Proposed by Claude; the user chose to build it after [chapter 185](../logbook/185-five-questions-a-substep.md), and accepted it as built, with what building it changed ([chapter 187](../logbook/187-asked-once.md))*
 
 **Decision:** in a world with a mesh, we will ask what each particle touches under it once a substep, keep the answer as at most four planes, and let the levels, the rounds and finish read the planes.
 
