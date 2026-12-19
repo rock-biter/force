@@ -12607,6 +12607,8 @@
         "docs/logbook/190-what-a-ridge-costs-a-compound.md",
         "docs/logbook/191-a-table-on-a-ridge.md",
         "docs/decisions/130-ridges-under-the-box-parts-of-a-compound.md",
+        "docs/logbook/192-legs-on-a-mesh.md",
+        "docs/decisions/131-the-points-of-a-compound-on-a-mesh.md",
         "docs/decisions/129-a-compound-met-part-by-part.md"
       ],
       "related": ["collider-shape", "convex-hull"],

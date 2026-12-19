@@ -154,7 +154,8 @@ than on a wall, on an M1, and about twice as long where it lies in a thin layer 
 
 - A convex hull that lands on one of its own edges across an edge of the mesh sinks a little
   into it before it rights itself. A box does not: it is held where the two edges cross.
-- A part of a compound that is a ball or a capsule meets the mesh by the compound's 8 points.
+- A part of a compound that is a ball or a capsule meets the mesh by the compound's 8 points,
+  those nearest the mesh.
 - An edge of the mesh right under the seam between two parts of a compound is not felt.
 - A kinematic body does not meet a mesh, as it does not meet walls.
 - One mesh a world.

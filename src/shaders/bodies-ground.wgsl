@@ -431,17 +431,35 @@ fn hillRidges(
   }
 }
 
+// How far from a point of a compound the mesh is asked for, in meters, when its points are
+// chosen: at 0.1 the question cost a beam of 16 parts as much as all the rest of its step.
+const GAP_REACH = 0.03;
+const GAP_FAR = 1000.0; // what the height of a point with nothing under it is counted from
+
 /**
- * How far a point is over the ground with hills under it, along the normal of the triangle
- * there; its height where there is no ground under it. A body of several parts chooses its 8
- * points by it (decision 129): by height alone, the legs of a beam in a hollow were not chosen.
+ * How far a point is over what is under it: over a ground with hills, along the normal of the
+ * triangle there; over a mesh, from the face it is nearest to or deepest behind, within GAP_REACH
+ * (`center` is of the body, which says the side of a face it is on). With neither, its height
+ * from far above, so that any point with something under it comes first. A body of several
+ * parts chooses its 8 points by it (decisions 129, 131): by height alone, the legs of a beam in
+ * a hollow were chosen and those on the bumps were not.
  */
-fn groundGap(point: vec3f) -> f32 {
+fn groundGap(point: vec3f, center: vec3f) -> f32 {
+  var gap = GAP_FAR + point.y;
   let under = groundUnder(point);
-  if (under.y <= 0.0) {
-    return point.y;
+  if (under.y > 0.0) {
+    gap = dot(point, under.xyz) - under.w;
   }
-  return dot(point, under.xyz) - under.w;
+  if (MESHED) {
+    var touched: Touches;
+    touched.count = 0u;
+    touched.mesh = 0u;
+    meshTouches(&touched, point, GAP_REACH, MESH_SLOP, center);
+    for (var t = 0u; t < touched.count; t++) {
+      gap = min(gap, GAP_REACH - touched.list[t].overlap);
+    }
+  }
+  return gap;
 }
 
 /** The sets of contacts of a body with the ground, written anew: GROUNDS of them, some empty. */

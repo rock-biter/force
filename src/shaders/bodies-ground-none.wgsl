@@ -9,7 +9,7 @@ fn groundRow() -> u32 {
 }
 
 // With no ground under it, a point is as low as its height says.
-fn groundGap(point: vec3f) -> f32 {
+fn groundGap(point: vec3f, center: vec3f) -> f32 {
   return point.y;
 }
 

@@ -350,6 +350,8 @@ fn compoundWall(
   return total;
 }
 
+const GAPS = 128u; // points of a compound whose gap is kept between the two rounds of `compoundLowest`
+
 /**
  * For a ground with hills: 8 points of a compound to try against the ground, as a box gives its
  * 8 corners. Of all the points of its parts, the one farthest under the ground or nearest over
@@ -376,21 +378,36 @@ fn compoundLowest(
     let angle = 0.3 + f32(s) * 1.2566371 + select(0.0, 0.6, s >= 6);
     ways[s] = vec3f(cos(angle), 0.0, sin(angle));
   }
+  // how far each point is over what is under it, asked once: the first GAPS of them are kept
+  var gaps: array<f32, GAPS>;
+  var n = 0u;
   for (var a = 0u; a < parts; a++) {
     let part = partOf(start, a);
     for (var k = 0u; k < wallPoints(part); k++) {
-      let height = groundGap(wallPoint(i, part, k, UP));
+      let height = groundGap(wallPoint(i, part, k, UP), bodies[i].position);
+      if (n < GAPS) {
+        gaps[n] = height;
+      }
+      n++;
       if (-height > most[0]) {
         most[0] = -height;
         chosen[0] = a * 64 + k;
       }
     }
   }
+  n = 0u;
   for (var a = 0u; a < parts; a++) {
     let part = partOf(start, a);
     for (var k = 0u; k < wallPoints(part); k++) {
       let point = wallPoint(i, part, k, UP);
-      let level = groundGap(point) < -most[0] + HULL_LEVEL;
+      var gap = 0.0;
+      if (n < GAPS) {
+        gap = gaps[n];
+      } else {
+        gap = groundGap(point, bodies[i].position);
+      }
+      n++;
+      let level = gap < -most[0] + HULL_LEVEL;
       for (var s = 1u; s < 8u; s++) {
         let out = dot(point, ways[s]);
         if (out > most[s] && (level || s >= 6)) {
