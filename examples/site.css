@@ -49,6 +49,12 @@ pre {
   position: fixed;
   top: 16px;
   left: 16px;
+  /* the text lies over the canvas, half a screen of it on a phone: a pointer or a finger on it
+     goes through to the scene, and only the link takes it */
+  pointer-events: none;
+}
+.stage .crumb a {
+  pointer-events: auto;
 }
 /* A demo inside a page of the documentation, in a frame: no way back, the page around it is it. */
 .embedded .crumb {
