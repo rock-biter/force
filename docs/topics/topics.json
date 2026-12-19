@@ -7759,7 +7759,8 @@
         "docs/logbook/038-one-hundred-twenty-five-cells.md",
         "docs/logbook/043-other-peoples-devices.md",
         "docs/logbook/047-once-per-pixel.md",
-        "docs/logbook/093-grains-and-crates.md"
+        "docs/logbook/093-grains-and-crates.md",
+        "docs/logbook/185-five-questions-a-substep.md"
       ],
       "code": ["examples/dispatch-cost/main.ts", "examples/heap-lab/main.ts"],
       "page": "docs/guides/timestamp-queries.md"
