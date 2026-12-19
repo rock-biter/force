@@ -29,4 +29,4 @@ A set of contacts has one direction. A ball in the corner of a cup has three, th
 
 ## Still open
 
-The ridges of a ground with hills under a compound. Places for a compound neighbour kept only when needed. More than 4 directions. Not run on a phone.
+The ridges of a ground with hills under a compound (built since: [decision 130](./130-ridges-under-the-box-parts-of-a-compound.md)). Places for a compound neighbour kept only when needed. More than 4 directions. Not run on a phone.

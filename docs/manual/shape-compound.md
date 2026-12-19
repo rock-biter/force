@@ -96,7 +96,9 @@ one geometry from `compound.parts`, and show an instance only where the row says
 ## Limits
 
 - **On a ground with hills a compound touches with 8 points of its parts,** those nearest the
-  ground, and does not feel a ridge of the ground between them.
+  ground, and with the ridges of the ground under each part that is a box, 8 squares each way at
+  most. A part that is a hull, a ball or a capsule does not feel a ridge. Many compounds of many
+  parts on a ground much finer than the parts are costly: each box part pays what a box pays.
 - **A world started with no compound cannot take one later:** add or `prepare` a body with one
   before `init`.
 - A contact of a compound remembers its force from step to step, not the two points that held,

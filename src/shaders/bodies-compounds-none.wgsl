@@ -33,3 +33,16 @@ fn compoundEdges(
   setB: ptr<function, array<array<vec3f, POINTS>, GROUNDS>>,
 ) {
 }
+
+fn compoundRidges(
+  i: u32,
+  reach: f32,
+  normals: ptr<function, array<vec3f, GROUNDS>>,
+  counts: ptr<function, array<u32, GROUNDS>>,
+  lifts: ptr<function, array<f32, GROUNDS>>,
+  ofMesh: ptr<function, array<u32, GROUNDS>>,
+  setKeys: ptr<function, array<array<u32, POINTS>, GROUNDS>>,
+  setA: ptr<function, array<array<vec3f, POINTS>, GROUNDS>>,
+  setB: ptr<function, array<array<vec3f, POINTS>, GROUNDS>>,
+) {
+}

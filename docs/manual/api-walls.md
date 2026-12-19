@@ -412,7 +412,8 @@ wall that leans, so this is the engine's, not the ground's.
 - **A ball or a capsule is tried against 6 squares each way at most:** enough for a radius of
   about two squares. A wider one can miss a bump on its far side.
 - **A box is tried against the ridges of 8 squares each way at most.** A box wider than 8 squares
-  of the ground can have a ridge come up into it past those.
+  of the ground can have a ridge come up into it past those. The same for each box part of a
+  [compound](./shape-compound.md).
 - **A box whose edge lies across a ridge,** neither on a face nor on a corner, is pushed by the
   face nearest to the ridge, not along the way between the two edges: it holds, and may rock.
 - **Squares no narrower than a particle's radius.** `init` throws `RangeError` otherwise: a

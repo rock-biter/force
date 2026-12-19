@@ -375,6 +375,62 @@ fn edgeOnBox(
   }
 }
 
+// The ridges of a ground with hills under a box. The squares its shadow falls on, and for each
+// the three edges of its triangle a b d: with those of the squares around, every edge once.
+fn hillRidges(
+  position: vec3f,
+  axes: mat3x3f,
+  half: vec3f,
+  reach: f32,
+  normals: ptr<function, array<vec3f, GROUNDS>>,
+  counts: ptr<function, array<u32, GROUNDS>>,
+  lifts: ptr<function, array<f32, GROUNDS>>,
+  ofMesh: ptr<function, array<u32, GROUNDS>>,
+  setKeys: ptr<function, array<array<u32, POINTS>, GROUNDS>>,
+  setA: ptr<function, array<array<vec3f, POINTS>, GROUNDS>>,
+  setB: ptr<function, array<array<vec3f, POINTS>, GROUNDS>>,
+) {
+  let spread = abs(axes[0]) * half.x + abs(axes[1]) * half.y + abs(axes[2]) * half.z + reach;
+  let lowest = position.y - spread.y;
+  let low = max(vec2i(floor((position.xz - spread.xz - ground.origin) / ground.cell)), vec2i(0));
+  let far = vec2i(floor((position.xz + spread.xz - ground.origin) / ground.cell));
+  let high = min(min(far, vec2i(ground.size) - 2), low + BOX_SPAN - 1);
+  // A box above all the ground under it has no ridge to try. The tops say the highest point two
+  // rows and two columns around each (decision 108): every fourth point of the shadow is read.
+  var above = true;
+  for (var row = low.y; row <= high.y + 4; row += 4) {
+    for (var column = low.x; column <= high.x + 4; column += 4) {
+      let near = min(vec2i(column, row), min(high + 1, vec2i(ground.size) - 1));
+      above = above && lowest > textureLoad(tops, near, 0).r;
+    }
+  }
+  if (above) {
+    return;
+  }
+  for (var row = low.y; row <= high.y; row++) {
+    for (var column = low.x; column <= high.x; column++) {
+      let square = vec2i(column, row);
+      let a = groundPoint(square);
+      let b = groundPoint(square + vec2i(0, 1));
+      let d = groundPoint(square + vec2i(1, 0));
+      if (lowest > max(a.y, max(b.y, d.y))) {
+        continue; // the box is wholly above this triangle
+      }
+      let normal = normalize(cross(b - a, d - a));
+      var ends = array<vec3f, 4>(a, b, d, a);
+      var beyond = array<vec2i, 3>(square + vec2i(-1, 1), square + vec2i(1, 1), square + vec2i(1, -1));
+      for (var e = 0u; e < 3u; e++) {
+        if (!ridge(normal, ends[e], ends[e + 1u], beyond[e])) {
+          continue;
+        }
+        let edge = (u32(column) + u32(row) * ground.size.x) * 8u + e * 2u;
+        edgeOnBox(ends[e], ends[e + 1u], edge, false, position, axes, half, reach,
+          normals, counts, lifts, ofMesh, setKeys, setA, setB);
+      }
+    }
+  }
+}
+
 /**
  * How far a point is over the ground with hills under it, along the normal of the triangle
  * there; its height where there is no ground under it. A body of several parts chooses its 8
@@ -556,7 +612,7 @@ fn findGround(i: u32) {
         locals[k] = hullTexel(start + HULL_HEAD + chosen[k]).xyz;
       }
     }
-    // A body made of several parts: 8 points of its parts (bodies-compounds.wgsl), and no ridges.
+    // A body made of several parts: 8 points of its parts (bodies-compounds.wgsl).
     let parted = COMPOUNDS && body.shape < 0;
     // A point of a part that is a ball or a capsule is of its core, with the part's radius
     // around it, as a round body's is: 0 for a corner.
@@ -610,36 +666,13 @@ fn findGround(i: u32) {
         counts[place] = n + 1u;
       }
     }
-    // The ridges of the ground under it. The squares its shadow falls on, and for each the three
-    // edges of its triangle a b d: with those of the squares around, every edge once.
-    let spread = abs(axes[0]) * body.half.x + abs(axes[1]) * body.half.y + abs(axes[2]) * body.half.z + reach;
-    let lowest = body.position.y - spread.y;
-    let low = max(vec2i(floor((body.position.xz - spread.xz - ground.origin) / ground.cell)), vec2i(0));
-    let far = vec2i(floor((body.position.xz + spread.xz - ground.origin) / ground.cell));
-    let high = min(min(far, vec2i(ground.size) - 2), low + BOX_SPAN - 1);
-    // no rows at all for a hull: its faces are not those of the box around it
-    let rows = select(high.y, low.y - 1, hulled || parted);
-    for (var row = low.y; row <= rows; row++) {
-      for (var column = low.x; column <= high.x; column++) {
-        let square = vec2i(column, row);
-        let a = groundPoint(square);
-        let b = groundPoint(square + vec2i(0, 1));
-        let d = groundPoint(square + vec2i(1, 0));
-        if (lowest > max(a.y, max(b.y, d.y))) {
-          continue; // the box is wholly above this triangle
-        }
-        let normal = normalize(cross(b - a, d - a));
-        var ends = array<vec3f, 4>(a, b, d, a);
-        var beyond = array<vec2i, 3>(square + vec2i(-1, 1), square + vec2i(1, 1), square + vec2i(1, -1));
-        for (var e = 0u; e < 3u; e++) {
-          if (!ridge(normal, ends[e], ends[e + 1u], beyond[e])) {
-            continue;
-          }
-          let edge = (u32(column) + u32(row) * ground.size.x) * 8u + e * 2u;
-          edgeOnBox(ends[e], ends[e + 1u], edge, false, body.position, axes, body.half, reach,
-            &normals, &counts, &lifts, &ofMesh, &setKeys, &setA, &setB);
-        }
-      }
+    // The ridges of the ground under it: under a box, and under each part of a body of several
+    // parts that is a box (decision 130). None for a hull: its faces are not those of the box around it.
+    if (!hulled && !parted) {
+      hillRidges(body.position, axes, body.half, reach, &normals, &counts, &lifts, &ofMesh, &setKeys, &setA, &setB);
+    }
+    if (parted) {
+      compoundRidges(i, reach, &normals, &counts, &lifts, &ofMesh, &setKeys, &setA, &setB);
     }
     // And the edges of a mesh that does not move (decision 124): those that count, each once.
     if (MESHED && !parted) {

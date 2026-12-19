@@ -448,3 +448,35 @@ fn compoundEdges(
   }
   partTried = 0xffffffffu;
 }
+
+/**
+ * The ridges of a ground with hills against each part that is a box, as `compoundEdges` does
+ * with the edges of a mesh.
+ */
+fn compoundRidges(
+  i: u32,
+  reach: f32,
+  normals: ptr<function, array<vec3f, GROUNDS>>,
+  counts: ptr<function, array<u32, GROUNDS>>,
+  lifts: ptr<function, array<f32, GROUNDS>>,
+  ofMesh: ptr<function, array<u32, GROUNDS>>,
+  setKeys: ptr<function, array<array<u32, POINTS>, GROUNDS>>,
+  setA: ptr<function, array<array<vec3f, POINTS>, GROUNDS>>,
+  setB: ptr<function, array<array<vec3f, POINTS>, GROUNDS>>,
+) {
+  let start = compoundOf(bodies[i].shape);
+  let parts = u32(hullTexel(start).x);
+  for (var k = 0u; k < parts; k++) {
+    let part = partOf(start, k);
+    if (part.shape != 0.0) {
+      continue; // only a box: a hull has no ridges under it either, when it is a body
+    }
+    partTried = k;
+    partAt = part.position;
+    partTurn = part.turn;
+    let position = bodies[i].position + rotate(bodies[i].turn, part.position);
+    hillRidges(position, axesOf(multiply(bodies[i].turn, part.turn)), part.half, reach,
+      normals, counts, lifts, ofMesh, setKeys, setA, setB);
+  }
+  partTried = 0xffffffffu;
+}
