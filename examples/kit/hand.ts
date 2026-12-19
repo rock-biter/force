@@ -2,7 +2,8 @@
 // meets. For the engine it is a kinematic body (decision 069): the page says where it goes, and
 // nothing in the simulation stops it. Drawn as the upper half of a yellow ball.
 //
-// A mouse pushes while it hovers with no button down, since dragging turns the camera. The ball
+// A mouse pushes while it hovers with no button down, since dragging turns the camera; a finger
+// pushes while it is the only one on the screen, and two fingers turn the camera. The ball
 // does not jump to the pointer: at each step it covers a part of the way, and it grows from
 // nothing, so that it pushes things and does not throw them.
 
@@ -16,6 +17,7 @@ import {
   Plane,
   Raycaster,
   SphereGeometry,
+  TOUCH,
   Vector2,
   Vector3,
 } from 'three/webgpu'
@@ -76,20 +78,38 @@ export function makeHand(
   const { renderer, camera, view } = stage
   const aim = new Vector2()
   let pointing = false
+  let fingers = 0
+  const canvas = renderer.domElement
   const point = (event: PointerEvent) => {
     aim.set(
       (event.clientX / window.innerWidth) * 2 - 1,
       -(event.clientY / window.innerHeight) * 2 + 1,
     )
-    pointing = event.pointerType === 'mouse' && event.buttons === 0
   }
-  renderer.domElement.addEventListener('pointermove', point)
-  renderer.domElement.addEventListener('pointerup', point)
-  for (const name of ['pointerdown', 'pointerleave']) {
-    renderer.domElement.addEventListener(name, () => {
+  // A finger pushes while it is the only one on the screen: two turn the camera.
+  stage.orbit.touches = { ONE: null, TWO: TOUCH.DOLLY_ROTATE }
+  canvas.addEventListener('pointerdown', (event) => {
+    point(event)
+    if (event.pointerType === 'mouse') pointing = false
+    else pointing = ++fingers === 1
+  })
+  canvas.addEventListener('pointermove', (event) => {
+    point(event)
+    pointing = event.pointerType === 'mouse' ? event.buttons === 0 : fingers === 1
+  })
+  const lift = (event: PointerEvent) => {
+    point(event)
+    if (event.pointerType === 'mouse') pointing = event.type === 'pointerup'
+    else {
+      fingers = Math.max(fingers - 1, 0)
       pointing = false
-    })
+    }
   }
+  canvas.addEventListener('pointerup', lift)
+  canvas.addEventListener('pointercancel', lift)
+  canvas.addEventListener('pointerleave', (event) => {
+    if (event.pointerType === 'mouse') pointing = false
+  })
   const raycaster = new Raycaster()
   const floor = new Plane(new Vector3(0, 1, 0), -height)
   const center = through && new Vector3(...through)
