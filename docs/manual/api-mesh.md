@@ -10,11 +10,13 @@ program or a three.js geometry gives it. Where a `Wall` is one flat plane and a
 have overhangs, holes and caves. Not in a version yet: after 0.21.1.
 
 Particles meet it, and so ropes, cloths and soft bodies, which are made of particles. Rigid bodies
-meet it too: balls, capsules, boxes and convex hulls, and [for now](#what-it-does-not-do-yet)
-bodies of several parts by their corners only. A world has one mesh, beside a level ground, a ground with
-hills, walls, or by itself.
+meet it too: balls, capsules, boxes, convex hulls and bodies of several parts
+([with some limits](#what-it-does-not-do-yet)). A world has one mesh, beside a level ground, a
+ground with hills, walls, or by itself.
 
 [Sand on a mesh](../../examples/mesh/ "demo")
+
+[A bridge over a valley](../../examples/bridge/ "demo")
 
 ```ts
 import { Ground, Mesh, Particles, World } from 'force-gpu'

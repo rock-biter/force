@@ -53,9 +53,6 @@ pre {
      goes through to the scene, and only the link takes it */
   pointer-events: none;
 }
-.stage .crumb a {
-  pointer-events: auto;
-}
 /* A demo inside a page of the documentation, in a frame: no way back, the page around it is it. */
 .embedded .crumb {
   display: none;
@@ -439,4 +436,9 @@ body:has(.page[open]) {
 }
 .code-body pre {
   tab-size: 2;
+}
+
+/* The link of the text over a canvas takes the pointer, which the text lets through (above). */
+.stage .crumb a {
+  pointer-events: auto;
 }

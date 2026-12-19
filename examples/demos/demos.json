@@ -95,6 +95,11 @@
     "text": "Particles and rigid balls, capsules and crates fall on a mesh of triangles that does not move: a knot, a ramp, stairs and a rock made with three.js. They pile on it, roll down it and fall through its holes."
   },
   {
+    "id": "bridge",
+    "title": "A bridge over a valley",
+    "text": "A bridge, a mesh of triangles, over a valley, a ground with hills, in one world. Sand, tables, chairs, cups and crates fall on its deck, and through the gap in its middle to the valley below."
+  },
+  {
     "id": "waves",
     "title": "A ground that waves",
     "text": "A ground written by a shader at every step: a swell, rings or a dome that breathes, a few lines of WGSL. It carries the sand and the rigid bodies that lie on it."

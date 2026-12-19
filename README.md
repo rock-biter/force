@@ -117,7 +117,9 @@ of bodies of several parts were [weighed](./docs/logbook/188-two-shortcuts-weigh
 [two cures built](./docs/logbook/189-two-cures-built.md): sand no longer ends in the sides of a
 cup, and a beam of many legs rests on bumps; [a table rests on a ridge](./docs/logbook/191-a-table-on-a-ridge.md) of the
 hills that went through its top, and the beam rests
-[on a mesh too](./docs/logbook/192-legs-on-a-mesh.md). And the
+[on a mesh too](./docs/logbook/192-legs-on-a-mesh.md); a demo,
+[a bridge over a valley](./docs/logbook/193-a-bridge-over-a-valley.md), shows a mesh, hills and such bodies
+together. And the
 whole manual was [read against the code](./docs/logbook/181-the-manual-read-by-a-stranger.md), as
 someone new to FORCE would, and fixed where it had fallen behind. What else is open is in
 [one list](./docs/open-points.md), and the whole story in the [logbook](./docs/README.md).
