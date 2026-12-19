@@ -142,7 +142,7 @@ The choices that shape FORCE, one per page: what we decided, why, what we left o
 | 127 | [An edge of a box against an edge of a mesh, and the parts of a compound](./127-an-edge-of-a-box-against-an-edge-of-a-mesh.md) | Accepted | December 19, 2026 |
 | 128 | [On a mesh, what is under a particle is asked once a substep](./128-what-is-under-a-particle-is-asked-once-a-substep.md) | Accepted | December 19, 2026 |
 | 129 | [A particle meets each part of a compound, and a compound on hills chooses its points by the ground](./129-a-compound-met-part-by-part.md) | Accepted | December 19, 2026 |
-| 130 | [The ridges of the hills are tried under each box part of a compound](./130-ridges-under-the-box-parts-of-a-compound.md) | Proposed | December 19, 2026 |
+| 130 | [The ridges of the hills are tried under each box part of a compound](./130-ridges-under-the-box-parts-of-a-compound.md) | Accepted | December 19, 2026 |
 
 ## Rules
 

@@ -1,6 +1,6 @@
 # 130 · The ridges of the hills are tried under each box part of a compound
 
-*Proposed · December 19, 2026 · Proposed by Claude after the measures of [chapter 190](../logbook/190-what-a-ridge-costs-a-compound.md); the user chose to build it as tried ([chapter 191](../logbook/191-a-table-on-a-ridge.md))*
+*Accepted · December 19, 2026 · Proposed by Claude after the measures of [chapter 190](../logbook/190-what-a-ridge-costs-a-compound.md); the user chose to build it as tried, and accepted it as built ([chapter 191](../logbook/191-a-table-on-a-ridge.md))*
 
 **Decision:** on a ground with hills, each part of a compound that is a box will be tried against the ridges of the ground under it, as a box that is a body is; and a box or a part above all the ground under it will try none.
 
