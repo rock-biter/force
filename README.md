@@ -115,7 +115,8 @@ the triangles, and the tree stays; what a mesh cost particles was
 [ask once](./docs/logbook/187-asked-once.md), for a seventh to a half less a step. Two shortcuts
 of bodies of several parts were [weighed](./docs/logbook/188-two-shortcuts-weighed.md), and
 [two cures built](./docs/logbook/189-two-cures-built.md): sand no longer ends in the sides of a
-cup, and a beam of many legs rests on bumps; a ridge of the hills under such a body still waits. And the
+cup, and a beam of many legs rests on bumps; a ridge of the hills under such a body still waits, and
+[what it would cost](./docs/logbook/190-what-a-ridge-costs-a-compound.md) is measured. And the
 whole manual was [read against the code](./docs/logbook/181-the-manual-read-by-a-stranger.md), as
 someone new to FORCE would, and fixed where it had fallen behind. What else is open is in
 [one list](./docs/open-points.md), and the whole story in the [logbook](./docs/README.md).
