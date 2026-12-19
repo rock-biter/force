@@ -375,6 +375,19 @@ fn edgeOnBox(
   }
 }
 
+/**
+ * How far a point is over the ground with hills under it, along the normal of the triangle
+ * there; its height where there is no ground under it. A body of several parts chooses its 8
+ * points by it (decision 129): by height alone, the legs of a beam in a hollow were not chosen.
+ */
+fn groundGap(point: vec3f) -> f32 {
+  let under = groundUnder(point);
+  if (under.y <= 0.0) {
+    return point.y;
+  }
+  return dot(point, under.xyz) - under.w;
+}
+
 /** The sets of contacts of a body with the ground, written anew: GROUNDS of them, some empty. */
 fn findGround(i: u32) {
   let body = bodies[i];

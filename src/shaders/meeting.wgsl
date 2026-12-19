@@ -174,22 +174,31 @@ fn rotateBy(q: vec4f, v: vec3f) -> vec3f {
 }
 
 /**
- * How a point stands to a body made of several parts, as the body sees it: to the part it is
- * deepest in, or nearest. Three texels a part, after the four the compound starts with: where
- * the part is and its shape, how it is turned, its half sizes.
+ * How a point stands to part k of a body made of several parts, as the body sees it. Three
+ * texels a part, after the four the compound starts with: where the part is and its shape, how
+ * it is turned, its half sizes.
  */
+fn outOfOnePart(shape: f32, local: vec3f, k: u32) -> vec4f {
+  let at = u32(-shape - 1.0) + HULL_HEAD + 3 * k;
+  let place = hullTexel(at);
+  let turn = hullTexel(at + 1);
+  let back = vec4f(-turn.xyz, turn.w);
+  let one = outOfPart(place.w, hullTexel(at + 2).xyz, rotateBy(back, local - place.xyz));
+  return vec4f(rotateBy(turn, one.xyz), one.w);
+}
+
+/** How many parts a body made of several parts has. */
+fn partsOf(shape: f32) -> u32 {
+  return u32(hullTexel(u32(-shape - 1.0)).x);
+}
+
+/** How a point stands to a body made of several parts: to the part it is deepest in, or nearest. */
 fn outOfCompound(shape: f32, local: vec3f) -> vec4f {
-  let start = u32(-shape - 1.0);
-  let parts = u32(hullTexel(start).x);
   var best = vec4f(0, 1, 0, 1e30);
-  for (var k = 0u; k < parts; k++) {
-    let at = start + HULL_HEAD + 3 * k;
-    let place = hullTexel(at);
-    let turn = hullTexel(at + 1);
-    let back = vec4f(-turn.xyz, turn.w);
-    let one = outOfPart(place.w, hullTexel(at + 2).xyz, rotateBy(back, local - place.xyz));
+  for (var k = 0u; k < partsOf(shape); k++) {
+    let one = outOfOnePart(shape, local, k);
     if (one.w < best.w) {
-      best = vec4f(rotateBy(turn, one.xyz), one.w);
+      best = one;
     }
   }
   return best;
@@ -324,190 +333,198 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
   for (var k = 0u; k < held; k++) {
     let j = cover[cell + 1 + k];
     let body = bodies[j];
-    // The particle as the body sees it, and the point of the body nearest to it.
-    let local = rotate(conjugate(body.turn), p.xyz - body.position);
-    var nearest = clamp(local, -body.half, body.half);
-    let away = local - nearest;
-    let far = length(away);
-    let ofCloth = dot(clothNormal, clothNormal) > 0;
-    let reach = body.half + vec3f(radius);
-    // A ball or a capsule: as a ball around the point of its core nearest the particle.
-    let rounded = body.shape == BALL || body.shape == CAPSULE;
-    let core = select(vec3f(0), coreNear(local, body), rounded);
-    let fromCore = local - core;
-    let fromCenter = length(fromCore);
-    let both = body.half.x + radius; // a ball: the two radii
-    if (rounded && fromCenter >= both) {
-      continue; // clear of the ball
+    // A body made of several parts is met part by part: a particle in the corner of a cup is
+    // pushed out of its bottom and of its side in the same substep (decision 129).
+    var parts = 1u;
+    if (COMPOUNDS && body.shape < 0) {
+      parts = partsOf(body.shape);
     }
-    // A hull: by the planes of its faces, for a particle of a cloth too.
-    // A body made of several parts: by the part the particle is deepest in.
-    let parted = COMPOUNDS && body.shape < 0;
-    let hulled = (HULLS && body.shape >= HULL) || parted;
-    var fromHull = vec4f();
-    if (hulled) {
-      if (parted) {
-        fromHull = outOfCompound(body.shape, local);
-      } else {
-        fromHull = outOfHull(body.shape, local);
+    for (var part = 0u; part < parts; part++) {
+      // The particle as the body sees it, and the point of the body nearest to it.
+      let local = rotate(conjugate(body.turn), p.xyz - body.position);
+      var nearest = clamp(local, -body.half, body.half);
+      let away = local - nearest;
+      let far = length(away);
+      let ofCloth = dot(clothNormal, clothNormal) > 0;
+      let reach = body.half + vec3f(radius);
+      // A ball or a capsule: as a ball around the point of its core nearest the particle.
+      let rounded = body.shape == BALL || body.shape == CAPSULE;
+      let core = select(vec3f(0), coreNear(local, body), rounded);
+      let fromCore = local - core;
+      let fromCenter = length(fromCore);
+      let both = body.half.x + radius; // a ball: the two radii
+      if (rounded && fromCenter >= both) {
+        continue; // clear of the ball
       }
-      if (fromHull.w >= radius) {
-        continue; // clear of the hull
+      // A hull: by the planes of its faces, for a particle of a cloth too.
+      // A body made of several parts: by this part of it.
+      let parted = COMPOUNDS && body.shape < 0;
+      let hulled = (HULLS && body.shape >= HULL) || parted;
+      var fromHull = vec4f();
+      if (hulled) {
+        if (parted) {
+          fromHull = outOfOnePart(body.shape, local, part);
+        } else {
+          fromHull = outOfHull(body.shape, local);
+        }
+        if (fromHull.w >= radius) {
+          continue; // clear of the hull
+        }
       }
-    }
-    let boxed = !rounded && !hulled;
-    if (boxed && ((!ofCloth && far >= radius) || (ofCloth && any(abs(local) >= reach)))) {
-      continue; // clear of the body
-    }
-    // The way out, as the body sees it, and how far the particle is in.
-    var out = away / max(far, 0.000001);
-    var overlap = radius - far;
-    if (rounded) {
-      // A ball: straight away from its center. A particle of a cloth, along the cloth's normal
-      // on the side the ball's center is not on, as far as it takes to leave the ball. A
-      // capsule: the same from the point of its core nearest the particle.
-      out = select(vec3f(0, 1, 0), fromCore / fromCenter, fromCenter > 0.000001);
-      overlap = both - fromCenter;
-      if (ofCloth) {
+      let boxed = !rounded && !hulled;
+      if (boxed && ((!ofCloth && far >= radius) || (ofCloth && any(abs(local) >= reach)))) {
+        continue; // clear of the body
+      }
+      // The way out, as the body sees it, and how far the particle is in.
+      var out = away / max(far, 0.000001);
+      var overlap = radius - far;
+      if (rounded) {
+        // A ball: straight away from its center. A particle of a cloth, along the cloth's normal
+        // on the side the ball's center is not on, as far as it takes to leave the ball. A
+        // capsule: the same from the point of its core nearest the particle.
+        out = select(vec3f(0, 1, 0), fromCore / fromCenter, fromCenter > 0.000001);
+        overlap = both - fromCenter;
+        if (ofCloth) {
+          let side = select(-1.0, 1.0, dot(p.xyz - body.position, clothNormal) >= 0);
+          out = rotate(conjugate(body.turn), clothNormal * side);
+          let along = dot(fromCore, out);
+          overlap = -along + sqrt(max(along * along - fromCenter * fromCenter + both * both, 0));
+        }
+        nearest = core + out * body.half.x;
+      } else if (hulled) {
+        // out along the face it is farthest over, or least deep under
+        out = fromHull.xyz;
+        overlap = radius - fromHull.w;
+        nearest = local - out * fromHull.w;
+      } else if (ofCloth) {
+        // Along the cloth's normal, away from the body's center: as far as it takes to leave the
+        // body's box, grown by the particle's radius.
         let side = select(-1.0, 1.0, dot(p.xyz - body.position, clothNormal) >= 0);
         out = rotate(conjugate(body.turn), clothNormal * side);
-        let along = dot(fromCore, out);
-        overlap = -along + sqrt(max(along * along - fromCenter * fromCenter + both * both, 0));
-      }
-      nearest = core + out * body.half.x;
-    } else if (hulled) {
-      // out along the face it is farthest over, or least deep under
-      out = fromHull.xyz;
-      overlap = radius - fromHull.w;
-      nearest = local - out * fromHull.w;
-    } else if (ofCloth) {
-      // Along the cloth's normal, away from the body's center: as far as it takes to leave the
-      // body's box, grown by the particle's radius.
-      let side = select(-1.0, 1.0, dot(p.xyz - body.position, clothNormal) >= 0);
-      out = rotate(conjugate(body.turn), clothNormal * side);
-      overlap = 1000000.0;
-      for (var a = 0; a < 3; a++) {
-        if (abs(out[a]) > 0.000001) {
-          overlap = min(overlap, (reach[a] * sign(out[a]) - local[a]) / out[a]);
+        overlap = 1000000.0;
+        for (var a = 0; a < 3; a++) {
+          if (abs(out[a]) > 0.000001) {
+            overlap = min(overlap, (reach[a] * sign(out[a]) - local[a]) / out[a]);
+          }
+        }
+      } else if (far <= 0.000001) {
+        // Inside the box: out through the face it is least deep under.
+        let depth = body.half - abs(local);
+        out = vec3f(0, 0, sign(local.z));
+        overlap = depth.z + radius;
+        if (depth.x <= depth.y && depth.x <= depth.z) {
+          out = vec3f(sign(local.x), 0, 0);
+          overlap = depth.x + radius;
+        } else if (depth.y <= depth.z) {
+          out = vec3f(0, sign(local.y), 0);
+          overlap = depth.y + radius;
         }
       }
-    } else if (far <= 0.000001) {
-      // Inside the box: out through the face it is least deep under.
-      let depth = body.half - abs(local);
-      out = vec3f(0, 0, sign(local.z));
-      overlap = depth.z + radius;
-      if (depth.x <= depth.y && depth.x <= depth.z) {
-        out = vec3f(sign(local.x), 0, 0);
-        overlap = depth.x + radius;
-      } else if (depth.y <= depth.z) {
-        out = vec3f(0, sign(local.y), 0);
-        overlap = depth.y + radius;
+      let normal = rotate(body.turn, out);
+      let arm = rotate(body.turn, nearest);
+      // The body's lightness at that point, along that push: none if it never moves, or sleeps.
+      var lightness = 0.0;
+      let lever = cross(arm, normal);
+      if (body.mass > 0 && body.asleep == 0) {
+        let moments = momentsOf(body);
+        let turned = rotate(body.turn, rotate(conjugate(body.turn), lever) / moments);
+        let copies = f32(max(atomicLoad(&pushes[j * 8 + 7]), 1));
+        lightness = copies * (1 / body.mass + dot(lever, turned));
       }
-    }
-    let normal = rotate(body.turn, out);
-    let arm = rotate(body.turn, nearest);
-    // The body's lightness at that point, along that push: none if it never moves, or sleeps.
-    var lightness = 0.0;
-    let lever = cross(arm, normal);
-    if (body.mass > 0 && body.asleep == 0) {
-      let moments = momentsOf(body);
-      let turned = rotate(body.turn, rotate(conjugate(body.turn), lever) / moments);
-      let copies = f32(max(atomicLoad(&pushes[j * 8 + 7]), 1));
-      lightness = copies * (1 / body.mass + dot(lever, turned));
-    }
-    // How hard the two are pushed apart: the particle moves by it times its own lightness.
-    if (p.w + lightness == 0) {
-      continue; // neither of the two can give way
-    }
-    // The two materials, the particle's and the body's: x is µ between them, y their bounce.
-    let pair = materials.pairs[material * MATERIALS + min(u32(body.row), MATERIALS - 1u)];
-    // The bounce (decision 103). The speeds of the particles are worked out later, from how far
-    // each has moved in the substep: so a particle that bounces is put where the speed it
-    // leaves with would have taken it from where it began. It is measured against the point of
-    // the body it touches; it leaves that point at e × the speed it met it with, the two
-    // sharing the change by lightness, and across the way out friction takes at most µ times
-    // that change. The body gets back what the particle got, as for a push.
-    if (grains.threshold > 0 && pair.y > 0 && p.w > 0 && !ofCloth) {
-      let carried = body.velocity + cross(body.spin, arm);
-      let came = (p.xyz - began[i].xyz) / grains.h - carried;
-      let coming = dot(came, normal);
-      // How fast the two met: `came` has all that gravity adds in a substep, and the particle
-      // met the body before its end. So the speed it began with, and what gravity adds over
-      // the gap there was: what it moved toward the body, less how deep it ended in it.
-      let pull = max(-dot(grains.fall, normal), 0);
-      let first = min(coming + pull * grains.h, 0);
-      let gap = max(-coming * grains.h - overlap, 0);
-      let meeting = sqrt(first * first + 2 * pull * gap);
-      if (meeting > grains.threshold && pair.y * meeting > grains.threshold) {
-        let kick = (pair.y * meeting - coming) * p.w / (p.w + lightness);
-        var leaves = came + normal * kick;
-        let across = leaves - normal * dot(leaves, normal);
-        let slip = length(across);
-        if (slip > 0.0000001 && grains.friction != 0) {
-          let grip = select(grains.friction, pair.x, grains.friction < 0);
-          leaves -= across * (min(grip * kick, slip) / slip);
-        }
-        let there = began[i].xyz + (carried + leaves) * grains.h;
-        let got = (there - p.xyz) / p.w;
-        p = vec4f(there, p.w);
-        bouncedAt = clamp(gap / max(-coming * grains.h, 0.0000001), 0, 1);
-        if (lightness > 0) {
-          let units = vec3i(round(-got * PUSH_UNITS));
-          let twists = vec3i(round(cross(arm, -got) * PUSH_UNITS));
-          atomicAdd(&pushes[j * 8], units.x);
-          atomicAdd(&pushes[j * 8 + 1], units.y);
-          atomicAdd(&pushes[j * 8 + 2], units.z);
-          atomicAdd(&pushes[j * 8 + 3], twists.x);
-          atomicAdd(&pushes[j * 8 + 4], twists.y);
-          atomicAdd(&pushes[j * 8 + 5], twists.z);
-        }
-        continue;
+      // How hard the two are pushed apart: the particle moves by it times its own lightness.
+      if (p.w + lightness == 0) {
+        continue; // neither of the two can give way
       }
-    }
-    let push = overlap / (p.w + lightness);
-    var moved = normal * (push * p.w); // the particle, in meters
-    var given = normal * -push; // and what the body gets, to divide by its mass
-    var twist = lever * -push;
-    // Friction, as between two particles (decision 020): how far the particle slid in this substep
-    // over the point of the body it touches, which moves and turns with the body. Of the part of
-    // that slide across the way out, the contact takes back all if it is shorter than µ × overlap,
-    // and µ × overlap of it otherwise. The two share it by lightness, as they do the overlap.
-    // µ of the two materials, the particle's and the body's (decision 102).
-    var mu = grains.friction;
-    if (mu < 0) {
-      mu = pair.x;
-    }
-    if (mu > 0) {
-      let carried = (body.velocity + cross(body.spin, arm)) * grains.h;
-      let slide = p.xyz - began[i].xyz - carried;
-      let across = slide - normal * dot(slide, normal);
-      let far = length(across);
-      if (far > 0.0000001) {
-        let back = -across / far;
-        let leverBack = cross(arm, back);
-        var lightBack = 0.0;
-        if (lightness > 0) {
-          let moments = momentsOf(body);
-          let turned = rotate(body.turn, rotate(conjugate(body.turn), leverBack) / moments);
-          let copies = f32(max(atomicLoad(&pushes[j * 8 + 7]), 1));
-          lightBack = copies * (1 / body.mass + dot(leverBack, turned));
+      // The two materials, the particle's and the body's: x is µ between them, y their bounce.
+      let pair = materials.pairs[material * MATERIALS + min(u32(body.row), MATERIALS - 1u)];
+      // The bounce (decision 103). The speeds of the particles are worked out later, from how far
+      // each has moved in the substep: so a particle that bounces is put where the speed it
+      // leaves with would have taken it from where it began. It is measured against the point of
+      // the body it touches; it leaves that point at e × the speed it met it with, the two
+      // sharing the change by lightness, and across the way out friction takes at most µ times
+      // that change. The body gets back what the particle got, as for a push.
+      if (grains.threshold > 0 && pair.y > 0 && p.w > 0 && !ofCloth) {
+        let carried = body.velocity + cross(body.spin, arm);
+        let came = (p.xyz - began[i].xyz) / grains.h - carried;
+        let coming = dot(came, normal);
+        // How fast the two met: `came` has all that gravity adds in a substep, and the particle
+        // met the body before its end. So the speed it began with, and what gravity adds over
+        // the gap there was: what it moved toward the body, less how deep it ended in it.
+        let pull = max(-dot(grains.fall, normal), 0);
+        let first = min(coming + pull * grains.h, 0);
+        let gap = max(-coming * grains.h - overlap, 0);
+        let meeting = sqrt(first * first + 2 * pull * gap);
+        if (meeting > grains.threshold && pair.y * meeting > grains.threshold) {
+          let kick = (pair.y * meeting - coming) * p.w / (p.w + lightness);
+          var leaves = came + normal * kick;
+          let across = leaves - normal * dot(leaves, normal);
+          let slip = length(across);
+          if (slip > 0.0000001 && grains.friction != 0) {
+            let grip = select(grains.friction, pair.x, grains.friction < 0);
+            leaves -= across * (min(grip * kick, slip) / slip);
+          }
+          let there = began[i].xyz + (carried + leaves) * grains.h;
+          let got = (there - p.xyz) / p.w;
+          p = vec4f(there, p.w);
+          bouncedAt = clamp(gap / max(-coming * grains.h, 0.0000001), 0, 1);
+          if (lightness > 0) {
+            let units = vec3i(round(-got * PUSH_UNITS));
+            let twists = vec3i(round(cross(arm, -got) * PUSH_UNITS));
+            atomicAdd(&pushes[j * 8], units.x);
+            atomicAdd(&pushes[j * 8 + 1], units.y);
+            atomicAdd(&pushes[j * 8 + 2], units.z);
+            atomicAdd(&pushes[j * 8 + 3], twists.x);
+            atomicAdd(&pushes[j * 8 + 4], twists.y);
+            atomicAdd(&pushes[j * 8 + 5], twists.z);
+          }
+          continue;
         }
-        let rub = min(mu * overlap, far) / max(p.w + lightBack, 0.000001);
-        moved += back * (rub * p.w);
-        given -= back * rub;
-        twist -= leverBack * rub;
       }
-    }
-    p = vec4f(p.xyz + moved, p.w);
-    if (lightness > 0) {
-      let units = vec3i(round(given * PUSH_UNITS));
-      let twists = vec3i(round(twist * PUSH_UNITS));
-      atomicAdd(&pushes[j * 8], units.x);
-      atomicAdd(&pushes[j * 8 + 1], units.y);
-      atomicAdd(&pushes[j * 8 + 2], units.z);
-      atomicAdd(&pushes[j * 8 + 3], twists.x);
-      atomicAdd(&pushes[j * 8 + 4], twists.y);
-      atomicAdd(&pushes[j * 8 + 5], twists.z);
+      let push = overlap / (p.w + lightness);
+      var moved = normal * (push * p.w); // the particle, in meters
+      var given = normal * -push; // and what the body gets, to divide by its mass
+      var twist = lever * -push;
+      // Friction, as between two particles (decision 020): how far the particle slid in this substep
+      // over the point of the body it touches, which moves and turns with the body. Of the part of
+      // that slide across the way out, the contact takes back all if it is shorter than µ × overlap,
+      // and µ × overlap of it otherwise. The two share it by lightness, as they do the overlap.
+      // µ of the two materials, the particle's and the body's (decision 102).
+      var mu = grains.friction;
+      if (mu < 0) {
+        mu = pair.x;
+      }
+      if (mu > 0) {
+        let carried = (body.velocity + cross(body.spin, arm)) * grains.h;
+        let slide = p.xyz - began[i].xyz - carried;
+        let across = slide - normal * dot(slide, normal);
+        let far = length(across);
+        if (far > 0.0000001) {
+          let back = -across / far;
+          let leverBack = cross(arm, back);
+          var lightBack = 0.0;
+          if (lightness > 0) {
+            let moments = momentsOf(body);
+            let turned = rotate(body.turn, rotate(conjugate(body.turn), leverBack) / moments);
+            let copies = f32(max(atomicLoad(&pushes[j * 8 + 7]), 1));
+            lightBack = copies * (1 / body.mass + dot(leverBack, turned));
+          }
+          let rub = min(mu * overlap, far) / max(p.w + lightBack, 0.000001);
+          moved += back * (rub * p.w);
+          given -= back * rub;
+          twist -= leverBack * rub;
+        }
+      }
+      p = vec4f(p.xyz + moved, p.w);
+      if (lightness > 0) {
+        let units = vec3i(round(given * PUSH_UNITS));
+        let twists = vec3i(round(twist * PUSH_UNITS));
+        atomicAdd(&pushes[j * 8], units.x);
+        atomicAdd(&pushes[j * 8 + 1], units.y);
+        atomicAdd(&pushes[j * 8 + 2], units.z);
+        atomicAdd(&pushes[j * 8 + 3], twists.x);
+        atomicAdd(&pushes[j * 8 + 4], twists.y);
+        atomicAdd(&pushes[j * 8 + 5], twists.z);
+      }
     }
   }
   // No particle leaves the box of the particles: a body lying on the floor would push a particle

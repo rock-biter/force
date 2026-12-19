@@ -23,7 +23,7 @@ and never run.
   slope to roll down needed more, 32; nothing says when a body has no place left; with 48 and 64 the slab rested right while still short of
   places, by chance; run in Safari with 32, not with more; the 10 colors with many neighbours.
 - **A body of several parts** is built ([chapters 168](./logbook/168-a-body-of-several-parts.md) and [169](./logbook/169-parts-that-touch.md), [decision 119](./decisions/119-a-body-of-several-parts.md)): against walls, every other
-  body and particles. Its choices made on the way were confirmed by the user (December 19, 2026), and two of them measured ([chapter 188](./logbook/188-two-shortcuts-weighed.md)): a particle pushed out of one part only is at most 3 mm in a part in the corner of a cup, and a push from each part, tried, costs no more; on a ground with hills a ridge goes 18 cm through a table and the legs of a beam sink 8 cm into bumps, and two trials cure them, points chosen by depth under the ground, which costs no more, and ridges under each box part, 8 to 13 ms for 3200 parts: none is in the engine, the user chooses; not tried: parts that overlap, Safari, a phone; not understood: why the fuller ways timed faster. On a ground with hills it stands on 8 points of its parts, and one that rolls is braked
+  body and particles. Its choices made on the way were confirmed by the user (December 19, 2026), and two of them measured ([chapter 188](./logbook/188-two-shortcuts-weighed.md)): a particle pushed out of one part only is at most 3 mm in a part in the corner of a cup, and a push from each part, tried, costs no more; on a ground with hills a ridge goes 18 cm through a table and the legs of a beam sink 8 cm into bumps, the push from each part and the points chosen by the ground are built ([chapter 189](./logbook/189-two-cures-built.md), [decision 129](./decisions/129-a-compound-met-part-by-part.md)), the ridges under each box part, 8 to 13 ms for 3200 parts, are not, and a ridge still goes through a table; on a mesh the points are still chosen by height, and the beam sinks 105 mm; not tried: round parts that overlap with particles, a phone; not understood: why the fuller ways timed faster. On a ground with hills it stands on 8 points of its parts, and one that rolls is braked
   ([chapter 170](./logbook/170-a-dumbbell-that-stops.md)). A compound that rolled sped up by itself: cured, a round part keeps a point of its core
   ([chapter 171](./logbook/171-a-lever-under-a-ball.md)). It costs two to three times boxes, mostly in solving. Not done: the ridges of
   the ground under it; places for a compound neighbour only when needed, not four each time;
@@ -192,6 +192,8 @@ and never run.
 
 ## Closed
 
+- **December 19, 2026, [chapter 189](./logbook/189-two-cures-built.md).** A particle pushed out of one part only of a compound, and the
+  points of a compound on hills chosen by height: both cured, also with box parts that overlap, and checked in Safari.
 - **December 19, 2026, [chapter 187](./logbook/187-asked-once.md).** What is under a particle on a mesh asked once a substep and kept
   as planes, as proposed in chapter 185.
 - **December 18, 2026, [chapter 186](./logbook/186-a-crate-on-its-edge.md).** Compounds on the edges of a mesh, and an edge of a box against an edge of

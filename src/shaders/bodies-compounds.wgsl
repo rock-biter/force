@@ -352,8 +352,9 @@ fn compoundWall(
 
 /**
  * For a ground with hills: 8 points of a compound to try against the ground, as a box gives its
- * 8 corners. Of all the points of its parts, the lowest, then of those about as low the
- * farthest out along five directions on the level, then two more of any height; a ball or a
+ * 8 corners. Of all the points of its parts, the one farthest under the ground or nearest over
+ * it (`groundGap`), then of those about as near the farthest out along five directions on the
+ * level, then two more wherever they are; a ball or a
  * capsule part is chosen by the point of its surface under each end of its core, and gives
  * that end with its radius. Each as the body sees it, with a number to know it by; one taken
  * twice has NONE the second time.
@@ -378,7 +379,7 @@ fn compoundLowest(
   for (var a = 0u; a < parts; a++) {
     let part = partOf(start, a);
     for (var k = 0u; k < wallPoints(part); k++) {
-      let height = wallPoint(i, part, k, UP).y;
+      let height = groundGap(wallPoint(i, part, k, UP));
       if (-height > most[0]) {
         most[0] = -height;
         chosen[0] = a * 64 + k;
@@ -389,7 +390,7 @@ fn compoundLowest(
     let part = partOf(start, a);
     for (var k = 0u; k < wallPoints(part); k++) {
       let point = wallPoint(i, part, k, UP);
-      let level = point.y < -most[0] + HULL_LEVEL;
+      let level = groundGap(point) < -most[0] + HULL_LEVEL;
       for (var s = 1u; s < 8u; s++) {
         let out = dot(point, ways[s]);
         if (out > most[s] && (level || s >= 6)) {

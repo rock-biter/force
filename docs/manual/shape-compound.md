@@ -95,8 +95,8 @@ one geometry from `compound.parts`, and show an instance only where the row says
 
 ## Limits
 
-- **On a ground with hills a compound touches with 8 points of its parts,** and does not feel a
-  ridge of the ground between them.
+- **On a ground with hills a compound touches with 8 points of its parts,** those nearest the
+  ground, and does not feel a ridge of the ground between them.
 - **A world started with no compound cannot take one later:** add or `prepare` a body with one
   before `init`.
 - A contact of a compound remembers its force from step to step, not the two points that held,

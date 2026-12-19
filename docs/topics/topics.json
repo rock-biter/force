@@ -12602,7 +12602,9 @@
         "docs/logbook/168-a-body-of-several-parts.md",
         "docs/logbook/169-parts-that-touch.md",
         "docs/decisions/119-a-body-of-several-parts.md",
-        "docs/logbook/188-two-shortcuts-weighed.md"
+        "docs/logbook/188-two-shortcuts-weighed.md",
+        "docs/logbook/189-two-cures-built.md",
+        "docs/decisions/129-a-compound-met-part-by-part.md"
       ],
       "related": ["collider-shape", "convex-hull"],
       "code": ["src/compound.ts", "src/shaders/bodies-compounds.wgsl"]
