@@ -12601,7 +12601,8 @@
         "docs/logbook/167-how-many-neighbours.md",
         "docs/logbook/168-a-body-of-several-parts.md",
         "docs/logbook/169-parts-that-touch.md",
-        "docs/decisions/119-a-body-of-several-parts.md"
+        "docs/decisions/119-a-body-of-several-parts.md",
+        "docs/logbook/188-two-shortcuts-weighed.md"
       ],
       "related": ["collider-shape", "convex-hull"],
       "code": ["src/compound.ts", "src/shaders/bodies-compounds.wgsl"]

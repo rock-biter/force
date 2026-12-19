@@ -23,12 +23,13 @@ and never run.
   slope to roll down needed more, 32; nothing says when a body has no place left; with 48 and 64 the slab rested right while still short of
   places, by chance; run in Safari with 32, not with more; the 10 colors with many neighbours.
 - **A body of several parts** is built ([chapters 168](./logbook/168-a-body-of-several-parts.md) and [169](./logbook/169-parts-that-touch.md), [decision 119](./decisions/119-a-body-of-several-parts.md)): against walls, every other
-  body and particles. Its choices made on the way are for the user to keep or change. On a ground with hills it stands on 8 points of its parts, and one that rolls is braked
+  body and particles. Its choices made on the way were confirmed by the user (December 19, 2026), and two of them measured ([chapter 188](./logbook/188-two-shortcuts-weighed.md)): a particle pushed out of one part only is at most 3 mm in a part in the corner of a cup, and a push from each part, tried, costs no more; on a ground with hills a ridge goes 18 cm through a table and the legs of a beam sink 8 cm into bumps, and two trials cure them, points chosen by depth under the ground, which costs no more, and ridges under each box part, 8 to 13 ms for 3200 parts: none is in the engine, the user chooses; not tried: parts that overlap, Safari, a phone; not understood: why the fuller ways timed faster. On a ground with hills it stands on 8 points of its parts, and one that rolls is braked
   ([chapter 170](./logbook/170-a-dumbbell-that-stops.md)). A compound that rolled sped up by itself: cured, a round part keeps a point of its core
   ([chapter 171](./logbook/171-a-lever-under-a-ball.md)). It costs two to three times boxes, mostly in solving. Not done: the ridges of
   the ground under it; places for a compound neighbour only when needed, not four each time;
   its cost with 16 parts; more than 4 directions a pair, or 24 points a direction; a contact
   that keeps the points that held; a phone.
+- **Found while weighing compounds** ([chapter 188](./logbook/188-two-shortcuts-weighed.md)), none of them about compounds: particles far heavier than a light body they lie on, 1500 kg on a plate of 15 kg and 6 cm, end inside it and under it, a box as a compound; a cup filled to the brim with 1500 particles does not come to rest, 550 to 600 of them over 5 cm/s after 30 s; a table top 1 m wide over a ridge on squares of 10 cm fell through where squares of 20 held, maybe the 8 squares a side a box tries, not looked into.
 - **A heap of 4096 crates with a bounce of 0.8** still moves after 25 to 60 s in some runs ([decision 099](./decisions/099-a-bounce-only-if-it-parts-fast-enough.md)).
 - **Crates that touch and share a color** are solved at once, each reading what the other writes;
   nothing counts them. Proposed, not accepted: a counter first ([chapter 104](./logbook/104-a-wall-and-a-ball.md)).

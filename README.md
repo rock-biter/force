@@ -112,7 +112,9 @@ can be given [a thickness that costs nothing](./docs/logbook/183-a-thickness-tha
 A grid was [tried against the tree](./docs/logbook/184-the-grid-against-the-tree.md) that finds
 the triangles, and the tree stays; what a mesh cost particles was
 [asking it five times a substep](./docs/logbook/185-five-questions-a-substep.md), and they now
-[ask once](./docs/logbook/187-asked-once.md), for a seventh to a half less a step. And the
+[ask once](./docs/logbook/187-asked-once.md), for a seventh to a half less a step. Two shortcuts
+of bodies of several parts were [weighed](./docs/logbook/188-two-shortcuts-weighed.md): on a
+ground with hills such a body misses ridges and sinks its legs in bumps, to be cured. And the
 whole manual was [read against the code](./docs/logbook/181-the-manual-read-by-a-stranger.md), as
 someone new to FORCE would, and fixed where it had fallen behind. What else is open is in
 [one list](./docs/open-points.md), and the whole story in the [logbook](./docs/README.md).
