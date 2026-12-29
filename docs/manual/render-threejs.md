@@ -260,6 +260,36 @@ const along = straight.mul(half.y.sub(radius)).add(positionGeometry.y.sub(straig
 const v = vec3(positionGeometry.x.mul(radius), along, positionGeometry.z.mul(radius))
 ```
 
+## Between two steps
+
+On a screen that does not draw 60 times a second, what moves stutters, unless it is drawn a little
+ahead, by the time the world has not simulated yet: `world.alpha`, after 0.23.0
+([why](./drawing.md#between-two-steps)). In `boxesMesh` above, the center and the turn become:
+
+```ts
+// with dot, normalize, uniform and vec4 from 'three/tsl' too
+const ahead = uniform(0) // seconds, made once outside the function and shared by every mesh
+
+const velocity = data.element(first.add(2)).xyz
+const spin = data.element(first.add(3)).xyz
+const center = data.element(first).xyz.add(velocity.mul(ahead))
+// the quaternion turned on by the spin: q + (spin, 0) q × ahead / 2, made of length 1 again
+const q = data.element(first.add(1))
+const more = vec4(spin.mul(q.w).add(cross(spin, q.xyz)), dot(spin, q.xyz).negate())
+const turn = normalize(q.add(more.mul(ahead.mul(0.5))))
+```
+
+And at every frame, between the two calls:
+
+```ts
+world.update(seconds)
+ahead.value = world.alpha * world.step
+renderer.render(scene, camera)
+```
+
+For particles, ropes and cloths, wrap `world.particles.velocityBuffer` as the positions are, and add
+the velocity of the same row, times `ahead`, to the center.
+
 ## Ropes and cloths
 
 These are recipes from the demos, not part of the package: copy them, and change them.

@@ -40,6 +40,13 @@ describe('World', () => {
     hills.add(triangle())
   })
 
+  it('has no time left over before it starts: its clock does not run', () => {
+    const world = new World()
+    expect(world.alpha).toBe(0)
+    world.update(1 / 120)
+    expect(world.alpha).toBe(0)
+  })
+
   it('requests a device of its own when it starts, if none was given', async () => {
     vi.stubGlobal('navigator', {})
     const world = new World()

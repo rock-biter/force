@@ -1223,7 +1223,11 @@
         "studied": "2026-11-11"
       },
       "partOf": "fixed-timestep",
-      "citedIn": ["docs/logbook/004-the-detour.md", "docs/logbook/009-the-first-picture.md"],
+      "citedIn": [
+        "docs/logbook/004-the-detour.md",
+        "docs/logbook/009-the-first-picture.md",
+        "docs/logbook/200-the-half-step-that-waits.md"
+      ],
       "page": "docs/topics/fixed-timestep.md#render-interpolation"
     },
     {

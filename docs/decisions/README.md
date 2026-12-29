@@ -145,6 +145,7 @@ The choices that shape FORCE, one per page: what we decided, why, what we left o
 | 130 | [The ridges of the hills are tried under each box part of a compound](./130-ridges-under-the-box-parts-of-a-compound.md) | Accepted | December 19, 2026 |
 | 131 | [On a mesh a compound chooses its points by how near the mesh they are](./131-the-points-of-a-compound-on-a-mesh.md) | Accepted | December 19, 2026 |
 | 132 | [A soft body is a material on a lattice, met on its true surface](./132-a-soft-body-is-a-material-on-a-lattice.md) | Accepted | December 29, 2026 |
+| 133 | [The time left over is public, and the renderer draws ahead](./133-the-time-left-over-is-public.md) | Accepted | December 29, 2026 |
 
 ## Rules
 

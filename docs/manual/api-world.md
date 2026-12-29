@@ -191,8 +191,8 @@ update(frameTime: number): number
 ```
 
 Moves the world on by the real time of one frame, in seconds, and returns the steps it ran. It runs
-as many whole steps as the time holds, keeps the rest for the next frame, and runs
-`maxStepsPerFrame` at most. The steps are sent to the GPU without waiting for them. Before `init`
+as many whole steps as the time holds, keeps the rest for the next frame (`world.alpha` says how
+much), and runs `maxStepsPerFrame` at most. The steps are sent to the GPU without waiting for them. Before `init`
 it does nothing and returns 0. See [A step, from start to end](./a-step.md).
 
 Throws `RangeError` if `frameTime` is less than 0 or not a number, once the world has started.
@@ -311,6 +311,7 @@ Throws `TypeError` if `a` or `b` is not a `Material`, and `RangeError` if the fr
 | `step` | `number` | Seconds of simulated time per step. |
 | `stepCount` | `number` | Steps run so far. |
 | `time` | `number` | Seconds of simulated time so far: `stepCount × step`. |
+| `alpha` | `number` | After 0.23.0. The share of a step that `update` has not simulated yet, from 0 to 1, 1 left out. `alpha × step` is that time in seconds: draw things that much ahead, by their speed, and motion is smooth on any screen. See [between two steps](./drawing.md#between-two-steps). Not the `alpha` of [`world.particles.set`](#particlesettings), which is about masses. |
 | `bodyBuffer` | `GPUBuffer` | The bodies on the GPU, a row of 96 bytes each, for a renderer: see [What a renderer reads](./drawing.md#rigid-bodies). Throws `Error` before `init`. |
 | `softBuffer` | `GPUBuffer \| undefined` | From 0.23.0. The nodes of the soft bodies given as a `shape`, four `vec4f` each, for who draws a mesh on them: see [drawing a mesh on it](./api-soft-body.md#drawing-a-mesh-on-it). Another after each `init`; nothing in a world with none. |
 | `bodyCount` | `number` | Rows of `bodyBuffer` in use: the bodies, and the holes that bodies which left keep among them. |

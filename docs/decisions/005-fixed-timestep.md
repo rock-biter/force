@@ -22,5 +22,5 @@ With a variable step the results change with the frame rate, and one long frame 
 ## Still open
 
 - The length of a step: 1/60 s is the usual choice. Settled by [decision 007](./007-step-length-and-limit.md).
-- Who blends the two states: the engine, or the renderer with `alpha`.
+- Who blends the two states: the engine, or the renderer with `alpha`. Settled by [decision 133](./133-the-time-left-over-is-public.md): the renderer, which draws ahead and blends nothing.
 - The limit on steps per frame. Settled by [decision 007](./007-step-length-and-limit.md).

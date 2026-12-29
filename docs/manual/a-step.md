@@ -30,6 +30,17 @@ the time beyond them is thrown away: below 15 frames a second the world runs in 
 instead of falling further and further behind. Both numbers are options of the world: `step` and
 `maxStepsPerFrame`.
 
+### The time left over
+
+What waits in the accumulator is `world.alpha`, after 0.23.0: a share of a step, from 0 to 1, 1
+left out. On the screen at 120 Hz above it is 0.5 after the first frame, half a step waits, and 0
+after the second.
+
+It is for drawing. On that screen a ball that rolls at a steady speed is in a new place at every
+other frame only: it stands, jumps, stands, jumps, and the eye sees a stutter where the simulation
+has none. `world.alpha × world.step` says how many seconds the picture is behind, so a renderer can
+draw the ball where it will be by then: [between two steps](./drawing.md#between-two-steps).
+
 ## Substeps
 
 Each step is cut into equal *substeps*, and every substep is a small step of its own. Things move

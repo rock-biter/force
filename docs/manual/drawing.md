@@ -47,6 +47,51 @@ The vertex shader of each mesh reads the world's buffers: for each copy of a sph
 its particle; for each copy of a box, the position, turn and sizes of its body. The pages of each
 library show how.
 
+## Between two steps
+
+The world moves in steps of 1/60 s, and a screen draws when it wants. At 120 Hz every other frame
+runs no step, and at 50 Hz one frame in five runs two. Draw things just where the buffers say, and
+what moves at a steady speed stutters. A crate at 1 m/s, measured in Chrome 160:
+
+| Frames a second | The picture moves, for each mm it should | With `world.alpha` |
+| --- | --- | --- |
+| 60, even | 1 mm | 1 mm |
+| 50 | 0.8 or 1.7 mm | 1 mm |
+| 120 | 0 or 2 mm | 1 mm |
+| 144 | 0 or 2.4 mm | 1 mm |
+
+`world.alpha`, after 0.23.0, is how much of a step is still [waiting to be
+simulated](./a-step.md#the-time-left-over), from 0 to 1. Turn it into seconds, after `update`, and
+move on what you draw by its speed:
+
+```ts
+world.update(seconds)
+const ahead = world.alpha * world.step // seconds not simulated yet: less than one step
+// in the vertex shader of each thing, with `ahead` as a uniform:
+//   center + velocity × ahead
+```
+
+The speeds are in the same rows as the places: `world.particles.velocityBuffer` for a particle,
+also of a rope or a cloth, and numbers 8 to 10 of the row of a [body](#rigid-bodies), whose spin,
+12 to 14, turns it on the same way. With three.js: [between two
+steps](./render-threejs.md#between-two-steps).
+
+Good to know:
+
+- **It changes the picture alone.** What the world simulates, and what you read from its buffers,
+  is the same with it or without.
+- **It is a guess,** that things go on as they were going. What is about to hit does not know it yet,
+  and is drawn past the surface for a frame, by less than its speed × `world.step`: a ball that
+  landed at 4.3 m/s was drawn 28 mm into the floor, where the simulation had it 1.4 mm in. What is
+  at rest has no speed, and does not tremble.
+- **In slow motion it still works.** If you call `world.update(seconds * 0.2)`, `ahead` is in the
+  world's time, as the speeds are. There it matters most: at a fifth of the speed, on a screen at
+  60 Hz, four frames of five run no step.
+- **A soft body given as a `shape` cannot use it:** `world.softBuffer` has no speeds.
+- The other way is to blend the last two steps, which never goes past a surface but shows
+  everything a step late and wants a copy of the step before. FORCE keeps no such copy
+  ([decision 133](../decisions/133-the-time-left-over-is-public.md)).
+
 ## The buffers
 
 | Buffer | Exists | One row | Rows to draw |

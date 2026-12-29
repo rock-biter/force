@@ -1,6 +1,6 @@
 # Open points
 
-*Updated December 29, 2026 · chapter 199*
+*Updated December 29, 2026 · chapter 200*
 
 Everything we left behind on the way: faults found and not understood, things asked for and not
 built, questions a decision left open. One list, so that nothing is lost between two sessions.
@@ -191,6 +191,8 @@ From chapters [196](./logbook/196-a-material-not-a-pull.md) to [199](./logbook/1
 - **Walls:** more than 6, that move, that carry what lies on them ([decisions 084](./decisions/084-walls-as-things-met-by-bodies-and-particles.md), [085](./decisions/085-a-wall-travels-where-it-is-told.md)).
 - **Gravity:** toward a plane, by other rules; sleep when it changes ([decision 078](./decisions/078-gravity-as-sources-that-add-up.md)). The user has an idea of how a scene says its gravity, not yet told.
 - **Whether the low-level exports stay public** ([decisions 071](./decisions/071-a-world-for-the-bodies.md), [076](./decisions/076-one-world.md)).
+- **Drawing between two steps** ([chapter 200](./logbook/200-the-half-step-that-waits.md), [decision 133](./decisions/133-the-time-left-over-is-public.md)): `world.softBuffer` has no speeds, so soft bodies given as a shape cannot be drawn ahead; the demos do not use `world.alpha` yet; not looked at on a screen at 120 Hz, nor in Safari.
+- **The row of a body is all zeros until the first step runs,** seen in Chrome 160 ([chapter 200](./logbook/200-the-half-step-that-waits.md)): on a screen at 120 Hz the first frame draws no body. Not looked into.
 
 ## Around the engine
 
@@ -213,6 +215,7 @@ From chapters [196](./logbook/196-a-material-not-a-pull.md) to [199](./logbook/1
 
 ## Closed
 
+- **December 29, 2026, [chapter 200](./logbook/200-the-half-step-that-waits.md).** Who makes motion smooth between two steps, open since [decision 005](./decisions/005-fixed-timestep.md): the world gives `world.alpha`, and the renderer draws ahead (decision 133).
 - **December 29, 2026, [chapter 199](./logbook/199-never-out-of-the-far-side.md).** A rigid body that ended inside a soft one and stayed, thrown fast or with a soft body falling on it, and a soft body left hanging on a thin plate: a point of the surface now leaves a rigid body on the side its own body is on. In the demo `jelly` 26 starts of 80 before, none now.
 - **December 29, 2026, [chapter 198](./logbook/198-the-surface-it-is-drawn-with.md).** Soft bodies made of the world's particles: as many as the grains are small, touched as an egg tray, cut by a taut rope, thinner parts left out, no stiffer than 460 kPa, not grabbed. A soft body is now a lattice of its own, met on its true surface.
 - **December 29, 2026, [chapter 197](./logbook/197-a-doughnut-through-itself.md).** A soft body that does not meet itself: a doughnut hit by the ball under the pointer went through itself and stayed folded, 3 to 6 of 12 at each hit. Two of its particles that were not neighbours now push each other, and a rigid body moves its particles a radius at most in a substep: none of 12, at 8 and at 30 m/s.

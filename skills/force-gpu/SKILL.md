@@ -188,6 +188,12 @@ For three.js r187 (`WebGPURenderer`) see below. For another renderer the manual 
   `1 - shape`. A capsule's half sizes are `[r, length / 2 + r, r]`: stretch the straight part of a
   `CapsuleGeometry` and scale its ends by the radius, never scale it whole. In WGSL, `BODY_WGSL`
   is the row as `struct Body`. `world.bodyBuffer` throws before `init`.
+- **Motion that stutters on a 120 Hz screen, or in slow motion** (after 0.23.0): `world.alpha`, 0 to
+  1, is the share of a step not simulated yet. After `world.update`, set a uniform to
+  `world.alpha * world.step`, in seconds, and in the vertex shader draw at `center + velocity ×
+  ahead` (`world.particles.velocityBuffer`, same rows; floats 8-10 of a body, and its spin for the
+  turn). Not for `world.softBuffer`, which has no speeds. It is not the `alpha` of
+  `world.particles.set`, which is about masses.
 
 three.js has no public way to read a buffer it did not create; this works in r187:
 
@@ -226,7 +232,7 @@ Never `dispose()` an attribute that wraps a world's buffer: three.js would destr
 
 | Export | What |
 |---|---|
-| `World` | `add`, `prepare`, `remove`, `tie`, `init`, `update`, `run`, `rehearse`, `grab`, `set`, `pair`, `clear`, `destroy`; `bodyBuffer`, `bodyCount`, `bodyRoom`, `shapeOf`, `material`, `stepCount`, `time`; `particles.{set,material,buffer,count,registerBuffer,sizesBuffer,velocityBuffer}`. Options: `device`, `particles: { radius, sizes, friction }`, `gravity`, `ground`, `friction`, `restitution`, `mix`, `step`, `maxStepsPerFrame`, `sleepAfter`, `rolling`, `substeps`, `iterations`, `contactsPerBody`, `neighbours`, `colors` |
+| `World` | `add`, `prepare`, `remove`, `tie`, `init`, `update`, `run`, `rehearse`, `grab`, `set`, `pair`, `clear`, `destroy`; `bodyBuffer`, `bodyCount`, `bodyRoom`, `shapeOf`, `material`, `stepCount`, `time`, `alpha`; `particles.{set,material,buffer,count,registerBuffer,sizesBuffer,velocityBuffer}`. Options: `device`, `particles: { radius, sizes, friction }`, `gravity`, `ground`, `friction`, `restitution`, `mix`, `step`, `maxStepsPerFrame`, `sleepAfter`, `rolling`, `substeps`, `iterations`, `contactsPerBody`, `neighbours`, `colors` |
 | `Body` | see Rigid bodies |
 | `Hull`, `Compound` | shapes made once and shared by bodies |
 | `Particles`, `Rope`, `Cloth`, `SoftBody` | see Particles, ropes, cloths, soft bodies |

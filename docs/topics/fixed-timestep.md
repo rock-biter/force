@@ -72,7 +72,7 @@ The loop itself stays in JavaScript: it decides how many steps to run, and each 
 
 ## In FORCE
 
-[`FixedTimestep`](../../src/fixed-timestep.ts) is the accumulator, with steps of 1/60 s and at most 4 per frame ([decision 007](../decisions/007-step-length-and-limit.md)); its [test](../../test/fixed-timestep.test.ts) replays the 50 FPS table above. [`World.update`](../../examples/first-world/world.ts) takes the time of a frame and sends all its steps to the GPU in one go, one dispatch each. Nothing is drawn yet, so nothing is blended: who blends is still open in [decision 005](../decisions/005-fixed-timestep.md).
+[`FixedTimestep`](../../src/fixed-timestep.ts) is the accumulator, with steps of 1/60 s and at most 4 per frame ([decision 007](../decisions/007-step-length-and-limit.md)); its [test](../../test/fixed-timestep.test.ts) replays the 50 FPS table above. [`World.update`](../../examples/first-world/world.ts) takes the time of a frame and sends all its steps to the GPU in one go, one dispatch each. What is left over is `world.alpha`. FORCE does not blend: a renderer draws each thing ahead of the last step, by its speed × `alpha × step`. That is *extrapolation*, a guess of what comes next, where a blend is between two things that happened: no lag and no second copy, but what is about to hit is drawn past the surface for a frame ([decision 133](../decisions/133-the-time-left-over-is-public.md)).
 
 ## Check yourself
 

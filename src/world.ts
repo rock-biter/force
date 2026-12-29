@@ -1061,6 +1061,17 @@ export class World {
   }
 
   /**
+   * How far the time not simulated yet is into the next step, from 0 to 1, 1 left out (decision
+   * 133). `update` runs whole steps and keeps the rest of the frame's time: `alpha × step` is that
+   * rest, in seconds. A renderer moves what it draws on by velocity × `alpha × step`, or motion
+   * stutters where frames and steps do not beat together, as on a screen at 120 Hz. Read it after
+   * `update`. Not the `alpha` of `world.particles.set`, which is about masses.
+   */
+  get alpha(): number {
+    return this.clock.alpha
+  }
+
+  /**
    * Advances the world by the real time of one frame, in seconds, and returns the steps it ran.
    * The steps are sent to the GPU without waiting for them to finish. A world that has not
    * started does not move.
