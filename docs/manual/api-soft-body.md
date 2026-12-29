@@ -8,7 +8,7 @@ A `SoftBody` is a body made of particles and springs that you lay out yourself: 
 sack, a jelly cube, a shape from a 3D model. A rope and a cloth are soft bodies laid out for you.
 Each spring rests at the distance its two particles have at the start, so the body starts at rest
 in the shape you give it ([decision 089](../decisions/089-a-soft-body-of-ones-own-and-ties.md)).
-After 0.22.0 a soft body can also [hold its shape by itself](#a-body-that-holds-its-shape), with no
+From 0.23.0 a soft body can also [hold its shape by itself](#a-body-that-holds-its-shape), with no
 springs: a jelly, a rubber ball, a toy from a 3D model. `world.tie`, at the end of this page, joins particles of two such things with a spring. How ropes, cloths and soft bodies are made and held, from the start: [ropes, cloths and soft
 bodies](./ropes-and-cloths.md).
 
@@ -36,7 +36,7 @@ along the ropes between them, and gives the springs as pairs.
 
 ## A body that holds its shape
 
-After 0.22.0. Give a `shape` in place of `positions`, and the body is a piece of a rubber-like
+From 0.23.0. Give a `shape` in place of `positions`, and the body is a piece of a rubber-like
 material: no particles and no springs
 ([decision 132](../decisions/132-a-soft-body-is-a-material-on-a-lattice.md)).
 
@@ -91,7 +91,7 @@ were a cell thick.
 
 | Option | From, to | What it does |
 | --- | --- | --- |
-| `stiffness` | above 0, in kPa | How stiff the material is: its Young's modulus. 30 is a jelly, 100 a firm one, 300 a gel, 2000 a soft rubber. A cube of 60 cm as dense as water sags 42 mm under its own weight at 30 and 14 mm at 100. |
+| `stiffness` | above 0, in kPa | How stiff the material is: its Young's modulus. 30 is a jelly, 100 a firm one, 300 a gel, 2000 a soft rubber. A cube of 60 cm as dense as water sags 33 to 55 mm under its own weight at 30, and 13 to 19 mm at 100: the floor grips its base, so it depends on how it landed. |
 | `volume` | 0 to 1 | How much it keeps its volume: pressed from above, it bulges at the sides. At 0 it does not, as a sponge. |
 | `firmness` | 0 to 1 | How much the body is pulled back as a whole, to where it would be if it had only moved and turned: the part of the way in a step. For a body firmer than the material can be. |
 | `damping` | 0 to 1 | How fast its wobble dies. It slows the wobble, not the flight or the spin. |
@@ -150,6 +150,8 @@ three.js in [`examples/kit/soft-view.ts`](../../examples/kit/soft-view.ts).
   carries more.
 - Two round bodies at rest on each other can be a centimeter or so into each other, a tenth of a
   cell.
+- On an iPhone 16 Pro the two demos of this page take 2.9 and 1.5 ms a step, with no drawing: less
+  than a Mac M1, 4.3 and 2.4. Hundreds of bodies were not tried on a phone.
 - A body that spins loses 3% of its spin a second at 3 radians a second, more if it spins faster.
 - `world.grab` holds one, with no particles in the world too.
 - It takes no `spring`, no `pin` and no tie, it is not in `world.particles`, and `count` is how
@@ -169,7 +171,7 @@ new SoftBody(options: SoftBodyOptions)
 | `springs` | `ArrayLike<number>` | | none | Two particle numbers for each spring, one pair after the other, as the index of a three.js `LineSegments`. |
 | `give` | `number` | mm/N | 0 | How much every spring gives: 0 is a rod. |
 | `damping` | `number` | | 0 | How fast a spring's own swing dies, a damping ratio: 0 never, 1 with no bounce. For a body that holds its shape, how fast its wobble dies, 0 to 1, 0.5 if not given. |
-| `shape` | `SoftShape` | m | this or `positions` | After 0.22.0. A box, a ball or a closed surface: see [above](#a-body-that-holds-its-shape). |
+| `shape` | `SoftShape` | m | this or `positions` | From 0.23.0. A box, a ball or a closed surface: see [above](#a-body-that-holds-its-shape). |
 | `cell` | `number` | m | from its sides | For a `shape`: how wide a cube of its lattice is: see [how finely it bends](#how-finely-it-bends). |
 | `position` | `Vec3` | m | `[0, 0, 0]` | Where the middle of the `shape` is. |
 | `turn` | `Quat` | | not turned | How the `shape` is turned. |
@@ -246,7 +248,7 @@ number that is not a particle of the body. This and `spring` throw `Error` for a
 skin(points: ArrayLike<number>): { nodes: Uint32Array; weights: Float32Array }
 ```
 
-After 0.22.0, for a body that holds its shape, once the world has started: ties points, three
+From 0.23.0, for a body that holds its shape, once the world has started: ties points, three
 numbers each, as the `shape` is given, to the nodes of its lattice: four nodes and four weights a
 point. See
 [drawing a mesh on it](#drawing-a-mesh-on-it). Throws `Error` before `world.init`, or for a body of

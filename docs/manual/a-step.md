@@ -91,7 +91,7 @@ do not need it to use the engine.
    soft body, pulls the particles it holds toward its point.
 5. **names, springs**: the *register* says in which row each particle is now (the sort moved
    them), then the springs pull their ends to their length, in a few passes over all their groups.
-   See [springs](./springs.md). Then, after 0.22.0, the soft bodies that
+   See [springs](./springs.md). Then, from 0.23.0, the soft bodies that
    [hold their shape](./api-soft-body.md#a-body-that-holds-its-shape), which are no particles. They
    find what is near them, rigid bodies too; then they take 3 small steps of their own
    (`softSteps`): in each, their nodes go on by their speed, the material pulls the cubes back,

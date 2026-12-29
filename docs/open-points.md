@@ -88,7 +88,7 @@ From chapters [196](./logbook/196-a-material-not-a-pull.md) to [199](./logbook/1
 - **A soft ball rolls** slower and slower, from 1 to 0.45 m/s in 7 s at 100 kPa; a stiff one hardly slows.
 - **The damping** acts on each cube, so a finer lattice wobbles longer *(read)*: not measured.
 - **Cost:** bodies that lie still are solved as the others. A shape from a mesh takes 30 to 150 ms on the CPU for its distances, on the page's own thread.
-- **Not on a phone.** In Safari 26.3.1 on the Mac the same numbers as Chrome, and 23 ms a step for 512 bodies while they fall.
+- **On a phone, two demos only:** the user opened `jelly` and `soft-toys` on their iPhone 16 Pro, on the website, December 29, 2026: "it works well". 420 steps at once, with no drawing, took 1227 and 631 ms there, 2.9 and 1.5 ms a step, against 1819 and 1013 in Chrome on the Mac M1. Not tried there: a heap of hundreds of bodies (512 take 23 ms a step in Safari 26.3.1 on the Mac, while they fall), and an Android phone.
 - **The floor under a rigid body** now holds particles in a world with ropes and cloths too, where it did not: the demos of ropes and cloths ran with no error, and were not compared number by number. Not where a cloth has a thickness: in `cloth-cover` a particle of the cloth ends up to 25 mm under the floor, at the last commit as now (three runs each).
 
 ## Cloths (paused by the user)

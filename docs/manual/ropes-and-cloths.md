@@ -72,7 +72,7 @@ Each spring rests at the distance its two particles have at the start, so the bo
 in the shape you give. It holds its shape only through its springs: a cube of 8 corners and 12
 edges folds flat; it needs diagonals to stand.
 
-After 0.22.0, a jelly, a rubber ball or a toy needs no springs and no particles: give a `shape`, and
+From 0.23.0, a jelly, a rubber ball or a toy needs no springs and no particles: give a `shape`, and
 the body is a piece of a rubber-like material, which keeps its volume, and is met on the surface it
 is drawn with.
 

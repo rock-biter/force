@@ -50,7 +50,7 @@ renderer.setAnimationLoop((now) => {
 4. **The particle radius belongs to the world**, set in `new World({ particles: { radius } })`. For
    another radius make another world (`world.destroy()` the old one after taking its drawing out of
    the scene). A world made without `particles` takes no particles, ropes, cloths or soft
-   bodies of springs; a soft body given as a `shape` needs none (after 0.22.0).
+   bodies of springs; a soft body given as a `shape` needs none (from 0.23.0).
 5. **Units:** meters, kilograms, seconds; Y up; gravity 9.81 m/s² down unless `gravity` says
    otherwise. Turns are quaternions `[x, y, z, w]`. Bodies default to 1000 kg/m³. A spring's
    `give` is in millimeters per newton.
@@ -129,7 +129,7 @@ renderer.setAnimationLoop((now) => {
   particles so no corner slips between them.
 - `new SoftBody({ positions, springs: [a, b, ...], give, damping, material })`;
   `spring(a, b, { rest, give, damping })`, `pin`.
-- After 0.22.0, a soft body that holds its shape, a jelly or a toy:
+- From 0.23.0, a soft body that holds its shape, a jelly or a toy:
   `new SoftBody({ shape: { box: [x, y, z] } | { ball: radius } | { surface: { positions, indices } }, cell, position, turn, density, mass, velocity, spin, stiffness, volume, firmness, damping, material })`.
   It is no particles: a world made without `particles` takes it. `cell`, in meters, is how wide the
   cubes that bend it are: a quarter of its thinnest side by default; wider is cheaper and stiffer

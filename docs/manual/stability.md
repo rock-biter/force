@@ -38,7 +38,7 @@ the particle is. With sizes, the limit is that of the largest radius.
 You can set your own, in m/s, and take the risk: `world.particles.set({ maxSpeed: 10 })`, or `0`
 for none.
 
-After 0.22.0, a soft body given as a [`shape`](./api-soft-body.md#how-fast-it-can-go) goes *one
+From 0.23.0, a soft body given as a [`shape`](./api-soft-body.md#how-fast-it-can-go) goes *one
 cell of its lattice a substep*: 14.4 m/s with cells of 12 cm and 2 substeps, and there is no
 setting for it but `cell` and `substeps`. Rigid bodies have no limit. One that goes farther than its
 own thickness in a substep can end inside a soft body: 12 m/s for a crate of 10 cm and 2 substeps,
@@ -66,7 +66,8 @@ What was measured, on a Mac with an Apple M1:
 - Cloths: 3 substeps in place of 2 make a step cost about 1.5 times as much
   ([decision 043](../decisions/043-three-substeps-for-cloths.md)).
 
-Nothing here was measured on a phone.
+Nothing here was measured on a phone. Two demos of soft bodies were:
+[what to know](./api-soft-body.md#what-to-know).
 
 ## What to change when
 

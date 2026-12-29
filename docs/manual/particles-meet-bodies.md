@@ -105,7 +105,7 @@ is touched by fewer than half of the particles that held it when it fell asleep 
 - In a world with a level ground where every particle has the world's radius, every particle is
   kept above the ground at the end of this pass: a crate lying on the floor would otherwise push a
   particle caught under it through the floor. Up to 0.22.0 that held only with no rope, cloth
-  or soft body of springs; after 0.22.0 with them too. It is off where a set of particles has sizes of
+  or soft body of springs; from 0.23.0 with them too. It is off where a set of particles has sizes of
   its own, and with a cloth that has a `thickness`.
 - A body is written in 16 cells along each axis at most, 9.6 m. Past that, particles do not find it.
 - The grid is made once a step. From the code: a body that moves farther than a particle's

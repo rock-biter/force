@@ -41,7 +41,7 @@ Makes a world with nothing in it. It asks nothing of the GPU: `init` does.
 | Option | Type | Unit | Default | What it is |
 | --- | --- | --- | --- | --- |
 | `device` | `GPUDevice` | | one FORCE requests at `init` | The device to simulate on. Give the one your renderer draws with ([decision 010](../decisions/010-device-from-outside.md)). |
-| `particles` | `WorldParticlesOptions` | | none | Lets the world hold particles, ropes, cloths and soft bodies of springs. Rigid bodies, and after 0.22.0 soft bodies given as a [`shape`](./api-soft-body.md#a-body-that-holds-its-shape), need none. See below. |
+| `particles` | `WorldParticlesOptions` | | none | Lets the world hold particles, ropes, cloths and soft bodies of springs. Rigid bodies, and from 0.23.0 soft bodies given as a [`shape`](./api-soft-body.md#a-body-that-holds-its-shape), need none. See below. |
 | `gravity` | `Gravity` | m/s² | `[0, -9.81, 0]` | A vector, the same everywhere, or up to 8 sources whose pulls add up. See [Gravity](./api-gravity.md). |
 | `ground` | `Ground` | | none | The ground: a flat floor at y = 0, or a land with hills. Without one, what nothing holds falls for ever. See [Walls and ground](./api-walls.md). |
 | `friction` | `number` | µ | 0.5 | The friction of the world's own material: what a body, a wall or the ground is made of when it is given no [material](./api-material.md). |
@@ -244,7 +244,7 @@ grip?.release()
 It picks, of their particles within 1.5 radii of the ray, the one nearest the origin, and holds it
 with those of the same thing within `reach`, measured along a cloth or a rope and straight through a
 soft body: firmly in the middle, less and less toward the rim, so a fold under the hand is not
-taken along. After 0.22.0 also a soft body given as a `shape`, by the nodes of its lattice within
+taken along. From 0.23.0 also a soft body given as a `shape`, by the nodes of its lattice within
 most of a `cell` of the ray, in a world with no particles too. It reads the particles back from the GPU, so it is async, a few milliseconds. It gives
 nothing if the ray meets none, or if the world was cleared or started again meanwhile.
 
@@ -280,7 +280,7 @@ Changes how the world behaves, from the next step on: only what is given. It can
 | `mix` | `Mix` | how the numbers of two materials that touch become one |
 | `gravity` | `Gravity` | the gravity, in place of the one the world had; bodies that sleep wake |
 | `substeps` | `number` | the substeps, in a world made with `particles` or that holds a soft body given as a `shape`: of its particles and of its bodies, also while it holds no particle |
-| `softSteps` | `number` | after 0.22.0: the small steps the soft bodies given as a [`shape`](./api-soft-body.md#its-numbers) take in each substep, on their own, 1 to 16. 3 if never set |
+| `softSteps` | `number` | from 0.23.0: the small steps the soft bodies given as a [`shape`](./api-soft-body.md#its-numbers) take in each substep, on their own, 1 to 16. 3 if never set |
 
 Throws `RangeError` at once for a number that cannot be: a friction less than 0, a restitution not
 from 0 to 1, a `substeps` that is not a whole number of at least 1, a gravity that cannot be; the
@@ -312,7 +312,7 @@ Throws `TypeError` if `a` or `b` is not a `Material`, and `RangeError` if the fr
 | `stepCount` | `number` | Steps run so far. |
 | `time` | `number` | Seconds of simulated time so far: `stepCount × step`. |
 | `bodyBuffer` | `GPUBuffer` | The bodies on the GPU, a row of 96 bytes each, for a renderer: see [What a renderer reads](./drawing.md#rigid-bodies). Throws `Error` before `init`. |
-| `softBuffer` | `GPUBuffer \| undefined` | After 0.22.0. The nodes of the soft bodies given as a `shape`, four `vec4f` each, for who draws a mesh on them: see [drawing a mesh on it](./api-soft-body.md#drawing-a-mesh-on-it). Another after each `init`; nothing in a world with none. |
+| `softBuffer` | `GPUBuffer \| undefined` | From 0.23.0. The nodes of the soft bodies given as a `shape`, four `vec4f` each, for who draws a mesh on them: see [drawing a mesh on it](./api-soft-body.md#drawing-a-mesh-on-it). Another after each `init`; nothing in a world with none. |
 | `bodyCount` | `number` | Rows of `bodyBuffer` in use: the bodies, and the holes that bodies which left keep among them. |
 | `bodyRoom` | `number` | Rows there is room for: the bodies added and prepared, at least. 0 before `init`. |
 | `shapeOf(shape)` | `(shape: Hull \| Compound) => number \| undefined` | From 0.21.0. The number the rows of `bodyBuffer` hold as the shape of a body with this [convex hull](./shape-hull.md#drawing), 3 or more, or with this [compound](./shape-compound.md#drawing), below 0; nothing for one no body of this world has. |

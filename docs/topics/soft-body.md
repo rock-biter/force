@@ -54,7 +54,7 @@ A column of height L sags ρ g L² / 2E under its own weight, if nothing holds i
 | 300 kPa | 6 mm | 5.9 |
 | 1000 kPa | 2 mm | 1.8 |
 
-The formula is for small changes, and at 30 kPa the cube is a tenth lower. On a floor that grips, the base cannot widen and it sags less: 42 mm and 14.
+The formula is for small changes, and at 30 kPa the cube is a tenth lower. On a floor that grips, the base stays as wide as it landed, and how much it sags depends on that: 33 to 55 mm at 30 kPa and 13 to 19 at 100, in the middle of the top or at a corner, let go from 0 to 2 m up, with cells of 6 to 12 cm.
 
 ## Where the surface is
 
