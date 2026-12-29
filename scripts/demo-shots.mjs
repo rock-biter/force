@@ -20,8 +20,11 @@ const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/M
 const SITE = process.env.SHOTS_URL ?? 'http://localhost:5173/'
 const PORT = 9334
 const SIZE = { width: 960, height: 600 } // the picture, twice the 16 to 10 of a card
-const WAIT = 7000 // milliseconds a demo runs before its picture: a pile has fallen by then
-const HIDE = '.tp-dfwv, .crumb, .view-code, body > p, body > pre { display: none !important }'
+// Milliseconds a demo runs before its picture: a pile has fallen by then. A project that loads for
+// long needs more: SHOTS_WAIT=14000 npm run shots -- squishy-letters
+const WAIT = Number(process.env.SHOTS_WAIT ?? 7000)
+const HIDE =
+  '.tp-dfwv, .crumb, .view-code, body > p, body > pre, body > [role=group] { display: none !important }'
 
 const root = new URL('..', import.meta.url)
 const read = (path) => JSON.parse(readFileSync(new URL(path, root), 'utf8'))

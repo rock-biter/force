@@ -8,7 +8,8 @@
 
 import showcaseJson from './showcase.json?raw'
 
-/** A project: a short name for the address, its title, a line about it, and where it is online. */
+/** A project: a short name for the address, its title, what it is, in two lines of a card at most
+ * (some 55 letters), and where it is online. */
 interface Project {
   id: string
   title: string

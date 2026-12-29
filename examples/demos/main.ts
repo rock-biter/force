@@ -7,11 +7,14 @@
 
 import demosJson from './demos.json?raw'
 
-/** A demo: the folder its page is in, its name, and a line about it. */
+/** A demo: the folder its page is in, its name, and what it shows, in two lines of a card at most:
+ * some 55 letters. */
 interface Demo {
   id: string
   title: string
   text: string
+  /** Words the search finds it by, which its card does not say. */
+  words?: string
 }
 const demos: Demo[] = JSON.parse(demosJson)
 
@@ -43,15 +46,15 @@ for (const demo of demos) {
   links.set(demo.id, link)
 }
 
-// The search: every word typed must be in the name of a demo or in its line, in any order and in
-// capitals or not. The cards of the others are hidden.
+// The search: every word typed must be in the name of a demo, in its text or in its words, in any
+// order and in capitals or not. The cards of the others are hidden.
 const search = document.querySelector<HTMLInputElement>('.search')
 const nothing = document.querySelector<HTMLElement>('.nothing')
 search?.addEventListener('input', () => {
   const words = search.value.toLowerCase().split(/\s+/).filter(Boolean)
   let found = 0
   for (const demo of demos) {
-    const text = `${demo.title} ${demo.text}`.toLowerCase()
+    const text = `${demo.title} ${demo.text} ${demo.words ?? ''}`.toLowerCase()
     const here = words.every((word) => text.includes(word))
     const item = links.get(demo.id)?.parentElement
     if (item) item.hidden = !here

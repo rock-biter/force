@@ -1,26 +1,32 @@
 [
   {
+    "id": "squishy-letters",
+    "title": "Squishy letters",
+    "text": "Soft letters that squash each other. Grab one and pull.",
+    "url": "https://squishy-letters.vercel.app/"
+  },
+  {
     "id": "the-unveiling",
     "title": "The unveiling",
-    "text": "A cloth of red velvet, embroidered with gold, covers a piece on a marble pedestal in a dark museum rotunda. Pull it away, then cover it again.",
+    "text": "Red velvet over a museum piece. Pull it away.",
     "url": "https://scarlet-velvet-one.vercel.app/"
   },
   {
     "id": "domino-effect",
     "title": "Domino effect",
-    "text": "Thousands of wooden dominoes on a children's room floor: a long line, then spirals that take their colours as they fall. Knock the first one over, then push them about.",
+    "text": "Thousands of wooden dominoes. Knock the first one over.",
     "url": "https://domino-effect-kids.vercel.app/"
   },
   {
     "id": "wooden-toys",
     "title": "Wooden toys",
-    "text": "Wooden blocks, balls, pegs and beads fall toward a point in the air, and the pointer pushes the heap.",
+    "text": "Blocks, balls and beads fall toward a point in the air.",
     "url": "https://wooden-toys-singularity.vercel.app/"
   },
   {
     "id": "floating-cloth",
     "title": "A floating cloth",
-    "text": "One cloth with no gravity, under a spot light: slow currents wave it, and the pointer grabs it.",
+    "text": "One cloth with no gravity. Grab it and pull.",
     "url": "https://floating-cloth.vercel.app/"
   }
 ]
