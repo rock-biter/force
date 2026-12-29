@@ -6,7 +6,7 @@ order: 10
 
 Take a string of beads. Each bead is a small ball, and the thread between two beads keeps them
 from drifting apart. Lay many such strings side by side and tie each bead to its neighbours, and
-you have a piece of cloth. That is how FORCE makes ropes, cloths and soft bodies: *particles*, the
+you have a piece of cloth. That is how FORCE makes ropes, cloths and nets of your own: *particles*, the
 same small balls as a heap of sand, joined two by two by *springs*. How a spring is solved is in
 [Springs](./springs.md); every option is in [Rope](./api-rope.md), [Cloth](./api-cloth.md) and
 [Soft body and ties](./api-soft-body.md).

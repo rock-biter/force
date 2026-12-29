@@ -20,8 +20,9 @@ renderer draws them from.
 - **Rigid bodies**: things that never bend, that fall, stack, roll and push: boxes, balls,
   capsules, convex hulls (any shape with no dent: a stone, a cone) and bodies of several parts (a
   table, a hammer).
-- **Ropes, cloths and soft bodies**: particles joined by springs. A rope is a chain, a cloth a grid,
-  a soft body any shape you give.
+- **Ropes and cloths**: particles joined by springs, a chain and a grid, or any net you lay out.
+- **Soft bodies**, after 0.22.0: jellies, rubber balls, toys from a 3D model. Each is a piece of a
+  rubber-like material that bends, bulges where it is pressed and comes back to its shape.
 - **Walls and the ground**: flat planes that bound a scene, and a ground that can have hills and
   change while the world runs.
 - **Gravity**: a direction, or points that pull.
@@ -43,7 +44,7 @@ FORCE does not draw anything itself, and needs no renderer in particular.
 
 ## Where it stands
 
-Version 0.21.1, in early development: the API will still change without notice. The engine is
+Version 0.22.0, in early development: the API will still change without notice. The engine is
 built in the open, one step at a time, and every step is told in the
 [logbook](https://rock-biter.github.io/force/logbook/). What works today is what these pages describe. Every demo on the
 website has a button at the bottom right that shows its code.

@@ -7,7 +7,7 @@ A GPU-first physics engine for the web, built on [WebGPU](https://www.w3.org/TR/
 **[Demos →](https://rock-biter.github.io/force/)** · [Docs](https://rock-biter.github.io/force/docs/) ·
 [npm](https://www.npmjs.com/package/force-gpu) · [Logbook](./docs/README.md)
 
-> **Early development**, version 0.21.1: the API will still change without notice.
+> **Early development**, version 0.22.0: the API will still change without notice.
 
 ## Usage
 

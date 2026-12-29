@@ -9,8 +9,8 @@ program or a three.js geometry gives it. Where a `Wall` is one flat plane and a
 [ground with hills](./api-walls.md#a-ground-with-hills) has one height at each place, a mesh can
 have overhangs, holes and caves. From 0.22.0.
 
-Particles meet it, and so ropes, cloths and soft bodies, which are made of particles. Rigid bodies
-meet it too: balls, capsules, boxes, convex hulls and bodies of several parts
+Particles meet it, and so ropes and cloths, which are made of particles. Soft bodies
+meet it, and rigid bodies too: balls, capsules, boxes, convex hulls and bodies of several parts
 ([with some limits](#what-it-does-not-do-yet)). A world has one mesh, beside a level ground, a
 ground with hills, walls, or by itself.
 
