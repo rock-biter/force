@@ -263,7 +263,7 @@ const v = vec3(positionGeometry.x.mul(radius), along, positionGeometry.z.mul(rad
 ## Between two steps
 
 On a screen that does not draw 60 times a second, what moves stutters, unless it is drawn a little
-ahead, by the time the world has not simulated yet: `world.alpha`, after 0.23.0
+ahead, by the time the world has not simulated yet: `world.alpha`, from 0.23.1
 ([why](./drawing.md#between-two-steps)). In `boxesMesh` above, the center and the turn become:
 
 ```ts

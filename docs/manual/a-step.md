@@ -32,7 +32,7 @@ instead of falling further and further behind. Both numbers are options of the w
 
 ### The time left over
 
-What waits in the accumulator is `world.alpha`, after 0.23.0: a share of a step, from 0 to 1, 1
+What waits in the accumulator is `world.alpha`, from 0.23.1: a share of a step, from 0 to 1, 1
 left out. On the screen at 120 Hz above it is 0.5 after the first frame, half a step waits, and 0
 after the second.
 

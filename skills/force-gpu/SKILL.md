@@ -7,7 +7,7 @@ description: Writes and fixes code that uses force-gpu (FORCE), a physics engine
 
 FORCE simulates and draws nothing. A `World` holds what you give it, moves it on in fixed steps of
 1/60 s on the GPU, and leaves the results in GPU buffers that a renderer on the same `GPUDevice`
-reads with no copy. Version 0.21: the API still changes. When unsure of a name or an option, read
+reads with no copy. Version 0.23: the API still changes. When unsure of a name or an option, read
 `node_modules/force-gpu/dist/*.d.ts`: every option is documented there, with its unit and default.
 Notes like "from 0.21.0" say the version a feature came in; versions went 0.2.1, 0.2.2, then 0.21.0.
 
@@ -188,7 +188,7 @@ For three.js r187 (`WebGPURenderer`) see below. For another renderer the manual 
   `1 - shape`. A capsule's half sizes are `[r, length / 2 + r, r]`: stretch the straight part of a
   `CapsuleGeometry` and scale its ends by the radius, never scale it whole. In WGSL, `BODY_WGSL`
   is the row as `struct Body`. `world.bodyBuffer` throws before `init`.
-- **Motion that stutters on a 120 Hz screen, or in slow motion** (after 0.23.0): `world.alpha`, 0 to
+- **Motion that stutters on a 120 Hz screen, or in slow motion** (from 0.23.1): `world.alpha`, 0 to
   1, is the share of a step not simulated yet. After `world.update`, set a uniform to
   `world.alpha * world.step`, in seconds, and in the vertex shader draw at `center + velocity ×
   ahead` (`world.particles.velocityBuffer`, same rows; floats 8-10 of a body, and its spin for the

@@ -60,7 +60,7 @@ what moves at a steady speed stutters. A crate at 1 m/s, measured in Chrome 160:
 | 120 | 0 or 2 mm | 1 mm |
 | 144 | 0 or 2.4 mm | 1 mm |
 
-`world.alpha`, after 0.23.0, is how much of a step is still [waiting to be
+`world.alpha`, from 0.23.1, is how much of a step is still [waiting to be
 simulated](./a-step.md#the-time-left-over), from 0 to 1. Turn it into seconds, after `update`, and
 move on what you draw by its speed:
 

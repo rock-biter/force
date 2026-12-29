@@ -311,7 +311,7 @@ Throws `TypeError` if `a` or `b` is not a `Material`, and `RangeError` if the fr
 | `step` | `number` | Seconds of simulated time per step. |
 | `stepCount` | `number` | Steps run so far. |
 | `time` | `number` | Seconds of simulated time so far: `stepCount × step`. |
-| `alpha` | `number` | After 0.23.0. The share of a step that `update` has not simulated yet, from 0 to 1, 1 left out. `alpha × step` is that time in seconds: draw things that much ahead, by their speed, and motion is smooth on any screen. See [between two steps](./drawing.md#between-two-steps). Not the `alpha` of [`world.particles.set`](#particlesettings), which is about masses. |
+| `alpha` | `number` | From 0.23.1. The share of a step that `update` has not simulated yet, from 0 to 1, 1 left out. `alpha × step` is that time in seconds: draw things that much ahead, by their speed, and motion is smooth on any screen. See [between two steps](./drawing.md#between-two-steps). Not the `alpha` of [`world.particles.set`](#particlesettings), which is about masses. |
 | `bodyBuffer` | `GPUBuffer` | The bodies on the GPU, a row of 96 bytes each, for a renderer: see [What a renderer reads](./drawing.md#rigid-bodies). Throws `Error` before `init`. |
 | `softBuffer` | `GPUBuffer \| undefined` | From 0.23.0. The nodes of the soft bodies given as a `shape`, four `vec4f` each, for who draws a mesh on them: see [drawing a mesh on it](./api-soft-body.md#drawing-a-mesh-on-it). Another after each `init`; nothing in a world with none. |
 | `bodyCount` | `number` | Rows of `bodyBuffer` in use: the bodies, and the holes that bodies which left keep among them. |
