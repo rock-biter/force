@@ -48,12 +48,14 @@ export async function checked(world: World, before?: (seconds: number) => void):
   const output = document.createElement('pre')
   output.id = 'check'
   const grains = await particlesOf(world)
+  const soft = await softOf(world)
   output.textContent = JSON.stringify({
     steps,
     ms: performance.now() - started,
     trace: [],
     rows,
     grains,
+    soft,
   })
   document.body.append(output)
   const report = query.get('report')
@@ -104,4 +106,29 @@ async function particlesOf(world: World): Promise<Record<string, number> | undef
     grains.fastest = Math.max(grains.fastest, Math.hypot(...speeds.subarray(i * 4, i * 4 + 3)))
   }
   return grains
+}
+
+/** The nodes of the soft bodies that hold their shape, in the same few numbers. */
+async function softOf(world: World): Promise<Record<string, number> | undefined> {
+  const { device, softBuffer } = world
+  if (!softBuffer) return undefined
+  const copy = device.createBuffer({
+    size: softBuffer.size,
+    usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+  })
+  const encoder = device.createCommandEncoder()
+  encoder.copyBufferToBuffer(softBuffer, 0, copy, 0, softBuffer.size)
+  device.queue.submit([encoder.finish()])
+  await copy.mapAsync(GPUMapMode.READ)
+  const data = new Float32Array(copy.getMappedRange().slice(0))
+  copy.destroy()
+  const found = { count: data.length / 16, notNumbers: 0, lowest: 1e9, highest: -1e9, farthest: 0 }
+  for (let k = 0; k < data.length; k += 16) {
+    const [x, y, z] = data.subarray(k, k + 3)
+    if (!Number.isFinite(x + y + z)) found.notNumbers++
+    found.lowest = Math.min(found.lowest, y)
+    found.highest = Math.max(found.highest, y)
+    found.farthest = Math.max(found.farthest, Math.hypot(x, z))
+  }
+  return found
 }

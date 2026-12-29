@@ -101,27 +101,13 @@ served from HTTPS or localhost. On TypeScript 5, also install
 
 ## Where we are
 
-*December 19, 2026.* Version 0.21.1: rigid bodies of five shapes, particles, ropes, cloths, soft
-bodies, walls and a ground with hills, drawn by six renderers. Since then things collide with
-[a mesh that does not move](./docs/logbook/176-a-surface-with-no-inside.md), the triangles of a
-room or a rock: [particles](./docs/logbook/178-sand-on-a-knot.md), ropes and cloths, and
-[rigid bodies](./docs/logbook/180-a-ball-on-a-knot.md); a crate
-[rests on the edge of a table](./docs/logbook/182-a-crate-on-the-edge-of-a-table.md) and
-[on its own edge across a rail](./docs/logbook/186-a-crate-on-its-edge.md), and a floor
-can be given [a thickness that costs nothing](./docs/logbook/183-a-thickness-that-costs-nothing.md).
-A grid was [tried against the tree](./docs/logbook/184-the-grid-against-the-tree.md) that finds
-the triangles, and the tree stays; what a mesh cost particles was
-[asking it five times a substep](./docs/logbook/185-five-questions-a-substep.md), and they now
-[ask once](./docs/logbook/187-asked-once.md), for a seventh to a half less a step. Two shortcuts
-of bodies of several parts were [weighed](./docs/logbook/188-two-shortcuts-weighed.md), and
-[two cures built](./docs/logbook/189-two-cures-built.md): sand no longer ends in the sides of a
-cup, and a beam of many legs rests on bumps; [a table rests on a ridge](./docs/logbook/191-a-table-on-a-ridge.md) of the
-hills that went through its top, and the beam rests
-[on a mesh too](./docs/logbook/192-legs-on-a-mesh.md); a demo,
-[a bridge over a valley](./docs/logbook/193-a-bridge-over-a-valley.md), shows a mesh, hills and such bodies
-together. And the
-whole manual was [read against the code](./docs/logbook/181-the-manual-read-by-a-stranger.md), as
-someone new to FORCE would, and fixed where it had fallen behind. What else is open is in
+*December 29, 2026.* Version 0.22.0: rigid bodies of five shapes, particles, ropes, cloths, a
+ground with hills and a mesh that does not move, drawn by six renderers. Since then a soft body
+holds its shape: a jelly or a toy from a 3D model is
+[a rubber-like material](./docs/logbook/196-a-material-not-a-pull.md) on a coarse lattice
+of its own, and everything, sand too, meets it on
+[the surface it is drawn with](./docs/logbook/198-the-surface-it-is-drawn-with.md), a fast crate
+[too](./docs/logbook/199-never-out-of-the-far-side.md). What else is open is in
 [one list](./docs/open-points.md), and the whole story in the [logbook](./docs/README.md).
 
 ## Development

@@ -303,7 +303,9 @@
         "docs/logbook/099-their-fold-on-our-page.md",
         "docs/logbook/104-a-wall-and-a-ball.md",
         "docs/logbook/156-a-film-around-points.md",
-        "docs/topics/convex-hull.md"
+        "docs/topics/convex-hull.md",
+        "docs/logbook/197-a-doughnut-through-itself.md",
+        "docs/logbook/199-never-out-of-the-far-side.md"
       ]
     },
     {
@@ -843,10 +845,11 @@
       "title": "Soft body",
       "summary": "An object that squashes and bounces back, like jelly",
       "area": "physics",
-      "status": "seen",
+      "status": "studied",
       "since": {
         "mentioned": "2026-11-05",
-        "seen": "2026-12-07"
+        "seen": "2026-12-07",
+        "studied": "2026-12-28"
       },
       "citedIn": [
         "ten-minute-physics",
@@ -855,9 +858,24 @@
         "forged-lab-squishies",
         "docs/logbook/119-ropes-and-cloths-in-other-engines.md",
         "docs/logbook/129-a-sack-of-ropes.md",
-        "docs/decisions/089-a-soft-body-of-ones-own-and-ties.md"
+        "docs/decisions/089-a-soft-body-of-ones-own-and-ties.md",
+        "docs/logbook/194-four-ways-to-hold-a-jelly.md",
+        "docs/logbook/195-a-jelly-that-holds.md",
+        "docs/decisions/132-a-soft-body-is-a-material-on-a-lattice.md",
+        "docs/logbook/196-a-material-not-a-pull.md",
+        "docs/topics/soft-body.md",
+        "docs/logbook/197-a-doughnut-through-itself.md",
+        "docs/logbook/198-the-surface-it-is-drawn-with.md",
+        "docs/logbook/199-never-out-of-the-far-side.md"
       ],
-      "code": ["src/soft-body.ts"]
+      "code": [
+        "src/soft-body.ts",
+        "src/cage.ts",
+        "src/soft-passes.ts",
+        "src/shaders/soft/soft-material.wgsl",
+        "src/shaders/soft/soft-near.wgsl"
+      ],
+      "page": "docs/topics/soft-body.md"
     },
     {
       "id": "sweep-and-prune",
@@ -1170,7 +1188,9 @@
         "forged-lab-squishies",
         "docs/logbook/099-their-fold-on-our-page.md",
         "docs/logbook/101-their-pile-on-our-page.md",
-        "docs/logbook/143-ten-oddities.md"
+        "docs/logbook/143-ten-oddities.md",
+        "docs/logbook/198-the-surface-it-is-drawn-with.md",
+        "docs/logbook/199-never-out-of-the-far-side.md"
       ],
       "page": "docs/topics/integration.md#substeps",
       "code": ["examples/first-world/world.ts"]
@@ -1486,7 +1506,8 @@
         "docs/logbook/129-a-sack-of-ropes.md",
         "docs/decisions/090-the-grid-where-particles-find-bodies.md",
         "docs/logbook/133-a-cloth-over-a-pile.md",
-        "docs/logbook/143-ten-oddities.md"
+        "docs/logbook/143-ten-oddities.md",
+        "docs/logbook/198-the-surface-it-is-drawn-with.md"
       ],
       "code": [
         "src/shaders/particles/cells-table.wgsl",
@@ -1592,18 +1613,23 @@
       "title": "Signed distance field collision",
       "summary": "Describing a shape by the distance from it at every point of space, so a contact test becomes a lookup",
       "area": "physics",
-      "status": "seen",
+      "status": "studied",
       "since": {
         "mentioned": "2026-11-05",
-        "seen": "2026-12-03"
+        "seen": "2026-12-03",
+        "studied": "2026-12-29"
       },
       "partOf": "narrow-phase",
       "citedIn": [
         "docs/logbook/004-the-detour.md",
         "docs/logbook/083-a-die-on-the-table.md",
-        "docs/logbook/086-who-moves-whom.md"
+        "docs/logbook/086-who-moves-whom.md",
+        "docs/logbook/198-the-surface-it-is-drawn-with.md",
+        "docs/topics/soft-body.md"
       ],
-      "related": ["cloth-surface-contact"]
+      "related": ["cloth-surface-contact"],
+      "page": "docs/topics/soft-body.md",
+      "code": ["src/cage.ts", "src/shaders/soft/soft-near.wgsl"]
     },
     {
       "id": "continuous-collision-detection",
@@ -2046,7 +2072,9 @@
         "forged-lab-squishies",
         "docs/logbook/119-ropes-and-cloths-in-other-engines.md",
         "docs/logbook/127-ropes-and-a-cloth-on-the-world.md",
-        "docs/logbook/129-a-sack-of-ropes.md"
+        "docs/logbook/129-a-sack-of-ropes.md",
+        "docs/logbook/196-a-material-not-a-pull.md",
+        "docs/topics/soft-body.md"
       ],
       "code": [
         "examples/turn-sorting/main.ts",
@@ -2118,7 +2146,9 @@
         "docs/decisions/039-a-running-total-for-each-spring.md",
         "docs/logbook/065-two-kinds-of-brake.md",
         "docs/decisions/040-damping-and-drag.md",
-        "forged-lab-squishies"
+        "forged-lab-squishies",
+        "docs/logbook/196-a-material-not-a-pull.md",
+        "docs/topics/soft-body.md"
       ],
       "page": "docs/topics/spring-simulation.md#way-3-move-the-ends-part-of-the-way"
     },
@@ -2128,18 +2158,25 @@
       "title": "Shape matching",
       "summary": "Pulling a group of particles back toward the best rigid fit of their original shape",
       "area": "physics",
-      "status": "seen",
+      "status": "studied",
       "since": {
         "mentioned": "2026-11-05",
-        "seen": "2026-12-03"
+        "seen": "2026-12-03",
+        "studied": "2026-12-28"
       },
       "related": ["soft-body", "position-based-dynamics"],
       "citedIn": [
         "docs/logbook/004-the-detour.md",
         "unified-particle-physics-paper",
         "docs/logbook/083-a-die-on-the-table.md",
-        "docs/logbook/086-who-moves-whom.md"
-      ]
+        "docs/logbook/086-who-moves-whom.md",
+        "docs/logbook/194-four-ways-to-hold-a-jelly.md",
+        "docs/logbook/195-a-jelly-that-holds.md",
+        "docs/topics/soft-body.md",
+        "docs/logbook/196-a-material-not-a-pull.md"
+      ],
+      "page": "docs/topics/soft-body.md",
+      "code": ["src/shaders/soft/soft-whole.wgsl"]
     },
     {
       "id": "unified-particle-physics",
@@ -2236,7 +2273,8 @@
         "docs/logbook/081-a-t-shirt-shows-the-limits.md",
         "docs/logbook/098-a-contact-made-in-advance.md",
         "docs/logbook/099-their-fold-on-our-page.md",
-        "docs/logbook/101-their-pile-on-our-page.md"
+        "docs/logbook/101-their-pile-on-our-page.md",
+        "docs/logbook/197-a-doughnut-through-itself.md"
       ],
       "related": [
         "tunneling",
@@ -2925,7 +2963,11 @@
         "docs/logbook/131-the-shapes-of-other-engines.md",
         "docs/topics/collider-shape.md",
         "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md",
-        "docs/logbook/145-a-ground-with-hills.md"
+        "docs/logbook/145-a-ground-with-hills.md",
+        "docs/logbook/194-four-ways-to-hold-a-jelly.md",
+        "docs/topics/soft-body.md",
+        "docs/logbook/197-a-doughnut-through-itself.md",
+        "docs/logbook/198-the-surface-it-is-drawn-with.md"
       ],
       "url": "https://github.com/dimforge/rapier"
     },
@@ -3220,7 +3262,9 @@
         "docs/logbook/083-a-die-on-the-table.md",
         "docs/logbook/086-who-moves-whom.md",
         "docs/logbook/096-a-pile-that-never-rests.md",
-        "docs/logbook/144-asleep-in-name-only.md"
+        "docs/logbook/144-asleep-in-name-only.md",
+        "docs/logbook/194-four-ways-to-hold-a-jelly.md",
+        "docs/topics/soft-body.md"
       ],
       "url": "https://doi.org/10.1145/2601097.2601152",
       "authors": "Miles Macklin, Matthias Müller, Nuttapong Chentanez, Tae-Yong Kim",
@@ -3395,7 +3439,8 @@
         "docs/logbook/012-the-family-tree.md",
         "docs/logbook/060-one-by-one-or-all-at-once.md",
         "docs/logbook/071-the-gate.md",
-        "docs/logbook/072-read-to-the-end.md"
+        "docs/logbook/072-read-to-the-end.md",
+        "docs/logbook/198-the-surface-it-is-drawn-with.md"
       ],
       "url": "https://mmacklin.com/smallsteps.pdf",
       "authors": "Miles Macklin, Kier Storey, Michelle Lu, Pierre Terdiman, Nuttapong Chentanez, Stefan Jeschke, Matthias Müller",
@@ -3701,7 +3746,9 @@
         "docs/logbook/004-the-detour.md",
         "docs/logbook/071-the-gate.md",
         "docs/logbook/072-read-to-the-end.md",
-        "docs/logbook/077-the-surface-of-a-cloth.md"
+        "docs/logbook/077-the-surface-of-a-cloth.md",
+        "docs/logbook/194-four-ways-to-hold-a-jelly.md",
+        "docs/topics/soft-body.md"
       ],
       "url": "https://github.com/NVIDIAGameWorks/FleX/blob/master/doc/_sources/manual.txt",
       "claudeRead": "full"
@@ -3947,7 +3994,10 @@
         "docs/logbook/119-ropes-and-cloths-in-other-engines.md",
         "docs/logbook/131-the-shapes-of-other-engines.md",
         "docs/topics/collider-shape.md",
-        "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md"
+        "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md",
+        "docs/logbook/194-four-ways-to-hold-a-jelly.md",
+        "docs/topics/soft-body.md",
+        "docs/logbook/198-the-surface-it-is-drawn-with.md"
       ],
       "url": "https://developer.nvidia.com/physx-sdk"
     },
@@ -4044,7 +4094,12 @@
         "mentioned": "2026-11-05"
       },
       "about": ["unified-particle-physics", "shape-matching", "mesh-sampling"],
-      "citedIn": ["docs/logbook/004-the-detour.md"],
+      "citedIn": [
+        "docs/logbook/004-the-detour.md",
+        "docs/logbook/194-four-ways-to-hold-a-jelly.md",
+        "docs/topics/soft-body.md",
+        "docs/logbook/197-a-doughnut-through-itself.md"
+      ],
       "url": "https://developer.nvidia.com/flex"
     },
     {
@@ -5861,7 +5916,9 @@
         "docs/logbook/085-two-engines-on-webgpu.md",
         "docs/logbook/088-crates-on-the-gpu.md",
         "docs/logbook/089-crates-that-hold.md",
-        "docs/logbook/091-a-column-on-a-spring.md"
+        "docs/logbook/091-a-column-on-a-spring.md",
+        "docs/logbook/194-four-ways-to-hold-a-jelly.md",
+        "docs/topics/soft-body.md"
       ],
       "code": ["docs/topics/avbd-trial.mjs", "src/shaders/bodies.wgsl"]
     },
@@ -6664,7 +6721,11 @@
       "since": {
         "mentioned": "2026-11-17"
       },
-      "citedIn": ["advanced-character-physics", "forged-lab-squishies"]
+      "citedIn": [
+        "advanced-character-physics",
+        "forged-lab-squishies",
+        "docs/logbook/198-the-surface-it-is-drawn-with.md"
+      ]
     },
     {
       "id": "joint-limit",
@@ -7107,7 +7168,9 @@
         "docs/logbook/132-capsules.md",
         "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md",
         "docs/logbook/144-asleep-in-name-only.md",
-        "docs/logbook/176-a-surface-with-no-inside.md"
+        "docs/logbook/176-a-surface-with-no-inside.md",
+        "docs/logbook/194-four-ways-to-hold-a-jelly.md",
+        "docs/topics/soft-body.md"
       ],
       "url": "https://github.com/sbobyn/three-avbd",
       "claudeRead": "parts"
@@ -7127,7 +7190,9 @@
         "avbd-paper",
         "docs/logbook/012-the-family-tree.md",
         "docs/logbook/072-read-to-the-end.md",
-        "docs/logbook/084-a-particle-that-jumps-to-balance.md"
+        "docs/logbook/084-a-particle-that-jumps-to-balance.md",
+        "docs/logbook/194-four-ways-to-hold-a-jelly.md",
+        "docs/topics/soft-body.md"
       ],
       "url": "https://graphics.cs.utah.edu/research/projects/vbd/",
       "authors": "Anka He Chen, Ziheng Liu, Yin Yang, Cem Yuksel",
@@ -7648,8 +7713,11 @@
         "docs/logbook/029-heavy-on-light.md",
         "docs/logbook/086-who-moves-whom.md",
         "docs/logbook/093-grains-and-crates.md",
-        "docs/logbook/097-a-cloth-that-holds-a-crate.md"
-      ]
+        "docs/logbook/097-a-cloth-that-holds-a-crate.md",
+        "docs/logbook/198-the-surface-it-is-drawn-with.md",
+        "docs/topics/soft-body.md"
+      ],
+      "code": ["src/shaders/soft/soft-meet.wgsl"]
     },
     {
       "id": "physx-gpu-solver",
@@ -8362,7 +8430,9 @@
         "docs/logbook/084-a-particle-that-jumps-to-balance.md",
         "docs/logbook/099-their-fold-on-our-page.md",
         "docs/logbook/126-two-pages-move-over.md",
-        "docs/logbook/176-a-surface-with-no-inside.md"
+        "docs/logbook/176-a-surface-with-no-inside.md",
+        "docs/logbook/197-a-doughnut-through-itself.md",
+        "docs/logbook/199-never-out-of-the-far-side.md"
       ],
       "code": ["src/shaders/particles/finish-limit.wgsl"]
     },
@@ -8445,7 +8515,8 @@
       "about": ["spatial-hashing", "uniform-grid"],
       "citedIn": [
         "docs/logbook/036-the-address-book.md",
-        "docs/logbook/133-a-cloth-over-a-pile.md"
+        "docs/logbook/133-a-cloth-over-a-pile.md",
+        "docs/logbook/198-the-surface-it-is-drawn-with.md"
       ],
       "url": "https://matthias-research.github.io/pages/publications/tetraederCollision.pdf",
       "file": "library/optimized-spatial-hashing.pdf",
@@ -9095,7 +9166,8 @@
       "citedIn": [
         "docs/topics/spring.md",
         "docs/logbook/056-what-a-spring-is.md",
-        "docs/logbook/058-how-engines-set-a-spring.md"
+        "docs/logbook/058-how-engines-set-a-spring.md",
+        "docs/logbook/199-never-out-of-the-far-side.md"
       ],
       "url": "https://github.com/erincatto/box2d/blob/main/include/box2d/types.h",
       "claudeRead": "parts"
@@ -9197,7 +9269,9 @@
         "docs/decisions/037-springs-one-by-one-in-groups.md",
         "docs/logbook/066-against-the-fold.md",
         "docs/decisions/041-bend-by-distance.md",
-        "docs/logbook/119-ropes-and-cloths-in-other-engines.md"
+        "docs/logbook/119-ropes-and-cloths-in-other-engines.md",
+        "docs/logbook/194-four-ways-to-hold-a-jelly.md",
+        "docs/topics/soft-body.md"
       ],
       "url": "https://github.com/jrouwe/JoltPhysics/blob/master/Jolt/Physics/SoftBody/SoftBodySharedSettings.h",
       "claudeRead": "parts"
@@ -10556,7 +10630,9 @@
       "about": ["oriented-particles", "shape-matching", "cloth-surface-contact"],
       "citedIn": [
         "docs/logbook/077-the-surface-of-a-cloth.md",
-        "docs/logbook/083-a-die-on-the-table.md"
+        "docs/logbook/083-a-die-on-the-table.md",
+        "docs/logbook/194-four-ways-to-hold-a-jelly.md",
+        "docs/topics/soft-body.md"
       ],
       "url": "https://matthias-research.github.io/pages/publications/orientedParticles.pdf",
       "file": "library/solid-simulation-oriented-particles.pdf",
@@ -11407,7 +11483,12 @@
       },
       "partOf": "soft-body",
       "related": ["finite-element-method"],
-      "citedIn": ["forged-lab-squishies"]
+      "citedIn": [
+        "forged-lab-squishies",
+        "docs/logbook/196-a-material-not-a-pull.md",
+        "docs/topics/soft-body.md",
+        "docs/logbook/198-the-surface-it-is-drawn-with.md"
+      ]
     },
     {
       "id": "simulation-cage",
@@ -11421,7 +11502,7 @@
       },
       "partOf": "soft-body",
       "related": ["render-mesh-binding", "barycentric-coordinates"],
-      "citedIn": ["forged-lab-squishies"]
+      "citedIn": ["forged-lab-squishies", "docs/logbook/198-the-surface-it-is-drawn-with.md"]
     },
     {
       "id": "neo-hookean",
@@ -11429,13 +11510,22 @@
       "title": "Neo-Hookean material",
       "summary": "A rule for how a rubbery solid pushes back: one part resists a change of shape, one a change of volume",
       "area": "physics",
-      "status": "mentioned",
+      "status": "studied",
       "since": {
-        "mentioned": "2026-12-05"
+        "mentioned": "2026-12-05",
+        "studied": "2026-12-29"
       },
       "partOf": "soft-body",
       "related": ["hookes-law", "xpbd"],
-      "citedIn": ["forged-lab-squishies"]
+      "citedIn": [
+        "forged-lab-squishies",
+        "docs/logbook/194-four-ways-to-hold-a-jelly.md",
+        "docs/topics/soft-body.md",
+        "docs/logbook/196-a-material-not-a-pull.md",
+        "docs/logbook/198-the-surface-it-is-drawn-with.md"
+      ],
+      "page": "docs/topics/soft-body.md",
+      "code": ["src/shaders/soft/soft-material.wgsl"]
     },
     {
       "id": "deformation-gradient",
@@ -11448,7 +11538,11 @@
         "mentioned": "2026-12-05"
       },
       "related": ["neo-hookean"],
-      "citedIn": ["forged-lab-squishies"]
+      "citedIn": [
+        "forged-lab-squishies",
+        "docs/logbook/196-a-material-not-a-pull.md",
+        "docs/topics/soft-body.md"
+      ]
     },
     {
       "id": "shear-modulus",
@@ -11521,7 +11615,9 @@
         "forged-lab-squishies",
         "docs/logbook/131-the-shapes-of-other-engines.md",
         "docs/topics/collider-shape.md",
-        "docs/logbook/176-a-surface-with-no-inside.md"
+        "docs/logbook/176-a-surface-with-no-inside.md",
+        "docs/logbook/198-the-surface-it-is-drawn-with.md",
+        "docs/topics/soft-body.md"
       ]
     },
     {
@@ -11569,9 +11665,10 @@
       "title": "[LAB] Squishies",
       "summary": "Seven jelly cubes in the browser: a cage of 13 785 tetrahedra solved with XPBD and a stable Neo-Hookean material, 16 substeps at 60 Hz in 4 to 7.5 ms on one CPU thread (Rust to WebAssembly with SIMD), the skin bound to the cage; WebGPU only draws. For when we get to soft bodies",
       "area": "physics",
-      "status": "mentioned",
+      "status": "seen",
       "since": {
-        "mentioned": "2026-12-05"
+        "mentioned": "2026-12-05",
+        "seen": "2026-12-29"
       },
       "about": [
         "soft-body",
@@ -11601,7 +11698,12 @@
         "prefix-sum"
       ],
       "related": ["stable-neo-hookean-paper"],
-      "citedIn": ["docs/logbook/094-grains-that-stay-on-a-slope.md"],
+      "citedIn": [
+        "docs/logbook/094-grains-that-stay-on-a-slope.md",
+        "docs/logbook/196-a-material-not-a-pull.md",
+        "docs/topics/soft-body.md",
+        "docs/logbook/198-the-surface-it-is-drawn-with.md"
+      ],
       "url": "https://casestudies.forged.build/lab-squishies/",
       "authors": "Michael Modena",
       "year": 2026,
@@ -11618,7 +11720,12 @@
         "mentioned": "2026-12-05"
       },
       "about": ["neo-hookean", "xpbd", "tetrahedral-mesh", "soft-body"],
-      "citedIn": ["forged-lab-squishies"],
+      "citedIn": [
+        "forged-lab-squishies",
+        "docs/logbook/194-four-ways-to-hold-a-jelly.md",
+        "docs/topics/soft-body.md",
+        "docs/logbook/196-a-material-not-a-pull.md"
+      ],
       "url": "https://doi.org/10.1145/3487983.3488289",
       "authors": "Miles Macklin, Matthias Müller",
       "year": 2021
@@ -13786,6 +13893,198 @@
         "mentioned": "2026-12-18"
       },
       "citedIn": ["docs/logbook/176-a-surface-with-no-inside.md", "docs/topics/static-mesh.md"]
+    },
+    {
+      "id": "polar-decomposition",
+      "kind": "concept",
+      "title": "Polar decomposition",
+      "summary": "Splitting a matrix into a rotation and a stretch: the rotation is how a handful of points has turned",
+      "area": "math",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-28"
+      },
+      "related": ["shape-matching"],
+      "citedIn": [
+        "docs/logbook/195-a-jelly-that-holds.md",
+        "docs/topics/soft-body.md",
+        "docs/logbook/196-a-material-not-a-pull.md"
+      ],
+      "code": ["src/shaders/soft/soft-turn.wgsl"]
+    },
+    {
+      "id": "shape-matching-region",
+      "kind": "concept",
+      "title": "Regions of shape matching",
+      "summary": "Small groups of particles that overlap, each pulled back to its shape as a whole, so that a body bends between them",
+      "area": "physics",
+      "status": "studied",
+      "since": {
+        "studied": "2026-12-28"
+      },
+      "partOf": "shape-matching",
+      "related": ["soft-body"],
+      "citedIn": [
+        "docs/logbook/194-four-ways-to-hold-a-jelly.md",
+        "docs/logbook/195-a-jelly-that-holds.md",
+        "docs/topics/soft-body.md",
+        "docs/logbook/196-a-material-not-a-pull.md"
+      ],
+      "page": "docs/topics/soft-body.md"
+    },
+    {
+      "id": "mesh-skinning",
+      "kind": "concept",
+      "title": "Skinning",
+      "summary": "Drawing a mesh bent by a few transforms: each point follows some of them, by weights",
+      "area": "gpu",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-28"
+      },
+      "related": ["soft-body"],
+      "citedIn": [
+        "docs/logbook/195-a-jelly-that-holds.md",
+        "docs/logbook/196-a-material-not-a-pull.md",
+        "docs/topics/soft-body.md"
+      ],
+      "code": ["examples/kit/soft-view.ts"]
+    },
+    {
+      "id": "meshless-deformations-paper",
+      "kind": "paper",
+      "title": "Meshless Deformations Based on Shape Matching",
+      "summary": "The paper of shape matching: goals from the best rigid fit of the shape at rest, with no mesh and no springs",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-28"
+      },
+      "about": ["shape-matching", "soft-body", "polar-decomposition"],
+      "citedIn": [
+        "docs/logbook/194-four-ways-to-hold-a-jelly.md",
+        "docs/topics/soft-body.md",
+        "docs/topics/soft-body-methods-notes.md",
+        "docs/logbook/196-a-material-not-a-pull.md"
+      ],
+      "url": "https://matthias-research.github.io/pages/publications/MeshlessDeformations_SIG05.pdf",
+      "authors": "Matthias Müller, Bruno Heidelberger, Matthias Teschner, Markus Gross",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "robust-rotation-extraction-paper",
+      "kind": "paper",
+      "title": "A Robust Method to Extract the Rotational Part of Deformations",
+      "summary": "The rotation nearest to a matrix by turning a quaternion a little toward it, a few times: stable for any matrix",
+      "area": "math",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-28"
+      },
+      "about": ["polar-decomposition", "shape-matching"],
+      "citedIn": [
+        "docs/logbook/194-four-ways-to-hold-a-jelly.md",
+        "docs/logbook/195-a-jelly-that-holds.md",
+        "docs/topics/soft-body.md",
+        "docs/topics/soft-body-methods-notes.md",
+        "docs/logbook/196-a-material-not-a-pull.md"
+      ],
+      "url": "https://matthias-research.github.io/pages/publications/stablePolarDecomp.pdf",
+      "authors": "Matthias Müller, Jan Bender, Nuttapong Chentanez, Miles Macklin",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "fastlsm-paper",
+      "kind": "paper",
+      "title": "FastLSM: Fast Lattice Shape Matching for Robust Real-Time Deformation",
+      "summary": "Shape matching in a region around every particle of a lattice, with the sums of the regions made from shared parts",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-28"
+      },
+      "about": ["shape-matching", "shape-matching-region"],
+      "citedIn": [
+        "docs/logbook/194-four-ways-to-hold-a-jelly.md",
+        "docs/topics/soft-body.md",
+        "docs/topics/soft-body-methods-notes.md"
+      ],
+      "url": "http://www.alecrivers.com/fastlsm/",
+      "authors": "Alec Rivers, Doug James",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "rest-space-collision",
+      "kind": "concept",
+      "title": "Collision in the undeformed body",
+      "summary": "Bringing what touches a bent body back to where it would be in the undeformed one, where the distance from the surface is known, and bending the answer back",
+      "area": "physics",
+      "status": "studied",
+      "since": {
+        "studied": "2026-12-29"
+      },
+      "partOf": "soft-body",
+      "related": [
+        "sdf-collision",
+        "deformation-gradient",
+        "barycentric-coordinates",
+        "self-collision"
+      ],
+      "citedIn": [
+        "docs/logbook/198-the-surface-it-is-drawn-with.md",
+        "docs/decisions/132-a-soft-body-is-a-material-on-a-lattice.md",
+        "docs/topics/soft-body.md",
+        "docs/logbook/199-never-out-of-the-far-side.md"
+      ],
+      "page": "docs/topics/soft-body.md",
+      "code": ["src/shaders/soft/soft-near.wgsl"]
+    },
+    {
+      "id": "elastic-wave-speed",
+      "kind": "concept",
+      "title": "Speed of sound in a material",
+      "summary": "How fast a push travels through a body, about the root of its stiffness over its density: 10 m/s in a jelly of 100 kPa. A hit faster than that crushes the near side before the rest knows",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-29"
+      },
+      "partOf": "soft-body",
+      "citedIn": ["docs/logbook/199-never-out-of-the-far-side.md"]
+    },
+    {
+      "id": "elastic-skinning-paper",
+      "kind": "paper",
+      "title": "Efficient Elasticity for Character Skinning with Contact and Collisions",
+      "summary": "Characters as a coarse lattice of cubes with the skin inside: points of the skin collide through a distance field kept for the undeformed character, itself too",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-29"
+      },
+      "about": ["rest-space-collision", "soft-body", "self-collision"],
+      "citedIn": ["docs/logbook/198-the-surface-it-is-drawn-with.md", "docs/topics/soft-body.md"],
+      "url": "https://media.disneyanimation.com/uploads/production/publication_asset/18/asset/elasticSkinning.pdf",
+      "file": "library/efficient-elasticity-character-skinning.pdf",
+      "authors": "Aleka McAdams, Yongning Zhu, Andrew Selle, Mark Empey, Rasmus Tamstorf, Joseph Teran, Eftychios Sifakis",
+      "year": 2011,
+      "claudeRead": "parts"
+    },
+    {
+      "id": "physx-deformable-volume",
+      "kind": "docs",
+      "title": "PhysX 5.5.1, Deformable Volume",
+      "summary": "A rubber body as two meshes of tetrahedra: voxels cut in 5 or 6 that simulate, and one that follows the surface and collides",
+      "area": "engine",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-29"
+      },
+      "partOf": "physx",
+      "about": ["soft-body", "finite-element-method", "simulation-cage"],
+      "citedIn": ["docs/logbook/198-the-surface-it-is-drawn-with.md"],
+      "url": "https://nvidia-omniverse.github.io/PhysX/physx/5.5.1/docs/DeformableVolume.html",
+      "claudeRead": "parts"
     }
   ]
 }

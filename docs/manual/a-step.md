@@ -91,7 +91,13 @@ do not need it to use the engine.
    soft body, pulls the particles it holds toward its point.
 5. **names, springs**: the *register* says in which row each particle is now (the sort moved
    them), then the springs pull their ends to their length, in a few passes over all their groups.
-   See [springs](./springs.md).
+   See [springs](./springs.md). Then, after 0.22.0, the soft bodies that
+   [hold their shape](./api-soft-body.md#a-body-that-holds-its-shape), which are no particles. They
+   find what is near them, rigid bodies too; then they take 3 small steps of their own
+   (`softSteps`): in each, their nodes go on by their speed, the material pulls the cubes back,
+   8 launches, one for each color of them, and the contacts push. Particles and soft bodies push
+   each other after the rounds below. In a world with no particles they take their turn between
+   the passes of the rigid bodies.
 6. **normals**: for a cloth made with a `thickness`, the direction its surface faces at each
    particle, so that what lies on it rests on its surface. (The low-level passes also have
    *tethers*, a trial for cloths that hold crates; a `World` does not run it.)

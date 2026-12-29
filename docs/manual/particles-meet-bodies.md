@@ -102,10 +102,11 @@ is touched by fewer than half of the particles that held it when it fell asleep 
 - In a world with `sizes`, every particle meets the bodies at the radius of the world, that of the
   largest particle: a small particle stays farther from a body than its own size. This is what the
   code does; we have not looked at it in a scene.
-- In a world with a ground, particles of one size, and no rope, cloth or soft body, every particle
-  is kept above the ground at the end of this pass: a crate lying on the floor would otherwise push
-  a particle caught under it through the floor. A rope, a cloth or a soft body switches the world to
-  the shaders for sizes, and this clamp is then off.
+- In a world with a level ground where every particle has the world's radius, every particle is
+  kept above the ground at the end of this pass: a crate lying on the floor would otherwise push a
+  particle caught under it through the floor. Up to 0.22.0 that held only with no rope, cloth
+  or soft body of springs; after 0.22.0 with them too. It is off where a set of particles has sizes of
+  its own, and with a cloth that has a `thickness`.
 - A body is written in 16 cells along each axis at most, 9.6 m. Past that, particles do not find it.
 - The grid is made once a step. From the code: a body that moves farther than a particle's
   diameter within a step reaches cells it was not written in, and the particles there do not see it

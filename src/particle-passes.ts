@@ -8,6 +8,7 @@ import { EARTH, type Gravity, gravityTable } from './gravity.js'
 import type { GroundOnGpu } from './ground-textures.js'
 import { MATERIALS } from './material.js'
 import { KEPT_WIDE, type ParticlePipelines } from './particle-pipelines.js'
+import type { SoftGrains, SoftPasses } from './soft-passes.js'
 
 /** The most rounds of pushes a substep can have (decision 029). */
 export const MAX_ROUNDS = 12
@@ -693,6 +694,9 @@ export function makeParticlePasses(
   let substeps = 1
   let rounds = ROUNDS
   let levelsOn = true // the levels pass runs only when the rounds read the levels, c > 0
+  // the soft bodies that hold their shape, if the world has some: their passes take their turns
+  // among those of the particles
+  let soft: SoftPasses | undefined
 
   return {
     particleCount: count,
@@ -705,6 +709,19 @@ export function makeParticlePasses(
     /** The speeds of the particles, in the same order: for a test. */
     velocityBuffer: velocities,
     substepCount: 0,
+    /** What the passes of the soft bodies read of the particles, to push them (soft-passes.ts). */
+    grains: {
+      ends: predicted,
+      began: positions,
+      properties,
+      room: count,
+      radius: RADIUS,
+      sized: sizes !== undefined,
+    } satisfies SoftGrains,
+    /** Gives the passes of the soft bodies of the world, made after these: they read their buffers. */
+    withSoft(passes: SoftPasses) {
+      soft = passes
+    },
 
     get substeps() {
       return substeps
@@ -722,6 +739,7 @@ export function makeParticlePasses(
       // The crates, where the page has them, take their turns among the passes of the particles:
       // their passes are written by the crates' own code, in compute passes of their own.
       const cratePasses = meeting?.crates.record(encoder)
+      soft?.ready(substeps)
       for (let s = 0; s < substeps; s++) {
         const first = s === 0
         const last = s === substeps - 1
@@ -734,6 +752,7 @@ export function makeParticlePasses(
         if (grabbing) encoder.copyBufferToBuffer(handPath, (from + s) * 16, handle, 0, 16)
         // The address book is made again at every substep: its counts start from nothing.
         encoder.clearBuffer(counts)
+        soft?.clear(encoder, handPath, from + s)
         // The clock is read when the first pass of the step begins and when its last ends. With
         // crates a substep is two passes, with theirs in between: the second is the one that ends.
         const timed = (begins: boolean, ends: boolean): GPUComputePassDescriptor | undefined =>
@@ -769,7 +788,7 @@ export function makeParticlePasses(
           pass.setPipeline(p)
           pass.setBindGroup(0, g)
           if (second) pass.setBindGroup(1, second)
-          pass.dispatchWorkgroups(n)
+          if (n > 0) pass.dispatchWorkgroups(n) // a launch of nothing would warn in the console
           if (!whole) pass.end()
         }
         dispatch('predict', kit.predict, predictGroup, rowGroups)
@@ -794,6 +813,8 @@ export function makeParticlePasses(
             for (const g of springGroups)
               dispatch('springs', kit.springKit[1], r === 0 ? g.fresh : g.later, g.workgroups)
         }
+        // The soft bodies: what they are near, and their own small steps.
+        soft?.begin(dispatch)
         // the normals of the net, from where its particles began the substep, found by their names
         if (normalsGroup && kit.normals) dispatch('normals', kit.normals, normalsGroup)
         // The tethers of a net, before the rounds, on the buffer the first round reads: after
@@ -808,6 +829,8 @@ export function makeParticlePasses(
           dispatch('rounds', roundKit, roundGroups[parity][r % 2], workgroups, groundOf.round)
         }
         const end = rounds % 2 // the buffer the last round wrote
+        // the particles and the soft bodies push each other
+        soft?.meet(dispatch, end)
         // Then the particles and the crates push each other, and the crates are solved, holding
         // to where the particles left them (decision 053). The particles finish after.
         if (meetingKit && meetingGroups && countingGroups && cratePasses) {
@@ -833,6 +856,8 @@ export function makeParticlePasses(
           if (!profile) whole = encoder.beginComputePass(timed(false, last))
         }
         dispatch('finish', kit.finish, finishGroups[end], workgroups, groundOf.finish)
+        soft?.finish(dispatch)
+        if (last) soft?.draw(dispatch)
         whole?.end()
         parity = 1 - parity
         this.substepCount++

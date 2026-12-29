@@ -78,7 +78,12 @@ export {
 } from './particle-pipelines.js'
 export { Particles, type ParticlesOptions } from './particles.js'
 export { Rope, type RopeOptions } from './rope.js'
-export { SoftBody, type SoftBodyOptions, type SpringOptions } from './soft-body.js'
+export {
+  SoftBody,
+  type SoftBodyOptions,
+  type SoftShape,
+  type SpringOptions,
+} from './soft-body.js'
 export type { TieOptions, WovenThing } from './tie.js'
 export { Wall, type WallOptions } from './wall.js'
 export {

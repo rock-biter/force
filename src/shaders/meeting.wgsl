@@ -260,6 +260,66 @@ fn cellOf(point: vec3f) -> u32 {
   return (mixed & (grains.cells - 1)) * (COVER_PLACES + 1);
 }
 
+// Whether these passes are for the points of the soft bodies, in the place of the particles:
+// soft-pipelines.ts writes `true` here, and what each point keeps of a body it is near.
+const SOFT = false;
+/** How much the way out of a body is against the way into its own for a point to turn it down. */
+const FAR_SIDE = -0.3;
+/** m/s: how fast, at most, two that are that deep in each other are taken apart. */
+const APART = 3.0;
+/** The radius of a particle, before what a cloth says of it. */
+fn radiusOf(i: u32) -> f32 {
+  return grains.radius;
+}
+/** How much of that radius is only to look a little farther than the thing reaches. */
+fn beyondOf(i: u32) -> f32 {
+  return 0.0;
+}
+/** Keeps a body a point is near: nothing, for particles, which are pushed here and now. */
+fn keepNear(i: u32, j: u32, normal: vec3f, gap: f32, arm: vec3f, light: f32, carried: vec3f, friction: f32, most: f32) {
+}
+fn forgetNear(i: u32) {
+}
+/** The way out of its own soft body at a point of its surface: soft-place.wgsl packs it there. */
+fn outwardOf(i: u32) -> vec3f {
+  let bits = u32(began[i].w);
+  let e = vec2f(f32(bits & 4095u), f32(bits >> 12u)) / 2047.5 - 1;
+  var n = vec3f(e, 1 - abs(e.x) - abs(e.y));
+  if (n.z < 0) {
+    n = vec3f((1 - abs(n.yx)) * select(vec2f(-1), vec2f(1), n.xy >= vec2f(0)), n.z);
+  }
+  return normalize(n);
+}
+/**
+ * From a place in a body, or just past its far face, along `way` through the body and out of it:
+ * in xyz the way out of the face it comes to, in w how deep the place is under that face; 0 or
+ * less if it came to none. Each go is as long as the nearest face is far, as a ray marched in a
+ * field of distances. `reach`: how far past the body it may start.
+ */
+fn alongOut(body: Body, part: u32, local: vec3f, way: vec3f, reach: f32) -> vec4f {
+  var gone = 0.0;
+  var out = outOfPiece(body, part, local);
+  for (var go = 0; go < 6 && out.w >= -0.002; go++) {
+    gone += max(out.w, 0.004);
+    if (gone > reach) {
+      return vec4f();
+    }
+    out = outOfPiece(body, part, local + way * gone);
+  }
+  for (var go = 0; go < 24 && out.w < -0.002; go++) {
+    gone += max(-out.w, 0.004);
+    out = outOfPiece(body, part, local + way * gone);
+  }
+  return vec4f(out.xyz, dot(out.xyz, way) * gone);
+}
+/** How a point stands to a body, or to one part of a body made of several. */
+fn outOfPiece(body: Body, part: u32, local: vec3f) -> vec4f {
+  if (COMPOUNDS && body.shape < 0) {
+    return outOfOnePart(body.shape, local, part);
+  }
+  return outOfPart(body.shape, body.half, local);
+}
+
 // First each particle tells the bodies it touches that it does: one more for each.
 @compute @workgroup_size(64)
 fn count(@builtin(global_invocation_id) id: vec3u) {
@@ -269,7 +329,7 @@ fn count(@builtin(global_invocation_id) id: vec3u) {
   }
   let p = positions[i]; // one that never moves presses on a body too
   let gone = distance(p.xyz, began[i].xyz); // how far it has moved in this substep
-  var radius = grains.radius;
+  var radius = radiusOf(i);
   if (grains.byNormal > 0 && grains.clothHalf > 0 && dot(normals[2 * i].xyz, normals[2 * i].xyz) > 0) {
     radius = grains.clothHalf; // a particle of a cloth with a surface
   }
@@ -291,7 +351,7 @@ fn count(@builtin(global_invocation_id) id: vec3u) {
     if (COMPOUNDS && bodies[j].shape < 0) {
       far = outOfCompound(bodies[j].shape, local).w;
     }
-    if (far < radius) {
+    if (far < radius - 0.9 * beyondOf(i)) {
       atomicAdd(&pushes[j * 8 + 7], 1);
       // A body asleep is held up by the particles under it, and hit by those that fall on it:
       // one that moves tells the body, which will then wake (`tire` in bodies.wgsl).
@@ -310,7 +370,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
     return;
   }
   var p = positions[i];
-  var radius = grains.radius;
+  var radius = radiusOf(i);
   if (grains.byNormal > 0 && grains.clothHalf > 0 && dot(normals[2 * i].xyz, normals[2 * i].xyz) > 0) {
     radius = grains.clothHalf; // a particle of a cloth with a surface
   }
@@ -324,6 +384,9 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
   if (grains.material < 0) {
     let w = properties[i].w;
     material = min(u32(select(w, -w - 1.0, w < 0.0)), MATERIALS - 1u);
+  }
+  if (SOFT) {
+    forgetNear(i);
   }
   // Below 0, the particle bounced off no body; or the part of the substep that had gone by when
   // it did.
@@ -437,6 +500,30 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
       }
       // The two materials, the particle's and the body's: x is µ between them, y their bounce.
       let pair = materials.pairs[material * MATERIALS + min(u32(body.row), MATERIALS - 1u)];
+      if (SOFT) {
+        let carried = (body.velocity + cross(body.spin, arm)) * grains.h;
+        // The shortest way out can be the far side of the body: a crate that comes at 20 m/s is
+        // past half of itself when the points are asked, and the surface went over it and closed
+        // behind it. A point goes back into its own body, never out of it: where the shortest way
+        // is the other one, it goes through the crate, to the side it came in by. No faster than
+        // the two were coming together and a little more, or a crate that began inside a ball
+        // would be shot out of it.
+        let skin = radius - beyondOf(i);
+        let inward = rotate(conjugate(body.turn), -outwardOf(i));
+        if (dot(out, inward) < FAR_SIDE) {
+          let through = alongOut(body, part, local, inward, 2 * radius);
+          if (through.w > 0) {
+            let back = rotate(body.turn, through.xyz);
+            let coming = max(dot(carried - (began[i].xyz - p.xyz), back), 0);
+            let most = min(properties[i].y, coming + APART * grains.h);
+            keepNear(i, j, back, through.w + skin + dot(p.xyz, back), arm, lightness, carried, pair.x, most);
+            continue;
+          }
+        }
+        let deep = overlap - beyondOf(i);
+        keepNear(i, j, normal, deep + dot(p.xyz, normal), arm, lightness, carried, pair.x, properties[i].y);
+        continue;
+      }
       // The bounce (decision 103). The speeds of the particles are worked out later, from how far
       // each has moved in the substep: so a particle that bounces is put where the speed it
       // leaves with would have taken it from where it began. It is measured against the point of
@@ -526,6 +613,9 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
         atomicAdd(&pushes[j * 8 + 5], twists.z);
       }
     }
+  }
+  if (SOFT) {
+    return; // it only keeps what it is near: soft-meet.wgsl pushes
   }
   // No particle leaves the box of the particles: a body lying on the floor would push a particle
   // caught under it down through the floor. Kept on the floor, it stays in the body, which then

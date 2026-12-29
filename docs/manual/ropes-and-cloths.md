@@ -69,8 +69,21 @@ const triangle = world.add(
 ```
 
 Each spring rests at the distance its two particles have at the start, so the body starts at rest
-in the shape you give. It holds its shape only through its springs: the engine adds no pressure
-and no volume. A cube of 8 corners and 12 edges folds flat; it needs diagonals to stand.
+in the shape you give. It holds its shape only through its springs: a cube of 8 corners and 12
+edges folds flat; it needs diagonals to stand.
+
+After 0.22.0, a jelly, a rubber ball or a toy needs no springs and no particles: give a `shape`, and
+the body is a piece of a rubber-like material, which keeps its volume, and is met on the surface it
+is drawn with.
+
+```ts
+// a ball of jelly 30 cm in radius, 3 m up
+world.add(new SoftBody({ shape: { ball: 0.3 }, position: [0, 3, 0], stiffness: 100 })) // kPa
+```
+
+See [a body that holds its shape](./api-soft-body.md#a-body-that-holds-its-shape).
+
+[Soft bodies](../../examples/jelly/ "demo")
 
 [A net of ropes](../../examples/rope-net/ "demo")
 
@@ -82,7 +95,7 @@ A held particle stays where it starts, as if it had no end of mass: the nail a c
 | --- | --- |
 | `Rope` | `pin(...k)`, `pinStart()`, `pinEnd()` |
 | `Cloth` | `pin(column, row)`, `pinRow(row)`, `pinColumn(column)`, `pinCorners(size = 1)` |
-| `SoftBody` | `pin(...k)`, or a 1 / mass of 0 in `positions` |
+| `SoftBody` | `pin(...k)`, or a 1 / mass of 0 in `positions`; one given as a `shape` cannot be held yet |
 
 They chain, and are called before `init`. A held particle cannot be let go, or moved, once the
 world runs.

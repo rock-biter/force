@@ -1,6 +1,6 @@
 # Open points
 
-*Updated December 18, 2026 · chapter 182*
+*Updated December 29, 2026 · chapter 199*
 
 Everything we left behind on the way: faults found and not understood, things asked for and not
 built, questions a decision left open. One list, so that nothing is lost between two sessions.
@@ -69,6 +69,27 @@ and never run.
 - **Room and `world.tryAdd`,** step C of [decision 081](./decisions/081-a-world-is-filled-then-started.md): postponed. Many copies of one prepared set. The user's idea of *scenes*.
 - **The grid where particles find bodies:** the engine choosing the side of a cell, lists of no fixed length ([decision 090](./decisions/090-the-grid-where-particles-find-bodies.md)).
 - **The stale second grid** after `clear`: cured from the code, never seen in a scene *(read)* ([chapter 143](./logbook/143-ten-oddities.md)).
+
+## Soft bodies that hold their shape
+
+From chapters [196](./logbook/196-a-material-not-a-pull.md) to [199](./logbook/199-never-out-of-the-far-side.md) and [decision 132](./decisions/132-a-soft-body-is-a-material-on-a-lattice.md), accepted.
+
+- **Two soft bodies between their points:** each meets the other at points of its surface, about one a cell, and between two points nothing holds them: round toys that lie on each other are 10 to 15 mm one in the other, with cells of 9 to 14 cm. Points twice as close did not change it. Not tried: the cubes of one against the surface of the other.
+- **Hard hits between soft bodies:** at 4.4 m/s they go 6 to 37 mm into each other for a moment, and come out. Two that met at 7 m/s in a heap of 60 stayed one in the other once, before the last fault was cured; not seen in 16 heaps since.
+- **Hits too fast for the material:** two soft bodies stay one in the other at 30 kPa and 14 m/s, or at 100 kPa and 28. A guess, not proven: above two or three times the speed of sound in the material, √(stiffness / density).
+- **Small rigid bodies that go fast:** one that goes farther than its own thickness in a substep can still get inside a soft one: a crate of 10 cm at 20 m/s 34 times of 36, one of 20 cm at 30 m/s 10 of 36. With 4 substeps none. Not tried: to look along the way it goes, or a way out for the body as a whole.
+- **The speed limit of soft bodies,** one cube a substep: a finer lattice falls slower, 7.2 m/s with cells of 6 cm. At two cubes a substep they go through thin plates and into each other.
+- **A heavy rigid body on a soft one:** a crate of 700 kg stays on a cube of 216 kg at 100 kPa, one of 1000 slides off, one of 3000 went into it. At 1000 kPa one of 2000 stays.
+- **A grain caught** between a heavy soft body and the floor stays partly in the body: the grain gives way, being light, and the floor holds it after.
+- **The limit of stiffness:** a body asked to be stiffer than its cells and steps allow is not told.
+- **The points of a body of several parts** do not look for the soft ones, as those of a box, a ball, a capsule or a hull do, and a hull has eight of them at most: a small one can sink between two points of a soft surface.
+- **Spin is lost:** 3% a second at 3 radians a second, 21% at 10.
+- **What such a body cannot do yet:** no `pin`, no `spring`, no tie, not prepared to come in later, not torn.
+- **A soft ball rolls** slower and slower, from 1 to 0.45 m/s in 7 s at 100 kPa; a stiff one hardly slows.
+- **The damping** acts on each cube, so a finer lattice wobbles longer *(read)*: not measured.
+- **Cost:** bodies that lie still are solved as the others. A shape from a mesh takes 30 to 150 ms on the CPU for its distances, on the page's own thread.
+- **Not on a phone.** In Safari 26.3.1 on the Mac the same numbers as Chrome, and 23 ms a step for 512 bodies while they fall.
+- **The floor under a rigid body** now holds particles in a world with ropes and cloths too, where it did not: the demos of ropes and cloths ran with no error, and were not compared number by number. Not where a cloth has a thickness: in `cloth-cover` a particle of the cloth ends up to 25 mm under the floor, at the last commit as now (three runs each).
 
 ## Cloths (paused by the user)
 
@@ -192,6 +213,10 @@ and never run.
 
 ## Closed
 
+- **December 29, 2026, [chapter 199](./logbook/199-never-out-of-the-far-side.md).** A rigid body that ended inside a soft one and stayed, thrown fast or with a soft body falling on it, and a soft body left hanging on a thin plate: a point of the surface now leaves a rigid body on the side its own body is on. In the demo `jelly` 26 starts of 80 before, none now.
+- **December 29, 2026, [chapter 198](./logbook/198-the-surface-it-is-drawn-with.md).** Soft bodies made of the world's particles: as many as the grains are small, touched as an egg tray, cut by a taut rope, thinner parts left out, no stiffer than 460 kPa, not grabbed. A soft body is now a lattice of its own, met on its true surface.
+- **December 29, 2026, [chapter 197](./logbook/197-a-doughnut-through-itself.md).** A soft body that does not meet itself: a doughnut hit by the ball under the pointer went through itself and stayed folded, 3 to 6 of 12 at each hit. Two of its particles that were not neighbours now push each other, and a rigid body moves its particles a radius at most in a substep: none of 12, at 8 and at 30 m/s.
+- **December 29, 2026, [chapter 196](./logbook/196-a-material-not-a-pull.md).** A soft body that folds flat and has no volume of its own, as the manual said: one given as a shape is now a material that holds its shape and its volume. And a particle under a rigid body went through the floor in a world with a rope, a cloth or a soft body: it is held, where every particle has the world's radius.
 - **December 19, 2026, [chapter 192](./logbook/192-legs-on-a-mesh.md).** The points of a compound on a mesh, chosen by height: now by how
   near the mesh they are.
 - **December 19, 2026, [chapter 191](./logbook/191-a-table-on-a-ridge.md).** The ridges of a ground with hills under a compound: tried under

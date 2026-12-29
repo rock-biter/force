@@ -87,6 +87,18 @@ export interface ParticlePipelinesOptions {
   mesh?: boolean
 }
 
+/**
+ * What a sphere meets beside walls, for a shader: a ground with hills, a mesh, both, or nothing.
+ * What the two share first, then each or what stands for it, then what asks both.
+ */
+export const underOf = ({ hills, mesh }: { hills: boolean; mesh: boolean }): string =>
+  touchCode +
+  (hills ? groundCode : groundNoneCode) +
+  (mesh
+    ? `const MESH_WIDE = ${MESH_WIDE}u;\nconst MESH_HEAD = ${MESH_HEAD}u;\n${meshCode}`
+    : meshNoneCode) +
+  underBothCode
+
 /** The compute pipelines of the particles, made once: every restart uses them again. */
 export async function makeParticlePipelines(
   device: GPUDevice,
@@ -101,17 +113,10 @@ export async function makeParticlePipelines(
     hills: HILLS = false,
     mesh: MESH = false,
   } = options
-  // What a particle meets beside walls: a ground with hills, a mesh, both, or nothing. What the
-  // two share first, then each or what stands for it, then what asks both.
+  // What a particle meets beside walls: a ground with hills, a mesh, both, or nothing; and, with
+  // a mesh, the planes kept of it for a substep, which the levels, the rounds and finish read.
   const underCode =
-    touchCode +
-    (HILLS ? groundCode : groundNoneCode) +
-    (MESH
-      ? `const MESH_WIDE = ${MESH_WIDE}u;\nconst MESH_HEAD = ${MESH_HEAD}u;\n${meshCode}`
-      : meshNoneCode) +
-    underBothCode +
-    // and, with a mesh, the planes kept of it for a substep, which the levels, the rounds and
-    // finish read
+    underOf({ hills: HILLS, mesh: MESH }) +
     `const KEPT_WIDE = ${KEPT_WIDE}u;\nconst KEPT_REACH = ${KEPT_REACH};\nconst KEPT_NONE = -1e30;\n` +
     (MESH ? keptCode : keptNoneCode)
   const tableCode = cellsTableCode

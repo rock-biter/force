@@ -49,7 +49,8 @@ renderer.setAnimationLoop((now) => {
    again. Every init gives new particle buffers: make the drawing again after it.
 4. **The particle radius belongs to the world**, set in `new World({ particles: { radius } })`. For
    another radius make another world (`world.destroy()` the old one after taking its drawing out of
-   the scene). A world made without `particles` takes no particles, ropes, cloths or soft bodies.
+   the scene). A world made without `particles` takes no particles, ropes, cloths or soft
+   bodies of springs; a soft body given as a `shape` needs none (after 0.22.0).
 5. **Units:** meters, kilograms, seconds; Y up; gravity 9.81 m/s² down unless `gravity` says
    otherwise. Turns are quaternions `[x, y, z, w]`. Bodies default to 1000 kg/m³. A spring's
    `give` is in millimeters per newton.
@@ -128,6 +129,23 @@ renderer.setAnimationLoop((now) => {
   particles so no corner slips between them.
 - `new SoftBody({ positions, springs: [a, b, ...], give, damping, material })`;
   `spring(a, b, { rest, give, damping })`, `pin`.
+- After 0.22.0, a soft body that holds its shape, a jelly or a toy:
+  `new SoftBody({ shape: { box: [x, y, z] } | { ball: radius } | { surface: { positions, indices } }, cell, position, turn, density, mass, velocity, spin, stiffness, volume, firmness, damping, material })`.
+  It is no particles: a world made without `particles` takes it. `cell`, in meters, is how wide the
+  cubes that bend it are: a quarter of its thinnest side by default; wider is cheaper and stiffer
+  to solve. It is touched on the surface it is drawn with, whatever `cell` is. No springs, no
+  `pin`, no tie. `stiffness` is in kilopascals (30 a jelly, 100 firm, 300 a gel, 2000 a soft
+  rubber; default 100), solved up to a limit, 2600 with a `cell` of 0.1 as dense as water, 4 times
+  more with cells twice as wide or `world.set({ softSteps: 6 })` (default 3). `firmness` 0 to 1
+  pulls the whole body back to its shape, `volume` 0 to 1 bulges when pressed, `damping` 0 to 1 is
+  how fast it stops wobbling, `density` 1000 by default. A `surface` must be closed. To draw a mesh
+  on it: `body.skin(points)` after `init`, with the points as the `shape` is given (around the
+  origin, not placed), gives `nodes` and `weights`, four each a point; the vertex shader reads
+  `world.softBuffer`, four vec4 a node: point = Σ weight × softBuffer[4 × node].xyz, in the world
+  already. A rigid body four times heavier than the soft one it lies on slides off it. A soft
+  body goes one cell a substep at most (14.4 m/s with a `cell` of 0.12 and 2 substeps), and a
+  rigid body that goes farther than its own thickness in a substep can end inside it:
+  `world.set({ substeps: 4 })` for small things that go fast.
 - `world.tie(one, i, other, j, { rest, give, damping })` joins two of them with a spring, before
   init.
 - **Springs:** `give` 0 is a rod; `damping` is a ratio from 0 to 1 and does nothing to a spring

@@ -54,7 +54,8 @@ library show how.
 | `world.particles.buffer` | in a world started with particles | `vec4f`: the center in xyz, in meters; 1 / mass in w, in 1/kg, 0 for a particle held still | the first `world.particles.count` |
 | `world.particles.sizesBuffer` | with `particles: { sizes: true }`, a rope, a cloth or a soft body, or a set of particles given a material of its own | `vec4f`: radius, name, body, out (below) | the same rows |
 | `world.particles.velocityBuffer` | with particles | `vec4f`: the velocity in xyz, in m/s | the same rows |
-| `world.particles.registerBuffer` | with springs: a rope, a cloth, a soft body with springs, a tie | `u32`: for each name, the row its particle is in now | one per name |
+| `world.particles.registerBuffer` | with springs: a rope, a cloth, a soft body, a tie | `u32`: for each name, the row its particle is in now | one per name |
+| `world.softBuffer` | after 0.22.0, with a soft body that [holds its shape](./api-soft-body.md#drawing-a-mesh-on-it) | four `vec4` a node: where it is, and three columns that say how the body is bent there | four per node |
 | `world.bodyBuffer` | after `init` | six `vec4f`, 96 bytes (below) | the first `world.bodyCount` |
 
 All of them can be read, none written: what you write there is overwritten at the next step, or

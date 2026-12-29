@@ -34,9 +34,15 @@ radius a substep pass through each other
 
 Mind the small particles. A falling particle reaches 12 m/s after 7.3 m, but 1.2 m/s after only
 7 cm: a world of 1 cm particles at 2 substeps falls in slow motion. Only the speed is cut, not where
-the particle is. With sizes, the limit is that of the largest radius. Rigid bodies have no limit.
+the particle is. With sizes, the limit is that of the largest radius.
 You can set your own, in m/s, and take the risk: `world.particles.set({ maxSpeed: 10 })`, or `0`
 for none.
+
+After 0.22.0, a soft body given as a [`shape`](./api-soft-body.md#how-fast-it-can-go) goes *one
+cell of its lattice a substep*: 14.4 m/s with cells of 12 cm and 2 substeps, and there is no
+setting for it but `cell` and `substeps`. Rigid bodies have no limit. One that goes farther than its
+own thickness in a substep can end inside a soft body: 12 m/s for a crate of 10 cm and 2 substeps,
+twice that with 4.
 
 ## What each setting buys, and what it costs
 
@@ -45,6 +51,7 @@ for none.
 | `substeps` | 3 in a world of bodies alone; in a world made with `particles`, 2, or 3 with a cloth, for its bodies too | finer steps, a higher speed limit | the whole substep again |
 | [`rounds`](./contacts.md#many-contacts-and-rounds) | 3 | shallower overlaps in piles | a search of 27 cells per particle, each round |
 | [`springRounds`](./springs.md#passes-over-the-springs) | 4 with a cloth, else 3 | stiffer ropes and cloths | one launch per group, each pass |
+| [`softSteps`](./api-soft-body.md#its-numbers), of `world.set` | 3 | stiffer soft bodies, and harder hits between them | about a third of their time, each step |
 | [`levels`](./contacts.md#levels-in-a-pile) | 0.5 | piles that hold what is on them | a pass a substep |
 | [`iterations`](./rigid-bodies.md#colors) | 3 | bodies that sink and hop less | 10 launches and a learn, each |
 

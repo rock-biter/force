@@ -739,6 +739,8 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
   return {
     /** How many bodies there is room for. */
     capacity: bodies,
+    /** How far around them the grid is told of them, in meters: 0 for bodies with no such grid. */
+    grain: options.grain ?? 0,
     /** Neighbours a body can have, and sets of contacts: one for each, for each wall and slope. */
     neighbours: NEIGHBOURS,
     slots: SETS,

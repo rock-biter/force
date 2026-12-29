@@ -41,7 +41,7 @@ Makes a world with nothing in it. It asks nothing of the GPU: `init` does.
 | Option | Type | Unit | Default | What it is |
 | --- | --- | --- | --- | --- |
 | `device` | `GPUDevice` | | one FORCE requests at `init` | The device to simulate on. Give the one your renderer draws with ([decision 010](../decisions/010-device-from-outside.md)). |
-| `particles` | `WorldParticlesOptions` | | none: rigid bodies only | Lets the world hold particles, ropes, cloths and soft bodies. See below. |
+| `particles` | `WorldParticlesOptions` | | none | Lets the world hold particles, ropes, cloths and soft bodies of springs. Rigid bodies, and after 0.22.0 soft bodies given as a [`shape`](./api-soft-body.md#a-body-that-holds-its-shape), need none. See below. |
 | `gravity` | `Gravity` | m/s² | `[0, -9.81, 0]` | A vector, the same everywhere, or up to 8 sources whose pulls add up. See [Gravity](./api-gravity.md). |
 | `ground` | `Ground` | | none | The ground: a flat floor at y = 0, or a land with hills. Without one, what nothing holds falls for ever. See [Walls and ground](./api-walls.md). |
 | `friction` | `number` | µ | 0.5 | The friction of the world's own material: what a body, a wall or the ground is made of when it is given no [material](./api-material.md). |
@@ -51,13 +51,13 @@ Makes a world with nothing in it. It asks nothing of the GPU: `init` does.
 | `maxStepsPerFrame` | `number` | steps | 4 | The most steps one `update` runs; the time beyond is dropped. |
 | `sleepAfter` | `number` | steps | 45 | Steps of calm after which a body sleeps: it is not solved until something near it moves ([decision 060](../decisions/060-what-is-at-rest-sleeps.md)); 0 for never. |
 | `rolling` | `number` | | 0.03 | How much a ball, or a capsule about its length, resists rolling: 0 not at all, 0.03 about a ball on a carpet. |
-| `substeps` | `number` | | 3, or 2 with particles, or 3 with a cloth | Equal parts each step is split into: more is steadier and slower. |
+| `substeps` | `number` | | 3, or 2 with particles or a soft body, or 3 with a cloth | Equal parts each step is split into: more is steadier and slower. |
 | `iterations` | `number` | | 3 | Times every body is solved in a substep. |
 | `contactsPerBody` | `number` | | 16 | Places for contacts, for each body on average. A brick in a thick wall uses 18. |
 | `neighbours` | `number` | | 20 | From 0.21.0. Neighbours a rigid body can have: the bodies near it it can touch at once. A whole number from 4 to 256. See [how many neighbours](./rigid-bodies.md#how-many-neighbours). |
 | `colors` | `number` | | 10 | The most groups (colors) the bodies are split into: the bodies of a group, which mostly touch none of each other, are solved at the same time, one group after the other ([rigid bodies](./rigid-bodies.md)). |
 
-The substeps of a world of bodies alone default to 3. In a world made with `particles` they
+The substeps of a world of rigid bodies alone default to 3. In a world made with `particles` they
 default to 2, and to 3 if it has a cloth, for its bodies too and also while it holds no particle. Bodies among particles take the particles' substeps. What
 substeps and iterations change is in [Stability](./stability.md).
 
@@ -100,7 +100,7 @@ world and was removed. A body enters where it was last told to be (its `position
 | Throws | When |
 | --- | --- |
 | `TypeError` | the thing is not one a world holds |
-| `Error` | it was already given to this world; a body is in another world; particles, a rope, a cloth or a soft body in a world made without `particles`; particles with sizes in a world made without `sizes: true`; after `init`, a thing that was not prepared, a wall, a rope, a cloth or a soft body; after `init`, a body with a hull or a compound in a world started with no body of that kind; while `init` is on its way |
+| `Error` | it was already given to this world; a body is in another world; particles, a rope, a cloth or a soft body of springs in a world made without `particles`; particles with sizes in a world made without `sizes: true`; after `init`, a thing that was not prepared, a wall, a rope, a cloth or a soft body; after `init`, a body with a hull or a compound in a world started with no body of that kind; while `init` is on its way |
 | `RangeError` | a seventh wall, the ground counted; a seventeenth set coming or going between two steps; a particle larger than the world's `radius`; a thing made of a 33rd material, the world's own counted |
 
 ### prepare
@@ -244,12 +244,13 @@ grip?.release()
 It picks, of their particles within 1.5 radii of the ray, the one nearest the origin, and holds it
 with those of the same thing within `reach`, measured along a cloth or a rope and straight through a
 soft body: firmly in the middle, less and less toward the rim, so a fold under the hand is not
-taken along. It reads the particles back from the GPU, so it is async, a few milliseconds. It gives
+taken along. After 0.22.0 also a soft body given as a `shape`, by the nodes of its lattice within
+most of a `cell` of the ray, in a world with no particles too. It reads the particles back from the GPU, so it is async, a few milliseconds. It gives
 nothing if the ray meets none, or if the world was cleared or started again meanwhile.
 
 | Option | Type | Unit | Default | What it is |
 | --- | --- | --- | --- | --- |
-| `reach` | `number` | m | 10 radii | How far around the particle picked the hand holds. |
+| `reach` | `number` | m | 10 radii; 2.5 cells for a `shape` | How far around the particle picked the hand holds. |
 | `pull` | `number` | | 0.9 | The share of the way to its point the hand pulls what it holds in a step, more than 0 and 1 at most. |
 
 The `Grip` it gives has `point`, where it took hold, `moveTo(point)` and `release()`. The hand
@@ -259,7 +260,7 @@ let it go too. Which plane the hand moves on is the page's choice:
 [`examples/kit/grab.ts`](../../examples/kit/grab.ts) moves it on the plane facing the camera through
 the point it took.
 
-Throws `Error` before `init` or in a world with no particles, and `RangeError` for a direction of
+Throws `Error` before `init` or in a world with neither particles nor a soft body, and `RangeError` for a direction of
 length 0, a `reach` of 0 or less, or a `pull` outside (0, 1].
 
 ### set
@@ -278,7 +279,8 @@ Changes how the world behaves, from the next step on: only what is given. It can
 | `restitution` | `number` | how much the world's own material bounces, 0 to 1 |
 | `mix` | `Mix` | how the numbers of two materials that touch become one |
 | `gravity` | `Gravity` | the gravity, in place of the one the world had; bodies that sleep wake |
-| `substeps` | `number` | the substeps, in a world made with `particles` only: of its particles and of its bodies, also while it holds no particle |
+| `substeps` | `number` | the substeps, in a world made with `particles` or that holds a soft body given as a `shape`: of its particles and of its bodies, also while it holds no particle |
+| `softSteps` | `number` | after 0.22.0: the small steps the soft bodies given as a [`shape`](./api-soft-body.md#its-numbers) take in each substep, on their own, 1 to 16. 3 if never set |
 
 Throws `RangeError` at once for a number that cannot be: a friction less than 0, a restitution not
 from 0 to 1, a `substeps` that is not a whole number of at least 1, a gravity that cannot be; the
@@ -310,6 +312,7 @@ Throws `TypeError` if `a` or `b` is not a `Material`, and `RangeError` if the fr
 | `stepCount` | `number` | Steps run so far. |
 | `time` | `number` | Seconds of simulated time so far: `stepCount × step`. |
 | `bodyBuffer` | `GPUBuffer` | The bodies on the GPU, a row of 96 bytes each, for a renderer: see [What a renderer reads](./drawing.md#rigid-bodies). Throws `Error` before `init`. |
+| `softBuffer` | `GPUBuffer \| undefined` | After 0.22.0. The nodes of the soft bodies given as a `shape`, four `vec4f` each, for who draws a mesh on them: see [drawing a mesh on it](./api-soft-body.md#drawing-a-mesh-on-it). Another after each `init`; nothing in a world with none. |
 | `bodyCount` | `number` | Rows of `bodyBuffer` in use: the bodies, and the holes that bodies which left keep among them. |
 | `bodyRoom` | `number` | Rows there is room for: the bodies added and prepared, at least. 0 before `init`. |
 | `shapeOf(shape)` | `(shape: Hull \| Compound) => number \| undefined` | From 0.21.0. The number the rows of `bodyBuffer` hold as the shape of a body with this [convex hull](./shape-hull.md#drawing), 3 or more, or with this [compound](./shape-compound.md#drawing), below 0; nothing for one no body of this world has. |
@@ -323,7 +326,7 @@ they are on the GPU.
 | --- | --- | --- |
 | `set(settings)` | `(settings: ParticleSettings) => void` | Changes how the particles are solved, from the next step on: only what is given. |
 | `material` | `Material` | The particles' own [material](./api-material.md#particles-ropes-and-cloths): what a set of particles, a rope, a cloth or a soft body given none is made of. |
-| `count` | `number` | How many particles are in the world now: ropes, cloths and soft bodies too. 0 before `init`. |
+| `count` | `number` | How many particles are in the world now: those of ropes, cloths and soft bodies of springs too. 0 before `init`. |
 | `buffer` | `GPUBuffer \| undefined` | A `vec4f` per particle: the center in xyz, in meters, 1 / mass in w. |
 | `sizesBuffer` | `GPUBuffer \| undefined` | A `vec4f` per particle: radius, name, body, and its material or, less than 0, that it is out. With sizes, ropes, cloths or soft bodies, or a set of particles with a material of its own. |
 | `velocityBuffer` | `GPUBuffer \| undefined` | A `vec4f` per particle: the velocity in xyz, in m/s. |

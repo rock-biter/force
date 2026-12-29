@@ -95,6 +95,16 @@
     "text": "Particles and rigid balls, capsules and crates fall on a mesh of triangles that does not move: a knot, a ramp, stairs and a rock made with three.js. They pile on it, roll down it and fall through its holes."
   },
   {
+    "id": "jelly",
+    "title": "Soft bodies",
+    "text": "Jelly cubes and rubber balls that bulge where they are pressed and come back to their shape, falling with crates, balls, capsules and sand that lies on their true surface."
+  },
+  {
+    "id": "soft-toys",
+    "title": "Soft toys",
+    "text": "Doughnuts, balls and blocks made with three.js, each a soft body met on the surface of its own mesh: they fall in a heap and squash each other."
+  },
+  {
     "id": "bridge",
     "title": "A bridge over a valley",
     "text": "A bridge, a mesh of triangles, over a valley, a ground with hills, in one world. Sand, tables, chairs, cups and crates fall on its deck, and through the gap in its middle to the valley below."
