@@ -135,7 +135,7 @@ renderer.setAnimationLoop((now) => {
   It is no particles: a world made without `particles` takes it. `cell`, in meters, is how wide the
   cubes that bend it are: a quarter of its thinnest side by default; wider is cheaper and stiffer
   to solve. It is touched on the surface it is drawn with, whatever `cell` is. No springs, no
-  tie. After 0.23.1, `pin((x, y, z) => y < -0.25)` holds a part of it still, a foot in the ground: it
+  tie. From 0.23.2, `pin((x, y, z) => y < -0.25)` holds a part of it still, a foot in the ground: it
   is asked for each node of the lattice, `cell` apart, as the `shape` is given, before `init`; with a
   `Body` as second argument, `pin(fn, body)`, that part goes with the body, which feels its weight and
   pull (an antenna on a car, a crate hung from a jelly): place the two as they belong, add both to

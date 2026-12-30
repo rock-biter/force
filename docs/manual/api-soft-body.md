@@ -126,7 +126,7 @@ of 20 cm up to about 15, one of 10 cm up to 7. For small things that go fast, us
 
 ### Holding a part of it
 
-After 0.23.1. A mushroom stands because its foot is in the ground. `pin` takes a function that says
+From 0.23.2. A mushroom stands because its foot is in the ground. `pin` takes a function that says
 which part of the body stays where it starts, whatever hits it; the rest bends:
 
 ```ts
@@ -147,7 +147,7 @@ be: it sways less, and stands straight again sooner.
 
 ### Holding it by a rigid body
 
-After 0.23.1. With a rigid body as its second argument, `pin` holds that part *on the body*: an
+From 0.23.2. With a rigid body as its second argument, `pin` holds that part *on the body*: an
 antenna on a car, a jelly on a tray, a crate that hangs from a jelly.
 
 ```ts
@@ -211,6 +211,9 @@ three.js in [`examples/kit/soft-view.ts`](../../examples/kit/soft-view.ts).
 - On an iPhone 16 Pro the two demos of this page take 2.9 and 1.5 ms a step, with no drawing: less
   than a Mac M1, 4.3 and 2.4. Hundreds of bodies were not tried on a phone.
 - A body that spins loses 3% of its spin a second at 3 radians a second, more if it spins faster.
+- Up to 0.23.1 a fast hit gave a rigid body up to 40% less push than the soft one lost, and a crate at
+  rest on a jelly woke about once a second with a small jump. From 0.23.2 the push is whole, so what a
+  jelly hits goes faster than before, and the crate stays asleep.
 - `world.grab` holds one, with no particles in the world too.
 - It takes no `spring` and no tie, it is not in `world.particles`, and `count` is how
   many nodes its lattice has.
@@ -302,7 +305,7 @@ cannot be let go while the world runs.
 
 - **A body of particles:** by their numbers. Throws `RangeError` for a number that is not a particle
   of the body.
-- **One given as a `shape`,** after 0.23.1: by a function that is asked for each node of the lattice,
+- **One given as a `shape`,** from 0.23.2: by a function that is asked for each node of the lattice,
   with its place as the shape is given, and says whether it is held. See [holding a part of
   it](#holding-a-part-of-it). Throws `RangeError` if it holds no node, and `TypeError` for a number.
   With `by`, a [`Body`](./api-body.md), [that body holds it](#holding-it-by-a-rigid-body): `TypeError`
