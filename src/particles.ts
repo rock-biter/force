@@ -36,8 +36,9 @@ export class Particles {
   readonly velocities: Float32Array | undefined
 
   /**
-   * @throws {RangeError} If the positions are not four numbers each, the sizes not one for each
-   * particle and more than 0, or the velocities not three numbers each.
+   * @throws {RangeError} If the positions are not four numbers each, one of them is not a number or
+   * a 1 / mass is less than 0, the sizes are not one for each particle and more than 0, or the
+   * velocities not three numbers each.
    */
   constructor(options: ParticlesOptions) {
     const { positions, sizes, velocities } = options
@@ -46,6 +47,16 @@ export class Particles {
       throw new RangeError(
         `positions must hold four numbers for each particle, got ${positions.length}`,
       )
+    }
+    // Three numbers each in place of four, x, y and z alone, often come to a length that fits: then
+    // coordinates are read as 1 / mass, and one below 0 sends the particle, and all it touches, off.
+    for (let i = 0; i < positions.length; i++) {
+      if (!Number.isFinite(positions[i]) || (i % 4 === 3 && positions[i] < 0)) {
+        const what = ['x', 'y', 'z', '1 / mass'][i % 4]
+        throw new RangeError(
+          `particle ${i >> 2} has ${positions[i]} as its ${what}: positions are four numbers for each particle, x, y, z and 1 / mass, 0 or more`,
+        )
+      }
     }
     if (sizes) {
       if (sizes.length !== positions.length / 4) {

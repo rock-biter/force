@@ -48,7 +48,8 @@ refuse a set with a particle larger than the world's radius, since the cells are
 
 ### Throws
 
-`RangeError` if `positions` is empty or not four numbers for each particle, `sizes` is not one
+`RangeError` if `positions` is empty or not four numbers for each particle, or, after 0.23.2, has one
+that is not a finite number or a 1 / mass below 0, as x, y and z alone often give; if `sizes` is not one
 number for each particle or has one that is not more than 0, or `velocities` is not three numbers
 for each particle or has one that is not a number.
 

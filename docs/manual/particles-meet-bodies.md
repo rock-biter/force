@@ -107,10 +107,6 @@ is touched by fewer than half of the particles that held it when it fell asleep 
   particle caught under it through the floor. Up to 0.22.0 that held only with no rope, cloth
   or soft body of springs; from 0.23.0 with them too. It is off where a set of particles has sizes of
   its own, and with a cloth that has a `thickness`.
-- **A fault, not cured yet:** a ball or a capsule that falls with other bodies on a heap of particles
-  can be thrown off, in one step, so fast that it is gone. With 60 small bodies on 4000 particles it
-  happened in more than half of our starts with 2 substeps, the default, and never with 4, or with boxes
-  alone ([chapter 204](../logbook/204-a-wheel-a-door-a-doll.md)).
 - A body is written in 16 cells along each axis at most, 9.6 m. Past that, particles do not find it.
 - The grid is made once a step. From the code: a body that moves farther than a particle's
   diameter within a step reaches cells it was not written in, and the particles there do not see it

@@ -104,9 +104,9 @@ served from HTTPS or localhost. On TypeScript 5, also install
 *December 30, 2026.* Version 0.23.2: rigid bodies of five shapes, particles, ropes, cloths, a
 ground with hills, a mesh that does not move, and soft bodies, a jelly or a toy from a 3D model.
 After it, for the next version, [joints](./docs/logbook/204-a-wheel-a-door-a-doll.md): doors,
-wheels, chains, lifts, dolls, and ropes that hold a crate. Next: a fault found on the way, a ball
-among particles thrown off at great speed. What is open is in [one list](./docs/open-points.md), and
-the whole story in the [logbook](./docs/README.md).
+wheels, chains, lifts, dolls, and ropes that hold a crate. What comes next is being chosen. What is
+open is in [one list](./docs/open-points.md), and the whole story in the
+[logbook](./docs/README.md).
 
 ## Development
 

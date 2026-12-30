@@ -2,7 +2,7 @@
 
 *December 30, 2026 · 5 min read*
 
-**In short:** The joints studied in the last chapter are built: links, rods, hinges, sliders and welds, with motors, springs and ends, and ropes and cloths tied to a crate. One demo shows them all together. On the way, a chain that made energy from nothing, and an old fault that throws a ball away at 300 km/s.
+**In short:** The joints studied in the last chapter are built: links, rods, hinges, sliders and welds, with motors, springs and ends, and ropes and cloths tied to a crate. One demo shows them all together. On the way, a chain that made energy from nothing, and a ball thrown away at 300 km/s, which looked like an old fault and was not.
 
 ## The story
 
@@ -25,7 +25,7 @@
 
 **The demo.** A chain with a weight breaks a wall; a motor turns a wheel with six baskets; a lift goes up and down; two doors shut by themselves; three weights hang from a rod, a rope and a spring; a seat swings on two ropes; a shelf of four welded boards breaks under the crates; dolls fall. And the pointer holds what it takes with a joint too, a spring to a body nobody sees. Our first wheel had the baskets between its spokes, and the spokes went through the passengers: they hang in front now, as on a real one.
 
-**A ball at 300 km/s.** To be sure nothing old had changed, we ran old scenes many times with and without the new code. One gave different results from run to run also without it: 60 small bodies, balls and capsules among crates, dropped on 4000 particles. In more than half of the starts one round body is gone, thrown away in a single step at 300 kilometers a *second*. The version already on npm does it too. With crates alone it never happens, nor with 4 substeps in place of 2. We do not know why yet.
+**A ball at 300 km/s.** To be sure nothing old had changed, we ran old scenes many times with and without the new code. One gave different results from run to run also without it: 60 small bodies, balls and capsules among crates, dropped on 4000 particles. In more than half of the starts one round body is gone, thrown away in a single step at 300 kilometers a *second*. The version already on npm does it too. With crates alone it never happens, nor with 4 substeps in place of 2. *Corrected the same day: it was a mistake in that scene, not a fault of the engine. The [next chapter](./205-the-fourth-number.md) tells it.*
 
 **A reader who checks.** Each chapter is read by an agent that knows nothing of it and compares it with the code. This time it found three faults in the engine: a joint held by a spring never broke, and said it held 0 newtons; a rod that was given a spring while the world ran stayed a rod; and a line of the manual threw an error if it ran at every frame, as it must. All three are cured.
 
@@ -34,7 +34,7 @@
 - If two numbers describe one thing, a gap and the force that closes it, they must fade at the same pace.
 - Check against what a pencil can give: a weight on a beam, a pendulum's height.
 - Code that is not run can still cost.
-- Run old scenes many times, before and after: it also finds faults that were there already.
+- Run old scenes many times, before and after.
 
 ## Decisions
 
@@ -42,7 +42,7 @@
 
 ## Open questions
 
-- The ball thrown away: [on the list](../open-points.md), with how to see it.
+- The ball thrown away: answered in the [next chapter](./205-the-fourth-number.md).
 - A cloth has no tether, and stretches 30 cm under a box of 50 kg.
 - Nothing of this ran on a phone. In Safari the numbers are those of Chrome.
 

@@ -1,6 +1,6 @@
 # Open points
 
-*Updated December 30, 2026 · chapter 204*
+*Updated December 30, 2026 · chapter 205*
 
 Everything we left behind on the way: faults found and not understood, things asked for and not
 built, questions a decision left open. One list, so that nothing is lost between two sessions.
@@ -12,7 +12,6 @@ and never run.
 
 ## Faults found and not understood
 
-- **A ball thrown away at 300 km/s.** Balls and capsules among particles and other bodies: in a single step one goes from about 1 m/s to 310 000 m/s, and is gone. To see it: 60 bodies of different shapes, in layers of 6 × 6, 42 cm apart, dropped from 2 m on 4000 particles of 5 cm, with the 2 substeps a world with particles has: 8 starts of 12; capsules alone 9 of 12, balls alone 6, crates alone none; with 4 substeps none of 8. Not cured by no sleep, no friction, 1 or 8 iterations, no rolling resistance, a lower limit to the stiffness. Also in the version on npm, 0.23.2 ([chapter 204](./logbook/204-a-wheel-a-door-a-doll.md)). The next step.
 - **A cloth that slides too well.** On a floor it slides as with half its friction, and the rule
   of rest can hold one that should slide ([chapter 138](./logbook/138-sand-and-silk.md), [decision 101](./decisions/101-materials-for-particles.md)).
 - **A crate on particles stops too soon,** about 30% sooner than its friction asks ([chapter 139](./logbook/139-sand-on-a-crate.md)).
@@ -71,6 +70,8 @@ and never run.
 - **Costs never measured:** friction of a particle on a body, the bounce, reading the table of materials.
 - **Room and `world.tryAdd`,** step C of [decision 081](./decisions/081-a-world-is-filled-then-started.md): postponed. Many copies of one prepared set. The user's idea of *scenes*.
 - **The grid where particles find bodies:** the engine choosing the side of a cell, lists of no fixed length ([decision 090](./decisions/090-the-grid-where-particles-find-bodies.md)).
+- **Numbers changed after `new Particles`,** in the array that a set starts from, are not checked: one that is not a number would spoil what
+  it touches ([chapter 205](./logbook/205-the-fourth-number.md)).
 - **The stale second grid** after `clear`: cured from the code, never seen in a scene *(read)* ([chapter 143](./logbook/143-ten-oddities.md)).
 
 ## Soft bodies that hold their shape
@@ -106,7 +107,7 @@ From chapters [196](./logbook/196-a-material-not-a-pull.md) to [199](./logbook/1
 - **The limits the T-shirt showed:** speeds too low, layers through each other, drift ([chapter 081](./logbook/081-a-t-shirt-shows-the-limits.md)).
 - **The comparison with three-avbd,** to do again with real fixed shapes.
 - **Demos still on `heap-lab`:** curtains, nets, piles of cloths, the floating cloth, the T-shirt.
-- **Not built:** a cloth from a 3D model, a particle tied to a moving body, a stiffness for each
+- **Not built:** a cloth from a 3D model, a stiffness for each
   spring, a rope that twists ([decisions 080](./decisions/080-ropes-and-cloths-as-one-description-with-builders.md), [082](./decisions/082-a-cloth-and-a-rope-placed-like-a-mesh.md)).
 - **Two tied things, one body or two:** to try on a carpet that falls on its fringes ([decision 089](./decisions/089-a-soft-body-of-ones-own-and-ties.md)).
 
@@ -225,6 +226,7 @@ From chapters [196](./logbook/196-a-material-not-a-pull.md) to [199](./logbook/1
 
 ## Closed
 
+- **December 30, 2026, [chapter 205](./logbook/205-the-fourth-number.md).** A ball thrown away at 300 km/s among particles, which stood here for a few hours as a fault of the engine, also on npm: it was our scene, with three numbers a particle in place of four, so that coordinates were read as 1 / mass, some below 0. `Particles` now refuses a 1 / mass below 0 and what is not a number.
 - **December 30, 2026, [chapter 204](./logbook/204-a-wheel-a-door-a-doll.md).** Joints between bodies, five types with motors, springs, ends and breaking, and ropes and cloths tied to a rigid body, both ways, with one demo of all. Two joined bodies share a color only if all are taken: never seen in our scenes. Decided on the way, and accepted by the user: the words, how fast a gap closes, who makes the tether (decision 137).
 - **December 30, 2026, [chapter 202](./logbook/202-a-jelly-on-a-crate.md).** What `pin` holds could not go with a body that moves: a rigid body can hold it, and feels it (decision 135). A post hit by a ball that stayed up to 5 cm off its place: the rule that stops what hardly moves is off for a body with a part held. Found and cured on the way, for every soft body: hits between soft and rigid ones that lost up to 40% of their momentum, and a crate on a jelly that jumped each time it fell asleep.
 - **December 30, 2026, [chapter 201](./logbook/201-a-foot-in-the-ground.md).** Marbles that fell through a ground with hills for the first two seconds of a world with hundreds of fixed bodies side by side: those had contacts with each other and with the ground, and left no place in the list *(from the code: how full it was, nobody read)*. And a soft body given as a shape can now be held, by a region (decision 134).

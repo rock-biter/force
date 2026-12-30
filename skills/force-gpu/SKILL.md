@@ -54,8 +54,9 @@ renderer.setAnimationLoop((now) => {
 5. **Units:** meters, kilograms, seconds; Y up; gravity 9.81 m/s² down unless `gravity` says
    otherwise. Turns are quaternions `[x, y, z, w]`. Bodies default to 1000 kg/m³. A spring's
    `give` is in millimeters per newton.
-6. **Particle data:** positions are 4 numbers a particle, x, y, z and 1 / mass (0 = held still);
-   velocities, when given, 3 numbers a particle. With `sizes: true`, the world's `radius` is that
+6. **Particle data:** positions are 4 numbers a particle, x, y, z and 1 / mass (0 = held still), never
+   x, y, z alone: up to 0.23.2 a wrong array of a length that fits is taken in silence, and can
+   throw bodies away; velocities, when given, 3 numbers a particle. With `sizes: true`, the world's `radius` is that
    of its largest particle: a particle larger than it is refused.
 7. **Hulls and compounds come before init.** A world compiles the code for them only if a body
    added or prepared before `init` has one; otherwise `world.add` or `body.reshape` throws.

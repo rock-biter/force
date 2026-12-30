@@ -175,6 +175,16 @@ describe('Particles', () => {
     expect(two().count).toBe(2)
   })
 
+  it('refuses a 1 / mass below 0, as three numbers each in place of four give, and what is no number', () => {
+    const three = new Float32Array([-1, 0.1, -1, -0.9, 0.1, -1, -0.8, 0.1, -1, -0.7, 0.1, -1])
+    expect(() => new Particles({ positions: three })).toThrow(/particle 0 has -0.89.* 1 \/ mass/)
+    const lost = new Float32Array([0, 1, 0, 1, 0, Number.NaN, 0, 1])
+    expect(() => new Particles({ positions: lost })).toThrow(/particle 1 has NaN as its y/)
+    const free = new Float32Array([0, 1, 0, Number.POSITIVE_INFINITY])
+    expect(() => new Particles({ positions: free })).toThrow(RangeError)
+    expect(new Particles({ positions: new Float32Array([-1, -1, -1, 0]) }).count).toBe(1)
+  })
+
   it('refuses starting velocities that are not three numbers for each particle', () => {
     const positions = new Float32Array(8)
     expect(() => new Particles({ positions, velocities: new Float32Array(4) })).toThrow(RangeError)

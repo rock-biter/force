@@ -1060,6 +1060,20 @@
       ]
     },
     {
+      "id": "not-a-number",
+      "kind": "concept",
+      "title": "Not a number (NaN)",
+      "summary": "What floating point writes for a result that makes no sense, such as infinity less infinity: every sum it enters becomes one too, and it is neither larger nor smaller than any number",
+      "area": "math",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-30"
+      },
+      "partOf": "float-precision",
+      "related": ["inverse-mass"],
+      "citedIn": ["docs/logbook/205-the-fourth-number.md"]
+    },
+    {
       "id": "explicit-euler",
       "kind": "concept",
       "title": "Explicit Euler",
@@ -1449,7 +1463,8 @@
       "citedIn": [
         "docs/logbook/004-the-detour.md",
         "advanced-character-physics",
-        "docs/logbook/086-who-moves-whom.md"
+        "docs/logbook/086-who-moves-whom.md",
+        "docs/logbook/205-the-fourth-number.md"
       ]
     },
     {

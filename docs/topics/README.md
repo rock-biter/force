@@ -5,7 +5,7 @@
 Everything we have met while building FORCE, concepts and sources, and how far we went with each
 one. Use it to look up a term, to find what to read, or to pick what to explore next.
 
-- **449 concepts:** ● 42 studied · ◐ 258 seen · ○ 149 mentioned
+- **450 concepts:** ● 42 studied · ◐ 259 seen · ○ 149 mentioned
 - **311 sources:** ● 15 studied · ◐ 40 seen · ○ 256 mentioned · read by Claude: 187 parts, 57 in full
 
 | | Status | What it means |
@@ -510,6 +510,7 @@ The math behind motion: change over time, rotations, numbers on a computer.
 | ○ | Mass matrix | The masses and inertias of all bodies in one table, so the equations of every body can be written at once |  | [Iterative Dynamics with Temporal Coherence](https://box2d.org/files/ErinCatto_IterativeDynamics_GDC2005.pdf) |
 | ◐ | Nearest points of two segments | Where two segments pass nearest each other: the line between the two points is at right angles to both, and a point past an end is brought back to it; the contact of two capsules |  | [132](../logbook/132-capsules.md) |
 | ◐ | Newton-Raphson method | Improving a guess step by step: for a square root, average the guess with the number divided by the guess |  | [Advanced Character Physics](https://edelkas.github.io/n/files/bib/jakobsen.pdf) |
+| ◐ | Not a number (NaN) | What floating point writes for a result that makes no sense, such as infinity less infinity: every sum it enters becomes one too, and it is neither larger nor smaller than any number | Floating point precision | [205](../logbook/205-the-fourth-number.md) |
 | ○ | Parallel transport (Bishop frame) | Carrying a sideways direction along a line, turning it only as much as the line's bends force: what gives a shape drawn around a rope no twist of its own. Names from memory, no source opened yet |  | [070](../logbook/070-a-shape-around-a-rope.md) |
 | ◐ | Polar decomposition | Splitting a matrix into a rotation and a stretch: the rotation is how a handful of points has turned |  | [195](../logbook/195-a-jelly-that-holds.md) |
 | ◐ | Quickhull | Building the hull of a set of points from a first pyramid, a point at a time, the farthest first: the triangles the point sees go, and new ones join the rim of the hole to it | Convex hull | [158](../logbook/158-a-hull-from-points.md) |
