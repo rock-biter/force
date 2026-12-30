@@ -8,6 +8,7 @@ import blocksCode from './shaders/particles/book-blocks.wgsl?raw'
 import endsCode from './shaders/particles/book-ends.wgsl?raw'
 import scanCode from './shaders/particles/book-scan.wgsl?raw'
 import applyCode from './shaders/soft/soft-apply.wgsl?raw'
+import carryCode from './shaders/soft/soft-carry.wgsl?raw'
 import commonCode from './shaders/soft/soft-common.wgsl?raw'
 import drawCode from './shaders/soft/soft-draw.wgsl?raw'
 import fileCode from './shaders/soft/soft-file.wgsl?raw'
@@ -34,10 +35,12 @@ export interface SoftPipelinesOptions {
   compounds: boolean
   /** How many planes there are: the floor and the walls. */
   walls: number
+  /** Whether a rigid body holds a part of a soft one. */
+  carries: boolean
 }
 
 export async function makeSoftPipelines(device: GPUDevice, options: SoftPipelinesOptions) {
-  const { hills, mesh, hulls, compounds, walls } = options
+  const { hills, mesh, hulls, compounds, walls, carries } = options
   const under = hills || mesh
   /** Contacts a point keeps with what does not move: three walls at a corner, or two slopes more. */
   const stills = Math.min(walls + (under ? 2 : 0), 3)
@@ -65,6 +68,8 @@ export async function makeSoftPipelines(device: GPUDevice, options: SoftPipeline
   )
   const meeting = [
     ['const SOFT = false;', 'const SOFT = true;'],
+    // next to the material, as MATERIALS × (the number of the body + 1)
+    ['  return 0xffffffffu;\n', '  return u32(properties[i].w) / MATERIALS - 1u;\n'],
     ['  return grains.radius;\n', '  return properties[i].x;\n'],
     ['  return 0.0;\n', '  return properties[i].z;\n'],
     ['const HULLS = false;', `const HULLS = ${hulls};`],
@@ -109,6 +114,7 @@ var<private> kept: u32;`,
     probesCode +
     moments
   const place = commonCode + head + placeCode
+  const carry = `${commonCode}const HULLS = ${hulls};\nconst COMPOUNDS = ${compounds};\n${carryCode}${moments}`
   const whole = commonCode + turnCode + wholeCode
   const pipelines = {
     predict: own(gravityCode + predictCode),
@@ -141,6 +147,15 @@ var<private> kept: u32;`,
     probesPush: make(probes, 'push'),
     probesShove: make(probes, 'shove'),
     near: make(meeting),
+    // only in a world where a rigid body holds a part of a soft one (decision 135)
+    ...(carries && {
+      carryLeap: make(carry, 'leap'),
+      carryBegin: make(carry, 'begin'),
+      carryPlace: make(carry, 'place'),
+      carryGather: make(carry, 'gather'),
+      carryGive: make(carry, 'give'),
+      carryFollow: make(carry, 'follow'),
+    }),
   }
   // all compiled at once: the names, then what each came to
   const made = await Promise.all(Object.values(pipelines))

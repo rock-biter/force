@@ -60,7 +60,8 @@ renderer.setAnimationLoop((now) => {
 7. **Hulls and compounds come before init.** A world compiles the code for them only if a body
    added or prepared before `init` has one; otherwise `world.add` or `body.reshape` throws.
 8. **Held particles stay where they start** (`pin`, `pinStart`, `pinRow`, 1/mass of 0): give a
-   rope, cloth or soft body its final shape at the start, do not plan to pull it into shape later.
+   rope, cloth or soft body its final shape at the start, do not plan to pull it into shape later. A
+   soft body given as a `shape` can be held by a rigid body instead, and goes where it goes.
 
 ## Rigid bodies
 
@@ -135,8 +136,11 @@ renderer.setAnimationLoop((now) => {
   cubes that bend it are: a quarter of its thinnest side by default; wider is cheaper and stiffer
   to solve. It is touched on the surface it is drawn with, whatever `cell` is. No springs, no
   tie. After 0.23.1, `pin((x, y, z) => y < -0.25)` holds a part of it still, a foot in the ground: it
-  is asked for each node of the lattice, `cell` apart, as the `shape` is given, before `init`. `stiffness` is in kilopascals (30 a jelly, 100 firm, 300 a gel, 2000 a soft
-  rubber; default 100), solved up to a limit, 2600 with a `cell` of 0.1 as dense as water, 4 times
+  is asked for each node of the lattice, `cell` apart, as the `shape` is given, before `init`; with a
+  `Body` as second argument, `pin(fn, body)`, that part goes with the body, which feels its weight and
+  pull (an antenna on a car, a crate hung from a jelly): place the two as they belong, add both to
+  the world before `init`, and do not remove the body. `stiffness` is in kilopascals (30 a jelly,
+  100 firm, 300 a gel, 2000 a soft rubber; default 100), solved up to a limit, 2600 with a `cell` of 0.1 as dense as water, 4 times
   more with cells twice as wide or `world.set({ softSteps: 6 })` (default 3). `firmness` 0 to 1
   pulls the whole body back to its shape, `volume` 0 to 1 bulges when pressed, `damping` 0 to 1 is
   how fast it stops wobbling, `density` 1000 by default. A `surface` must be closed. To draw a mesh

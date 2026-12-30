@@ -99,5 +99,8 @@ fn shove(@builtin(global_invocation_id) id: vec3u) {
     atomicAdd(&pushes[j + 3u], twists.x);
     atomicAdd(&pushes[j + 4u], twists.y);
     atomicAdd(&pushes[j + 5u], twists.z);
+    // one more that touches it: a body that nothing touches is not moved, and the points that were
+    // counted before the small steps are those that touched it already then
+    atomicAdd(&pushes[j + 7u], 1);
   }
 }

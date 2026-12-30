@@ -868,14 +868,17 @@
         "docs/logbook/198-the-surface-it-is-drawn-with.md",
         "docs/logbook/199-never-out-of-the-far-side.md",
         "docs/logbook/201-a-foot-in-the-ground.md",
-        "docs/decisions/134-a-soft-body-is-held-by-a-region.md"
+        "docs/decisions/134-a-soft-body-is-held-by-a-region.md",
+        "docs/logbook/202-a-jelly-on-a-crate.md",
+        "docs/decisions/135-a-rigid-body-can-hold-a-soft-one.md"
       ],
       "code": [
         "src/soft-body.ts",
         "src/cage.ts",
         "src/soft-passes.ts",
         "src/shaders/soft/soft-material.wgsl",
-        "src/shaders/soft/soft-near.wgsl"
+        "src/shaders/soft/soft-near.wgsl",
+        "src/shaders/soft/soft-carry.wgsl"
       ],
       "page": "docs/topics/soft-body.md"
     },
@@ -1974,7 +1977,8 @@
         "docs/logbook/144-asleep-in-name-only.md",
         "docs/logbook/147-a-ball-down-a-hill.md",
         "docs/logbook/155-one-way-to-write-the-ground.md",
-        "docs/logbook/160-hull-against-hull.md"
+        "docs/logbook/160-hull-against-hull.md",
+        "docs/logbook/202-a-jelly-on-a-crate.md"
       ],
       "code": ["src/shaders/bodies.wgsl", "src/shaders/particles/finish-limit.wgsl"]
     },
@@ -2179,7 +2183,8 @@
         "docs/logbook/194-four-ways-to-hold-a-jelly.md",
         "docs/logbook/195-a-jelly-that-holds.md",
         "docs/topics/soft-body.md",
-        "docs/logbook/196-a-material-not-a-pull.md"
+        "docs/logbook/196-a-material-not-a-pull.md",
+        "docs/decisions/135-a-rigid-body-can-hold-a-soft-one.md"
       ],
       "page": "docs/topics/soft-body.md",
       "code": ["src/shaders/soft/soft-whole.wgsl"]
@@ -2397,7 +2402,9 @@
         "docs/logbook/094-grains-that-stay-on-a-slope.md",
         "docs/logbook/095-crates-on-the-demos-page.md",
         "docs/logbook/097-a-cloth-that-holds-a-crate.md",
-        "docs/logbook/103-gravity-toward-a-point.md"
+        "docs/logbook/103-gravity-toward-a-point.md",
+        "docs/logbook/202-a-jelly-on-a-crate.md",
+        "docs/decisions/135-a-rigid-body-can-hold-a-soft-one.md"
       ]
     },
     {
@@ -5899,7 +5906,8 @@
         "docs/decisions/015-half-and-half-on-positions.md",
         "docs/logbook/048-big-and-small.md",
         "docs/logbook/055-further-apart.md",
-        "docs/logbook/086-who-moves-whom.md"
+        "docs/logbook/086-who-moves-whom.md",
+        "docs/logbook/202-a-jelly-on-a-crate.md"
       ]
     },
     {
@@ -7787,7 +7795,8 @@
       "citedIn": [
         "docs/logbook/018-half-a-box.md",
         "docs/logbook/081-a-t-shirt-shows-the-limits.md",
-        "docs/logbook/084-a-particle-that-jumps-to-balance.md"
+        "docs/logbook/084-a-particle-that-jumps-to-balance.md",
+        "docs/logbook/202-a-jelly-on-a-crate.md"
       ]
     },
     {
@@ -12221,17 +12230,21 @@
       "id": "particle-attachment",
       "kind": "concept",
       "title": "Particle tied to a body",
-      "summary": "A point of a rope or a cloth that follows a rigid body as it moves: an anchor in Bullet, a pin with a node in Godot, a pin in MuJoCo",
+      "summary": "A point of a rope, a cloth or a soft body that follows a rigid body as it moves: an anchor in Bullet, a pin with a node in Godot, a pin in MuJoCo, `pin` with a body in FORCE",
       "area": "physics",
-      "status": "mentioned",
+      "status": "seen",
       "since": {
-        "mentioned": "2026-12-07"
+        "mentioned": "2026-12-07",
+        "seen": "2026-12-30"
       },
       "partOf": "pinned-particle",
       "citedIn": [
         "docs/logbook/119-ropes-and-cloths-in-other-engines.md",
-        "docs/topics/soft-body.md"
-      ]
+        "docs/topics/soft-body.md",
+        "docs/logbook/202-a-jelly-on-a-crate.md",
+        "docs/decisions/135-a-rigid-body-can-hold-a-soft-one.md"
+      ],
+      "code": ["src/shaders/soft/soft-carry.wgsl", "src/soft-body.ts"]
     },
     {
       "id": "constraint-generation",

@@ -1,6 +1,6 @@
 # Open points
 
-*Updated December 30, 2026 · chapter 201*
+*Updated December 30, 2026 · chapter 202*
 
 Everything we left behind on the way: faults found and not understood, things asked for and not
 built, questions a decision left open. One list, so that nothing is lost between two sessions.
@@ -85,7 +85,8 @@ From chapters [196](./logbook/196-a-material-not-a-pull.md) to [199](./logbook/1
 - **The points of a body of several parts** do not look for the soft ones, as those of a box, a ball, a capsule or a hull do, and a hull has eight of them at most: a small one can sink between two points of a soft surface.
 - **Spin is lost:** 3% a second at 3 radians a second, 21% at 10.
 - **What such a body cannot do yet:** no `spring`, no tie, not prepared to come in later, not torn.
-- **A part held** ([decision 134](./decisions/134-a-soft-body-is-held-by-a-region.md)): it cannot be let go or moved while the world runs. And a post hit by a ball of half its weight stays up to 5 cm off its place, on 60, with no `firmness`; one at 20 m/s goes on past the post, over it or through it: [chapter 201](./logbook/201-a-foot-in-the-ground.md).
+- **A part held** (decisions [134](./decisions/134-a-soft-body-is-held-by-a-region.md) and [135](./decisions/135-a-rigid-body-can-hold-a-soft-one.md)): it cannot be let go while the world runs. A ball at 20 m/s goes on past a held post, over it or through it: [chapter 201](./logbook/201-a-foot-in-the-ground.md).
+- **A soft body held by a rigid one** ([chapter 202](./logbook/202-a-jelly-on-a-crate.md)): two crates in the air joined by a bridge of jelly lose a tenth of their momentum in the first second, and no more after, and a jelly on one crate 2 or 3%: not explained. What is held weighs at the center of its holder, not where it is: a board does not tip under a cube held whole at its end. Our idea, not tried: the turning force of that weight, given to the holder from how fast it speeds up. A load that twists its holder, and pulls it no harder, does not wake it if it sleeps. A holder is one thread's work, so one that holds thousands of nodes would be slow *(read)*. Not tried on a phone.
 - **A soft ball rolls** slower and slower, from 1 to 0.45 m/s in 7 s at 100 kPa; a stiff one hardly slows.
 - **The damping** acts on each cube, so a finer lattice wobbles longer *(read)*: not measured.
 - **Cost:** bodies that lie still are solved as the others. A shape from a mesh takes 30 to 150 ms on the CPU for its distances, on the page's own thread.
@@ -145,6 +146,9 @@ From chapters [196](./logbook/196-a-material-not-a-pull.md) to [199](./logbook/1
 - **A body added in the row of one that left in the same turn** takes its neighbours for a step *(read)*.
 - **`reset` with no position** puts a body back where it was last told to be, not where it is: by
   design, since nothing is read back from the GPU. Reading where a dynamic body is ([decision 070](./decisions/070-a-body-as-who-uses-the-engine-says-it.md)).
+- **A body kept awake sinks:** 2 mm into the floor in 40 s, if it never sleeps. **One made thicker with
+  `reshape` on the floor** falls asleep about 1 cm in it. Both alone, with nothing soft near
+  ([chapter 202](./logbook/202-a-jelly-on-a-crate.md)).
 - **How the bounce sits** with sleep, kinematic bodies and a soft landing ([decision 095](./decisions/095-bodies-bounce-in-a-pass-on-speeds.md)).
 - **The order of `add`** decides who holds a contact: a large body under many is added last ([decision 071](./decisions/071-a-world-for-the-bodies.md)).
 
@@ -216,6 +220,7 @@ From chapters [196](./logbook/196-a-material-not-a-pull.md) to [199](./logbook/1
 
 ## Closed
 
+- **December 30, 2026, [chapter 202](./logbook/202-a-jelly-on-a-crate.md).** What `pin` holds could not go with a body that moves: a rigid body can hold it, and feels it (decision 135). A post hit by a ball that stayed up to 5 cm off its place: the rule that stops what hardly moves is off for a body with a part held. Found and cured on the way, for every soft body: hits between soft and rigid ones that lost up to 40% of their momentum, and a crate on a jelly that jumped each time it fell asleep.
 - **December 30, 2026, [chapter 201](./logbook/201-a-foot-in-the-ground.md).** Marbles that fell through a ground with hills for the first two seconds of a world with hundreds of fixed bodies side by side: those had contacts with each other and with the ground, and left no place in the list *(from the code: how full it was, nobody read)*. And a soft body given as a shape can now be held, by a region (decision 134).
 - **December 29, 2026, [chapter 200](./logbook/200-the-half-step-that-waits.md).** Who makes motion smooth between two steps, open since [decision 005](./decisions/005-fixed-timestep.md): the world gives `world.alpha`, and the renderer draws ahead (decision 133).
 - **December 29, 2026, [chapter 199](./logbook/199-never-out-of-the-far-side.md).** A rigid body that ended inside a soft one and stayed, thrown fast or with a soft body falling on it, and a soft body left hanging on a thin plate: a point of the surface now leaves a rigid body on the side its own body is on. In the demo `jelly` 26 starts of 80 before, none now.

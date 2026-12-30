@@ -147,6 +147,7 @@ The choices that shape FORCE, one per page: what we decided, why, what we left o
 | 132 | [A soft body is a material on a lattice, met on its true surface](./132-a-soft-body-is-a-material-on-a-lattice.md) | Accepted | December 29, 2026 |
 | 133 | [The time left over is public, and the renderer draws ahead](./133-the-time-left-over-is-public.md) | Accepted | December 29, 2026 |
 | 134 | [A soft body is held by a region](./134-a-soft-body-is-held-by-a-region.md) | Accepted | December 30, 2026 |
+| 135 | [A rigid body can hold a part of a soft one](./135-a-rigid-body-can-hold-a-soft-one.md) | Accepted | December 30, 2026 |
 
 ## Rules
 

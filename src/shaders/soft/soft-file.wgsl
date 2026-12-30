@@ -31,7 +31,7 @@ fn cellsOf(k: u32) -> Cells {
 @compute @workgroup_size(64)
 fn count(@builtin(global_invocation_id) id: vec3u) {
   let k = id.x;
-  if (k >= params.cubes || cubes[k].outer == 0u) {
+  if (k >= params.cubes || (cubes[k].outer & 1u) == 0u) {
     return;
   }
   var low = vec3f(1e30);
@@ -58,7 +58,7 @@ fn count(@builtin(global_invocation_id) id: vec3u) {
 
 @compute @workgroup_size(64)
 fn fill(@builtin(global_invocation_id) id: vec3u) {
-  if (id.x >= params.cubes || cubes[id.x].outer == 0u) {
+  if (id.x >= params.cubes || (cubes[id.x].outer & 1u) == 0u) {
     return;
   }
   let cells = cellsOf(id.x);

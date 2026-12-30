@@ -100,6 +100,10 @@ A held particle stays where it starts, as if it had no end of mass: the nail a c
 They chain, and are called before `init`. A held particle cannot be let go, or moved, once the
 world runs.
 
+A soft body given as a `shape` can also be held by a rigid body, and goes where it goes:
+[holding it by a rigid body](./api-soft-body.md#holding-it-by-a-rigid-body). A rope or a cloth cannot,
+yet.
+
 ## Give and damping
 
 *Give* is how much a spring stretches under a pull, in millimeters per newton: with 1 mm/N, a

@@ -10,7 +10,7 @@
 // stiffness in kilopascals, and things meet it on the surface it is drawn with (cage.ts,
 // soft-passes.ts).
 
-import type { Quat, Vec3 } from './bodies.js'
+import { Body, type Quat, type Vec3 } from './bodies.js'
 import { boundsOf, type Cage, cageOf, carriedBy, sideFor } from './cage.js'
 import type { Material } from './material.js'
 import type { Link } from './particle-passes.js'
@@ -115,13 +115,15 @@ export class SoftBody {
   readonly shape: SoftShape | undefined
   /** How wide the cubes of its lattice are, in meters; 0 for a body of particles. */
   readonly cell: number
-  private readonly placing?: Omit<PlacedCage, 'cage' | 'mass' | 'held' | 'row'> & {
+  private readonly placing?: Omit<PlacedCage, 'cage' | 'mass' | 'held' | 'carried' | 'row'> & {
     mass?: number
     density: number
   }
   private cage?: Cage
   private readonly springs: { a: number; b: number; options: SpringOptions }[] = []
   private readonly held = new Set<number>()
+  /** And those that go with a rigid body. */
+  private readonly carried = new Map<Body, Set<number>>()
   /**
    * What it is made of, as it was made. With nothing, a body of particles is of the material of the
    * world's particles, and one with a shape of the world's own.
@@ -270,21 +272,36 @@ export class SoftBody {
    * in meters, as the shape is given: around the origin, not moved and not turned. The nodes are a
    * `cell` apart, the outermost up to a cell outside the shape.
    *
+   * With `by`, a rigid body, that part goes with the body in place of staying where it starts: an
+   * antenna on a car, a crate that hangs from a jelly. The body feels its weight and its pull, and
+   * the mass of the nodes it holds counts as its own. The two are held as they stand when the world
+   * starts, and what is in the body then, or within a `cell` of it, does not meet it. The body must
+   * be in the same world, and stays in it. Call it again for another part, or another body: of a
+   * node said twice, the last word is kept.
+   *
    * @throws {RangeError} If there is no such particle, or no node where the function says.
+   * @throws {TypeError} If it is given a number for a body with a `shape`, or `by` is not a `Body`.
    */
   pin(...particles: number[]): this
-  pin(held: (x: number, y: number, z: number) => boolean): this
-  pin(...what: number[] | [(x: number, y: number, z: number) => boolean]): this {
-    const [held] = what
+  pin(held: (x: number, y: number, z: number) => boolean, by?: Body): this
+  pin(...what: number[] | [(x: number, y: number, z: number) => boolean, Body?]): this {
+    const [held, by] = what
     if (this.shape) {
       if (typeof held !== 'function') {
         throw new TypeError('a soft body given as a shape is held by a function of x, y and z')
       }
+      if (by !== undefined && !(by instanceof Body)) {
+        throw new TypeError('a soft body is held by the world, or by a rigid body')
+      }
       const { nodes } = this.lattice()
+      const list = by ? (this.carried.get(by) ?? new Set<number>()) : this.held
       let found = false
       for (let k = 0; k < nodes.length / 3; k++) {
         if (!held(nodes[k * 3], nodes[k * 3 + 1], nodes[k * 3 + 2])) continue
-        this.held.add(k)
+        // a node is held by one thing: the last that was said
+        this.held.delete(k)
+        for (const others of this.carried.values()) others.delete(k)
+        list.add(k)
         found = true
       }
       if (!found) {
@@ -292,6 +309,7 @@ export class SoftBody {
           `no node of the soft body is where it is to be held: they are ${this.cell} m apart`,
         )
       }
+      if (by) this.carried.set(by, list)
       return this
     }
     for (const k of what) {
@@ -308,11 +326,28 @@ export class SoftBody {
    *
    * @internal
    */
-  placed(): Omit<PlacedCage, 'row'> {
+  placed(): Omit<PlacedCage, 'row' | 'carried'> {
     const cage = this.lattice()
     if (!this.placing) throw new Error('only a soft body given as a shape is placed')
     const { mass, density, ...rest } = this.placing
     return { ...rest, cage, mass: mass ?? density * cage.volume, held: this.held }
+  }
+
+  /**
+   * The rigid bodies that hold a part of it, the nodes each holds, and how heavy those are, in kg.
+   *
+   * @internal
+   */
+  holders(): { by: Body; nodes: ReadonlySet<number>; mass: number }[] {
+    if (this.carried.size === 0) return []
+    const { cage, mass } = this.placed()
+    return [...this.carried]
+      .filter(([, nodes]) => nodes.size > 0)
+      .map(([by, nodes]) => ({
+        by,
+        nodes,
+        mass: [...nodes].reduce((sum, k) => sum + mass * cage.shares[k], 0),
+      }))
   }
 
   /**

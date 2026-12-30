@@ -5,7 +5,7 @@
 Everything we have met while building FORCE, concepts and sources, and how far we went with each
 one. Use it to look up a term, to find what to read, or to pick what to explore next.
 
-- **440 concepts:** ● 42 studied · ◐ 246 seen · ○ 152 mentioned
+- **440 concepts:** ● 42 studied · ◐ 247 seen · ○ 151 mentioned
 - **299 sources:** ● 15 studied · ◐ 40 seen · ○ 244 mentioned · read by Claude: 180 parts, 51 in full
 
 | | Status | What it means |
@@ -188,7 +188,7 @@ How things move, collide and stay together.
 | ◐ | Parallel axis theorem | How hard a part is to turn about an axis that does not pass through its center: its own inertia, and its mass times the square of how far its center is from the axis |  | [167](../logbook/167-how-many-neighbours.md) |
 | ◐ | Particle | A point that moves but has no size or shape: the simplest thing to simulate |  | [000](../logbook/000-the-launch.md) |
 | ○ | Particle phase | A group label on each particle that the solver reads to decide how its contacts work, as in NVIDIA FleX: for example liquids with real masses, solids with compressed ones |  | [Unified Particle Physics for Real-Time Applications](https://doi.org/10.1145/2601097.2601152) |
-| ○ | Particle tied to a body | A point of a rope or a cloth that follows a rigid body as it moves: an anchor in Bullet, a pin with a node in Godot, a pin in MuJoCo | Held particle | [119](../logbook/119-ropes-and-cloths-in-other-engines.md) |
+| ◐ | Particle tied to a body | A point of a rope, a cloth or a soft body that follows a rigid body as it moves: an anchor in Bullet, a pin with a node in Godot, a pin in MuJoCo, `pin` with a body in FORCE | Held particle | [119](../logbook/119-ropes-and-cloths-in-other-engines.md) |
 | ◐ | Particle-based rigid bodies | A rigid body's shape approximated by spheres, so every collision becomes a cheap test between spheres | Rigid body | [Real-Time Rigid Body Simulation on GPUs](https://developer.nvidia.com/gpugems/gpugems3/part-v-physics-simulation/chapter-29-real-time-rigid-body-simulation-gpus) |
 | ◐ | Particles of different sizes | A radius for each particle, the largest up to 4 times the smallest: the cell follows the largest, the margin the smallest, and how the sizes are mixed sets the cost and how deep small particles sink |  | [048](../logbook/048-big-and-small.md) |
 | ◐ | Penalty method | Handling a contact with a spring where the objects overlap: simple, but too soft it sinks and too stiff it blows up | Collision response | [Advanced Character Physics](https://edelkas.github.io/n/files/bib/jakobsen.pdf) |

@@ -107,8 +107,9 @@ a toy from a 3D model: [a rubber-like material](./docs/logbook/196-a-material-no
 everything meets on [the surface it is drawn with](./docs/logbook/198-the-surface-it-is-drawn-with.md).
 It runs on an iPhone too. New in it, `world.alpha`, for motion that is
 [smooth on any screen](./docs/logbook/200-the-half-step-that-waits.md). After it, a soft body can be
-[held by a part of it](./docs/logbook/201-a-foot-in-the-ground.md), as a mushroom by its foot. What else is open is in
-[one list](./docs/open-points.md), and the whole story in the [logbook](./docs/README.md).
+held by a part of it, [by the ground](./docs/logbook/201-a-foot-in-the-ground.md) as a mushroom, or
+[by a rigid body](./docs/logbook/202-a-jelly-on-a-crate.md) as an antenna on a car. What is
+open is in [one list](./docs/open-points.md), and the whole story in the [logbook](./docs/README.md).
 
 ## Development
 

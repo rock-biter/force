@@ -7,20 +7,6 @@
 // how light the body is there, as one of so many copies. `push`: the small steps, as
 // soft-meet.wgsl. `shove`: what the bodies were pushed by, at the end of them.
 
-struct Body {
-  position: vec3f,
-  mass: f32,
-  turn: vec4f,
-  velocity: vec3f,
-  fall: f32,
-  spin: vec3f,
-  moved: f32,
-  half: vec3f,
-  asleep: f32,
-  shape: f32,
-  row: f32,
-  free: vec2f,
-}
 struct Probe {
   normal: vec3f,   // the way out of the soft body
   gap: f32,        // how deep the probe was where it was found
@@ -132,7 +118,9 @@ fn find(@builtin(global_invocation_id) id: vec3u) {
     // a large ball is held by the points of the surface: from its center, farther than a cube
     // away, the nearest tetrahedron says little of what is under it
     let side = softs[found.body[k]].side;
-    if (near.body == FOUND_NONE || local.w > side || near.least < -1.5) {
+    // nor what this body holds: that is in it, or beside it, by intent
+    if (near.body == FOUND_NONE || local.w > side || near.least < -1.5
+      || (cubes[near.at / 8u].outer >> 1u) == j + 1u) {
       continue;
     }
     let deep = deepIn(near, local.w, vec3f(0.0));
@@ -172,7 +160,10 @@ fn weigh(@builtin(global_invocation_id) id: vec3u) {
     return;
   }
   let body = bodies[i / PROBES];
-  if (body.mass <= 0.0 || body.asleep != 0.0) {
+  // As light asleep as awake, and only not moved by what it is given. Taken for a thing that cannot
+  // move the moment it fell asleep, a crate on a jelly came all the way out of it: that left it with
+  // nothing under it, and it woke, fell a millimeter and jumped, at every sleep.
+  if (body.mass <= 0.0) {
     return;
   }
   let lever = cross(probes[i].place - body.position, probes[i].normal);
@@ -244,4 +235,5 @@ fn shove(@builtin(global_invocation_id) id: vec3u) {
   atomicAdd(&pushes[j + 3u], twists.x);
   atomicAdd(&pushes[j + 4u], twists.y);
   atomicAdd(&pushes[j + 5u], twists.z);
+  atomicAdd(&pushes[j + 7u], 1); // as in soft-place.wgsl
 }

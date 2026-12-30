@@ -26,6 +26,20 @@ export interface SoftValues {
   damping: number
 }
 
+/** A rigid body that holds a part of a soft one, as it is when the world starts. */
+export interface Carrier {
+  /** Its row in the table of the bodies. */
+  index: number
+  position: Vec3
+  turn: Quat
+  /** In kg, without what it holds; 0 for a body that nothing moves. */
+  mass: number
+  /** Half the sides of the box around it, in meters. */
+  half: Vec3
+  /** How far a point is from its surface, as the body sees it: below 0 inside. */
+  far: (point: Vec3) => number
+}
+
 /** A cage in a world: where it starts, how heavy it is, and what holds it. */
 export interface PlacedCage extends SoftValues {
   cage: Cage
@@ -37,6 +51,8 @@ export interface PlacedCage extends SoftValues {
   spin: Vec3
   /** The nodes that stay where they start. */
   held: ReadonlySet<number>
+  /** The rigid bodies that hold a part of it, and the nodes each holds. */
+  carried: readonly { by: Carrier; nodes: ReadonlySet<number> }[]
   /** The row of its material in the table of pairs. */
   row: number
 }
@@ -60,7 +76,7 @@ export interface SoftPassesOptions {
   bodies: readonly PlacedCage[]
   crates: Pick<
     BodyPasses,
-    'buffer' | 'cover' | 'pushes' | 'coverCells' | 'hullsTexture' | 'capacity'
+    'buffer' | 'starts' | 'cover' | 'pushes' | 'coverCells' | 'hullsTexture' | 'capacity'
   >
   /** The table of pairs of materials, as the bodies have it. */
   materials: GPUBuffer
@@ -116,6 +132,22 @@ const COLORED_BYTES = 48
 const POINT_BYTES = 64
 const CONTACT_BYTES = 32
 const RIGID_BYTES = 80
+const CARRIER_BYTES = 144
+const HOLD_BYTES = 32
+const DRIFT_BYTES = 48
+const WHOLE_BYTES = 80
+/**
+ * What is in the body that holds it when the world starts, or this near to it, in cubes, does not
+ * meet it: the material there stands where the body is, and the two would push for ever.
+ */
+const INSIDE = 1
+const MATERIALS = 32 // as in meeting.wgsl
+/**
+ * How many times heavier than it is a node that a rigid body holds is taken to be, at most: the
+ * heavier, the more the material feels a thing that hardly gives way; and the less far a pull
+ * moves it, which is how the pull is read, and a number of 32 bits has only so many places.
+ */
+const HEFT = 8
 /** Places on a rigid body that look for the soft ones, and what each keeps: soft-probes.wgsl. */
 const PROBES = 8
 const PROBE_BYTES = 80
@@ -181,6 +213,46 @@ const turned = ([x, y, z, w]: Quat, v: readonly number[]): [number, number, numb
   return [v[0] + 2 * (y * cz - z * cy), v[1] + 2 * (z * cx - x * cz), v[2] + 2 * (x * cy - y * cx)]
 }
 
+/** A place as a body sees it, and the mass there: x, y, z in meters and kg. */
+type Weight = readonly [number, number, number, number]
+
+/**
+ * How much farther than what it pulls a body goes, pulled back by all of it at once: 0 for a body
+ * that nothing moves, 8 for one eight times lighter, more for one pulled far from its center, which
+ * turns too. `held`: what goes with it; `loose`: what it pulls.
+ */
+export function yieldOf(
+  { mass, half }: Pick<Carrier, 'mass' | 'half'>,
+  held: readonly Weight[],
+  loose: readonly Weight[],
+): number {
+  if (mass === 0) return 0
+  const all = held.reduce((sum, [, , , kg]) => sum + kg, mass)
+  const center = [0, 1, 2].map((c) => held.reduce((sum, at) => sum + at[c] * at[3], 0) / all)
+  // How hard the two are to turn about the center of both, a matrix by its columns. The body alone
+  // no harder than about its easiest axis: at least half as hard as the box around it, by shape.
+  const [a, b] = [...half].sort((p, q) => p - q)
+  const own = (mass * (a * a + b * b)) / 6
+  const turns = [own, 0, 0, 0, own, 0, 0, 0, own]
+  for (const [x, y, z, kg] of [...held, [0, 0, 0, mass] as const]) {
+    const at = [x - center[0], y - center[1], z - center[2]]
+    const far = at[0] ** 2 + at[1] ** 2 + at[2] ** 2
+    for (let i = 0; i < 9; i++) {
+      turns[i] += kg * ((i % 4 === 0 ? far : 0) - at[i % 3] * at[Math.floor(i / 3)])
+    }
+  }
+  const [xx, xy, xz, , yy, yz, , , zz] = turns
+  const minors = [yy * zz - yz * yz, xx * zz - xz * xz, xx * yy - xy * xy]
+  const det = xx * minors[0] - xy * (xy * zz - yz * xz) + xz * (xy * yz - yy * xz)
+  // half the trace of the inverse: exact for a body as hard to turn about each axis, and never less
+  // than half of what it is for the easiest of them
+  const eased = (minors[0] + minors[1] + minors[2]) / (2 * det)
+  return loose.reduce((sum, [x, y, z, kg]) => {
+    const far = (x - center[0]) ** 2 + (y - center[1]) ** 2 + (z - center[2]) ** 2
+    return sum + kg * (1 / all + far * eased)
+  }, 0)
+}
+
 export function makeSoftPasses(
   device: GPUDevice,
   kit: SoftPipelines,
@@ -222,9 +294,18 @@ export function makeSoftPasses(
     body: number
     fill: number
     outer: boolean
+    /** The rigid body that holds one of its corners. */
+    holder: number | undefined
     color: number
   }[] = []
   const places: { first: number; count: number }[] = []
+  // what the rigid bodies hold: for each of them the nodes, and how heavy those are
+  // `loose`: the nodes of the same soft bodies that nothing holds
+  const carriers = new Map<
+    number,
+    { by: Carrier; mass: number; holds: number[][]; held: Weight[]; loose: Weight[] }
+  >()
+  const nothing = 0xffffffff
   // the fields, once for all the bodies of one shape
   const fieldCages = [...new Set(bodies.map(({ cage }) => cage))].filter(
     ({ field }) => field.kind === FIELD_TEXELS,
@@ -235,7 +316,54 @@ export function makeSoftPasses(
   }
   let first = 0
   let pointFirst = 0
-  bodies.forEach(({ cage, position, turn, mass, velocity, spin, held, row }, body) => {
+  // the rigid body that holds each node, by its place among the nodes of all; and how heavy each is
+  const holderOf = new Uint32Array(nodeCount).fill(nothing)
+  bodies.reduce((from, { cage, mass, carried }) => {
+    for (const { by, nodes: list } of carried) {
+      const carrier = carriers.get(by.index) ?? { by, mass: 0, holds: [], held: [], loose: [] }
+      carriers.set(by.index, carrier)
+      for (const k of list) {
+        holderOf[from + k] = by.index
+        carrier.mass += mass * cage.shares[k]
+      }
+    }
+    return from + cage.shares.length
+  }, 0)
+  /** How many nodes of a soft body are held, by the world or by rigid bodies. */
+  const heldOf = ({ held, carried }: PlacedCage) =>
+    carried.reduce((sum, { nodes: list }) => sum + list.size, held.size)
+  const heftOf = ({ by, mass }: { by: Carrier; mass: number }) =>
+    Math.min(HEFT, (by.mass + mass) / mass)
+  /** Where a node is as a rigid body sees it. */
+  const seenBy = ({ position, turn: [x, y, z, w] }: Carrier, at: number) =>
+    turned(
+      [-x, -y, -z, w],
+      position.map((from, c) => startData[at + c] - from),
+    )
+  /**
+   * The rigid body that a point or a cube of a soft one does not meet: the one that holds one of its
+   * nodes, or holds others and has it inside, or nearer than `near`, when the world starts.
+   */
+  const holderNear = (
+    nodes: readonly number[],
+    weights: ArrayLike<number>,
+    near: number,
+    carried: PlacedCage['carried'],
+  ) => {
+    if (carried.length === 0) return undefined
+    const holder = nodes.map((node) => holderOf[node]).find((each) => each !== nothing)
+    if (holder !== undefined) return holder
+    return carried.find(({ by }) => {
+      const at: [number, number, number] = [0, 0, 0]
+      nodes.forEach((node, k) => {
+        seenBy(by, node * 4).forEach((v, c) => {
+          at[c] += v * weights[k]
+        })
+      })
+      return by.far(at) < near
+    })?.by.index
+  }
+  bodies.forEach(({ cage, position, turn, mass, velocity, spin, held, carried, row }, body) => {
     const count = cage.shares.length
     places.push({ first, count })
     for (let k = 0; k < count; k++) {
@@ -244,8 +372,23 @@ export function makeSoftPasses(
       const at = (first + k) * 4
       startData.set([position[0] + arm[0], position[1] + arm[1], position[2] + arm[2]], at)
       // a node that is held: 1 / mass is 0, and it has no speed
-      const still = held.has(k)
-      startData[at + 3] = still ? 0 : 1 / (mass * cage.shares[k])
+      const holder = carriers.get(holderOf[first + k])
+      const still = held.has(k) || holder?.by.mass === 0
+      startData[at + 3] = still ? 0 : 1 / (mass * cage.shares[k] * (holder ? heftOf(holder) : 1))
+      const kg = mass * cage.shares[k]
+      for (const { by } of carried) {
+        const carrier = carriers.get(by.index)
+        if (carrier && !holder && !still) carrier.loose.push([...seenBy(by, at), kg])
+      }
+      if (holder) {
+        const { by } = holder
+        const seen = seenBy(by, at)
+        holder.held.push([...seen, kg])
+        // the first of the bodies that hold it says how fast the soft one goes as a whole, and the
+        // only one takes it along when it is put elsewhere
+        const leads = by !== carried[0].by ? 0 : carried.length > 1 || held.size > 0 ? 1 : 2
+        holder.holds.push([...seen, first + k, body, leads, 1 / heldOf(bodies[body])])
+      }
       speedData.set(
         still
           ? [0, 0, 0]
@@ -256,7 +399,9 @@ export function makeSoftPasses(
             ],
         at,
       )
-      restData.set([rest[0], rest[1], rest[2], body], at)
+      // and a half more than its number for a node that a rigid body holds
+      restData.set([rest[0], rest[1], rest[2], body + (holder ? 0.5 : 0)], at)
+      speedData[at + 3] = 1e9 // how fast it went in the substep before: not known yet
       for (let n = 0; n < 6; n++) {
         const other = cage.beside[k * 6 + n]
         besideData[(first + k) * 6 + n] = other < 0 ? -1 : first + other
@@ -264,12 +409,19 @@ export function makeSoftPasses(
     }
     for (const cube of cage.cubes) {
       const [x, y, z] = cube.place
+      const all = cube.corners.map((c) => first + c)
       cubes.push({
-        corners: cube.corners.map((c) => first + c),
+        corners: all,
         place: x | (y << 10) | (z << 20),
         body,
         fill: cube.fill,
         outer: cube.outer,
+        holder: holderNear(
+          all,
+          all.map(() => 1 / 8),
+          INSIDE * cage.side,
+          carried,
+        ),
         color: (x & 1) + 2 * (y & 1) + 4 * (z & 1),
       })
     }
@@ -280,10 +432,18 @@ export function makeSoftPasses(
       pointFloats.set(cage.points.weights.subarray(k * 4, k * 4 + 4), at + 4)
       pointFloats.set(cage.points.rest.subarray(k * 3, k * 3 + 3), at + 8)
       pointWords[at + 11] = body
+      const holder = holderNear(
+        [0, 1, 2, 3].map((c) => first + cage.points.nodes[k * 4 + c]),
+        cage.points.weights.subarray(k * 4, k * 4 + 4),
+        INSIDE * cage.side,
+        carried,
+      )
       pointFloats.set(cage.points.outward.subarray(k * 4, k * 4 + 4), at + 12)
-      // as meeting.wgsl reads what a particle is: its radius first, its material last
+      // as meeting.wgsl reads what a particle is: its radius first, its material last, and with
+      // that the rigid body that holds it, which it does not meet
       const near = NEAR * cage.side
-      kindData.set([cage.skin + near, PUSHED * cage.side, near, row], (pointFirst + k) * 4)
+      const kind = holder === undefined ? row : row + MATERIALS * (holder + 1)
+      kindData.set([cage.skin + near, PUSHED * cage.side, near, kind], (pointFirst + k) * 4)
     }
     const { field } = cage
     const at = (body * SOFT_BYTES) / 4
@@ -291,17 +451,17 @@ export function makeSoftPasses(
     softFloats.set([...cage.low, cage.side, ...field.sizes, field.kind], at)
     softFloats.set([...field.low, field.texel, ...place, cage.skin], at + 8)
     softFloats.set([...field.many, row], at + 16)
-    softWords.set([first, count], at + 24)
+    softWords.set([first, count, held.size + carried.length > 0 ? 1 : 0], at + 24)
     first += count
     pointFirst += own
   })
   const cubeData = new ArrayBuffer(cubeCount * CUBE_BYTES)
   const cubeWords = new Uint32Array(cubeData)
   const cubeFloats = new Float32Array(cubeData)
-  cubes.forEach(({ corners, place, body, fill, outer }, k) => {
+  cubes.forEach(({ corners, place, body, fill, outer, holder }, k) => {
     cubeWords.set([...corners, place, body], (k * CUBE_BYTES) / 4)
     cubeFloats[(k * CUBE_BYTES) / 4 + 10] = fill
-    cubeWords[(k * CUBE_BYTES) / 4 + 11] = outer ? 1 : 0
+    cubeWords[(k * CUBE_BYTES) / 4 + 11] = (outer ? 1 : 0) | (((holder ?? -1) + 1) << 1)
   })
 
   const start = storage(nodeCount * 16, 'nodes')
@@ -322,7 +482,7 @@ export function makeSoftPasses(
   const at = storage(pointCount * 16, 'points now')
   const began = storage(pointCount * 16, 'points before')
   const kinds = storage(pointCount * 16, 'kinds')
-  const wholes = storage(bodies.length * 48, 'wholes')
+  const wholes = storage(bodies.length * WHOLE_BYTES, 'wholes')
   const busy = storage(pointCount * 4, 'busy')
   const rigids = storage(pointCount * 2 * RIGID_BYTES, 'rigids')
   device.queue.writeBuffer(start, 0, startData)
@@ -332,6 +492,35 @@ export function makeSoftPasses(
   device.queue.writeBuffer(cubeBuffer, 0, cubeData)
   device.queue.writeBuffer(points, 0, pointData)
   device.queue.writeBuffer(kinds, 0, kindData)
+  const drifts = storage(bodies.length * DRIFT_BYTES, 'drifts')
+  const carrying = [...carriers.values()]
+  const yields = new Map(
+    carrying.map((each) => [each.by.index, yieldOf(each.by, each.held, each.loose)]),
+  )
+  const holdCount = carrying.reduce((sum, { holds }) => sum + holds.length, 0)
+  const carrierData = new ArrayBuffer(carrying.length * CARRIER_BYTES)
+  const holdData = new ArrayBuffer(holdCount * HOLD_BYTES)
+  let holdFirst = 0
+  carrying.forEach((carrier, c) => {
+    const { by, holds } = carrier
+    const at = (c * CARRIER_BYTES) / 4
+    new Uint32Array(carrierData).set([by.index, holdFirst, holds.length], at)
+    new Float32Array(carrierData)[at + 3] = carrier.mass
+    new Float32Array(carrierData)[at + 7] = heftOf(carrier)
+    for (const [x, y, z, node, body, leads, share] of holds) {
+      const at = (holdFirst * HOLD_BYTES) / 4
+      new Float32Array(holdData).set([x, y, z], at)
+      new Uint32Array(holdData).set([node, body, leads], at + 3)
+      new Float32Array(holdData)[at + 6] = share
+      holdFirst++
+    }
+  })
+  const carrierBuffer = storage(carrying.length * CARRIER_BYTES, 'carriers')
+  const holdBuffer = storage(holdCount * HOLD_BYTES, 'holds')
+  if (carrying.length > 0) {
+    device.queue.writeBuffer(carrierBuffer, 0, carrierData)
+    device.queue.writeBuffer(holdBuffer, 0, holdData)
+  }
 
   // ---- the fields: one texture of half floats, read with a sampler between the texels
   const fields = device.createTexture({
@@ -484,6 +673,7 @@ export function makeSoftPasses(
     3: velocities,
     4: rests,
     5: softs,
+    8: drifts,
   })
   const lateGroup = group(kit.late, { 0: params, 2: start, 3: velocities, 7: sums })
   const lastGroup = group(kit.last, {
@@ -563,9 +753,41 @@ export function makeSoftPasses(
     6: probes,
     11: crates.pushes,
   })
+  // what the rigid bodies hold: a pass of `soft-carry.wgsl`, and what it reads
+  const carryOf = (
+    pipeline: GPUComputePipeline | undefined,
+    bindings: number[],
+    left?: GPUBuffer,
+  ) => {
+    if (!pipeline || carrying.length === 0) return undefined
+    const { buffer, starts, pushes } = crates
+    const all: Record<number, GPUBuffer> = {
+      ...[params, buffer, starts, carrierBuffer, holdBuffer, nodes, start, pushes, drifts],
+      10: wholes,
+      11: softs,
+      12: velocities,
+    }
+    const entries: Record<number, GPUBuffer> = {}
+    for (const b of bindings) entries[b] = all[b]
+    if (left) entries[9] = left
+    return { pipeline, group: group(pipeline, entries) }
+  }
+  const carryLeap = carryOf(kit.carryLeap, [1, 2, 3, 4, 6, 11, 12])
+  const carryBegin = carryOf(kit.carryBegin, [0, 1, 2, 3, 4, 5, 8])
+  const carryPlaces = lefts.map((left) => carryOf(kit.carryPlace, [0, 1, 2, 3, 4, 5], left))
+  const carryGather = carryOf(kit.carryGather, [0, 1, 3, 4, 5, 10])
+  const carryGive = carryOf(kit.carryGive, [0, 1, 2, 3, 7])
+  const carryFollow = carryOf(kit.carryFollow, [0, 1, 3, 4, 6])
   let hullsBound: GPUTexture | undefined
   let hullGroups:
-    | { touch: GPUBindGroup; near: GPUBindGroup; probes: GPUBindGroup; weigh: GPUBindGroup }
+    | {
+        touch: GPUBindGroup
+        near: GPUBindGroup
+        probes: GPUBindGroup
+        weigh: GPUBindGroup
+        gather?: GPUBindGroup
+        follow?: GPUBindGroup
+      }
     | undefined
   const hullsNow = () => {
     const texture = crates.hullsTexture()
@@ -581,6 +803,8 @@ export function makeSoftPasses(
         near: of(kit.near),
         probes: of(kit.probesFind),
         weigh: of(kit.probesWeigh),
+        gather: kit.carryGather && of(kit.carryGather),
+        follow: kit.carryFollow && of(kit.carryFollow),
       }
     }
     return hullGroups
@@ -701,12 +925,19 @@ export function makeSoftPasses(
       // Goes and Kim, 2018), and with µ alone it still holds itself when it keeps no volume
       const lambda = (young * poisson) / ((1 + poisson) * (1 - 2 * poisson)) + mu
       // `firmness` and `damping` are shares taken in a whole step
-      const share = 1 - (1 - firmness) ** (1 / (substeps * steps))
+      let share = 1 - (1 - firmness) ** (1 / (substeps * steps))
+      // A light body that holds a heavy one goes toward it farther than that comes: together no
+      // more than the two are apart, or each pass would send them past each other.
+      for (const { by } of bodies[body].carried) {
+        share = Math.min(share, 1 / (1 + (yields.get(by.index) ?? 0)))
+      }
       const brake = 1 - (1 - damping) ** (1 / (substeps * steps))
       softFloats.set([mu, lambda, brake, share], (body * SOFT_BYTES) / 4 + 20)
       if (firmness > 0) firm = true
     })
     device.queue.writeBuffer(softs, 0, softData)
+    // with no firmness the passes that write these do not run, and nothing is due to who holds
+    if (!firm) device.queue.writeBuffer(wholes, 0, new Float32Array(wholes.size / 4))
     for (const { buffer, data } of parts) {
       new Float32Array(data.buffer)[3] = h
       device.queue.writeBuffer(buffer, 0, data)
@@ -736,6 +967,10 @@ export function makeSoftPasses(
     for (const { group, workgroups } of list) {
       dispatch('soft material', kit.material, group, workgroups)
     }
+  }
+
+  const carry = (dispatch: Dispatch, pass: ReturnType<typeof carryOf>, second?: GPUBindGroup) => {
+    if (pass) dispatch('soft carry', pass.pipeline, pass.group, carrying.length, second)
   }
 
   return {
@@ -769,7 +1004,9 @@ export function makeSoftPasses(
     },
     /** What the bodies are near, and the small steps. After the rigid bodies went on. */
     begin(dispatch: Dispatch) {
+      carry(dispatch, carryLeap)
       dispatch('soft find', kit.ahead, aheadGroup, nodeGroups)
+      carry(dispatch, carryBegin)
       dispatch('soft find', kit.clear, clearGroup, nodeGroups)
       dispatch('soft grid', kit.count, countGroup, over(cubeCount))
       dispatch('soft grid', kit.blocks, blocksGroup, over(blockCount))
@@ -785,6 +1022,7 @@ export function makeSoftPasses(
       dispatch('soft crates', kit.tally, tallyGroup, pointGroups)
       for (let k = 0; k < steps; k++) {
         dispatch('soft predict', kit.predict, predictGroup, nodeGroups)
+        carry(dispatch, carryPlaces[k])
         if (grabbing) dispatch('soft grab', kit.grab, grabGroup, nodeGroups)
         if (firm) {
           dispatch('soft whole', kit.wholes, wholeGroup, Math.ceil(bodies.length / 16))
@@ -794,8 +1032,10 @@ export function makeSoftPasses(
         dispatch('soft contacts', kit.meet, meetGroups[k], pointGroups)
         dispatch('soft probes', kit.probesPush, probesPushGroups[k], over(probeCount))
         dispatch('soft contacts', kit.apply, applyGroup, nodeGroups)
+        carry(dispatch, carryGather, hullsNow().gather)
         dispatch('soft finish', kit.finish, finishGroup, nodeGroups)
       }
+      carry(dispatch, carryGive)
       dispatch('soft crates', kit.shove, shoveGroup, pointGroups)
       dispatch('soft probes', kit.probesShove, probesShoveGroup, over(probeCount))
     },
@@ -812,6 +1052,7 @@ export function makeSoftPasses(
     },
     finish(dispatch: Dispatch) {
       dispatch('soft finish', kit.last, lastGroup, nodeGroups)
+      carry(dispatch, carryFollow, hullsNow().follow)
     },
     /** At the end of a step, for who draws. */
     draw(dispatch: Dispatch) {

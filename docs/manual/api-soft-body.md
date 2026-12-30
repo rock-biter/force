@@ -145,6 +145,43 @@ A body can hang from its top, stick out from a wall by one end, or be held every
 is a fixed thing. With `firmness`, a held body is pulled back to where its held part says it should
 be: it sways less, and stands straight again sooner.
 
+### Holding it by a rigid body
+
+After 0.23.1. With a rigid body as its second argument, `pin` holds that part *on the body*: an
+antenna on a car, a jelly on a tray, a crate that hangs from a jelly.
+
+```ts
+// a crate of 60 kg on the floor, and a post of jelly on its back, held by its lowest layer of nodes
+const crate = world.add(new Body({ shape: { box: [0.6, 0.3, 0.6] }, position: [0, 0.15, 0], mass: 60 }))
+const post = new SoftBody({ shape: { box: [0.24, 0.7, 0.24] }, position: [0, 0.65, 0], cell: 0.08 })
+world.add(post.pin((x, y, z) => y < -0.3, crate))
+```
+
+[Jellies held by bodies](../../examples/docs/live/soft-held/ "live")
+
+It goes both ways: the jelly follows the crate, and the crate feels the jelly's weight and is pulled
+by it as it sways. A `kinematic` body, moved by you, carries the jelly and is not pulled. What to
+know:
+
+- **They are held as they stand when the world starts.** Place the two where they belong: the body
+  does not pull the soft one to itself.
+- **What is held, and what is inside the body at the start or within a `cell` of it, does not meet
+  it.** The rest does: a tall post that bends down to its own crate rests on it.
+- **Hold no more than you need.** The mass of the nodes that are held counts as the body's, and weighs at
+  its center, wherever they are: in the body buffer the crate above has 63.4 kg. The rest weighs where it
+  is, through the material: a post at one end of a board tips it, a post held whole does not.
+- **More than one:** call `pin` again for another part, with another body, or with none for a part
+  that stays in the world: a bridge between two crates, a load on a jelly rope. Of a node said twice,
+  the last word is kept.
+- **The body is in the same world,** added before `init`, and stays there: `world.remove` of it throws
+  while the world runs. `place` and `reset` move it as always, and a soft body that nothing else
+  holds goes along.
+- A light body under a heavy jelly holds: a tray of 1 kg under a jelly of 96 stays where it is, and
+  sleeps.
+- **`firmness` has a limit here,** and past it asks for no more, with no warning: the lighter the body, and
+  the farther from its center the jelly goes, the lower. For the crate above it is about 0.3, for one of
+  1000 kg nearly 1, and for a body that is not `dynamic` there is none.
+
 ### Drawing a mesh on it
 
 [Soft toys](../../examples/soft-toys/ "demo")
@@ -257,17 +294,19 @@ pair.spring(0, 1, { rest: 0.5, give: 2 })
 
 ```ts
 pin(...particles: number[]): this
-pin(held: (x: number, y: number, z: number) => boolean): this
+pin(held: (x: number, y: number, z: number) => boolean, by?: Body): this
 ```
 
-Holds a part of the body where it starts, as if its mass had no end. What is held cannot be let go,
-or moved.
+Holds a part of the body where it starts, as if its mass had no end, or on a rigid body. What is held
+cannot be let go while the world runs.
 
 - **A body of particles:** by their numbers. Throws `RangeError` for a number that is not a particle
   of the body.
 - **One given as a `shape`,** after 0.23.1: by a function that is asked for each node of the lattice,
   with its place as the shape is given, and says whether it is held. See [holding a part of
   it](#holding-a-part-of-it). Throws `RangeError` if it holds no node, and `TypeError` for a number.
+  With `by`, a [`Body`](./api-body.md), [that body holds it](#holding-it-by-a-rigid-body): `TypeError`
+  if it is not one, and `Error` at `world.init` if it was not added to the same world.
 
 `spring` throws `Error` for a body given as a `shape`.
 

@@ -5,6 +5,8 @@
 import type { Compound } from './compound.js'
 import type { Hull } from './hull.js'
 import type { Material } from './material.js'
+import { farFrom } from './shape-distance.js'
+import type { Carrier } from './soft-passes.js'
 
 export type Vec3 = readonly [number, number, number]
 /** A turn, as a quaternion: x, y, z, w. */
@@ -249,6 +251,8 @@ export class Body {
   private materialRow = 0
   /** Where the world it is in keeps a hull: the texel it starts at in the texture of hulls. */
   private hullStart: ((shape: Hull | Compound) => number) | undefined
+  /** The mass of what it holds of soft bodies, in kg: in the row it counts as its own. */
+  private held = 0
   private readonly options: BodyOptions
 
   /**
@@ -284,6 +288,37 @@ export class Body {
    */
   hullsOf(start: (shape: Hull | Compound) => number): void {
     this.hullStart = start
+  }
+
+  /**
+   * What the soft bodies it holds a part of have to know of it when the world starts (decision 135).
+   *
+   * @internal
+   */
+  carrier(): Carrier {
+    const [x, y, z, w] = this.row.subarray(TURN, TURN + 4)
+    const [px, py, pz] = this.row.subarray(POSITION, POSITION + 3)
+    const [hx, hy, hz] = this.row.subarray(HALF, HALF + 3)
+    const mass = this.row[MASS] > 0 ? this.row[MASS] - this.held : 0
+    return {
+      index: this.slot,
+      position: [px, py, pz],
+      turn: [x, y, z, w],
+      mass,
+      half: [hx, hy, hz],
+      far: (point) => farFrom(this.options.shape, point),
+    }
+  }
+
+  /**
+   * Adds the mass of a part of a soft body to its own: it holds it. For `World`.
+   *
+   * @internal
+   */
+  holds(kg: number): void {
+    if (this.type !== 'dynamic') return
+    this.held += kg
+    this.changed = true
   }
 
   /** The number of its shape as the row holds it: for a hull, with where the hull starts. */
@@ -324,6 +359,7 @@ export class Body {
     this.reshaped = false
     this.changed = true
     writeBody(row, { ...this.options, position: this.at })
+    if (row[MASS] > 0) row[MASS] += this.held
     row[ROW] = this.materialRow
     row[SHAPE] = this.shapeCode()
   }
@@ -336,6 +372,7 @@ export class Body {
    */
   leave(): void {
     this.slot = -1
+    this.held = 0
     this.row = new Float32Array(BODY_FLOATS)
     this.target = undefined
     this.moving = false
@@ -437,7 +474,7 @@ export class Body {
       return
     }
     // In a world, and moved by it: only what the shape decides is written.
-    this.row[MASS] = mass
+    this.row[MASS] = mass + this.held
     this.row.set(half, HALF)
     this.row[SHAPE] = code
     this.row[SHAPE] = this.shapeCode() // for a hull, with where it starts
@@ -457,6 +494,7 @@ export class Body {
     if (this.changed) {
       this.reshaped = false // the whole row says the shape too
       writeBody(this.row, { ...this.options, position: this.at })
+      if (this.row[MASS] > 0) this.row[MASS] += this.held
       this.row[ROW] = this.materialRow
       this.row[SHAPE] = this.shapeCode()
       this.changed = false

@@ -38,7 +38,7 @@ export interface PlacedPart {
 type V = [number, number, number]
 type Q = [number, number, number, number]
 
-const rotate = (q: Quat, v: Vec3): V => {
+export const rotate = (q: Quat, v: Vec3): V => {
   const [x, y, z, w] = q
   const cx = y * v[2] - z * v[1]
   const cy = z * v[0] - x * v[2]

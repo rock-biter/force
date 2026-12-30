@@ -15,6 +15,7 @@
 @group(0) @binding(5) var<storage, read> softs: array<Soft>;
 @group(0) @binding(6) var<storage, read> origins: array<vec4f>; // where the substep began
 @group(0) @binding(7) var<storage, read_write> sums: array<i32>;
+@group(0) @binding(8) var<storage, read> drifts: array<Drift>;
 
 @compute @workgroup_size(64)
 fn main(@builtin(global_invocation_id) id: vec3u) {
@@ -29,10 +30,14 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
     return;
   }
   var v = (p.xyz - x.xyz) / params.h;
-  let most = params.speed * softs[u32(rests[i].w)].side / params.whole;
-  let speed = length(v);
+  // a body held by a rigid one goes as fast as that takes it, and so much faster or slower
+  let body = u32(rests[i].w);
+  let drift = drifts[body];
+  let carried = drift.velocity + cross(drift.spin, p.xyz - drift.center.xyz);
+  let most = params.speed * softs[body].side / params.whole;
+  let speed = distance(v, carried);
   if (speed > most) {
-    v *= most / speed;
+    v = carried + (v - carried) * (most / speed);
   }
   velocities[i] = vec4f(v, 0.0);
   start[i] = vec4f(p.xyz, x.w);
@@ -62,13 +67,20 @@ fn last(@builtin(global_invocation_id) id: vec3u) {
     return;
   }
   let was = origins[i];
-  let row = u32(softs[u32(rests[i].w)].row);
+  let soft = softs[u32(rests[i].w)];
+  let row = u32(soft.row);
   let least = params.stills[row / 4u][row % 4u]
     * length(gravityAt(was.xyz)) * params.whole * params.whole;
-  if (distance(start[i].xyz, was.xyz) < least) {
+  // not where a part of it is held: such a body hangs from it, and does not lie on anything
+  if (soft.held == 0u && distance(start[i].xyz, was.xyz) < least) {
     start[i] = was;
     velocities[i] = vec4f(0.0);
     return;
   }
-  velocities[i] /= 1.0 + params.drag * params.whole;
+  // w: how fast it went over the whole substep, for a body with a part held; the others are stopped
+  // above, and have no need of it: see `ahead` in soft-predict.wgsl
+  velocities[i] = vec4f(
+    velocities[i].xyz / (1.0 + params.drag * params.whole),
+    select(1e9, distance(start[i].xyz, was.xyz) / params.whole, soft.held != 0u),
+  );
 }

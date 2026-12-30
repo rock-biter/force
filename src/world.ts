@@ -326,6 +326,8 @@ export class World {
   /** Those bodies, in the order the passes have them. */
   private caged: SoftBody[] = []
   private softSteps = 3
+  /** The rigid bodies that hold a part of a soft one. */
+  private carriers = new Set<Body>()
   /** Where the hand on a cloth is at each substep of a run, for grab.wgsl (decision 093). */
   private handPath: GPUBuffer | undefined
   /** The hand that holds a cloth, a rope or a soft body now, if any. */
@@ -565,6 +567,9 @@ export class World {
         continue
       }
       if (thing instanceof Body) {
+        if (this.carriers.has(thing)) {
+          throw new Error('a rigid body that holds a soft one stays in a world that runs')
+        }
         this.table.remove(thing)
         continue
       }
@@ -905,7 +910,13 @@ export class World {
       this.applyParticles()
     }
     if (caged.length > 0) {
-      const key = `${hills !== undefined}:${mesh !== undefined}:${hulled}:${this.compounded}:${walls.length}`
+      // what the rigid bodies hold of the soft ones: its mass goes with theirs (decision 135)
+      const holders = caged.map((body) => body.holders())
+      const carries = holders.some((list) => list.length > 0)
+      if (holders.flat().some(({ by }) => !this.added.includes(by))) {
+        throw new Error('a rigid body that holds a soft one is added to its world too, before init')
+      }
+      const key = `${hills !== undefined}:${mesh !== undefined}:${hulled}:${this.compounded}:${walls.length}:${carries}`
       if (!this.softKit || this.softKitKey !== key) {
         this.softKit = await makeSoftPipelines(device, {
           hills: hills !== undefined,
@@ -913,6 +924,7 @@ export class World {
           hulls: hulled,
           compounds: this.compounded,
           walls: walls.length,
+          carries,
         })
         this.softKitKey = key
         still()
@@ -921,8 +933,16 @@ export class World {
         size: HAND_ROOM * 16,
         usage: GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST,
       })
+      this.carriers = new Set(holders.flat().map(({ by }) => by))
+      const those = new Map([...this.carriers].map((body) => [body, body.carrier()]))
+      const carrier = (body: Body) => those.get(body) as ReturnType<Body['carrier']>
+      for (const { by, mass } of holders.flat()) by.holds(mass)
       const softPasses = makeSoftPasses(device, this.softKit, {
-        bodies: caged.map((body) => ({ ...body.placed(), row: this.rowOf(body.material) })),
+        bodies: caged.map((body, k) => ({
+          ...body.placed(),
+          carried: holders[k].map(({ by, nodes }) => ({ by: carrier(by), nodes })),
+          row: this.rowOf(body.material),
+        })),
         crates: bodyPasses,
         materials: bodyPasses.materials,
         grains: this.particlePasses?.grains,
@@ -969,6 +989,7 @@ export class World {
     this.particlePasses = undefined
     this.softPasses?.destroy()
     this.softPasses = undefined
+    this.carriers.clear()
     this.added = []
     this.ties = []
     this.walls = []

@@ -320,6 +320,14 @@ fn outOfPiece(body: Body, part: u32, local: vec3f) -> vec4f {
   return outOfPart(body.shape, body.half, local);
 }
 
+/**
+ * The rigid body that holds a point of a soft one (`pin`), which the point does not meet: it is in
+ * that body, or beside it, by intent. soft-pipelines.ts writes how it is read, for the soft bodies.
+ */
+fn holderOf(i: u32) -> u32 {
+  return 0xffffffffu;
+}
+
 // First each particle tells the bodies it touches that it does: one more for each.
 @compute @workgroup_size(64)
 fn count(@builtin(global_invocation_id) id: vec3u) {
@@ -337,6 +345,9 @@ fn count(@builtin(global_invocation_id) id: vec3u) {
   let held = min(cover[cell], COVER_PLACES);
   for (var k = 0u; k < held; k++) {
     let j = cover[cell + 1 + k];
+    if (SOFT && j == holderOf(i)) {
+      continue;
+    }
     let local = rotate(conjugate(bodies[j].turn), p.xyz - bodies[j].position);
     let half = bodies[j].half;
     // how far from the body: from the nearest point of a box, or from a ball's or a capsule's
@@ -384,6 +395,9 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
   if (grains.material < 0) {
     let w = properties[i].w;
     material = min(u32(select(w, -w - 1.0, w < 0.0)), MATERIALS - 1u);
+    if (SOFT) {
+      material = u32(w) % MATERIALS;
+    }
   }
   if (SOFT) {
     forgetNear(i);
@@ -395,6 +409,9 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
   let held = min(cover[cell], COVER_PLACES);
   for (var k = 0u; k < held; k++) {
     let j = cover[cell + 1 + k];
+    if (SOFT && j == holderOf(i)) {
+      continue;
+    }
     let body = bodies[j];
     // A body made of several parts is met part by part: a particle in the corner of a cup is
     // pushed out of its bottom and of its side in the same substep (decision 129).
@@ -485,10 +502,11 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
       }
       let normal = rotate(body.turn, out);
       let arm = rotate(body.turn, nearest);
-      // The body's lightness at that point, along that push: none if it never moves, or sleeps.
+      // The body's lightness at that point, along that push: none if it never moves, or sleeps. For a
+      // soft body it is as light asleep as awake: see `weigh` in soft-probes.wgsl.
       var lightness = 0.0;
       let lever = cross(arm, normal);
-      if (body.mass > 0 && body.asleep == 0) {
+      if (body.mass > 0 && (SOFT || body.asleep == 0)) {
         let moments = momentsOf(body);
         let turned = rotate(body.turn, rotate(conjugate(body.turn), lever) / moments);
         let copies = f32(max(atomicLoad(&pushes[j * 8 + 7]), 1));

@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import { Body } from '../src/bodies.js'
 import { type Cage, CUBE_TETS, cageOf, carriedBy, farOf, sideFor } from '../src/cage.js'
+import { Compound } from '../src/compound.js'
+import { Hull } from '../src/hull.js'
+import { farFrom } from '../src/shape-distance.js'
 import { SoftBody } from '../src/soft-body.js'
-import { halfOf, packFields } from '../src/soft-passes.js'
+import { halfOf, packFields, yieldOf } from '../src/soft-passes.js'
 import { World } from '../src/world.js'
 
 /** A box of triangles around the origin, as a three.js `BoxGeometry` gives it: no index. */
@@ -275,6 +279,40 @@ describe('a soft body given as a shape', () => {
     expect(() => net.pin(() => true)).toThrow(RangeError)
   })
 
+  it('is held by a rigid body, each node by one thing', () => {
+    const soft = new SoftBody({ shape: { box: [0.2, 0.6, 0.2] }, cell: 0.1, mass: 7 })
+    const [low, high] = [0, 1].map(() => new Body({ shape: { ball: 0.2 }, mass: 3 }))
+    expect(soft.pin((_x, y) => y < -0.29, low)).toBe(soft)
+    soft.pin((_x, y) => y > 0.29, high)
+    const { cage, held } = soft.placed()
+    expect(held.size).toBe(0)
+    const holders = soft.holders()
+    expect(holders.map(({ by }) => by)).toEqual([low, high])
+    expect(holders.map(({ nodes }) => nodes.size)).toEqual([9, 9])
+    // how heavy what each holds is
+    const kg = [...holders[0].nodes].reduce((sum, k) => sum + 7 * cage.shares[k], 0)
+    expect(holders[0].mass).toBeCloseTo(kg)
+    // the last that was said counts: the lowest nodes go to the other body, then to the world
+    soft.pin((_x, y) => y < -0.29, high)
+    expect(soft.holders().map(({ by, nodes }) => [by === high, nodes.size])).toEqual([[true, 18]])
+    soft.pin(() => true)
+    expect(soft.holders()).toHaveLength(0)
+    expect(soft.placed().held.size).toBe(cage.shares.length)
+    expect(() => soft.pin(() => true, {} as Body)).toThrow(TypeError)
+  })
+
+  it('knows how far a body gives way to what it holds', () => {
+    const half = [0.5, 0.5, 0.5] as const
+    // the ball it holds is at its center: it only moves, by the two masses
+    expect(yieldOf({ mass: 10, half }, [], [[0, 0, 0, 40]])).toBeCloseTo(4)
+    // what goes with it makes it heavier
+    expect(yieldOf({ mass: 10, half }, [[0, 0, 0, 10]], [[0, 0, 0, 40]])).toBeCloseTo(2)
+    // far from the center it turns too
+    expect(yieldOf({ mass: 10, half }, [], [[0, 2, 0, 40]])).toBeGreaterThan(20)
+    // and one that nothing moves does not give way
+    expect(yieldOf({ mass: 0, half }, [], [[0, 2, 0, 40]])).toBe(0)
+  })
+
   it('refuses what cannot be', () => {
     expect(() => new SoftBody({})).toThrow(RangeError)
     expect(() => new SoftBody({ shape: { ball: 0 } })).toThrow(RangeError)
@@ -291,5 +329,31 @@ describe('a soft body given as a shape', () => {
     expect(() => new SoftBody({ shape: { surface: { positions: flat } } })).toThrow(RangeError)
     expect(() => new World().set({ softSteps: 0 })).toThrow(RangeError)
     expect(() => new World().set({ softSteps: 17 })).toThrow(RangeError)
+  })
+})
+
+describe('how far a point is from a shape', () => {
+  it('is below 0 inside, for each shape', () => {
+    expect(farFrom({ box: [2, 4, 6] }, [0, 0, 0])).toBeCloseTo(-1)
+    expect(farFrom({ box: [2, 4, 6] }, [4, 6, 0])).toBeCloseTo(5)
+    expect(farFrom({ ball: 0.5 }, [0, 0, 2])).toBeCloseTo(1.5)
+    expect(farFrom({ capsule: [0.2, 1] }, [0, 0.4, 0])).toBeCloseTo(-0.2)
+    expect(farFrom({ capsule: [0.2, 1] }, [0, 1.7, 0])).toBeCloseTo(1)
+    const cube = [0, 1, 2, 3, 4, 5, 6, 7].map(
+      (k) => [k & 1 ? 1 : -1, k & 2 ? 1 : -1, k & 4 ? 1 : -1] as const,
+    )
+    const hull = new Hull(cube)
+    expect(farFrom({ hull }, [0, 0, 0])).toBeCloseTo(-1)
+    expect(farFrom({ hull }, [3, 0, 0])).toBeCloseTo(2)
+    // two balls on a turned bar: the nearest part counts, as it is turned
+    const quarter = Math.SQRT1_2
+    const compound = new Compound([
+      { shape: { box: [2, 0.2, 0.2] }, position: [0, 0, 0], turn: [0, 0, quarter, quarter] },
+      { shape: { ball: 0.3 }, position: [0, 1, 0] },
+      { shape: { ball: 0.3 }, position: [0, -1, 0] },
+    ])
+    expect(farFrom({ compound }, [0, 0.5, 0])).toBeCloseTo(-0.1)
+    expect(farFrom({ compound }, [1, 0, 0])).toBeCloseTo(0.9)
+    expect(farFrom({ compound }, [0, 1.8, 0])).toBeCloseTo(0.5)
   })
 })

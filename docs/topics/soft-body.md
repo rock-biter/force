@@ -92,7 +92,18 @@ A contact is found once in a substep and pushed in every small step. It is looke
 
 ## Held by something that moves
 
-Not yet: what `pin` holds stays where it starts. A cheek on a head, an ear, a load on a truck must follow a body that moves. A source for that day is [NatuPy](https://github.com/mino-minomushi/NatuPy), soft tissue on the chest of an avatar *(its docs and most of its paper read, not run)*. It is no simulation: a formula of five moving numbers, fitted to a finite element one and compared with that only, for one form of body, and nothing can touch it. Two things in it are for us:
+An antenna on a car, a load that hangs from a jelly: `pin` takes a rigid body too ([decision 135](../decisions/135-a-rigid-body-can-hold-a-soft-one.md)). In every small step (`soft-carry.wgsl`):
+
+1. The held nodes are put on the body, where it is by then.
+2. The material and the contacts pull at them, as at any other node. To the solver each is up to 8 times heavier than it is, since it cannot give way alone: that says how the pull is shared, and adds no weight.
+3. How far each was pulled, times the mass it was taken for, is a push on the body. The body and its nodes are one stiff thing: the pushes, and how far from the center each acts, give one move and one turn.
+4. The nodes are put back on it, and the body keeps the speed.
+
+The mass of the held nodes counts as the body's, at its center, so a body does not tip under what it holds off its center, only under what hangs from that. `firmness` pulls the free nodes only, and the opposite of all it did goes to the holder. What stands in the holder at the start, or within a cell of it, does not meet it: the contact would push out what the hold puts back, at every step.
+
+The check is the momentum of the two together, with no gravity, which should not change: 77.1 kg·m/s, and 74.9 after 16 s, for 45 kg of jelly on a crate of 100. The 3% is not explained.
+
+One more source is [NatuPy](https://github.com/mino-minomushi/NatuPy), soft tissue on the chest of an avatar *(its docs and most of its paper read, not run)*. It is no simulation: a formula of five moving numbers, fitted to a finite element one and compared with that only, for one form of body, and nothing can touch it. Two things in it are for us, not built:
 
 - **It measures from where the tissue already hangs.** A model is most often drawn with gravity in it *(our guess)*: held and let go, it would sag a second time.
 - **A skin that pulls only when it is taut,** softer first and stiffer after, so that the inside can be soft and not stretch too far.

@@ -128,7 +128,8 @@ can be added again. Before `init`, it takes back what was added or prepared, and
 cloth or soft body taken back.
 
 Throws `Error` for a wall ([decision 086](../decisions/086-walls-stay-where-they-are.md)), a thing
-not in the world, and, after `init`, a rope, a cloth or a soft body.
+not in the world, and, after `init`, a rope, a cloth or a soft body, or a rigid body that
+[holds a soft one](./api-soft-body.md#holding-it-by-a-rigid-body).
 
 ### tie
 

@@ -746,6 +746,8 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
     slots: SETS,
     /** The bodies, a row each: see the struct Body in bodies.wgsl. A renderer draws from it. */
     buffer: crates,
+    /** Where each was when the substep began: see the struct Start there. */
+    starts,
     /** Writes rows of bodies, as `Bodies` makes them, from the row `first` on. */
     write(rows: Float32Array, first = 0) {
       device.queue.writeBuffer(crates, first * BODY_FLOATS * 4, rows)

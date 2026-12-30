@@ -55,8 +55,22 @@ struct Soft {
   firm: f32,       // how much of the way to where the whole body would have it a node goes
   first: u32,      // the first of its nodes
   count: u32,      // and how many
-  spare0: u32,
+  held: u32,       // 1 if a part of it is held (`pin`), by the world or by a rigid body
   spare1: u32,
+}
+
+/** How the rigid body that holds a soft one goes in this substep: all 0 where none does. */
+struct Drift {
+  velocity: vec3f, // m/s
+  spare0: f32,
+  spin: vec3f,     // radians a second
+  spare1: f32,
+  center: vec4f,
+}
+
+/** Whether a rigid body holds a node: its body, in `rests`, is then a half more than its number. */
+fn carriedNode(body: f32) -> bool {
+  return fract(body) > 0.25;
 }
 
 /** A cube of a lattice. */
@@ -65,7 +79,9 @@ struct Cube {
   place: u32,             // where it is in the lattice: 10 bits for each of x, y and z
   body: u32,
   fill: f32,              // how much of it is full, 0 to 1
-  outer: u32,             // 1 if it is near the surface: only those are looked for
+  // its lowest bit: 1 if it is near the surface, and only those are looked for. The others: the
+  // rigid body that holds one of its corners (`pin`), plus 1; 0 for none
+  outer: u32,
   low: vec4f,             // the box around it as the substep begins; w: how far its corners go
   high: vec4f,
 }
@@ -89,6 +105,22 @@ struct Contact {
   spare: f32,
 }
 const NEAR = 0.1; // cubes: how far apart two things still are when they are found near
+
+/** A rigid body, as in bodies.wgsl. */
+struct Body {
+  position: vec3f,
+  mass: f32, // in kg, with what it holds of the soft ones
+  turn: vec4f,
+  velocity: vec3f,
+  fall: f32,
+  spin: vec3f,
+  moved: f32,
+  half: vec3f,
+  asleep: f32,
+  shape: f32,
+  row: f32,
+  free: vec2f,
+}
 
 /** Where a point of a surface meets a rigid body, for the length of a substep. */
 struct Rigid {
