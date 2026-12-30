@@ -502,7 +502,7 @@ fn findGround(i: u32) {
       normals[t] = old.normal;
     }
   }
-  if (isRound(body.shape) && body.kinematic == 0) {
+  if (isRound(body.shape) && body.mass > 0) {
     let radius = body.half.x;
     let core = coreOf(i);
     let axis = rotate(body.turn, UP);
@@ -573,7 +573,7 @@ fn findGround(i: u32) {
       }
     }
   }
-  if (!isRound(body.shape) && body.kinematic == 0) {
+  if (!isRound(body.shape) && body.mass > 0) {
     let axes = axesOf(body.turn);
     let reach = MARGIN + length(body.velocity) * params.step;
     // Its corners, each a sphere of no radius: within `reach` of the ground, or under it. As for

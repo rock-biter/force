@@ -2,6 +2,9 @@
 // only moved and turned. One thread for each body finds how it moved and turned, from all its
 // nodes; then each node goes a part of the way. It reaches from one end of the body to the other
 // in one pass, where the material hands a push on from cube to cube.
+//
+// The nodes that are held (`pin`) have no mass to weigh them by. Together they count HELD times the
+// rest of the body: what is held says where the whole body is, and what is free follows it.
 
 struct Whole {
   turn: vec4f,
@@ -13,6 +16,8 @@ struct Whole {
 @group(0) @binding(2) var<storage, read> rests: array<vec4f>; // w: its body
 @group(0) @binding(3) var<storage, read_write> nodes: array<vec4f>;
 @group(0) @binding(4) var<storage, read_write> wholes: array<Whole>;
+
+const HELD = 100.0;
 
 @compute @workgroup_size(16)
 fn find(@builtin(global_invocation_id) id: vec3u) {
@@ -28,9 +33,15 @@ fn find(@builtin(global_invocation_id) id: vec3u) {
   var mass = 0.0;
   var now = vec3f(0.0);
   var was = vec3f(0.0);
+  var held = 0.0;
   for (var k = soft.first; k < soft.first + soft.count; k++) {
-    let m = select(0.0, 1.0 / nodes[k].w, nodes[k].w > 0.0);
-    mass += m;
+    mass += select(0.0, 1.0 / nodes[k].w, nodes[k].w > 0.0);
+    held += select(1.0, 0.0, nodes[k].w > 0.0);
+  }
+  let heavy = HELD * mass / max(held, 1.0); // a node that is held
+  mass += heavy * held;
+  for (var k = soft.first; k < soft.first + soft.count; k++) {
+    let m = select(heavy, 1.0 / nodes[k].w, nodes[k].w > 0.0);
     now += (nodes[k].xyz - base) * m;
     was += (rests[k].xyz - rest0) * m;
   }
@@ -40,7 +51,7 @@ fn find(@builtin(global_invocation_id) id: vec3u) {
   var a1 = vec3f(0.0);
   var a2 = vec3f(0.0);
   for (var k = soft.first; k < soft.first + soft.count; k++) {
-    let m = select(0.0, 1.0 / nodes[k].w, nodes[k].w > 0.0);
+    let m = select(heavy, 1.0 / nodes[k].w, nodes[k].w > 0.0);
     let p = (nodes[k].xyz - base - now) * m;
     let r = rests[k].xyz - rest0 - was;
     a0 += p * r.x;

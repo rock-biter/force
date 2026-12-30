@@ -35,6 +35,8 @@ export interface PlacedCage extends SoftValues {
   mass: number
   velocity: Vec3
   spin: Vec3
+  /** The nodes that stay where they start. */
+  held: ReadonlySet<number>
   /** The row of its material in the table of pairs. */
   row: number
 }
@@ -233,7 +235,7 @@ export function makeSoftPasses(
   }
   let first = 0
   let pointFirst = 0
-  bodies.forEach(({ cage, position, turn, mass, velocity, spin, row }, body) => {
+  bodies.forEach(({ cage, position, turn, mass, velocity, spin, held, row }, body) => {
     const count = cage.shares.length
     places.push({ first, count })
     for (let k = 0; k < count; k++) {
@@ -241,13 +243,17 @@ export function makeSoftPasses(
       const arm = turned(turn, [rest[0], rest[1], rest[2]])
       const at = (first + k) * 4
       startData.set([position[0] + arm[0], position[1] + arm[1], position[2] + arm[2]], at)
-      startData[at + 3] = 1 / (mass * cage.shares[k])
+      // a node that is held: 1 / mass is 0, and it has no speed
+      const still = held.has(k)
+      startData[at + 3] = still ? 0 : 1 / (mass * cage.shares[k])
       speedData.set(
-        [
-          velocity[0] + spin[1] * arm[2] - spin[2] * arm[1],
-          velocity[1] + spin[2] * arm[0] - spin[0] * arm[2],
-          velocity[2] + spin[0] * arm[1] - spin[1] * arm[0],
-        ],
+        still
+          ? [0, 0, 0]
+          : [
+              velocity[0] + spin[1] * arm[2] - spin[2] * arm[1],
+              velocity[1] + spin[2] * arm[0] - spin[0] * arm[2],
+              velocity[2] + spin[0] * arm[1] - spin[1] * arm[0],
+            ],
         at,
       )
       restData.set([rest[0], rest[1], rest[2], body], at)

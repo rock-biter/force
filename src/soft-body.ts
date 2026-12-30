@@ -115,7 +115,7 @@ export class SoftBody {
   readonly shape: SoftShape | undefined
   /** How wide the cubes of its lattice are, in meters; 0 for a body of particles. */
   readonly cell: number
-  private readonly placing?: Omit<PlacedCage, 'cage' | 'mass' | 'row'> & {
+  private readonly placing?: Omit<PlacedCage, 'cage' | 'mass' | 'held' | 'row'> & {
     mass?: number
     density: number
   }
@@ -263,11 +263,39 @@ export class SoftBody {
     return this
   }
 
-  /** Holds particles where they start, as if their mass had no end. */
-  pin(...particles: number[]): this {
-    if (this.shape) throw new Error('a soft body given as a shape has no particle to pin')
-    for (const k of particles) {
-      if (!(Number.isInteger(k) && k >= 0 && k < this.count)) {
+  /**
+   * Holds a part of the body where it starts, as if its mass had no end: the foot of a mushroom, the
+   * end of a branch. For a body of particles, by their numbers. For one with a `shape`, by a
+   * function that is asked, for each node of its lattice, whether it is held: `x`, `y` and `z` are
+   * in meters, as the shape is given: around the origin, not moved and not turned. The nodes are a
+   * `cell` apart, the outermost up to a cell outside the shape.
+   *
+   * @throws {RangeError} If there is no such particle, or no node where the function says.
+   */
+  pin(...particles: number[]): this
+  pin(held: (x: number, y: number, z: number) => boolean): this
+  pin(...what: number[] | [(x: number, y: number, z: number) => boolean]): this {
+    const [held] = what
+    if (this.shape) {
+      if (typeof held !== 'function') {
+        throw new TypeError('a soft body given as a shape is held by a function of x, y and z')
+      }
+      const { nodes } = this.lattice()
+      let found = false
+      for (let k = 0; k < nodes.length / 3; k++) {
+        if (!held(nodes[k * 3], nodes[k * 3 + 1], nodes[k * 3 + 2])) continue
+        this.held.add(k)
+        found = true
+      }
+      if (!found) {
+        throw new RangeError(
+          `no node of the soft body is where it is to be held: they are ${this.cell} m apart`,
+        )
+      }
+      return this
+    }
+    for (const k of what) {
+      if (typeof k !== 'number' || !(Number.isInteger(k) && k >= 0 && k < this.count)) {
         throw new RangeError(`no particle ${k} in a soft body of ${this.count}`)
       }
       this.held.add(k)
@@ -284,7 +312,7 @@ export class SoftBody {
     const cage = this.lattice()
     if (!this.placing) throw new Error('only a soft body given as a shape is placed')
     const { mass, density, ...rest } = this.placing
-    return { ...rest, cage, mass: mass ?? density * cage.volume }
+    return { ...rest, cage, mass: mass ?? density * cage.volume, held: this.held }
   }
 
   /**

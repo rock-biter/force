@@ -95,7 +95,7 @@ A held particle stays where it starts, as if it had no end of mass: the nail a c
 | --- | --- |
 | `Rope` | `pin(...k)`, `pinStart()`, `pinEnd()` |
 | `Cloth` | `pin(column, row)`, `pinRow(row)`, `pinColumn(column)`, `pinCorners(size = 1)` |
-| `SoftBody` | `pin(...k)`, or a 1 / mass of 0 in `positions`; one given as a `shape` cannot be held yet |
+| `SoftBody` | `pin(...k)`, or a 1 / mass of 0 in `positions`; one given as a `shape`, after 0.23.1, [`pin((x, y, z) => …)`](./api-soft-body.md#holding-a-part-of-it) |
 
 They chain, and are called before `init`. A held particle cannot be let go, or moved, once the
 world runs.

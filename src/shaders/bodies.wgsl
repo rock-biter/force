@@ -636,6 +636,11 @@ fn reachOf(i: u32, j: u32) -> f32 {
 
 /** Whether the bodies i and j are near enough to touch within this step. */
 fn near(i: u32, j: u32) -> bool {
+  // Two that nothing moves have nothing to say to each other. Their contacts would take places in
+  // the list, and with many of them side by side the bodies that do fall would find none left.
+  if (bodies[i].mass == 0 && bodies[j].mass == 0) {
+    return false;
+  }
   // First each as a ball around its corners, which costs little and rules out most; then the
   // boxes themselves, so that a body's few places for neighbours go to those that may touch it.
   let reach = reachOf(i, j);
@@ -1568,8 +1573,9 @@ fn find(@builtin(global_invocation_id) id: vec3u) {
     let plane = params.planes[w];
     let normal = plane.xyz;
     let reach = MARGIN + max(-dot(bodies[i].velocity, normal), 0) * params.step;
-    // A world has only so many walls; and a kinematic body goes through them, as the hand does.
-    let on = w < params.walls && bodies[i].kinematic == 0;
+    // A world has only so many walls; and one with no mass has nothing to do with them: a fixed
+    // body stays where it is, and a kinematic one goes through them, as the hand does.
+    let on = w < params.walls && bodies[i].mass > 0;
     let kept = on && unmoved(block, i, NONE);
     var total = 0u;
     for (var k = 0u; k < 8 * u32(on && !kept && !roundA && !hullA && !compoundA); k++) {

@@ -866,7 +866,9 @@
         "docs/topics/soft-body.md",
         "docs/logbook/197-a-doughnut-through-itself.md",
         "docs/logbook/198-the-surface-it-is-drawn-with.md",
-        "docs/logbook/199-never-out-of-the-far-side.md"
+        "docs/logbook/199-never-out-of-the-far-side.md",
+        "docs/logbook/201-a-foot-in-the-ground.md",
+        "docs/decisions/134-a-soft-body-is-held-by-a-region.md"
       ],
       "code": [
         "src/soft-body.ts",
@@ -10989,7 +10991,7 @@
       },
       "partOf": "cloth",
       "related": ["sewing-pattern", "bend-constraint"],
-      "citedIn": ["docs/logbook/080-from-a-model-to-a-cloth.md"],
+      "citedIn": ["docs/logbook/080-from-a-model-to-a-cloth.md", "docs/topics/soft-body.md"],
       "code": ["docs/topics/mesh-to-cloth.mjs"]
     },
     {
@@ -12226,7 +12228,10 @@
         "mentioned": "2026-12-07"
       },
       "partOf": "pinned-particle",
-      "citedIn": ["docs/logbook/119-ropes-and-cloths-in-other-engines.md"]
+      "citedIn": [
+        "docs/logbook/119-ropes-and-cloths-in-other-engines.md",
+        "docs/topics/soft-body.md"
+      ]
     },
     {
       "id": "constraint-generation",
@@ -14089,6 +14094,42 @@
       "citedIn": ["docs/logbook/198-the-surface-it-is-drawn-with.md"],
       "url": "https://nvidia-omniverse.github.io/PhysX/physx/5.5.1/docs/DeformableVolume.html",
       "claudeRead": "parts"
+    },
+    {
+      "id": "natupy",
+      "kind": "project",
+      "title": "NatuPy",
+      "summary": "Soft tissue on the chest of an adult avatar, in Python: a formula of five moving numbers fitted to a finite element simulation, about 1 ms a frame, with a paper; no contacts, and compared with that simulation only, not with people",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-30"
+      },
+      "about": [
+        "soft-body",
+        "reduced-order-model",
+        "finite-element-method",
+        "particle-attachment",
+        "rest-shape"
+      ],
+      "citedIn": ["docs/topics/soft-body.md"],
+      "url": "https://github.com/mino-minomushi/NatuPy",
+      "authors": "Ru (るー)",
+      "year": 2026,
+      "claudeRead": "parts"
+    },
+    {
+      "id": "reduced-order-model",
+      "kind": "concept",
+      "title": "Reduced-order model",
+      "summary": "In place of a costly simulation, a formula with few moving numbers, fitted to what the simulation gave: fast, and good only near the cases it was fitted to",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-30"
+      },
+      "related": ["finite-element-method", "soft-body"],
+      "citedIn": ["natupy", "docs/topics/soft-body.md"]
     }
   ]
 }

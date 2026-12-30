@@ -104,7 +104,8 @@ not looked into.
 - **Places that run out, with no warning:** 16 bodies in a cell of the grid where particles find
   bodies; 63 bodies in a cell of the bodies' own grid, and 20 neighbours for a body, unless the world is made with more (`neighbours`); 8 points of
   contact for a pair of bodies, and a list of contacts with 16 places for each body on average
-  (`contactsPerBody`). Past these, contacts are lost.
+  (`contactsPerBody`). Past these, contacts are lost. After 0.23.1 bodies that nothing moves, fixed
+  and kinematic, take no place in that list among themselves, nor with the ground and the walls.
 - **Long ropes stretch** with a few passes, as above.
 - **Mass ratios.** α makes heavy particles push through light ones less than they really would
   ([decision 015](../decisions/015-half-and-half-on-positions.md)). Under a crate of 1000 kg, 57 of

@@ -46,7 +46,7 @@ The last does not depend on how large the cubes are. So the lattice can be as co
 
 ## Consequences
 
-- A soft body has no particles: no `tie`, no `spring`, no `pin`, and it is not in `world.particles`. `world.grab` holds it.
+- A soft body has no particles: no `tie`, no `spring`, no `pin` (since [decision 134](./134-a-soft-body-is-held-by-a-region.md) it has one, by a region), and it is not in `world.particles`. `world.grab` holds it.
 - The first launch of a shape from a mesh takes time on the CPU, 30 to 150 ms for the toys of the demo, for its distances.
 - A mesh must be closed. A part thinner than a cell is there, and bends as if it were a cell thick.
 - Between its points a body can be crossed a little: two round toys at rest are 10 to 15 mm into each other with cells of 9 to 14 cm.

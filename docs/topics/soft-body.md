@@ -1,6 +1,6 @@
 # A soft body that holds its shape
 
-*Theory · 10 min read · Updated December 29, 2026 · [Topic map](./README.md)*
+*Theory · 10 min read · Updated December 30, 2026 · [Topic map](./README.md)*
 
 **In short:** a jelly must come back to its shape after anything happens to it, be soft to the finger, still carry its own weight, and be touched where one sees it. FORCE bends it as a coarse *lattice* of cubes, each a piece of a rubber-like *material* with a stiffness in kilopascals, and finds what touches it on the true surface, by undoing the bend ([decision 132](../decisions/132-a-soft-body-is-a-material-on-a-lattice.md)). This page says how, what was measured, what was tried before, and where it stops.
 
@@ -88,7 +88,14 @@ A contact is found once in a substep and pushed in every small step. It is looke
 
 ## Firmness
 
-`firmness` pulls each node toward where it would be if the whole body had only moved and turned. The turn is the rotation nearest to Σ m (**x** − **c**)(**r** − **c₀**)ᵀ, over the nodes now and at rest, found by a step of Newton from the one before (`soft-turn.wgsl`), with the step of Müller, Bender, Chentanez and Macklin (2016) where the matrix does not allow it. It reaches from end to end of a body at once, where the material hands a push on from cube to cube.
+`firmness` pulls each node toward where it would be if the whole body had only moved and turned. The turn is the rotation nearest to Σ m (**x** − **c**)(**r** − **c₀**)ᵀ, over the nodes now and at rest, found by a step of Newton from the one before (`soft-turn.wgsl`), with the step of Müller, Bender, Chentanez and Macklin (2016) where the matrix does not allow it. What is held (`pin`, [decision 134](../decisions/134-a-soft-body-is-held-by-a-region.md)) counts 100 times the rest in both sums, so the held part says where the whole is. It reaches from end to end of a body at once, where the material hands a push on from cube to cube.
+
+## Held by something that moves
+
+Not yet: what `pin` holds stays where it starts. A cheek on a head, an ear, a load on a truck must follow a body that moves. A source for that day is [NatuPy](https://github.com/mino-minomushi/NatuPy), soft tissue on the chest of an avatar *(its docs and most of its paper read, not run)*. It is no simulation: a formula of five moving numbers, fitted to a finite element one and compared with that only, for one form of body, and nothing can touch it. Two things in it are for us:
+
+- **It measures from where the tissue already hangs.** A model is most often drawn with gravity in it *(our guess)*: held and let go, it would sag a second time.
+- **A skin that pulls only when it is taut,** softer first and stiffer after, so that the inside can be soft and not stretch too far.
 
 ## The ways tried, in one table
 

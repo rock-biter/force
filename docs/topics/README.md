@@ -5,8 +5,8 @@
 Everything we have met while building FORCE, concepts and sources, and how far we went with each
 one. Use it to look up a term, to find what to read, or to pick what to explore next.
 
-- **439 concepts:** ● 42 studied · ◐ 246 seen · ○ 151 mentioned
-- **298 sources:** ● 15 studied · ◐ 40 seen · ○ 243 mentioned · read by Claude: 179 parts, 51 in full
+- **440 concepts:** ● 42 studied · ◐ 246 seen · ○ 152 mentioned
+- **299 sources:** ● 15 studied · ◐ 40 seen · ○ 244 mentioned · read by Claude: 180 parts, 51 in full
 
 | | Status | What it means |
 | --- | --- | --- |
@@ -210,6 +210,7 @@ How things move, collide and stay together.
 | ◐ | Projection | Moving a point as little as possible until it obeys a rule again, such as straight out of an obstacle | Collision response | [Advanced Character Physics](https://edelkas.github.io/n/files/bib/jakobsen.pdf) |
 | ◐ | Ragdoll | A character body made of parts and joints that falls by physics instead of by animation | Articulated bodies | [Advanced Character Physics](https://edelkas.github.io/n/files/bib/jakobsen.pdf) |
 | ○ | Raycast | Shooting a line into the world to find what it hits first, for aiming, picking or line of sight |  | [004](../logbook/004-the-detour.md) |
+| ○ | Reduced-order model | In place of a costly simulation, a formula with few moving numbers, fitted to what the simulation gave: fast, and good only near the cases it was fitted to |  | [NatuPy](https://github.com/mino-minomushi/NatuPy) |
 | ○ | Redundant constraints | More rules than needed for the same job, like a table on six legs: many answers are right, and the solver must cope | Constraint | [Iterative Dynamics with Temporal Coherence](https://box2d.org/files/ErinCatto_IterativeDynamics_GDC2005.pdf) |
 | ● | **[Regions of shape matching](soft-body.md)** | Small groups of particles that overlap, each pulled back to its shape as a whole, so that a body bends between them | Shape matching | [194](../logbook/194-four-ways-to-hold-a-jelly.md) |
 | ◐ | Relax pass | One more round over the rules with the position correction switched off, to take back the speed that correction added | Soft Step | [Solver2D](https://box2d.org/posts/2024/02/solver2d/) |
@@ -397,6 +398,7 @@ How things move, collide and stay together.
 | ○ | [Modeling and Solving Constraints](https://box2d.org/files/ErinCatto_ModelingAndSolvingConstraints_GDC2009.pdf)<br>*Erin Catto, 2009* | Talk | Catto's talk of 2009 that Jolt names as the description of its solver | Sequential impulses (PGS), Warm starting | [Jolt Physics, Architecture](https://github.com/jrouwe/JoltPhysics/blob/master/Docs/Architecture.md) |  |
 | ○ | [MuJoCo](https://github.com/google-deepmind/mujoco) | Project | A physics engine for robotics: contacts and articulated systems | Articulated bodies, Contact | [004](../logbook/004-the-detour.md) |  |
 | ○ | [Multi-Resolution Isotropic Strain Limiting](https://doi.org/10.1145/1882261.1866182)<br>*Huamin Wang, James F. O'Brien, Ravi Ramamoorthi, 2010* | Paper | A cap on stretch per triangle, solved from coarse to fine meshes, because passes on the fine mesh alone leave 3% after 512 | Strain limiting | [072](../logbook/072-read-to-the-end.md) | In full |
+| ○ | [NatuPy](https://github.com/mino-minomushi/NatuPy)<br>*Ru (るー), 2026* | Project | Soft tissue on the chest of an adult avatar, in Python: a formula of five moving numbers fitted to a finite element simulation, about 1 ms a frame, with a paper; no contacts, and compared with that simulation only, not with people | Soft body, Reduced-order model, Finite element method (FEM), Particle tied to a body, Rest shape | [soft-body](soft-body.md) | Parts |
 | ○ | [NBS contact detection algorithm for bodies of similar size](https://doi.org/10.1002/(SICI)1097-0207(19980915)43:1%3C131::AID-NME447%3E3.0.CO;2-S)<br>*A. Munjiza, K. R. F. Andrews, 1998* | Paper | A cell method for bodies of about one size, in time and memory that grow with their number | Linked cells, Broad phase | [Data structures and algorithms for contact detection in numerical simulation of discrete particle systems](https://www2.msm.ctw.utwente.nl/sluding/PAPERS/OgarkoWCPT2010.pdf) |  |
 | ○ | [Newton](https://github.com/newton-physics/newton) | Project | A physics engine on Warp: particles and shapes against a mesh by its tree, triangles of one side, and a distance field advised for meshes that meet meshes | Triangle mesh as a shape, Signed distance field | [176](../logbook/176-a-surface-with-no-inside.md) | Parts |
 | ○ | [Nonconvex Rigid Bodies with Stacking](https://doi.org/10.1145/882262.882358)<br>*Eran Guendelman, Robert Bridson, Ronald Fedkiw, 2003* | Paper | Rigid bodies of any shape that stack, with impulses applied one after another | Stacking, Impulse-based dynamics, Rigid body | [Iterative Dynamics with Temporal Coherence](https://box2d.org/files/ErinCatto_IterativeDynamics_GDC2005.pdf) |  |

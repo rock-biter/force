@@ -257,6 +257,24 @@ describe('a soft body given as a shape', () => {
     expect(() => new World().add(net)).toThrow(Error)
   })
 
+  it('is held where a function says', () => {
+    const body = new SoftBody({ shape: { box: [0.2, 0.6, 0.2] }, position: [0, 5, 0], cell: 0.1 })
+    // asked in the coordinates of the shape, not of the world: the lowest nodes, 3 by 3
+    expect(body.pin((_x, y) => y < -0.29)).toBe(body)
+    const { cage, held } = body.placed()
+    expect(held.size).toBe(9)
+    for (const k of held) expect(cage.nodes[k * 3 + 1]).toBeCloseTo(-0.3)
+    // two calls add up
+    body.pin((_x, y) => y > 0.29)
+    expect(body.placed().held.size).toBe(18)
+    // nothing there, and a number, which a body with a shape has no use for
+    expect(() => body.pin((_x, y) => y > 1)).toThrow(RangeError)
+    expect(() => body.pin(0)).toThrow(TypeError)
+    // and a body of particles is held by numbers
+    const net = new SoftBody({ positions: new Float32Array([0, 0, 0, 1]) })
+    expect(() => net.pin(() => true)).toThrow(RangeError)
+  })
+
   it('refuses what cannot be', () => {
     expect(() => new SoftBody({})).toThrow(RangeError)
     expect(() => new SoftBody({ shape: { ball: 0 } })).toThrow(RangeError)
@@ -267,7 +285,6 @@ describe('a soft body given as a shape', () => {
     expect(() => new SoftBody({ shape: { ball: 1 }, damping: 2 })).toThrow(RangeError)
     expect(() => new SoftBody({ shape: { ball: 1 }, mass: -1 })).toThrow(RangeError)
     expect(() => new SoftBody({ shape: { ball: 1 }, density: 0 })).toThrow(RangeError)
-    expect(() => new SoftBody({ shape: { ball: 1 } }).pin(0)).toThrow(Error)
     expect(() => new SoftBody({ shape: { ball: 1 } }).spring(0, 1)).toThrow(Error)
     // a flat surface has no inside
     const flat = [0, 0, 0, 1, 0, 0, 0, 1, 0]

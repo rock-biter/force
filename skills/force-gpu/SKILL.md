@@ -134,7 +134,8 @@ renderer.setAnimationLoop((now) => {
   It is no particles: a world made without `particles` takes it. `cell`, in meters, is how wide the
   cubes that bend it are: a quarter of its thinnest side by default; wider is cheaper and stiffer
   to solve. It is touched on the surface it is drawn with, whatever `cell` is. No springs, no
-  `pin`, no tie. `stiffness` is in kilopascals (30 a jelly, 100 firm, 300 a gel, 2000 a soft
+  tie. After 0.23.1, `pin((x, y, z) => y < -0.25)` holds a part of it still, a foot in the ground: it
+  is asked for each node of the lattice, `cell` apart, as the `shape` is given, before `init`. `stiffness` is in kilopascals (30 a jelly, 100 firm, 300 a gel, 2000 a soft
   rubber; default 100), solved up to a limit, 2600 with a `cell` of 0.1 as dense as water, 4 times
   more with cells twice as wide or `world.set({ softSteps: 6 })` (default 3). `firmness` 0 to 1
   pulls the whole body back to its shape, `volume` 0 to 1 bulges when pressed, `damping` 0 to 1 is

@@ -124,6 +124,27 @@ A rigid body has no limit. What it hits it stays out of, as long as it does not 
 own thickness in a substep: with 2, a crate of 50 cm stayed out of a ball of 100 kPa at 80 m/s, one
 of 20 cm up to about 15, one of 10 cm up to 7. For small things that go fast, use more substeps.
 
+### Holding a part of it
+
+After 0.23.1. A mushroom stands because its foot is in the ground. `pin` takes a function that says
+which part of the body stays where it starts, whatever hits it; the rest bends:
+
+```ts
+// a post of 60 cm on a floor: its lowest 5 cm are held
+const post = new SoftBody({ shape: { box: [0.2, 0.6, 0.2] }, position: [0, 0.3, 0], cell: 0.1 })
+world.add(post.pin((x, y, z) => y < -0.25))
+```
+
+`x`, `y` and `z` are in meters, as the `shape` is given: around the origin, not moved and not
+turned. They are the places of the nodes of the lattice, one `cell` apart, and the outermost are up
+to a cell outside the shape: a part thinner than a `cell` may have no node in it, and then `pin`
+throws. With one layer of nodes held the body bends right from there; with two, the first cubes are
+rigid.
+
+A body can hang from its top, stick out from a wall by one end, or be held everywhere, and then it
+is a fixed thing. With `firmness`, a held body is pulled back to where its held part says it should
+be: it sways less, and stands straight again sooner.
+
 ### Drawing a mesh on it
 
 [Soft toys](../../examples/soft-toys/ "demo")
@@ -154,7 +175,7 @@ three.js in [`examples/kit/soft-view.ts`](../../examples/kit/soft-view.ts).
   than a Mac M1, 4.3 and 2.4. Hundreds of bodies were not tried on a phone.
 - A body that spins loses 3% of its spin a second at 3 radians a second, more if it spins faster.
 - `world.grab` holds one, with no particles in the world too.
-- It takes no `spring`, no `pin` and no tie, it is not in `world.particles`, and `count` is how
+- It takes no `spring` and no tie, it is not in `world.particles`, and `count` is how
   many nodes its lattice has.
 
 ## Constructor
@@ -236,11 +257,19 @@ pair.spring(0, 1, { rest: 0.5, give: 2 })
 
 ```ts
 pin(...particles: number[]): this
+pin(held: (x: number, y: number, z: number) => boolean): this
 ```
 
-Holds these particles where they start, as if their mass had no end. Throws `RangeError` for a
-number that is not a particle of the body. This and `spring` throw `Error` for a body given as a
-`shape`.
+Holds a part of the body where it starts, as if its mass had no end. What is held cannot be let go,
+or moved.
+
+- **A body of particles:** by their numbers. Throws `RangeError` for a number that is not a particle
+  of the body.
+- **One given as a `shape`,** after 0.23.1: by a function that is asked for each node of the lattice,
+  with its place as the shape is given, and says whether it is held. See [holding a part of
+  it](#holding-a-part-of-it). Throws `RangeError` if it holds no node, and `TypeError` for a number.
+
+`spring` throws `Error` for a body given as a `shape`.
 
 ### skin
 
