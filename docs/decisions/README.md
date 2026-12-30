@@ -148,6 +148,7 @@ The choices that shape FORCE, one per page: what we decided, why, what we left o
 | 133 | [The time left over is public, and the renderer draws ahead](./133-the-time-left-over-is-public.md) | Accepted | December 29, 2026 |
 | 134 | [A soft body is held by a region](./134-a-soft-body-is-held-by-a-region.md) | Accepted | December 30, 2026 |
 | 135 | [A rigid body can hold a part of a soft one](./135-a-rigid-body-can-hold-a-soft-one.md) | Accepted | December 30, 2026 |
+| 136 | [One joint with six directions, and ties solved where the finer thing is](./136-one-joint-with-six-directions.md) | Accepted | December 30, 2026 |
 
 ## Rules
 

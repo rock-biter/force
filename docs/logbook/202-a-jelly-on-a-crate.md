@@ -53,7 +53,7 @@ A soft body writes each push it gives in a list that the rigid ones read. But a 
 - What a body holds cannot be let go while the world runs. Ropes and cloths cannot be held by one.
 - What is held weighs at the center of the body, wherever it is held.
 - Two crates in the air, joined by a bridge of jelly, lost a tenth of their momentum in the first second, and no more after. As for the 2 or 3 parts in a hundred above, we do not know why.
-- Measured in Chrome 160 and in Safari 26.3.1, on a Mac M1. Not on a phone.
+- Measured in Chrome 160 and in Safari 26.3.1, on a Mac M1. On an iPhone 16 Pro the user opened the live example, once it was online: it works well. Not timed there.
 
 ## Next step
 

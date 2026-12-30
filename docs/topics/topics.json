@@ -931,7 +931,7 @@
       "id": "joint",
       "kind": "concept",
       "title": "Joint",
-      "summary": "A link that holds two bodies together but lets them move in some ways, like a hinge",
+      "summary": "A link that holds two bodies together but leaves them free to move in some ways, like a hinge: each of six directions is locked, limited, driven or free",
       "area": "physics",
       "status": "seen",
       "since": {
@@ -944,7 +944,10 @@
         "docs/logbook/004-the-detour.md",
         "advanced-character-physics",
         "iterative-dynamics-paper",
-        "docs/logbook/058-how-engines-set-a-spring.md"
+        "docs/logbook/058-how-engines-set-a-spring.md",
+        "docs/logbook/203-six-ways-to-move.md",
+        "docs/topics/joint.md",
+        "docs/decisions/136-one-joint-with-six-directions.md"
       ]
     },
     {
@@ -2084,7 +2087,8 @@
         "docs/logbook/127-ropes-and-a-cloth-on-the-world.md",
         "docs/logbook/129-a-sack-of-ropes.md",
         "docs/logbook/196-a-material-not-a-pull.md",
-        "docs/topics/soft-body.md"
+        "docs/topics/soft-body.md",
+        "docs/topics/joint.md"
       ],
       "code": [
         "examples/turn-sorting/main.ts",
@@ -2431,7 +2435,11 @@
         "seen": "2026-11-17"
       },
       "related": ["joint"],
-      "citedIn": ["docs/logbook/004-the-detour.md", "advanced-character-physics"]
+      "citedIn": [
+        "docs/logbook/004-the-detour.md",
+        "advanced-character-physics",
+        "docs/topics/joint.md"
+      ]
     },
     {
       "id": "atomic-operations",
@@ -2831,7 +2839,7 @@
       "since": {
         "seen": "2026-11-05"
       },
-      "about": ["physics-engine", "simulation-step", "solver"],
+      "about": ["physics-engine", "simulation-step", "solver", "joint"],
       "citedIn": [
         "docs/logbook/001-the-flip-book.md",
         "docs/logbook/004-the-detour.md",
@@ -2840,7 +2848,8 @@
         "docs/logbook/105-a-hand-that-is-a-body.md",
         "docs/logbook/131-the-shapes-of-other-engines.md",
         "docs/topics/collider-shape.md",
-        "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md"
+        "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md",
+        "docs/topics/joint.md"
       ],
       "url": "https://github.com/erincatto/box2d",
       "authors": "Erin Catto"
@@ -2861,9 +2870,14 @@
         "overflow-color",
         "warm-starting",
         "substepping",
-        "gjk"
+        "gjk",
+        "joint"
       ],
-      "citedIn": ["docs/logbook/083-a-die-on-the-table.md"],
+      "citedIn": [
+        "docs/logbook/083-a-die-on-the-table.md",
+        "docs/topics/joint.md",
+        "docs/logbook/203-six-ways-to-move.md"
+      ],
       "url": "https://github.com/erincatto/box3d",
       "authors": "Erin Catto",
       "year": 2026,
@@ -2967,7 +2981,7 @@
       "since": {
         "seen": "2026-11-05"
       },
-      "about": ["physics-engine", "solver", "soft-step"],
+      "about": ["physics-engine", "solver", "soft-step", "joint"],
       "citedIn": [
         "docs/logbook/001-the-flip-book.md",
         "docs/logbook/004-the-detour.md",
@@ -2980,7 +2994,9 @@
         "docs/logbook/194-four-ways-to-hold-a-jelly.md",
         "docs/topics/soft-body.md",
         "docs/logbook/197-a-doughnut-through-itself.md",
-        "docs/logbook/198-the-surface-it-is-drawn-with.md"
+        "docs/logbook/198-the-surface-it-is-drawn-with.md",
+        "docs/topics/joint.md",
+        "docs/logbook/203-six-ways-to-move.md"
       ],
       "url": "https://github.com/dimforge/rapier"
     },
@@ -3341,7 +3357,9 @@
         "docs/logbook/012-the-family-tree.md",
         "docs/logbook/083-a-die-on-the-table.md",
         "docs/logbook/086-who-moves-whom.md",
-        "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md"
+        "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md",
+        "docs/topics/joint-papers-notes.md",
+        "docs/topics/joint.md"
       ],
       "url": "https://diglib.eg.org/items/114b20b0-8543-4c54-bd04-42ee60c71946",
       "authors": "Matthias Müller, Miles Macklin, Nuttapong Chentanez, Stefan Jeschke, Tae-Yong Kim",
@@ -3453,7 +3471,8 @@
         "docs/logbook/060-one-by-one-or-all-at-once.md",
         "docs/logbook/071-the-gate.md",
         "docs/logbook/072-read-to-the-end.md",
-        "docs/logbook/198-the-surface-it-is-drawn-with.md"
+        "docs/logbook/198-the-surface-it-is-drawn-with.md",
+        "docs/topics/joint-papers-notes.md"
       ],
       "url": "https://mmacklin.com/smallsteps.pdf",
       "authors": "Miles Macklin, Kier Storey, Michelle Lu, Pierre Terdiman, Nuttapong Chentanez, Stefan Jeschke, Matthias Müller",
@@ -3885,11 +3904,12 @@
       "since": {
         "mentioned": "2026-11-05"
       },
-      "about": ["physics-engine", "ecs"],
+      "about": ["physics-engine", "ecs", "joint"],
       "related": ["physx", "box2d", "havok"],
       "citedIn": [
         "docs/logbook/004-the-detour.md",
-        "docs/logbook/119-ropes-and-cloths-in-other-engines.md"
+        "docs/logbook/119-ropes-and-cloths-in-other-engines.md",
+        "docs/topics/joint.md"
       ],
       "url": "https://docs.unity.com/en-us/engine/6000.0/manual/physics-section"
     },
@@ -3909,12 +3929,14 @@
         "cloth",
         "fluid",
         "position-based-dynamics",
-        "xpbd"
+        "xpbd",
+        "joint"
       ],
       "citedIn": [
         "docs/logbook/004-the-detour.md",
         "docs/logbook/016-the-same-road.md",
-        "docs/logbook/072-read-to-the-end.md"
+        "docs/logbook/072-read-to-the-end.md",
+        "docs/topics/joint.md"
       ],
       "url": "https://dev.epicgames.com/documentation/unreal-engine/physics-in-unreal-engine"
     },
@@ -3928,13 +3950,14 @@
       "since": {
         "mentioned": "2026-11-05"
       },
-      "about": ["physics-engine"],
+      "about": ["physics-engine", "joint"],
       "citedIn": [
         "docs/logbook/004-the-detour.md",
         "docs/logbook/072-read-to-the-end.md",
         "docs/logbook/119-ropes-and-cloths-in-other-engines.md",
         "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md",
-        "docs/logbook/145-a-ground-with-hills.md"
+        "docs/logbook/145-a-ground-with-hills.md",
+        "docs/topics/joint.md"
       ],
       "url": "https://godotengine.org/"
     },
@@ -3998,7 +4021,8 @@
         "tgs-solver",
         "finite-element-method",
         "graph-coloring",
-        "mass-splitting"
+        "mass-splitting",
+        "joint"
       ],
       "citedIn": [
         "docs/logbook/004-the-detour.md",
@@ -4010,7 +4034,8 @@
         "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md",
         "docs/logbook/194-four-ways-to-hold-a-jelly.md",
         "docs/topics/soft-body.md",
-        "docs/logbook/198-the-surface-it-is-drawn-with.md"
+        "docs/logbook/198-the-surface-it-is-drawn-with.md",
+        "docs/topics/joint.md"
       ],
       "url": "https://developer.nvidia.com/physx-sdk"
     },
@@ -4024,14 +4049,15 @@
       "since": {
         "mentioned": "2026-11-05"
       },
-      "about": ["rigid-body", "collision-detection", "soft-body"],
+      "about": ["rigid-body", "collision-detection", "soft-body", "joint"],
       "citedIn": [
         "docs/logbook/004-the-detour.md",
         "docs/logbook/072-read-to-the-end.md",
         "docs/logbook/119-ropes-and-cloths-in-other-engines.md",
         "docs/logbook/131-the-shapes-of-other-engines.md",
         "docs/topics/collider-shape.md",
-        "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md"
+        "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md",
+        "docs/topics/joint.md"
       ],
       "url": "https://github.com/bulletphysics/bullet3"
     },
@@ -4050,7 +4076,8 @@
         "bounding-volume-hierarchy",
         "sequential-impulses",
         "job-system",
-        "ngs-solver"
+        "ngs-solver",
+        "joint"
       ],
       "citedIn": [
         "docs/logbook/004-the-detour.md",
@@ -4060,7 +4087,8 @@
         "docs/logbook/131-the-shapes-of-other-engines.md",
         "docs/topics/collider-shape.md",
         "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md",
-        "docs/logbook/144-asleep-in-name-only.md"
+        "docs/logbook/144-asleep-in-name-only.md",
+        "docs/topics/joint.md"
       ],
       "url": "https://github.com/jrouwe/JoltPhysics"
     },
@@ -4089,10 +4117,11 @@
       "since": {
         "mentioned": "2026-11-05"
       },
-      "about": ["articulated-body", "contact"],
+      "about": ["articulated-body", "contact", "joint"],
       "citedIn": [
         "docs/logbook/004-the-detour.md",
-        "docs/logbook/119-ropes-and-cloths-in-other-engines.md"
+        "docs/logbook/119-ropes-and-cloths-in-other-engines.md",
+        "docs/topics/joint.md"
       ],
       "url": "https://github.com/google-deepmind/mujoco"
     },
@@ -4111,7 +4140,8 @@
         "docs/logbook/004-the-detour.md",
         "docs/logbook/194-four-ways-to-hold-a-jelly.md",
         "docs/topics/soft-body.md",
-        "docs/logbook/197-a-doughnut-through-itself.md"
+        "docs/logbook/197-a-doughnut-through-itself.md",
+        "docs/topics/joint-uses-notes.md"
       ],
       "url": "https://developer.nvidia.com/flex"
     },
@@ -4167,12 +4197,13 @@
       "since": {
         "mentioned": "2026-11-05"
       },
-      "about": ["physics-engine"],
+      "about": ["physics-engine", "joint"],
       "citedIn": [
         "docs/logbook/004-the-detour.md",
         "docs/logbook/072-read-to-the-end.md",
         "docs/logbook/131-the-shapes-of-other-engines.md",
-        "docs/topics/collider-shape.md"
+        "docs/topics/collider-shape.md",
+        "docs/topics/joint.md"
       ],
       "url": "https://www.havok.com/"
     },
@@ -4204,12 +4235,13 @@
       "since": {
         "mentioned": "2026-11-05"
       },
-      "about": ["rigid-body"],
+      "about": ["rigid-body", "joint"],
       "citedIn": [
         "docs/logbook/004-the-detour.md",
         "docs/logbook/131-the-shapes-of-other-engines.md",
         "docs/topics/collider-shape.md",
-        "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md"
+        "docs/logbook/135-a-bounce-worked-out-from-before-the-hit.md",
+        "docs/topics/joint-uses-notes.md"
       ],
       "url": "https://github.com/pmndrs/cannon-es"
     },
@@ -5907,7 +5939,9 @@
         "docs/logbook/048-big-and-small.md",
         "docs/logbook/055-further-apart.md",
         "docs/logbook/086-who-moves-whom.md",
-        "docs/logbook/202-a-jelly-on-a-crate.md"
+        "docs/logbook/202-a-jelly-on-a-crate.md",
+        "docs/topics/joint.md",
+        "docs/logbook/203-six-ways-to-move.md"
       ]
     },
     {
@@ -5932,7 +5966,8 @@
         "docs/logbook/089-crates-that-hold.md",
         "docs/logbook/091-a-column-on-a-spring.md",
         "docs/logbook/194-four-ways-to-hold-a-jelly.md",
-        "docs/topics/soft-body.md"
+        "docs/topics/soft-body.md",
+        "docs/topics/joint.md"
       ],
       "code": ["docs/topics/avbd-trial.mjs", "src/shaders/bodies.wgsl"]
     },
@@ -5951,7 +5986,8 @@
       "citedIn": [
         "avbd-paper",
         "docs/logbook/084-a-particle-that-jumps-to-balance.md",
-        "docs/logbook/088-crates-on-the-gpu.md"
+        "docs/logbook/088-crates-on-the-gpu.md",
+        "docs/topics/joint.md"
       ]
     },
     {
@@ -5980,7 +6016,11 @@
       },
       "partOf": "vertex-block-descent",
       "related": ["stack-levels"],
-      "citedIn": ["vbd-paper", "docs/logbook/084-a-particle-that-jumps-to-balance.md"]
+      "citedIn": [
+        "vbd-paper",
+        "docs/logbook/084-a-particle-that-jumps-to-balance.md",
+        "docs/logbook/203-six-ways-to-move.md"
+      ]
     },
     {
       "id": "primal-and-dual-solvers",
@@ -6212,12 +6252,17 @@
       "title": "Revolute joint",
       "summary": "A joint that lets two bodies turn around one shared axis, like a door hinge",
       "area": "physics",
-      "status": "mentioned",
+      "status": "seen",
       "since": {
-        "mentioned": "2026-11-17"
+        "mentioned": "2026-11-17",
+        "seen": "2026-12-30"
       },
       "partOf": "joint",
-      "citedIn": ["iterative-dynamics-paper"]
+      "citedIn": [
+        "iterative-dynamics-paper",
+        "docs/logbook/203-six-ways-to-move.md",
+        "docs/topics/joint.md"
+      ]
     },
     {
       "id": "prismatic-joint",
@@ -6225,12 +6270,17 @@
       "title": "Prismatic joint",
       "summary": "A joint that lets two bodies slide along one line, like a drawer",
       "area": "physics",
-      "status": "mentioned",
+      "status": "seen",
       "since": {
-        "mentioned": "2026-11-17"
+        "mentioned": "2026-11-17",
+        "seen": "2026-12-30"
       },
       "partOf": "joint",
-      "citedIn": ["iterative-dynamics-paper"]
+      "citedIn": [
+        "iterative-dynamics-paper",
+        "docs/logbook/203-six-ways-to-move.md",
+        "docs/topics/joint.md"
+      ]
     },
     {
       "id": "joint-motor",
@@ -6238,13 +6288,18 @@
       "title": "Joint motor",
       "summary": "A rule that drives a joint toward a speed, with a largest force it may use",
       "area": "physics",
-      "status": "mentioned",
+      "status": "seen",
       "since": {
-        "mentioned": "2026-11-17"
+        "mentioned": "2026-11-17",
+        "seen": "2026-12-30"
       },
       "partOf": "joint",
       "related": ["constraint-bias"],
-      "citedIn": ["iterative-dynamics-paper"]
+      "citedIn": [
+        "iterative-dynamics-paper",
+        "docs/logbook/203-six-ways-to-move.md",
+        "docs/topics/joint.md"
+      ]
     },
     {
       "id": "gyroscopic-torque",
@@ -6747,13 +6802,18 @@
       "title": "Joint limit",
       "summary": "A rule that stops a joint from bending too far, like a knee that cannot fold backwards",
       "area": "physics",
-      "status": "mentioned",
+      "status": "seen",
       "since": {
-        "mentioned": "2026-11-17"
+        "mentioned": "2026-11-17",
+        "seen": "2026-12-30"
       },
       "partOf": "joint",
       "related": ["inequality-constraint"],
-      "citedIn": ["advanced-character-physics"]
+      "citedIn": [
+        "advanced-character-physics",
+        "docs/logbook/203-six-ways-to-move.md",
+        "docs/topics/joint.md"
+      ]
     },
     {
       "id": "octree",
@@ -6901,7 +6961,7 @@
         "mentioned": "2026-11-17"
       },
       "partOf": "rigid-body",
-      "citedIn": ["advanced-character-physics"]
+      "citedIn": ["advanced-character-physics", "docs/topics/joint.md"]
     },
     {
       "id": "penetration-depth",
@@ -6931,7 +6991,7 @@
         "seen": "2026-11-17"
       },
       "partOf": "articulated-body",
-      "citedIn": ["advanced-character-physics"]
+      "citedIn": ["advanced-character-physics", "docs/topics/joint.md"]
     },
     {
       "id": "capsule",
@@ -7078,19 +7138,23 @@
         "mass-ratio",
         "primal-and-dual-solvers",
         "rigid-body",
-        "warm-starting"
+        "warm-starting",
+        "joint",
+        "geometric-stiffness"
       ],
       "citedIn": [
         "docs/logbook/012-the-family-tree.md",
         "docs/logbook/083-a-die-on-the-table.md",
         "docs/logbook/084-a-particle-that-jumps-to-balance.md",
-        "docs/logbook/085-two-engines-on-webgpu.md"
+        "docs/logbook/085-two-engines-on-webgpu.md",
+        "docs/topics/joint-papers-notes.md",
+        "docs/topics/joint.md"
       ],
       "url": "https://graphics.cs.utah.edu/research/projects/avbd/",
       "file": "library/augmented-vertex-block-descent.pdf",
       "authors": "Chris Giles, Elie Diaz, Cem Yuksel",
       "year": 2025,
-      "claudeRead": "parts"
+      "claudeRead": "full"
     },
     {
       "id": "avbd-demo3d",
@@ -7106,13 +7170,15 @@
         "vertex-block-descent",
         "augmented-lagrangian",
         "warm-starting",
-        "adaptive-initialization"
+        "adaptive-initialization",
+        "joint"
       ],
       "citedIn": [
         "docs/logbook/084-a-particle-that-jumps-to-balance.md",
         "docs/logbook/086-who-moves-whom.md",
         "docs/logbook/088-crates-on-the-gpu.md",
-        "docs/logbook/089-crates-that-hold.md"
+        "docs/logbook/089-crates-that-hold.md",
+        "docs/topics/joint.md"
       ],
       "url": "https://github.com/savant117/avbd-demo3d",
       "authors": "Chris Giles",
@@ -7161,7 +7227,8 @@
         "friction",
         "self-collision",
         "speculative-contact",
-        "continuous-collision-detection"
+        "continuous-collision-detection",
+        "joint"
       ],
       "citedIn": [
         "docs/logbook/084-a-particle-that-jumps-to-balance.md",
@@ -7184,7 +7251,8 @@
         "docs/logbook/144-asleep-in-name-only.md",
         "docs/logbook/176-a-surface-with-no-inside.md",
         "docs/logbook/194-four-ways-to-hold-a-jelly.md",
-        "docs/topics/soft-body.md"
+        "docs/topics/soft-body.md",
+        "docs/topics/joint.md"
       ],
       "url": "https://github.com/sbobyn/three-avbd",
       "claudeRead": "parts"
@@ -7533,10 +7601,11 @@
         "mentioned": "2026-11-17"
       },
       "about": ["soft-constraint", "harmonic-oscillator", "damping-ratio"],
-      "citedIn": ["solver2d-post"],
+      "citedIn": ["solver2d-post", "docs/topics/joint-papers-notes.md"],
       "url": "https://box2d.org/files/ErinCatto_SoftConstraints_GDC2011.pdf",
       "authors": "Erin Catto",
-      "year": 2011
+      "year": 2011,
+      "claudeRead": "parts"
     },
     {
       "id": "bepu-physics",
@@ -7729,7 +7798,8 @@
         "docs/logbook/093-grains-and-crates.md",
         "docs/logbook/097-a-cloth-that-holds-a-crate.md",
         "docs/logbook/198-the-surface-it-is-drawn-with.md",
-        "docs/topics/soft-body.md"
+        "docs/topics/soft-body.md",
+        "docs/topics/joint-uses-notes.md"
       ],
       "code": ["src/shaders/soft/soft-meet.wgsl"]
     },
@@ -8557,9 +8627,10 @@
         "continuous-collision-detection",
         "sleeping",
         "determinism",
-        "fixed-timestep"
+        "fixed-timestep",
+        "joint"
       ],
-      "citedIn": ["docs/logbook/045-a-million-and-one-pass.md"],
+      "citedIn": ["docs/logbook/045-a-million-and-one-pass.md", "docs/topics/joint-uses-notes.md"],
       "url": "https://github.com/isaac-mason/crashcat",
       "authors": "Isaac Mason",
       "year": 2025,
@@ -9355,7 +9426,10 @@
         "flex-header",
         "docs/logbook/071-the-gate.md",
         "docs/logbook/072-read-to-the-end.md",
-        "docs/logbook/073-eight-ways-to-close-a-net.md"
+        "docs/logbook/073-eight-ways-to-close-a-net.md",
+        "docs/topics/joint.md",
+        "docs/logbook/203-six-ways-to-move.md",
+        "docs/decisions/136-one-joint-with-six-directions.md"
       ],
       "partOf": "distance-constraint"
     },
@@ -9404,11 +9478,17 @@
       "title": "Distance joint",
       "summary": "A joint that keeps two points on two rigid bodies at a distance, rigid or with a spring, often with a shortest and a longest length",
       "area": "physics",
-      "status": "mentioned",
+      "status": "seen",
       "since": {
-        "mentioned": "2026-11-25"
+        "mentioned": "2026-11-25",
+        "seen": "2026-12-30"
       },
-      "citedIn": ["docs/logbook/058-how-engines-set-a-spring.md", "box2d-types"],
+      "citedIn": [
+        "docs/logbook/058-how-engines-set-a-spring.md",
+        "box2d-types",
+        "docs/logbook/203-six-ways-to-move.md",
+        "docs/topics/joint.md"
+      ],
       "partOf": "joint",
       "related": ["distance-constraint", "spring"]
     },
@@ -9797,7 +9877,8 @@
         "docs/logbook/097-a-cloth-that-holds-a-crate.md",
         "docs/logbook/100-a-net-in-no-wind.md",
         "docs/logbook/119-ropes-and-cloths-in-other-engines.md",
-        "docs/logbook/129-a-sack-of-ropes.md"
+        "docs/logbook/129-a-sack-of-ropes.md",
+        "docs/topics/joint.md"
       ],
       "partOf": "tether-constraint",
       "code": ["src/shaders/particles/tethers.wgsl"]
@@ -10058,7 +10139,9 @@
         "docs/logbook/071-the-gate.md",
         "docs/topics/self-collision.md",
         "docs/logbook/072-read-to-the-end.md",
-        "docs/logbook/097-a-cloth-that-holds-a-crate.md"
+        "docs/logbook/097-a-cloth-that-holds-a-crate.md",
+        "docs/topics/joint-papers-notes.md",
+        "docs/topics/joint.md"
       ],
       "claudeRead": "full",
       "url": "https://matthias-research.github.io/pages/publications/sca2012cloth.pdf",
@@ -10725,7 +10808,8 @@
       "citedIn": [
         "docs/logbook/079-engines-made-by-one-person.md",
         "jolt-hair",
-        "docs/logbook/119-ropes-and-cloths-in-other-engines.md"
+        "docs/logbook/119-ropes-and-cloths-in-other-engines.md",
+        "docs/topics/joint-papers-notes.md"
       ]
     },
     {
@@ -12242,7 +12326,9 @@
         "docs/logbook/119-ropes-and-cloths-in-other-engines.md",
         "docs/topics/soft-body.md",
         "docs/logbook/202-a-jelly-on-a-crate.md",
-        "docs/decisions/135-a-rigid-body-can-hold-a-soft-one.md"
+        "docs/decisions/135-a-rigid-body-can-hold-a-soft-one.md",
+        "docs/topics/joint.md",
+        "docs/decisions/136-one-joint-with-six-directions.md"
       ],
       "code": ["src/shaders/soft/soft-carry.wgsl", "src/soft-body.ts"]
     },
@@ -13904,9 +13990,15 @@
       "id": "newton-physics",
       "kind": "project",
       "title": "Newton",
-      "summary": "A physics engine on Warp: particles and shapes against a mesh by its tree, triangles of one side, and a distance field advised for meshes that meet meshes",
+      "summary": "A physics engine on Warp by NVIDIA, Google DeepMind and Disney: rigid bodies by a form of AVBD with a fixed stiffness since version 1.9, joints of every kind by one function; particles and shapes against a mesh by its tree",
       "area": "physics",
-      "about": ["triangle-mesh-collider", "signed-distance-field"],
+      "about": [
+        "triangle-mesh-collider",
+        "signed-distance-field",
+        "joint",
+        "augmented-lagrangian",
+        "vertex-block-descent"
+      ],
       "url": "https://github.com/newton-physics/newton",
       "claudeRead": "parts",
       "related": ["warp"],
@@ -13914,7 +14006,12 @@
       "since": {
         "mentioned": "2026-12-18"
       },
-      "citedIn": ["docs/logbook/176-a-surface-with-no-inside.md", "docs/topics/static-mesh.md"]
+      "citedIn": [
+        "docs/logbook/176-a-surface-with-no-inside.md",
+        "docs/topics/static-mesh.md",
+        "docs/topics/joint.md",
+        "docs/logbook/203-six-ways-to-move.md"
+      ]
     },
     {
       "id": "polar-decomposition",
@@ -14143,6 +14240,361 @@
       },
       "related": ["finite-element-method", "soft-body"],
       "citedIn": ["natupy", "docs/topics/soft-body.md"]
+    },
+    {
+      "id": "geometric-stiffness",
+      "kind": "concept",
+      "title": "Geometric stiffness",
+      "summary": "A pull that holds a thing sideways with no spring: when a weight leans, it turns itself back; without this term a chain with a very heavy load blows up",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-30"
+      },
+      "partOf": "joint",
+      "related": ["mass-ratio"],
+      "citedIn": [
+        "docs/logbook/203-six-ways-to-move.md",
+        "docs/topics/joint.md",
+        "docs/decisions/136-one-joint-with-six-directions.md",
+        "stable-constrained-dynamics-paper",
+        "avbd-paper"
+      ]
+    },
+    {
+      "id": "ball-joint",
+      "kind": "concept",
+      "title": "Point joint",
+      "summary": "Two bodies that share a point and turn freely around it, as links of a chain; also called ball, spherical or pin",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-30"
+      },
+      "partOf": "joint",
+      "citedIn": [
+        "docs/logbook/203-six-ways-to-move.md",
+        "docs/topics/joint.md",
+        "docs/decisions/136-one-joint-with-six-directions.md"
+      ]
+    },
+    {
+      "id": "fixed-joint",
+      "kind": "concept",
+      "title": "Fixed joint",
+      "summary": "A joint that leaves nothing free, a weld: worth it when it must break or be undone, else one body of several parts is better",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-30"
+      },
+      "partOf": "joint",
+      "related": ["compound-shape"],
+      "citedIn": [
+        "docs/logbook/203-six-ways-to-move.md",
+        "docs/topics/joint.md",
+        "docs/decisions/136-one-joint-with-six-directions.md"
+      ]
+    },
+    {
+      "id": "generic-joint",
+      "kind": "concept",
+      "title": "Generic joint",
+      "summary": "One joint with six directions to set, each locked, limited, driven or free: every other joint is a case of it",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-30"
+      },
+      "partOf": "joint",
+      "related": ["degrees-of-freedom"],
+      "citedIn": [
+        "docs/logbook/203-six-ways-to-move.md",
+        "docs/topics/joint.md",
+        "docs/decisions/136-one-joint-with-six-directions.md"
+      ]
+    },
+    {
+      "id": "attachment-point",
+      "kind": "concept",
+      "title": "Attachment point",
+      "summary": "A point that knows where it is, how hard it is to move and how to pass a push to what carries it: a joint between two of them need not know what is behind",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-30"
+      },
+      "partOf": "joint",
+      "related": ["particle-attachment", "two-way-coupling"],
+      "citedIn": ["docs/topics/joint.md", "unified-newton-barrier-paper"]
+    },
+    {
+      "id": "breaking-joint",
+      "kind": "concept",
+      "title": "Joint that breaks",
+      "summary": "A joint removed when the force it needs passes a threshold; most engines only tell the force, and leave the removing to the game",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-30"
+      },
+      "partOf": "joint",
+      "related": ["destruction"],
+      "citedIn": [
+        "docs/logbook/203-six-ways-to-move.md",
+        "docs/topics/joint.md",
+        "docs/decisions/136-one-joint-with-six-directions.md"
+      ]
+    },
+    {
+      "id": "swing-twist",
+      "kind": "concept",
+      "title": "Swing and twist",
+      "summary": "A turn cut in two: how far an axis leans, and how far it turns about itself; the limits of a shoulder or a hip are set on the two apart",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-30"
+      },
+      "partOf": "joint-limit",
+      "related": ["ragdoll"],
+      "citedIn": [
+        "docs/topics/joint.md",
+        "docs/topics/joint-papers-notes.md",
+        "docs/topics/joint-engines-notes.md"
+      ]
+    },
+    {
+      "id": "reduced-coordinates",
+      "kind": "concept",
+      "title": "Reduced coordinates",
+      "summary": "Bodies in a chain kept only by their angles, so a joint cannot open: exact and quick for robots, hard for loops and for things that hit each other",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-30"
+      },
+      "partOf": "articulated-body",
+      "related": ["degrees-of-freedom"],
+      "citedIn": ["docs/topics/joint.md", "docs/topics/joint-papers-notes.md"]
+    },
+    {
+      "id": "chain-direct-solve",
+      "kind": "concept",
+      "title": "A chain solved at once",
+      "summary": "All the joints of a chain or a tree as one system, exact in one go whatever the length, but one link after the other, or in steps that wait for each other on a GPU",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-30"
+      },
+      "partOf": "articulated-body",
+      "related": ["iterative-solver"],
+      "citedIn": ["docs/topics/joint.md", "docs/topics/joint-papers-notes.md"]
+    },
+    {
+      "id": "stable-constrained-dynamics-paper",
+      "kind": "paper",
+      "title": "Stable Constrained Dynamics",
+      "summary": "Why chains of joints shake sideways, and the term that cures it: steps 6 to 67 times longer",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-30"
+      },
+      "about": ["geometric-stiffness", "joint", "mass-ratio"],
+      "url": "https://www.lirmm.fr/~gilles/papers/tournier_TOG15.pdf",
+      "authors": "Maxime Tournier, Matthieu Nesme, Benjamin Gilles, François Faure",
+      "year": 2015,
+      "claudeRead": "full",
+      "citedIn": ["docs/topics/joint.md", "docs/topics/joint-papers-notes.md"]
+    },
+    {
+      "id": "geometric-stiffness-paper",
+      "kind": "paper",
+      "title": "Geometric Stiffness for Real-time Constrained Multibody Dynamics",
+      "summary": "The same term for each type of joint, in a cheap diagonal form that AVBD took; its adaptive damping is under a patent",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-30"
+      },
+      "about": ["geometric-stiffness", "joint"],
+      "url": "https://www.cs.mcgill.ca/~kry/pubs/eg17/eg17.pdf",
+      "authors": "Sheldon Andrews, Marek Teichmann, Paul Kry",
+      "year": 2017,
+      "claudeRead": "full",
+      "citedIn": ["docs/topics/joint.md", "docs/topics/joint-papers-notes.md"]
+    },
+    {
+      "id": "long-range-constraints-paper",
+      "kind": "paper",
+      "title": "Long Range Constraints for Rigid Body Simulations",
+      "summary": "Tethers for chains of rigid bodies: a load of 10,000 to 1 held in 10 rounds",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-30"
+      },
+      "about": ["tether-constraint", "joint", "mass-ratio"],
+      "url": "https://matthias-research.github.io/pages/publications/LongRangeConstraintsSCA.pdf",
+      "authors": "Matthias Müller, Nuttapong Chentanez, Miles Macklin, Stefan Jeschke",
+      "year": 2017,
+      "claudeRead": "full",
+      "citedIn": ["docs/topics/joint.md", "docs/topics/joint-papers-notes.md"]
+    },
+    {
+      "id": "unified-newton-barrier-paper",
+      "kind": "paper",
+      "title": "A Unified Newton Barrier Method for Multibody Dynamics",
+      "summary": "Joints written between points, whatever carries them, rigid or soft; not in real time",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-30"
+      },
+      "about": ["joint", "attachment-point", "ragdoll"],
+      "url": "https://doi.org/10.1145/3528223.3530076",
+      "year": 2022,
+      "claudeRead": "parts",
+      "citedIn": ["docs/topics/joint.md", "docs/topics/joint-papers-notes.md"],
+      "authors": "Yunuo Chen, Minchen Li, Lei Lan, Hao Su, Yin Yang, Chenfanfu Jiang"
+    },
+    {
+      "id": "stiff-rods-direct-paper",
+      "kind": "paper",
+      "title": "Direct Position-Based Solver for Stiff Rods",
+      "summary": "A whole chain or tree of pieces solved at once: one round where a round after round needs about 50,000",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-30"
+      },
+      "about": ["chain-direct-solve", "xpbd", "cosserat-rod"],
+      "url": "https://animation.rwth-aachen.de/media/papers/2018-CGF-Rods.pdf",
+      "authors": "Crispin Deul, Tassilo Kugelstadt, Marcel Weiler, Jan Bender",
+      "year": 2018,
+      "claudeRead": "parts",
+      "citedIn": ["docs/topics/joint-papers-notes.md"]
+    },
+    {
+      "id": "orientation-xpbd-paper",
+      "kind": "paper",
+      "title": "Orientation in Extended Position-Based Dynamics: Application to Rigid Bodies and Cosserat Rods",
+      "summary": "Every joint as one block of up to six rules, with the exact way each error grows as a body turns",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-30"
+      },
+      "about": ["joint", "xpbd", "swing-twist"],
+      "url": "https://arxiv.org/abs/2608.23606",
+      "year": 2026,
+      "claudeRead": "parts",
+      "citedIn": ["docs/topics/joint-papers-notes.md"],
+      "authors": "Samuel Tobin, Caleb Rucker"
+    },
+    {
+      "id": "nonsmooth-newton-paper",
+      "kind": "paper",
+      "title": "Non-smooth Newton Methods for Deformable Multi-body Dynamics",
+      "summary": "Joints, contacts and soft things in one system on the GPU, and a warning: the sideways term can shake joints at their limits",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-30"
+      },
+      "about": ["geometric-stiffness", "joint", "two-way-coupling"],
+      "url": "https://arxiv.org/abs/1907.04587",
+      "year": 2019,
+      "claudeRead": "parts",
+      "citedIn": ["docs/topics/joint-papers-notes.md"],
+      "authors": "Miles Macklin, Kenny Erleben, Matthias Müller, Nuttapong Chentanez, Stefan Jeschke, Viktor Makoviychuk"
+    },
+    {
+      "id": "ball-joint-limits-paper",
+      "kind": "paper",
+      "title": "Parametrization and Range of Motion of the Ball-and-Socket Joint",
+      "summary": "How to say how far a shoulder may go: swing and twist apart, and an ellipse for the swing",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-30"
+      },
+      "about": ["swing-twist", "joint-limit"],
+      "url": "https://infoscience.epfl.ch/record/100909",
+      "authors": "Paolo Baerlocher, Ronan Boulic",
+      "year": 2001,
+      "claudeRead": "parts",
+      "citedIn": ["docs/topics/joint-papers-notes.md"]
+    },
+    {
+      "id": "ragdolls-talk",
+      "kind": "talk",
+      "title": "Ragdolls",
+      "summary": "Four joints are enough for a ragdoll, and the rules of thumb: no heavy on light, no gaps, no hits between joined parts",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-30"
+      },
+      "about": ["ragdoll", "joint", "swing-twist"],
+      "url": "https://box2d.org/files/ErinCatto_Ragdolls_GDC2012.pdf",
+      "authors": "Erin Catto",
+      "year": 2012,
+      "claudeRead": "full",
+      "citedIn": ["docs/topics/joint-papers-notes.md"]
+    },
+    {
+      "id": "understanding-constraints-talk",
+      "kind": "talk",
+      "title": "Understanding Constraints",
+      "summary": "What a rule between two bodies is, and how many rounds a mass ratio asks: about three times the ratio",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-30"
+      },
+      "about": ["constraint", "sequential-impulses", "mass-ratio"],
+      "url": "https://box2d.org/files/ErinCatto_UnderstandingConstraints_GDC2014.pdf",
+      "authors": "Erin Catto",
+      "year": 2014,
+      "claudeRead": "full",
+      "citedIn": ["docs/topics/joint-papers-notes.md"]
+    },
+    {
+      "id": "m-abd-paper",
+      "kind": "paper",
+      "title": "M-ABD: Scalable, Efficient, and Robust Multi-Affine-Body Dynamics",
+      "summary": "Joints of very long chains and trees solved exactly at once: a million links in under a second on one CPU thread",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-30"
+      },
+      "about": ["chain-direct-solve", "joint"],
+      "url": "https://arxiv.org/abs/2603.08079",
+      "year": 2026,
+      "claudeRead": "parts",
+      "citedIn": ["docs/topics/joint-papers-notes.md"],
+      "authors": "Zhiyong He, Dewen Guo, Minghao Guo, Yili Zhao, Wojciech Matusik, Hao Su, Chenfanfu Jiang, Peter Yichen Chen, Yin Yang"
+    },
+    {
+      "id": "fast-tridiagonal-paper",
+      "kind": "paper",
+      "title": "Fast Tridiagonal Solvers on the GPU",
+      "summary": "How to solve a chain of equations with many threads: halving it again and again, about twice the logarithm of its length in steps",
+      "area": "gpu",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-30"
+      },
+      "about": ["chain-direct-solve", "gpu-parallelism"],
+      "url": "https://research.nvidia.com/sites/default/files/pubs/2010-01_Fast-Tridiagonal-Solvers/Zhang_Fast_2009.pdf",
+      "authors": "Yao Zhang, Jonathan Cohen, John Owens",
+      "year": 2010,
+      "claudeRead": "parts",
+      "citedIn": ["docs/topics/joint-papers-notes.md"]
     }
   ]
 }
