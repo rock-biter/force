@@ -6,6 +6,7 @@ import { BODY_FLOATS } from './bodies.js'
 import { EARTH, type Gravity, gravityTable } from './gravity.js'
 import type { GroundOnGpu } from './ground-textures.js'
 import { HULL_WIDE } from './hull.js'
+import { JOINT_FLOATS, jointRowsAt } from './joint-table.js'
 import { MATERIALS } from './material.js'
 import { MESH_HEAD, MESH_WIDE } from './mesh.js'
 import bodiesCode from './shaders/bodies.wgsl?raw'
@@ -15,6 +16,8 @@ import bodiesGroundCode from './shaders/bodies-ground.wgsl?raw'
 import bodiesGroundNoneCode from './shaders/bodies-ground-none.wgsl?raw'
 import bodiesHullsCode from './shaders/bodies-hulls.wgsl?raw'
 import bodiesHullsNoneCode from './shaders/bodies-hulls-none.wgsl?raw'
+import bodiesJointsCode from './shaders/bodies-joints.wgsl?raw'
+import bodiesJointsNoneCode from './shaders/bodies-joints-none.wgsl?raw'
 import bodiesMeshCode from './shaders/bodies-mesh.wgsl?raw'
 import bodiesMeshNoneCode from './shaders/bodies-mesh-none.wgsl?raw'
 import gravityCode from './shaders/gravity.wgsl?raw'
@@ -61,8 +64,10 @@ export const GROUNDS = 4
 export const SLOTS = LINKS + WALLS + GROUNDS
 export const SET_WORDS = 8 // the struct Set: a normal, how many contacts, where the first is, the pair's friction and bounce
 export const NONE = 0xffffffff
-// Rounds of coloring in a substep: an even number, so the colors end in the buffer they began in.
+// Rounds of coloring in a step: an even number, so the colors end in the buffer they began in.
 const COLOR_ROUNDS = 2
+// With joints: two joined bodies must never share a color, and a clash takes a round or two.
+const COLOR_ROUNDS_JOINED = 4
 const PLACES = 63 // bodies a cell of the grid can hold: as in bodies.wgsl
 // Bodies a cell of the second grid can hold: a particle does not see a body past them. 8 were too
 // few for a sack of twelve balls 1 m wide, where particles of its net went into the ninth
@@ -147,6 +152,11 @@ export interface BodyPassesOptions {
    * a compound as a body of its own while it tries it against another.
    */
   compounds?: boolean
+  /**
+   * Joints between bodies (decision 136): the code that solves them is compiled, and `setJoints`
+   * gives them. Default: none, and a world with no joint pays nothing for them.
+   */
+  joints?: boolean
 }
 
 /** The bodies on the GPU, and how to run steps of them. */
@@ -292,6 +302,19 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
   // that step find the bodies that are there, and none that is gone.
   let covered = false
   clear()
+  // The joints: for each body where its list starts, then a row each (bodies-joints.wgsl). Room for
+  // more is made by `setJoints` when it is needed.
+  const jointsBuffer = (rows: number) =>
+    device.createBuffer({
+      label: 'force-gpu joints',
+      size: jointRowsAt(bodies) + Math.max(rows, 1) * JOINT_FLOATS * 4,
+      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC,
+    })
+  let jointRoom = 0
+  let jointCount = 0
+  let lowered = 0 // the color whose bodies look for a lesser one, at the next step
+  let jointHeld = 0 // how many bodies have some
+  let joints = options.joints ? jointsBuffer(0) : undefined
   // On how many bodies the passes run: all there is room for, until `setCount` says fewer.
   let threads = bodies
 
@@ -309,7 +332,10 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
       .replace('const LINKS = 20u;', `const LINKS = ${NEIGHBOURS}u;`)
       .replace('const SLOTS = 30u;', `const SLOTS = ${SETS}u;`) +
     (options.hulls ? bodiesHullsCode : bodiesHullsNoneCode) +
-    (options.compounds ? bodiesCompoundsCode : bodiesCompoundsNoneCode)
+    (options.compounds ? bodiesCompoundsCode : bodiesCompoundsNoneCode) +
+    (options.joints
+      ? bodiesJointsCode.replace('const JOINT_BODIES = 1u;', `const JOINT_BODIES = ${bodies}u;`)
+      : bodiesJointsNoneCode)
   const module = device.createShaderModule({ code })
   // A shader that does not compile says why here; the pipeline's own error does not.
   const { messages } = await module.getCompilationInfo()
@@ -477,6 +503,33 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
     bounce: toMark,
   }
   for (const name of gridPasses) kinds[name] = withGrid
+  // With joints, a fourth group: the joints, to read in the passes over the bodies and to write in
+  // those over the joints. These passes ask of the first group only what they use, so that none has
+  // more than 7 storage buffers (decision 052).
+  const thinLayout = device.createBindGroupLayout({
+    entries: [entry(0, 'uniform'), ...[1, 2, 3, 4].map((b) => entry(b, 'storage')), hullsEntry],
+  })
+  const solveLayout = device.createBindGroupLayout({ entries: [entry(0, 'read-only-storage')] })
+  const jointLayouts = [
+    device.createBindGroupLayout({ entries: [entry(0, 'read-only-storage')] }),
+    device.createBindGroupLayout({ entries: [entry(0, 'storage')] }),
+  ]
+  if (options.joints) {
+    const pipelineLayout = (...bindGroupLayouts: GPUBindGroupLayout[]) =>
+      device.createPipelineLayout({ bindGroupLayouts })
+    const reading = pipelineLayout(thinLayout, layouts[1], layouts[2], jointLayouts[0])
+    kinds.spread = reading
+    kinds.doze = reading
+    kinds.colorJoined = reading
+    kinds.colorLower = reading
+    kinds.link = pipelineLayout(thinLayout, gridLayout, layouts[2], jointLayouts[0])
+    kinds.solve = pipelineLayout(layouts[0], solveLayout, layouts[2], jointLayouts[0])
+    kinds.solveJoined = kinds.solve
+    const writing = pipelineLayout(thinLayout, solveLayout, layouts[2], jointLayouts[1])
+    kinds.prepareJoints = writing
+    kinds.learnJoints = writing
+    kinds.finishJoints = writing
+  }
   const names = [
     'mark',
     'tire',
@@ -497,6 +550,16 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
     'cover',
     'shove',
     'bounce',
+    ...(options.joints
+      ? ([
+          'colorJoined',
+          'colorLower',
+          'solveJoined',
+          'prepareJoints',
+          'learnJoints',
+          'finishJoints',
+        ] as const)
+      : []),
   ] as const
   const made = await Promise.all(
     names.map((entryPoint) =>
@@ -564,6 +627,16 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
     ),
   })
   let { worlds, finding } = groupsOf()
+  /** The groups of the passes with joints: the thin worlds, and the joints to read and to write. */
+  const jointGroupsOf = () =>
+    joints && {
+      thin: [0, 1].map((k) =>
+        bind(thinLayout, { 0: params, 1: crates, 2: starts, 3: links, 4: sets[k] }, hulls),
+      ),
+      reading: bind(jointLayouts[0], { 0: joints }),
+      writing: bind(jointLayouts[1], { 0: joints }),
+    }
+  let jointGroups = jointGroupsOf()
   const remembered = [0, 1].map((k) =>
     bind(findLayouts[1], { 1: used, 2: sets[k], 3: contacts[k] }),
   )
@@ -575,6 +648,7 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
   const resting = [group(1, [rest[0], rest[1]]), group(1, [rest[1], rest[0]])]
   // A round of coloring reads one buffer and writes the other; two rounds end where they began.
   const coloring = [group(1, [colors[0], colors[1]]), group(1, [colors[1], colors[0]])]
+  const solving = bind(solveLayout, { 0: colors[0] })
   const picks = Array.from({ length: COLORS }, (_, color) => {
     const buffer = device.createBuffer({
       size: 16,
@@ -652,20 +726,34 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
         set(1, grid)
         launch(pipelines.clear, tableCells)
         launch(pipelines.fill)
+        const tied = jointGroups
+        if (tied) {
+          set(0, tied.thin[before])
+          set(3, tied.reading)
+        }
         launch(pipelines.link)
+        if (tied) set(0, worlds[before])
         // The steps of calm: counted from the first buffer into the second, then passed around an
         // odd number of times, so that they end in the first.
         set(1, resting[0])
         launch(pipelines.tire)
+        if (tied) set(0, tied.thin[before])
         for (let round = 0; round < SPREADS; round++) {
           set(1, resting[(round + 1) % 2])
           launch(pipelines.spread)
         }
         set(1, resting[0])
         launch(pipelines.doze)
-        for (let round = 0; round < COLOR_ROUNDS; round++) {
+        for (let round = 0; round < (tied ? COLOR_ROUNDS_JOINED : COLOR_ROUNDS); round++) {
           set(1, coloring[round % 2])
-          launch(pipelines.color)
+          if (!tied) launch(pipelines.color)
+          else if (round < COLOR_ROUNDS_JOINED - 1) launch(pipelines.colorJoined)
+          else {
+            // last, one color after the other, those that can take a lesser one
+            set(2, picks[(lowered++ % Math.max(COLORS - 1, 1)) + Math.min(COLORS - 1, 1)])
+            launch(pipelines.colorLower)
+            set(2, picks[0])
+          }
         }
         set(0, finding[latest])
         set(1, remembered[before])
@@ -694,13 +782,31 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
           set(1, coloring[0])
         }
         launch(pipelines.prepare)
+        const tied = jointGroups
+        // The passes over the joints: a thread for each, with groups of their own.
+        const overJoints = (pipeline: GPUComputePipeline) => {
+          if (!tied) return
+          set(0, tied.thin[latest])
+          set(1, solving)
+          set(3, tied.writing)
+          launch(pipeline, jointCount)
+          set(0, worlds[latest])
+          set(3, tied.reading)
+          set(1, coloring[0])
+        }
+        overJoints(pipelines.prepareJoints)
         for (let round = 0; round < ITERATIONS; round++) {
+          if (tied) set(1, solving)
           for (const pick of picks) {
             set(2, pick)
             launch(pipelines.solve)
+            if (tied) launch(pipelines.solveJoined, jointHeld)
           }
+          if (tied) set(1, coloring[0])
           launch(pipelines.learn)
+          overJoints(pipelines.learnJoints)
         }
+        overJoints(pipelines.finishJoints)
         // `finish` also marks the contacts that bounce, where something does (decision 095):
         // then `bounce` gives their kicks.
         set(1, hitting)
@@ -789,6 +895,7 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
         hulls.destroy()
         hulls = hullTexture(rows)
         ;({ worlds, finding } = groupsOf())
+        jointGroups = jointGroupsOf()
       }
       const data = new Float32Array(HULL_WIDE * rows * 4)
       data.set(texels)
@@ -802,6 +909,39 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
     compounds: options.compounds === true,
     /** The texture of the hulls, as it is now: another after `setHulls` needed more room. */
     hullsTexture: () => hulls,
+    /** Whether the passes were made for joints. */
+    joints: options.joints === true,
+    /** The joints on the GPU, as they are now: another buffer after `setJoints` needed more room. */
+    jointsBuffer: () => joints,
+    /**
+     * Writes joints (decision 136), for passes made with `joints`: how many rows there are, holes
+     * among them, how many bodies have some, and the pieces that changed, each with the byte it
+     * starts at. What the GPU keeps of the others stays as it is, also where more room is made.
+     */
+    setJoints(
+      rows: number,
+      held: number,
+      pieces: readonly { at: number; data: Uint32Array<ArrayBuffer> }[],
+    ) {
+      if (!joints) throw new Error('joints go with passes made with `joints`')
+      if (rows > jointRoom) {
+        const before = joints
+        jointRoom = Math.max(rows, jointRoom * 2)
+        joints = jointsBuffer(jointRoom)
+        const encoder = device.createCommandEncoder()
+        encoder.copyBufferToBuffer(before, 0, joints, 0, Math.min(before.size, joints.size))
+        device.queue.submit([encoder.finish()])
+        before.destroy()
+        jointGroups = jointGroupsOf()
+      }
+      jointCount = rows
+      jointHeld = held
+      for (const { at, data } of pieces) device.queue.writeBuffer(joints, at, data)
+    },
+    /** Gives bodies a color to begin with: joined bodies must differ from the first step on. */
+    setColors(given: Uint32Array<ArrayBuffer>) {
+      for (const buffer of colors) device.queue.writeBuffer(buffer, 0, given)
+    },
     /** How much a ball resists rolling: 0 is not at all. */
     setRolling(rolling: number) {
       device.queue.writeBuffer(params, 44, new Float32Array([rolling]))
@@ -917,13 +1057,20 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
     destroy() {
       hulls.destroy()
       noGround?.destroy()
+      joints?.destroy()
       for (const buffer of owned) buffer.destroy()
     },
     /** The second grid, where a particle finds the crates near it, and how many cells it has. */
     cover,
     coverCells,
     /** The buffers of the contacts, as they are now: for a test. */
-    inside: () => ({ links, sets: sets[latest], contacts: contacts[latest], used }),
+    inside: () => ({
+      links,
+      sets: sets[latest],
+      contacts: contacts[latest],
+      used,
+      colors: colors[0],
+    }),
   }
 }
 export type BodyPasses = Awaited<ReturnType<typeof makeBodyPasses>>

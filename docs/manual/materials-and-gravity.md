@@ -1,7 +1,7 @@
 ---
 title: Materials and gravity
 group: How the engine works
-order: 11
+order: 12
 ---
 
 Push a rubber ball and an ice cube across a wooden table. The ball rolls, the cube slides far and

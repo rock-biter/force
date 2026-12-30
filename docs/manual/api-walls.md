@@ -1,7 +1,7 @@
 ---
 title: Walls and ground
 group: API
-order: 8
+order: 9
 ---
 
 A `Wall` is a flat plane with no end that bodies and particles meet: the four sides of a box that

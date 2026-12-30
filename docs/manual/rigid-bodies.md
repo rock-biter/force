@@ -214,4 +214,4 @@ shape. `sleepAfter: 0` turns sleep off.
   bodies are at risk. In a test, a fixed board 12 m long let the cubes on it fall through
   ([chapter 141](../logbook/141-eight-cubes-eight-balls.md)): for a large slope or floor use a
   [wall](./api-walls.md).
-- 32 materials in a world, its own counted; no joints yet.
+- 32 materials in a world, its own counted.

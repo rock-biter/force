@@ -1,7 +1,7 @@
 ---
 title: Rope
 group: API
-order: 5
+order: 6
 ---
 
 A `Rope` is a chain of particles, one diameter apart, each joined to the next by a spring. It
@@ -83,11 +83,16 @@ Each returns the rope, so they chain: `new Rope({ … }).pinStart().pinEnd()`. C
 | Method | What it does |
 | --- | --- |
 | `pin(...particles: number[])` | Holds these particles where they start, as if their mass had no end. Particle 0 is the first. Throws `RangeError` for a number that is not a whole number of 0 or more, or past the end of a rope said by `particles`. |
-| `pinStart()` | Holds its first particle. |
-| `pinEnd()` | Holds its last particle. |
+| `pinStart(body?: Body)` | Holds its first particle. |
+| `pinEnd(body?: Body)` | Holds its last particle. |
 
-A held particle has 1 / mass of 0 in the world's buffer, and stays where it started. In 0.21.1 it
-cannot be let go, or moved, once the world runs.
+A held particle has 1 / mass of 0 in the world's buffer, and stays where it started. It cannot be
+let go, or moved, once the world runs.
+
+After 0.23.2, with a [`Body`](./api-body.md), given last to `pin` as in `pin(4, crate)`, the
+particles are tied to it where they are on it when the world starts, and each pulls the other: see
+[on a rigid body](./ropes-and-cloths.md#on-a-rigid-body). They keep their mass, which the body
+carries. `world.init` throws `Error` if the body was not added to the same world.
 
 ## Properties
 

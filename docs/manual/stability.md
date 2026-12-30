@@ -1,7 +1,7 @@
 ---
 title: Stability, and what to change
 group: How the engine works
-order: 8
+order: 9
 ---
 
 A simulation is *stable* when it does what you expect and keeps doing it: piles that rest, ropes

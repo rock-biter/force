@@ -54,6 +54,20 @@ export {
 } from './ground-textures.js'
 export { HULL_VERTICES, Hull, type HullOptions } from './hull.js'
 export {
+  type BallJointOptions,
+  type DistanceJointOptions,
+  type FixedJointOptions,
+  type HingeJointOptions,
+  Joint,
+  type JointOptions,
+  type JointReading,
+  type JointSettings,
+  type JointSpring,
+  type JointType,
+  type Motor,
+  type SliderJointOptions,
+} from './joint.js'
+export {
   MATERIALS,
   Material,
   type MaterialOptions,

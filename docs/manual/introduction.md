@@ -57,8 +57,8 @@ website has a button at the bottom right that shows its code.
   [Babylon.js](./render-babylonjs.md), [vgpu](./render-vgpu.md), [TypeGPU](./render-typegpu.md)
   and [PixiJS 3D](./render-pixijs-3d.md).
 - **How the engine works**: what happens in [a step](./a-step.md), from the moment you call
-  `world.update` to the positions your renderer reads, and how particles, contacts, springs and
-  rigid bodies are solved. Read them to know which setting to change, and why.
+  `world.update` to the positions your renderer reads, and how particles, contacts, springs, rigid
+  bodies and [joints](./joints.md) are solved. Read them to know which setting to change, and why.
 - **Rigid body shapes**: a page for each shape a body can have, from the [box](./shape-box.md) to
   [bodies of several parts](./shape-compound.md): how it is given, how it meets the others, how it
   is drawn.

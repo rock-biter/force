@@ -31,7 +31,7 @@ particles its [substeps](./a-step.md#substeps). The pages linked say what each o
 Then you give the world its things, each made with `new`:
 
 - `world.add(thing)` for what is there from the start: a `Body`, a set of `Particles`, a `Rope`,
-  a `Cloth`, a `SoftBody`, a `Wall`.
+  a `Cloth`, a `SoftBody`, a `Wall`, a [`Joint`](./joints.md) between two bodies.
 - `world.prepare(thing)` for a body or a set of particles that will enter only later, as a ball
   thrown in the middle of the game. Walls, ropes, cloths and soft bodies cannot wait outside.
 - `world.tie(one, i, other, j)` for a spring between particle `i` of a rope, a cloth or a soft
@@ -90,6 +90,8 @@ While it runs you can:
 - command a body: `moveTo`, `place`, `reset`, `reshape`, `gravityScale`. A command does nothing at
   once: it is written on the GPU before the next steps;
 - let in a body or a set that was prepared, with `world.add`, and take it out with `remove`;
+- let in a joint, also one made just now, if the world started with one, take it out, or change how
+  it holds with [`joint.set`](./api-joint.md#set);
 - grab a rope, a cloth or a soft body with [`world.grab`](./api-world.md#grab);
 - give a [ground with hills](./api-walls.md#a-ground-with-hills) other heights, or have a shader
   write them.
@@ -126,9 +128,9 @@ gave stays yours. The world cannot be used after.
 
 | Call | Before `init` | While `init` runs | After `init` |
 | --- | --- | --- | --- |
-| `add` | any thing | throws | a prepared thing, or one added and removed |
+| `add` | any thing | throws | a prepared thing, or one added and removed; a joint |
 | `prepare`, `tie` | yes | throws | throws |
-| `remove` | takes it back | throws | a body or a set; not ropes, cloths, soft bodies, walls |
+| `remove` | takes it back | throws | a body, a joint or a set; not ropes, cloths, soft bodies, walls |
 | `init` | starts it | throws | throws: `clear` first |
 | `update` | runs nothing, returns 0 | runs nothing | runs the steps |
 | `run` | throws | throws | runs the steps |

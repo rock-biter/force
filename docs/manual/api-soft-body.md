@@ -1,7 +1,7 @@
 ---
 title: Soft body and ties
 group: API
-order: 7
+order: 8
 ---
 
 A `SoftBody` is a body made of particles and springs that you lay out yourself: a net with knots, a

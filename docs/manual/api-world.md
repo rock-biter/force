@@ -90,28 +90,32 @@ add<T extends Thing>(thing: T, ...more: Thing[]): T
 
 Gives the world things that are there from the start, and returns the first one, so that you can
 keep it: `const rope = world.add(new Rope({ … }))`. A `Thing` is a `Body`, `Particles`, `Rope`,
-`Cloth`, `SoftBody` or `Wall`.
+`Cloth`, `SoftBody`, `Wall`, `Mesh` or, after 0.23.2, a `Joint`.
 
 After `init`, `add` lets in a body or a set of particles that was prepared, or that was in the
 world and was removed. A body enters where it was last told to be (its `position`, or the last
 `place` or `reset`), not where it was when it left. A set of particles enters from what its
 `positions` and `velocities` hold now. Up to 16 sets can come in or go out between two steps.
 
+A [joint](./api-joint.md) comes in at any time, also one made just now, if the world started with one,
+added or prepared. Its bodies must be in the world.
+
 | Throws | When |
 | --- | --- |
 | `TypeError` | the thing is not one a world holds |
-| `Error` | it was already given to this world; a body is in another world; particles, a rope, a cloth or a soft body of springs in a world made without `particles`; particles with sizes in a world made without `sizes: true`; after `init`, a thing that was not prepared, a wall, a rope, a cloth or a soft body; after `init`, a body with a hull or a compound in a world started with no body of that kind; while `init` is on its way |
+| `Error` | it was already given to this world; a body or a joint is in another world; a joint whose bodies are not in this one, or, after `init`, in a world started with none; particles, a rope, a cloth or a soft body of springs in a world made without `particles`; particles with sizes in a world made without `sizes: true`; after `init`, a thing that was not prepared, a wall, a rope, a cloth or a soft body; after `init`, a body with a hull or a compound in a world started with no body of that kind; while `init` is on its way |
 | `RangeError` | a seventh wall, the ground counted; a seventeenth set coming or going between two steps; a particle larger than the world's `radius`; a thing made of a 33rd material, the world's own counted |
 
 ### prepare
 
 ```ts
-prepare(...things: (Body | Particles)[]): void
+prepare(...things: (Body | Joint | Particles)[]): void
 ```
 
 Announces bodies and sets of particles that will come in only later, with `add`. The world keeps
 room for them in its buffers, and they wait out of it. Before `init`. Ropes, cloths and soft bodies
-cannot be prepared in 0.21.1: they are added, and stay.
+cannot be prepared: they are added, and stay. A joint needs no room kept for it: prepare one only
+in a world that starts with none and will have some.
 
 Throws `Error` after `init`, for a wall, a rope, a cloth or a soft body, for a thing already given,
 and for the same reasons as `add`.
@@ -125,11 +129,13 @@ remove(...things: Thing[]): void
 After `init`, takes bodies and sets of particles out of the world. A body leaves a hole in the body
 buffer, which the next body added fills; a set of particles leaves from the next step on. Either
 can be added again. Before `init`, it takes back what was added or prepared, and the ties of a rope,
-cloth or soft body taken back.
+cloth or soft body taken back. A joint can be removed at any time, and a body that leaves takes its
+joints with it.
 
 Throws `Error` for a wall ([decision 086](../decisions/086-walls-stay-where-they-are.md)), a thing
-not in the world, and, after `init`, a rope, a cloth or a soft body, or a rigid body that
-[holds a soft one](./api-soft-body.md#holding-it-by-a-rigid-body).
+not in the world, and, after `init`, a rope, a cloth or a soft body, or a rigid body that holds
+[a soft one](./api-soft-body.md#holding-it-by-a-rigid-body), [a rope or a
+cloth](./ropes-and-cloths.md#on-a-rigid-body).
 
 ### tie
 
@@ -365,7 +371,7 @@ world.particles?.set({ friction: 0.3, drag: 0.5 })
 
 | Type | What it is |
 | --- | --- |
-| `Thing` | `Body \| Particles \| Wall \| Rope \| Cloth \| SoftBody`: what `add` takes. |
+| `Thing` | `Body \| Joint \| Particles \| Wall \| Mesh \| Rope \| Cloth \| SoftBody`: what `add` takes. |
 | `WorldOptions`, `WorldParticlesOptions`, `WorldSettings`, `ParticleSettings`, `WorldParticles` | the objects of this page. |
 | `GrabOptions`, `Grip` | what `grab` takes and gives. |
 

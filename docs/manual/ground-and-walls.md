@@ -1,7 +1,7 @@
 ---
 title: Walls and the ground
 group: How the engine works
-order: 9
+order: 10
 ---
 
 Pour sand into a glass box with no lid. The sand falls, piles up on the bottom and stops at the

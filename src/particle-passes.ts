@@ -13,6 +13,7 @@ import type { SoftGrains, SoftPasses } from './soft-passes.js'
 /** The most rounds of pushes a substep can have (decision 029). */
 export const MAX_ROUNDS = 12
 const NO_LEVEL = 0xffffffff
+const TIED_BYTES = 64 // the struct Tied of ties.wgsl
 const BLOCK = 512 // cells per block of the prefix sum, as in book-blocks.wgsl
 
 /** A clock with two entries per shader of a step, and the names of the shaders that wrote them. */
@@ -39,6 +40,16 @@ export interface ParticleNet {
   rows: number
   /** Whether it pushes with its surface even when only "the net" is asked to. */
   always: boolean
+}
+
+/** The particles of ropes and cloths tied to one rigid body (decision 137). */
+export interface TiedBody {
+  /** The row of the body. */
+  body: number
+  /** What they weigh together, in kg, which the body counts as its own. */
+  held: number
+  /** Each by its name, and where it is, as the body sees it. */
+  knots: readonly { name: number; arm: readonly [number, number, number] }[]
 }
 
 export interface ParticlePassesOptions {
@@ -125,8 +136,17 @@ export interface ParticlePassesOptions {
   meeting?: {
     crates: Pick<
       BodyPasses,
-      'coverCells' | 'buffer' | 'cover' | 'pushes' | 'record' | 'setSubsteps' | 'hullsTexture'
+      | 'coverCells'
+      | 'buffer'
+      | 'starts'
+      | 'cover'
+      | 'pushes'
+      | 'record'
+      | 'setSubsteps'
+      | 'hullsTexture'
     >
+    /** What is tied to them, for pipelines made with `ties`. */
+    ties?: readonly TiedBody[]
     /** Half the side and the height of the box meeting.wgsl keeps a particle in, in meters. */
     box: readonly [half: number, height: number]
     /**
@@ -656,11 +676,54 @@ export function makeParticlePasses(
       ]),
     )
   }
+  // What is tied to a body (ties.wgsl): the bodies that hold something, then each knot. The passes
+  // before the rounds write on the buffer the springs do, those after on the one the rounds leave.
+  const tied = meeting?.ties ?? []
+  const knotCount = tied.reduce((sum, { knots }) => sum + knots.length, 0)
+  const tiedBuffer = storage(Math.max(tied.length, 1) * TIED_BYTES)
+  const knotBuffer = storage(Math.max(knotCount, 1) * 16)
+  const kitTies = kit.ties
+  let tieGroups:
+    | { begin: GPUBindGroup; again: GPUBindGroup; give: GPUBindGroup[]; follow: GPUBindGroup[] }
+    | undefined
+  if (tied.length > 0 && !(kitTies && meeting)) {
+    throw new Error('what is tied to a body goes with pipelines made with `ties`')
+  }
+  if (tied.length > 0 && kitTies && meeting) {
+    const heads = new ArrayBuffer(tied.length * TIED_BYTES)
+    const knotData = new ArrayBuffer(knotCount * 16)
+    let first = 0
+    tied.forEach(({ body, held, knots }, t) => {
+      new Uint32Array(heads).set([body, first, knots.length], (t * TIED_BYTES) / 4)
+      new Float32Array(heads)[(t * TIED_BYTES) / 4 + 3] = held
+      for (const { name, arm } of knots) {
+        new Float32Array(knotData).set(arm, first * 4)
+        new Uint32Array(knotData)[first * 4 + 3] = name
+        first++
+      }
+    })
+    device.queue.writeBuffer(tiedBuffer, 0, heads)
+    device.queue.writeBuffer(knotBuffer, 0, knotData)
+    const { buffer: crates, starts: began, pushes } = meeting.crates
+    const of = (pipeline: GPUComputePipeline, left: GPUBuffer, bindings: number[]) => {
+      const all = [params, crates, began, tiedBuffer, knotBuffer, rowOf, left, pushes]
+      return device.createBindGroup({
+        layout: pipeline.getBindGroupLayout(0),
+        entries: bindings.map((binding) => ({ binding, resource: { buffer: all[binding] } })),
+      })
+    }
+    tieGroups = {
+      begin: of(kitTies.begin, predicted[0], [1, 3, 4, 5, 6]),
+      again: of(kitTies.again, predicted[0], [1, 3, 4, 5, 6]),
+      give: ends((left) => of(kitTies.give, left, [0, 1, 2, 3, 4, 5, 6, 7])),
+      follow: ends((left) => of(kitTies.follow, left, [1, 3, 4, 5, 6])),
+    }
+  }
   // The second group of the two passes that meet the bodies: the texture of the hulls, made
   // again when the bodies have another. In a world with no hull too, where it is one row of
   // nothing: the shader names the texture, so the layout of its passes asks for it.
   let hullsBound: GPUTexture | undefined
-  let hullGroups: { counting: GPUBindGroup; meeting: GPUBindGroup } | undefined
+  let hullGroups: { counting: GPUBindGroup; meeting: GPUBindGroup; give?: GPUBindGroup } | undefined
   const hullsNow = () => {
     if (!meeting || !meetingKit) return undefined
     const texture = meeting.crates.hullsTexture()
@@ -671,7 +734,11 @@ export function makeParticlePasses(
           layout: p.getBindGroupLayout(1),
           entries: [{ binding: 0, resource: texture.createView() }],
         })
-      hullGroups = { counting: of(meetingKit.counting), meeting: of(meetingKit.pipeline) }
+      hullGroups = {
+        counting: of(meetingKit.counting),
+        meeting: of(meetingKit.pipeline),
+        give: tieGroups && kitTies && of(kitTies.give),
+      }
     }
     return hullGroups
   }
@@ -809,9 +876,15 @@ export function makeParticlePasses(
         if (grabbing && grabGroup && kit.grab) dispatch('grab', kit.grab, grabGroup)
         if (registerGroup && kit.springKit) {
           dispatch('names', kit.springKit[0], registerGroup)
-          for (let r = 0; r < springRounds; r++)
+          for (let r = 0; r < springRounds; r++) {
+            // what is tied to a body starts each pass from where the body is
+            if (tieGroups && kitTies) {
+              const pass = r === 0 ? 'begin' : 'again'
+              dispatch('ties', kitTies[pass], tieGroups[pass], tied.length)
+            }
             for (const g of springGroups)
               dispatch('springs', kit.springKit[1], r === 0 ? g.fresh : g.later, g.workgroups)
+          }
         }
         // The soft bodies: what they are near, and their own small steps.
         soft?.begin(dispatch)
@@ -835,6 +908,10 @@ export function makeParticlePasses(
         // to where the particles left them (decision 053). The particles finish after.
         if (meetingKit && meetingGroups && countingGroups && cratePasses) {
           const withHulls = hullsNow()
+          // what the ropes tied to them pulled the bodies by
+          if (tieGroups && kitTies) {
+            dispatch('ties', kitTies.give, tieGroups.give[end], tied.length, withHulls?.give)
+          }
           dispatch(
             'crates',
             meetingKit.counting,
@@ -854,6 +931,9 @@ export function makeParticlePasses(
           if (last) cratePasses.stepEnd()
           cratePasses.pause()
           if (!profile) whole = encoder.beginComputePass(timed(false, last))
+          if (tieGroups && kitTies) {
+            dispatch('ties', kitTies.follow, tieGroups.follow[end], tied.length)
+          }
         }
         dispatch('finish', kit.finish, finishGroups[end], workgroups, groundOf.finish)
         soft?.finish(dispatch)

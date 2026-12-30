@@ -903,6 +903,7 @@ fn spread(@builtin(global_invocation_id) id: vec3u) {
       away = min(away, min((restBefore[j] >> 16) + 1, FAR));
     }
   }
+  away = min(away, joinedAway(i)); // and through its joints, where the world has some
   restNow[i] = (restBefore[i] & 0xffffu) | (away << 16);
 }
 
@@ -928,6 +929,9 @@ fn doze(@builtin(global_invocation_id) id: vec3u) {
       if (j != NONE && !sleepy(j)) {
         asleep = 1.0;
       }
+    }
+    if (joinedAwake(i)) {
+      asleep = 1.0;
     }
     let body = bodies[i];
     bodies[i].velocity = vec3f();
@@ -977,7 +981,7 @@ fn link(@builtin(global_invocation_id) id: vec3u) {
   for (var s = 0u; s < LINKS; s++) {
     list[s] = links[i * LINKS + s];
     // Two bodies that have not moved are as near as they were: no need to look.
-    if (list[s] != NONE && (bodies[i].moved > 0 || bodies[list[s]].moved > 0) && !near(i, list[s])) {
+    if (list[s] != NONE && (bodies[i].moved > 0 || bodies[list[s]].moved > 0) && (!near(i, list[s]) || joined(i, list[s]))) {
       list[s] = NONE;
       clearSet(i * SLOTS + s);
     }
@@ -999,6 +1003,9 @@ fn link(@builtin(global_invocation_id) id: vec3u) {
       let j = atomicLoad(&cells[cell + 1 + place]);
       if (j == i || (!stirred && bodies[j].moved == 0) || !near(i, j)) {
         continue;
+      }
+      if (joined(i, j)) {
+        continue; // a joint holds the two, and keeps them from touching (bodies-joints.wgsl)
       }
       // A neighbour has one place in the list. But with a body made of several parts the two
       // can push each other along several directions, each a set of its own (decision 118): so
@@ -1969,16 +1976,33 @@ fn prepare(@builtin(global_invocation_id) id: vec3u) {
   }
 }
 
+/** What a thing that holds a body adds to its system of 6 equations: see `solve`. */
+struct System {
+  moves: mat3x3f,
+  spins: mat3x3f,
+  both: mat3x3f, // the block across, turns by moves
+  pull: vec3f,
+  twist: vec3f,
+}
+
 @compute @workgroup_size(64)
 fn solve(@builtin(global_invocation_id) id: vec3u) {
   let i = id.x;
-  if (i >= params.count || colors[i] != pick.color) {
+  if (i >= params.count || colors[i] != pick.color || hasJoints(i)) {
     return;
   }
   let body = bodies[i];
   if (body.mass == 0 || body.asleep > 0) {
     return;
   }
+  settle(i, body, System());
+}
+
+/**
+ * The 6 equations of a body, and where they send it. `tied`: what else holds it than its contacts,
+ * its joints (bodies-joints.wgsl); nothing, for a body with none.
+ */
+fn settle(i: u32, body: Body, tied: System) {
   let start = starts[i];
   let h2 = params.h * params.h;
 
@@ -2052,6 +2076,11 @@ fn solve(@builtin(global_invocation_id) id: vec3u) {
       crossBlock += stiffLevers * transpose(ways);
     }
   }
+  moveBlock += tied.moves;
+  spinBlock += tied.spins;
+  crossBlock += tied.both;
+  pull += tied.pull;
+  twist += tied.twist;
   // Solved by blocks: the turn first, from what is left of its equations once the move is taken
   // out of them, then the move.
   let moveInverse = inverse(moveBlock);

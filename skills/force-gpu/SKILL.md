@@ -1,6 +1,6 @@
 ---
 name: force-gpu
-description: Writes and fixes code that uses force-gpu (FORCE), a physics engine for the web that runs on the GPU with WebGPU - worlds of particles, rigid bodies (boxes, balls, capsules, convex hulls, bodies of several parts), ropes, cloths, soft bodies, walls, a ground with hills, materials and gravity, stepped on the GPU and drawn by three.js or another renderer straight from GPU buffers. Use whenever a project imports force-gpu, or the user wants GPU physics, particles, rigid bodies, cloth or ropes in a web page with WebGPU.
+description: Writes and fixes code that uses force-gpu (FORCE), a physics engine for the web that runs on the GPU with WebGPU - worlds of particles, rigid bodies (boxes, balls, capsules, convex hulls, bodies of several parts), joints (hinges, sliders, ragdolls), ropes, cloths, soft bodies, walls, a ground with hills, materials and gravity, stepped on the GPU and drawn by three.js or another renderer straight from GPU buffers. Use whenever a project imports force-gpu, or the user wants GPU physics, particles, rigid bodies, cloth or ropes in a web page with WebGPU.
 ---
 
 # force-gpu
@@ -43,8 +43,8 @@ renderer.setAnimationLoop((now) => {
    (`new WebGPURenderer({ device })`). Buffers cannot cross devices.
 2. **Fill, then start.** Things are given with `world.add` before `await world.init()`. After init
    only bodies and particle sets that were announced with `world.prepare(...)` before init can
-   enter (`world.add`) and leave (`world.remove`). Ropes, cloths, soft bodies, walls and ties
-   (`world.tie`) are given before init only.
+   enter (`world.add`) and leave (`world.remove`), and joints, in a world that started with at least
+   one. Ropes, cloths, soft bodies, walls and ties (`world.tie`) are given before init only.
 3. **To change what a world holds otherwise:** `world.clear()`, add again, `await world.init()`
    again. Every init gives new particle buffers: make the drawing again after it.
 4. **The particle radius belongs to the world**, set in `new World({ particles: { radius } })`. For
@@ -60,8 +60,9 @@ renderer.setAnimationLoop((now) => {
 7. **Hulls and compounds come before init.** A world compiles the code for them only if a body
    added or prepared before `init` has one; otherwise `world.add` or `body.reshape` throws.
 8. **Held particles stay where they start** (`pin`, `pinStart`, `pinRow`, 1/mass of 0): give a
-   rope, cloth or soft body its final shape at the start, do not plan to pull it into shape later. A
-   soft body given as a `shape` can be held by a rigid body instead, and goes where it goes.
+   rope, cloth or soft body its final shape at the start, do not plan to pull it into shape later.
+   With a rigid body as last argument they are held by that body instead, and go where it goes: a
+   soft body given as a `shape` from 0.23.2, ropes and cloths after it.
 
 ## Rigid bodies
 
@@ -92,6 +93,33 @@ renderer.setAnimationLoop((now) => {
 - **A tower built touching** sinks for a moment at the start: `world.rehearse()` after `init`
   lets the contacts learn the weight first.
 - Bodies that stay calm for `sleepAfter` steps (45) sleep and cost nothing until woken.
+
+## Joints (after 0.23.2)
+
+- `world.add(new Joint({ type, a, b, ... }))` holds the body `b` to the body `a`, or to the world
+  with no `a`. Places and directions (`at`, `axis`, `from`, `to`) are in the world, as the bodies
+  stand when the joint enters: place the bodies where they belong first, it does not pull them
+  together.
+  - `'ball'`: `at`, with `cone` (radians), `twist: [low, high]`, `friction`, about an `axis`: chain
+    links, shoulders.
+  - `'distance'`: `from`, `to` (default the two centers; `from` is needed with no `a`). A rod;
+    `limits: [0, 2]` is a rope of 2 m; with `spring`, a spring.
+  - `'hinge'`: `at`, `axis`; `'slider'`: `axis`, `at`. `limits: [low, high]` in radians or meters from
+    where it starts (0), and one of `motor: { speed, to?, maxForce? }`, `spring: { frequency (Hz),
+    damping, to? }`, `friction`.
+  - `'fixed'`: a weld. For what never parts use one body with a `compound`.
+- `breakForce` (N), `breakTorque` (N·m), then `joint.broken`, true a few frames after: `world.remove` it.
+- `joint.set({ motor, spring, friction, limits, cone, twist, breakForce, breakTorque })` while the
+  world runs; `false` takes away a motor or a spring. `await joint.read()` gives `{ value, force,
+  torque }`.
+- **After `init`** joints can be added and removed at any time if the world started with one: with none
+  at the start, `world.prepare` one (it need not ever enter). Bodies still need `prepare`.
+- **A heavy load on a chain** of light links opens it: add a `'distance'` from the hook to the load
+  with `limits: [0, length of the chain]`. Ropes tied to a body get it by themselves.
+- Two joined bodies do not touch each other (`touch: true` for yes; a `'distance'` lets them). Two
+  bodies joined to the same third do: leave room between them.
+- To drag a body with the pointer: a `'distance'` with `spring: { frequency: 5, damping: 1, to: 0 }`
+  from a tiny `kinematic` body that you `moveTo`.
 
 ## Walls and the ground
 
@@ -124,6 +152,10 @@ renderer.setAnimationLoop((now) => {
 - `new Particles({ positions, velocities?, sizes?, material? })`: a set of loose particles.
 - `new Rope({ particles or length, position, turn })` or `new Rope({ from, to })`, with `give`,
   `damping`, `mass`, `material`; `pin(k)`, `pinStart()`, `pinEnd()`.
+- After 0.23.2, `rope.pinEnd(crate)`, `rope.pin(k, crate)`, `cloth.pinRow(0, pole)` and the others tie
+  those particles to a rigid body, where they are on it at the start: each pulls the other. Lay the
+  end on the surface of the body, not inside it. Add both before `init`; the body cannot be removed
+  while the world runs. A rope holds any weight; a cloth stretches under a heavy one.
 - `new Cloth({ columns, rows, position, turn, links: 4 | 8 | 12, give, bendGive, damping, mass,
   thickness, material })`, laid out as a three.js `PlaneGeometry`; `pin`, `pinRow`, `pinColumn`,
   `pinCorners`. With `thickness`, bodies and particles meet it as a surface; as thick as its
@@ -230,6 +262,8 @@ Never `dispose()` an attribute that wraps a world's buffer: three.js would destr
 | Bodies slide too much, or balls and capsules roll for ever | `world.set({ friction, rolling })`, or a `Material` with its own `friction` for those bodies |
 | Bodies should bounce | `new Body({ material: new Material({ restitution }) })`, 0 to 1 (default 0, none); of two things that touch the larger counts, so the floor needs none. `restitution` in `new World` is for what has no material |
 | Particles should bounce (marbles, hail) | `new Particles({ positions, material: new Material({ restitution }) })`: off walls, the ground and bodies; never off each other. Sand that should not bounce off a rubber body: `world.pair(sand, rubber, { restitution: 0 })` |
+| A chain with a heavy load comes apart | a tether: a `'distance'` joint from its first point to the load, `limits: [0, length]` |
+| Two joined parts fly apart at the start | two bodies joined to the same third overlap, or a body was `place`d far from what it is joined to |
 | A large body floats above what it rests on | `neighbours` up in `new World`: it touches more bodies than it has places for |
 | Particles go into a rigid body among many | more than 16 bodies share a 60 cm cell of the grid particles find bodies in: fewer, larger bodies |
 
@@ -239,6 +273,7 @@ Never `dispose()` an attribute that wraps a world's buffer: three.js would destr
 |---|---|
 | `World` | `add`, `prepare`, `remove`, `tie`, `init`, `update`, `run`, `rehearse`, `grab`, `set`, `pair`, `clear`, `destroy`; `bodyBuffer`, `bodyCount`, `bodyRoom`, `shapeOf`, `material`, `stepCount`, `time`, `alpha`; `particles.{set,material,buffer,count,registerBuffer,sizesBuffer,velocityBuffer}`. Options: `device`, `particles: { radius, sizes, friction }`, `gravity`, `ground`, `friction`, `restitution`, `mix`, `step`, `maxStepsPerFrame`, `sleepAfter`, `rolling`, `substeps`, `iterations`, `contactsPerBody`, `neighbours`, `colors` |
 | `Body` | see Rigid bodies |
+| `Joint` | see Joints: `set`, `read`, `broken` |
 | `Hull`, `Compound` | shapes made once and shared by bodies |
 | `Particles`, `Rope`, `Cloth`, `SoftBody` | see Particles, ropes, cloths, soft bodies |
 | `Wall`, `Ground` | see Walls and the ground |

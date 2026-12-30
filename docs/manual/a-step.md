@@ -86,7 +86,9 @@ do not need it to use the engine.
 - **tire, spread** (7 times), **doze**: which bodies have been calm long enough to sleep.
 - **color** (twice): each body takes the smallest color none of its neighbours with a lower number
   had, so that bodies that touch are mostly not solved at the same moment; two goes do not
-  always part them all ([colors](./rigid-bodies.md#colors)).
+  always part them all ([colors](./rigid-bodies.md#colors)). In a world with joints it is
+  **colorJoined** and **colorLower**, 4 times: two joined bodies share one
+  only if all are taken.
 - **find, gather**: the points of contact with the walls and with each neighbour, and for each
   body the list of the contacts it is part of. See [contacts, found once a step](./rigid-bodies.md#contacts-found-once-a-step).
 
@@ -118,6 +120,12 @@ do not need it to use the engine.
    [particles meet bodies](./particles-meet-bodies.md).
 10. **shove, prepare, solve, learn, finish**: each body takes what the particles pushed it by, then
     the bodies are solved against each other and the walls, color after color, 3 times over.
+    Bodies with [joints](./joints.md) have a solve of their own, **solveJoined**, beside the other
+    for each color, and three passes go over the joints: **prepareJoints** before, **learnJoints**
+    after each of the 3 times, **finishJoints** at the end, where a joint may break. Where a rope or a
+    cloth is [tied to a body](./ropes-and-cloths.md#on-a-rigid-body), **begin** and **again** have put
+    what is tied on its knot before each spring pass, **give** hands the body what it was pulled by
+    before it is solved, and **follow** puts the knot back on it after.
 11. **uncover, cover**: in the last substep only, each body writes itself in a second grid, where
     the particles will find it during the next step.
 12. **finish**: a particle that hardly moved stays where it was, at rest; any other gets its new

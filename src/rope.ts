@@ -3,7 +3,8 @@
 // it starts, since only then does it know their radius. The springs, and the groups the GPU solves
 // them in, are the rope's to make, not who uses the engine's.
 
-import type { Quat, Vec3 } from './bodies.js'
+import { Body, type Quat, type Vec3 } from './bodies.js'
+import { Joint } from './joint.js'
 import type { Material } from './material.js'
 import type { Link } from './particle-passes.js'
 
@@ -12,6 +13,8 @@ export interface Woven {
   /** Four numbers for each particle: where it starts, and 1 / its mass, 0 for one that is held. */
   positions: Float32Array
   links: Link[]
+  /** Which of its particles are tied to a rigid body, by their number (decision 137). */
+  tied?: ReadonlyMap<number, Body>
 }
 
 export interface RopeOptions {
@@ -47,8 +50,9 @@ export class Rope {
   /** What it is made of, as it was made; nothing for the material of the world's particles. */
   readonly material: Material | undefined
   private readonly options: RopeOptions
-  private readonly held = new Set<number>()
-  private heldEnds = { start: false, end: false }
+  /** What each particle that is held is held by: a body, or the world with none. */
+  private readonly held = new Map<number, Body | undefined>()
+  private readonly ends: { start?: [Body?]; end?: [Body?] } = {}
   /** The name of its first particle in the world it is in, once the world has started; -1 before. */
   first = -1
   /** How many particles it has, once the world has started; 0 before. */
@@ -84,31 +88,45 @@ export class Rope {
   }
 
   /**
-   * Holds particles where they start, as if their mass had no end: k from 0, its first.
+   * Holds particles where they start, as if their mass had no end: k from 0, its first. With a
+   * rigid body last, `pin(4, crate)`, they are tied to it, where they are on it when the world
+   * starts, and each pulls the other. Tie it at the surface of the body: the other particles of
+   * the rope that are inside it are pushed out.
    *
    * @throws {RangeError} If the rope has no such particle. A rope said by its length, or by its
    * two ends, knows how many it has only when the world starts: then `init` throws it.
    */
-  pin(...particles: number[]): this {
+  pin(...what: (number | Body)[]): this {
+    const by = what.find((each) => each instanceof Body)
     const count = this.options.particles ?? Number.POSITIVE_INFINITY
-    for (const k of particles) {
+    for (const k of what) {
+      if (k instanceof Body) {
+        if (k !== by) throw new TypeError('a particle is tied to one body')
+        continue
+      }
       if (!(Number.isInteger(k) && k >= 0)) throw new RangeError(`no particle ${k} in a rope`)
       if (k >= count) throw new RangeError(`a rope of ${count} particles has no particle ${k}`)
-      this.held.add(k)
+      this.held.set(k, by)
     }
     return this
   }
 
-  /** Holds its first particle. */
-  pinStart(): this {
-    this.heldEnds.start = true
+  /** Holds its first particle where it starts, or ties it to a rigid body. */
+  pinStart(body?: Body): this {
+    this.ends.start = [body]
     return this
   }
 
-  /** Holds its last particle. */
-  pinEnd(): this {
-    this.heldEnds.end = true
+  /** Holds its last particle where it starts, or ties it to a rigid body. */
+  pinEnd(body?: Body): this {
+    this.ends.end = [body]
     return this
+  }
+
+  /** The rigid bodies it is tied to, one as many times as it is. @internal */
+  get tiedTo(): Body[] {
+    const { start, end } = this.ends
+    return [...this.held.values(), start?.[0], end?.[0]].filter((body) => body !== undefined)
   }
 
   /**
@@ -137,9 +155,10 @@ export class Rope {
       const half = ((count - 1) / 2) * gap
       start = middle.map((v, i) => v - along[i] * half) as unknown as Vec3
     }
-    for (const k of this.held) {
+    for (const k of this.held.keys()) {
       if (k >= count) throw new RangeError(`a rope of ${count} particles has no particle ${k}`)
     }
+    const held = this.holds(count)
     this.count = count
     const positions = new Float32Array(count * 4)
     const compliance = (options.give ?? 0) / 1000
@@ -149,10 +168,6 @@ export class Rope {
       const mass = typeof options.mass === 'function' ? options.mass(k) : (options.mass ?? 1)
       if (!(mass > 0))
         throw new RangeError(`the mass of particle ${k} of a rope must be more than 0`)
-      const held =
-        this.held.has(k) ||
-        (this.heldEnds.start && k === 0) ||
-        (this.heldEnds.end && k === count - 1)
       positions.set(
         [
           start[0] + along[0] * gap * k,
@@ -161,12 +176,59 @@ export class Rope {
         ],
         k * 4,
       )
-      positions[k * 4 + 3] = held ? 0 : 1 / mass
+      // tied to a body it keeps its mass, which the body then carries
+      positions[k * 4 + 3] = held.has(k) && !held.get(k) ? 0 : 1 / mass
       // each to the next; one in two in a group, so that no two of a group share a particle
       if (k > 0) links.push([k - 1, k, k % 2, gap, false, compliance, damping])
     }
-    return { positions, links }
+    return { positions, links, tied: tiedIn(held) }
   }
+
+  /** What holds each of its particles that is held, from the first to the last. */
+  private holds(count: number): Map<number, Body | undefined> {
+    const { start, end } = this.ends
+    const all: [number, Body | undefined][] = [...this.held]
+    if (start) all.push([0, start[0]])
+    if (end) all.push([count - 1, end[0]])
+    return new Map(all.sort(([a], [b]) => a - b))
+  }
+
+  /**
+   * The joints that keep two places a rope is held at from going farther apart than the rope between
+   * them is long, where one of the two is a body. A pull goes from particle to particle, a little at
+   * each pass, and a heavy body would stretch the rope without end: this goes straight from one
+   * end to the other (chapter 203). None for a rope that is made to give. For `World`.
+   *
+   * @internal
+   */
+  tethers(radius: number): Joint[] {
+    if ((this.options.give ?? 0) > 0 || this.tiedTo.length === 0) return []
+    const { positions } = this.weave(radius)
+    const at = (k: number): Vec3 => [positions[k * 4], positions[k * 4 + 1], positions[k * 4 + 2]]
+    const held = [...this.holds(this.count)]
+    return held.slice(1).flatMap(([k, body], i) => {
+      const [before, other] = held[i]
+      // the world is `a`, and a joint asks for a body in `b`
+      const [a, b] = body ? [other, body] : [undefined, other]
+      if (!b || a === b) return []
+      const [from, to] = body ? [at(before), at(k)] : [at(k), at(before)]
+      return [
+        new Joint({
+          type: 'distance',
+          ...(a && { a }),
+          b,
+          from,
+          to,
+          limits: [0, (k - before) * 2 * radius],
+        }),
+      ]
+    })
+  }
+}
+
+/** The particles tied to a body, among those that are held. */
+export function tiedIn(held: ReadonlyMap<number, Body | undefined>): Map<number, Body> {
+  return new Map([...held].filter((each): each is [number, Body] => each[1] !== undefined))
 }
 
 /** v turned by the quaternion q. */

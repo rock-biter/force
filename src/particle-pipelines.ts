@@ -4,6 +4,7 @@
 
 import { MESH_HEAD, MESH_WIDE } from './mesh.js'
 import gravityCode from './shaders/gravity.wgsl?raw'
+import loadCode from './shaders/load.wgsl?raw'
 import meetingCode from './shaders/meeting.wgsl?raw'
 import bookBlocksCode from './shaders/particles/book-blocks.wgsl?raw'
 import bookCountCode from './shaders/particles/book-count.wgsl?raw'
@@ -37,6 +38,7 @@ import roundCellsSizedCode from './shaders/particles/round-cells-sized.wgsl?raw'
 import roundCellsSurfaceCode from './shaders/particles/round-cells-surface.wgsl?raw'
 import springsCode from './shaders/particles/springs.wgsl?raw'
 import tethersCode from './shaders/particles/tethers.wgsl?raw'
+import tiesCode from './shaders/particles/ties.wgsl?raw'
 import touchCode from './shaders/particles/touch.wgsl?raw'
 import underBothCode from './shaders/particles/under.wgsl?raw'
 
@@ -71,6 +73,8 @@ export interface ParticlePipelinesOptions {
   drift?: boolean
   /** Rigid bodies among the particles: the two passes where they push each other (meeting.wgsl). */
   meeting?: boolean
+  /** Particles of ropes and cloths tied to those bodies (decision 137): the passes of ties.wgsl. */
+  ties?: boolean
   /** Convex hulls among those bodies (decision 114): the passes of `meeting` read their texture. */
   hulls?: boolean
   /** Bodies made of several parts among them (decision 118). */
@@ -98,6 +102,21 @@ export const underOf = ({ hills, mesh }: { hills: boolean; mesh: boolean }): str
     ? `const MESH_WIDE = ${MESH_WIDE}u;\nconst MESH_HEAD = ${MESH_HEAD}u;\n${meshCode}`
     : meshNoneCode) +
   underBothCode
+
+/** A piece of meeting.wgsl, from one text to another. */
+const ofMeeting = (from: string, to: string): string =>
+  meetingCode.slice(meetingCode.indexOf(from), meetingCode.indexOf(to, meetingCode.indexOf(from)))
+
+/**
+ * What a rigid body is given by what it holds (load.wgsl), and how hard it is to turn, for a
+ * shader that has the struct Body.
+ */
+export const loadOf = ({ hulls, compounds }: { hulls: boolean; compounds: boolean }): string =>
+  `const HULLS = ${hulls};\nconst COMPOUNDS = ${compounds};\n${loadCode}` +
+  ofMeeting(
+    '/** How hard a capsule is to turn',
+    "/**\n * The point of a ball's or a capsule's core nearest",
+  )
 
 /** The compute pipelines of the particles, made once: every restart uses them again. */
 export async function makeParticlePipelines(
@@ -255,6 +274,28 @@ fn repeated(home: vec3i, offset: vec3i, slots: u32) -> bool {
   const meeting = options.meeting
     ? { pipeline: await entry('main'), counting: await entry('count') }
     : undefined
+  // Ropes and cloths tied to rigid bodies: one shader, four passes.
+  const tiesModule = options.ties
+    ? device.createShaderModule({
+        code:
+          commonCode +
+          ofMeeting('struct Body {', '@group(0)') +
+          tiesCode +
+          loadOf({ hulls: options.hulls === true, compounds: options.compounds === true }),
+      })
+    : undefined
+  const tied = (entryPoint: string) =>
+    device.createComputePipelineAsync({
+      label: `force-gpu ties ${entryPoint}`,
+      layout: 'auto',
+      compute: { module: tiesModule as GPUShaderModule, entryPoint },
+    })
+  const ties = tiesModule && {
+    begin: await tied('begin'),
+    again: await tied('again'),
+    give: await tied('give'),
+    follow: await tied('follow'),
+  }
   // With the trial of the cloth's surface: the normals of the net.
   const normals = SURFACE ? await alone(normalsCode) : undefined
   // A trial: tethers from the corners of a net to each of its particles.
@@ -302,6 +343,7 @@ fn repeated(home: vec3i, offset: vec3i, slots: u32) -> bool {
     hulls: options.hulls === true,
     grab,
     meeting,
+    ties,
     normals,
     tethers,
   }

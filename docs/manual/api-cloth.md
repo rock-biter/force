@@ -1,7 +1,7 @@
 ---
 title: Cloth
 group: API
-order: 6
+order: 7
 ---
 
 A `Cloth` is a sheet of `columns` × `rows` particles, one diameter apart, each joined to its
@@ -91,13 +91,17 @@ Each returns the cloth, so they chain. Call them before `world.init`.
 
 | Method | What it holds still |
 | --- | --- |
-| `pin(column: number, row: number)` | The particle in that column of that row. Throws `RangeError` if there is none. |
-| `pinRow(row: number)` | A whole row: 0 is the top one. |
-| `pinColumn(column: number)` | A whole column: 0 is the left one. |
-| `pinCorners(size = 1)` | Its four corners: `size` × `size` particles at each. |
+| `pin(column: number, row: number, body?: Body)` | The particle in that column of that row. Throws `RangeError` if there is none. |
+| `pinRow(row: number, body?: Body)` | A whole row: 0 is the top one. |
+| `pinColumn(column: number, body?: Body)` | A whole column: 0 is the left one. |
+| `pinCorners(size = 1, body?: Body)` | Its four corners: `size` × `size` particles at each. |
 
-A held particle stays where it starts, as if its mass had no end. In 0.21.1 it cannot be let go, or
-moved, once the world runs.
+A held particle stays where it starts, as if its mass had no end. It cannot be let go, or moved,
+once the world runs.
+
+After 0.23.2, with a [`Body`](./api-body.md), they are tied to it where they are on it when the world
+starts, and each pulls the other: see [on a rigid body](./ropes-and-cloths.md#on-a-rigid-body).
+`world.init` throws `Error` if the body was not added to the same world.
 
 ## Properties
 

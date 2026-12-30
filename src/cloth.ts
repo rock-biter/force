@@ -5,10 +5,10 @@
 // finds a name's row in the world's register. Made with `new` and added to a world (decision 081):
 // the world lays it out when it starts, when it knows the radius.
 
-import type { Quat, Vec3 } from './bodies.js'
+import type { Body, Quat, Vec3 } from './bodies.js'
 import type { Material } from './material.js'
 import type { Link } from './particle-passes.js'
-import { rotate, type Woven } from './rope.js'
+import { rotate, tiedIn, type Woven } from './rope.js'
 
 export interface ClothOptions {
   /**
@@ -51,7 +51,8 @@ export class Cloth {
   readonly columns: number
   readonly rows: number
   private readonly options: ClothOptions
-  private readonly held = new Set<number>()
+  /** What each particle that is held is held by: a body, or the world with none. */
+  private readonly held = new Map<number, Body | undefined>()
   /** The name of its first particle in the world it is in, once the world has started; -1 before. */
   first = -1
   /** What it is made of, as it was made; nothing for the material of the world's particles. */
@@ -96,35 +97,43 @@ export class Cloth {
     return this.columns * this.rows
   }
 
-  /** Holds the particle in column a of row b where it starts, as if its mass had no end. */
-  pin(column: number, row: number): this {
+  /**
+   * Holds the particle in column a of row b where it starts, as if its mass had no end. Or ties it
+   * to a rigid body, where it is on it when the world starts: each then pulls the other.
+   */
+  pin(column: number, row: number, body?: Body): this {
     if (!(column >= 0 && column < this.columns && row >= 0 && row < this.rows)) {
       throw new RangeError(`no particle in column ${column} of row ${row}`)
     }
-    this.held.add(column + row * this.columns)
+    this.held.set(column + row * this.columns, body)
     return this
   }
 
-  /** Holds a whole row: 0 is the top one. */
-  pinRow(row: number): this {
-    for (let a = 0; a < this.columns; a++) this.pin(a, row)
+  /** Holds a whole row, or ties it to a rigid body: 0 is the top one. */
+  pinRow(row: number, body?: Body): this {
+    for (let a = 0; a < this.columns; a++) this.pin(a, row, body)
     return this
   }
 
-  /** Holds a whole column: 0 is the left one. */
-  pinColumn(column: number): this {
-    for (let b = 0; b < this.rows; b++) this.pin(column, b)
+  /** Holds a whole column, or ties it to a rigid body: 0 is the left one. */
+  pinColumn(column: number, body?: Body): this {
+    for (let b = 0; b < this.rows; b++) this.pin(column, b, body)
     return this
   }
 
-  /** Holds its four corners: `size` particles each way at each, 1 by default. */
-  pinCorners(size = 1): this {
+  /** Holds its four corners, or ties them to a rigid body: `size` particles each way at each, 1 by default. */
+  pinCorners(size = 1, body?: Body): this {
     for (let b = 0; b < this.rows; b++)
       for (let a = 0; a < this.columns; a++)
         if (Math.min(a, this.columns - 1 - a) < size && Math.min(b, this.rows - 1 - b) < size) {
-          this.pin(a, b)
+          this.pin(a, b, body)
         }
     return this
+  }
+
+  /** The rigid bodies it is tied to, one as many times as it is. @internal */
+  get tiedTo(): Body[] {
+    return [...this.held.values()].filter((body) => body !== undefined)
   }
 
   /**
@@ -148,6 +157,7 @@ export class Cloth {
     const positions = new Float32Array(columns * rows * 4)
     const links: Link[] = []
     const name = (a: number, b: number) => a + b * columns
+    const still = (i: number) => this.held.has(i) && !this.held.get(i)
     for (let b = 0; b < rows; b++)
       for (let a = 0; a < columns; a++) {
         const i = name(a, b)
@@ -158,7 +168,8 @@ export class Cloth {
         if (!(mass > 0))
           throw new RangeError(`the mass of a particle of a cloth must be more than 0`)
         positions.set(
-          [middle[0] + x, middle[1] + y, middle[2] + z, this.held.has(i) ? 0 : 1 / mass],
+          // tied to a body it keeps its mass, which the body then carries
+          [middle[0] + x, middle[1] + y, middle[2] + z, still(i) ? 0 : 1 / mass],
           i * 4,
         )
         const right = a + 1 < columns
@@ -201,6 +212,6 @@ export class Cloth {
           damping,
         ])
       }
-    return { positions, links }
+    return { positions, links, tied: tiedIn(this.held) }
   }
 }

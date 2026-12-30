@@ -1,4 +1,12 @@
-import { BODY_FLOATS, Bodies, Body, SHAPE_COMPOUND, SHAPE_HULL, type Vec3 } from './bodies.js'
+import {
+  BODY_FLOATS,
+  Bodies,
+  Body,
+  type Quat,
+  SHAPE_COMPOUND,
+  SHAPE_HULL,
+  type Vec3,
+} from './bodies.js'
 import { type BodyPasses, makeBodyPasses, WALLS } from './body-passes.js'
 import { Cloth } from './cloth.js'
 import { Compound } from './compound.js'
@@ -8,6 +16,8 @@ import { EARTH, type Gravity, gravityTable } from './gravity.js'
 import type { Ground } from './ground.js'
 import { type GroundOnGpu, type GroundTextures, makeGroundTextures } from './ground-textures.js'
 import { Hull } from './hull.js'
+import { Joint } from './joint.js'
+import { JOINT_BROKEN, JOINT_FLOATS, JOINT_STATE, JointTable, jointRowsAt } from './joint-table.js'
 import {
   checkFriction,
   checkRestitution,
@@ -19,10 +29,15 @@ import {
   pairTable,
 } from './material.js'
 import { MESH_WIDE, Mesh } from './mesh.js'
-import { type Link, makeParticlePasses, type ParticlePasses } from './particle-passes.js'
+import {
+  type Link,
+  makeParticlePasses,
+  type ParticlePasses,
+  type TiedBody,
+} from './particle-passes.js'
 import { makeParticlePipelines, type ParticlePipelines } from './particle-pipelines.js'
 import { Particles } from './particles.js'
-import { Rope } from './rope.js'
+import { Rope, rotate } from './rope.js'
 import { SoftBody } from './soft-body.js'
 import { encodeSoft, makeSoftPasses, type SoftPasses } from './soft-passes.js'
 import { makeSoftPipelines, type SoftPipelines } from './soft-pipelines.js'
@@ -193,8 +208,8 @@ export interface WorldParticles {
   readonly velocityBuffer: GPUBuffer | undefined
 }
 
-/** What a world holds: rigid bodies, sets of loose particles, and walls. */
-export type Thing = Body | Particles | Wall | Mesh | Rope | Cloth | SoftBody
+/** What a world holds: rigid bodies, the joints between them, sets of loose particles, and walls. */
+export type Thing = Body | Joint | Particles | Wall | Mesh | Rope | Cloth | SoftBody
 
 /** A rope, a cloth or a soft body of a world, with the names of its particles. */
 interface WovenNames {
@@ -308,6 +323,10 @@ export class World {
   private fillings = 0
   /** The table of the bodies: made again when the world starts, with the room they need. */
   private table = new Bodies(1)
+  /** The joints between the bodies, once a world with some has started (decision 136). */
+  private joints: JointTable | undefined
+  /** Whether the GPU was asked which joints broke, and has not answered yet. */
+  private asking = false
   private bodyPasses: BodyPasses | undefined
   /**
    * The passes of the bodies that `init` replaced, kept until it ends: a renderer goes on drawing
@@ -494,7 +513,7 @@ export class World {
    *
    * @throws {Error} If the world has started, or a thing was already given, or is a wall.
    */
-  prepare(...things: (Body | Particles)[]): void {
+  prepare(...things: (Body | Joint | Particles)[]): void {
     this.notStarting()
     if (this.started) throw new Error('things are prepared before init, not after')
     for (const thing of things) {
@@ -562,14 +581,26 @@ export class World {
         if (at >= 0) this.added.splice(at, 1)
         else if (!this.prepared.delete(thing))
           throw new Error('this thing was not given to this world')
-        // and the ties it was in
+        // and the ties and the joints it was in
         this.ties = this.ties.filter((tie) => tie.one !== thing && tie.other !== thing)
+        const holds = (each: Thing) =>
+          each instanceof Joint && (each.a === thing || each.b === thing)
+        this.added = this.added.filter((each) => !holds(each))
+        continue
+      }
+      if (thing instanceof Joint) {
+        if (!this.joints) throw new Error('this joint is not in this world')
+        this.joints.remove(thing)
         continue
       }
       if (thing instanceof Body) {
         if (this.carriers.has(thing)) {
-          throw new Error('a rigid body that holds a soft one stays in a world that runs')
+          throw new Error(
+            'a rigid body that holds a soft one, a rope or a cloth stays in a world that runs',
+          )
         }
+        // its joints go with it: one end of theirs is no more
+        for (const joint of this.joints?.of(thing) ?? []) this.joints?.remove(joint)
         this.table.remove(thing)
         continue
       }
@@ -628,8 +659,26 @@ export class World {
       (thing): thing is Particles => thing instanceof Particles,
     )
     const sets = [...added, ...waiting]
+    // The joints: those there from the start, and whether any will come.
+    const isJoint = (thing: Thing): thing is Joint => thing instanceof Joint
+    // Ropes, cloths and soft bodies made of particles, laid out once the radius is known.
+    const woven = this.added.filter(isWoven)
+    const tying = woven.filter(
+      (thing): thing is Rope | Cloth => !(thing instanceof SoftBody) && thing.tiedTo.length > 0,
+    )
+    if (tying.some((thing) => thing.tiedTo.some((body) => !this.added.includes(body)))) {
+      throw new Error('a rigid body a rope or a cloth is tied to is added to its world too')
+    }
+    const joints = this.added.filter(isJoint)
+    // and those that keep what is tied to a rope from going farther than it is long
+    if (grains) {
+      for (const thing of tying)
+        if (thing instanceof Rope) joints.push(...thing.tethers(grains.radius))
+    }
+    const later = [...this.prepared].filter(isJoint).length
+    const jointed = joints.length + later > 0
     // Room for every body given, those to come too: the passes are made again only when it grows.
-    const room = Math.max(bodies.length + this.prepared.size - waiting.length, 1)
+    const room = Math.max(bodies.length + this.prepared.size - waiting.length - later, 1)
     // The soft bodies that hold their shape (decision 132): not particles, in passes of their own.
     const caged = this.added.filter(isCaged)
     const softSide = Math.min(...caged.map((body) => body.cell))
@@ -672,6 +721,7 @@ export class World {
       hulled !== this.bodyPasses.hulls ||
       (mesh !== undefined) !== this.bodyPasses.mesh ||
       this.compounded !== this.bodyPasses.compounds ||
+      jointed !== this.bodyPasses.joints ||
       // the grid where a point finds the bodies: not there, or not told of them from so far
       covered > this.bodyPasses.grain
     if (!this.bodyPasses || remake) {
@@ -693,6 +743,7 @@ export class World {
         mesh: mesh !== undefined,
         hulls: hulled,
         compounds: this.compounded,
+        joints: jointed,
         // with particles or soft bodies, a second grid where a particle or a point of a soft body
         // finds the bodies near it
         ...(covered > 0 && {
@@ -728,6 +779,16 @@ export class World {
     this.writeHulls()
     bodyPasses.write(new Float32Array(bodyPasses.capacity * BODY_FLOATS))
     bodyPasses.clear()
+    this.joints?.clear()
+    this.joints = undefined
+    if (jointed) {
+      this.joints = new JointTable(bodyPasses.capacity)
+      for (const joint of joints) this.join(joint)
+      // no two joined bodies are solved at one moment, from the first step on
+      bodyPasses.setColors(
+        this.joints.colors((body) => this.table.data[body * BODY_FLOATS + 3] > 0),
+      )
+    }
     this.told = -1
     this.particlePasses?.destroy()
     this.particlePasses = undefined
@@ -739,9 +800,6 @@ export class World {
     this.comings = []
     this.sorting = false
     this.present = 0
-    // Ropes, cloths and soft bodies, laid out now that the radius is known: first in the buffers,
-    // always in.
-    const woven = this.added.filter(isWoven)
     // A cloth asks 3 substeps at least (decision 043), unless the substeps were said.
     if (!this.substepsSaid) this.substeps = woven.some((thing) => thing instanceof Cloth) ? 3 : 2
     // The bodies of a world with particles are cut as the particles are, also while it holds none:
@@ -765,7 +823,7 @@ export class World {
         throw new RangeError(`the cloths of a world have one thickness, got ${thick.join(', ')}`)
       }
       const surfaced = thick.length > 0
-      const key = `${sized}:${springing}:${surfaced}:${hills !== undefined}:${hulled}:${this.compounded}:${mesh !== undefined}`
+      const key = `${sized}:${springing}:${surfaced}:${hills !== undefined}:${hulled}:${this.compounded}:${mesh !== undefined}:${tying.length > 0}`
       if (!this.kit || this.kitKey !== key) {
         this.kit = await makeParticlePipelines(device, {
           sizes: sized,
@@ -778,6 +836,7 @@ export class World {
           mesh: mesh !== undefined,
           hulls: hulled,
           compounds: this.compounded,
+          ties: tying.length > 0,
         })
         this.kitKey = key
         still()
@@ -807,6 +866,7 @@ export class World {
       const links: Link[] = []
       let first = 0
       this.wovenNames = []
+      const ties = new Map<Body, { name: number; at: Vec3; mass: number }[]>()
       weaves.forEach((each, k) => {
         const thing = woven[k]
         thing.first = first
@@ -817,6 +877,12 @@ export class World {
           materialOf?.fill(this.rowOf(thing.material), first, first + each.positions.length / 4)
         }
         for (const [a, b, ...rest] of each.links) links.push([a + first, b + first, ...rest])
+        for (const [i, body] of each.tied ?? []) {
+          const [x, y, z, light] = each.positions.subarray(i * 4, i * 4 + 4)
+          const knots = ties.get(body) ?? []
+          knots.push({ name: i + first, at: [x, y, z], mass: 1 / light })
+          ties.set(body, knots)
+        }
         first += each.positions.length / 4
       })
       // the ties, in groups after those of the ropes and the cloths
@@ -834,6 +900,7 @@ export class World {
         }
         first += set.count
       }
+      const tied = [...ties].map(([body, knots]) => this.tieTo(body, knots))
       // A cell wider than the largest particle by half the radius of the smallest (decision
       // 034): the 27 cells around a particle then hold every other that can touch it.
       const smallest = sizes ? sizes.reduce((least, r) => Math.min(least, r), radius) : radius
@@ -894,6 +961,7 @@ export class World {
         // only where every particle has that radius, and no cloth meets things nearer than it.
         meeting: {
           crates: bodyPasses,
+          ties: tied,
           box: [1e6, options.ground?.wall && oneSize ? 1e6 : -1e6],
         },
       })
@@ -933,8 +1001,9 @@ export class World {
         size: HAND_ROOM * 16,
         usage: GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST,
       })
-      this.carriers = new Set(holders.flat().map(({ by }) => by))
-      const those = new Map([...this.carriers].map((body) => [body, body.carrier()]))
+      const holding = new Set(holders.flat().map(({ by }) => by))
+      for (const body of holding) this.carriers.add(body)
+      const those = new Map([...holding].map((body) => [body, body.carrier()]))
       const carrier = (body: Body) => those.get(body) as ReturnType<Body['carrier']>
       for (const { by, mass } of holders.flat()) by.holds(mass)
       const softPasses = makeSoftPasses(device, this.softKit, {
@@ -980,6 +1049,8 @@ export class World {
     this.fillings++
     this.hand = undefined
     this.wovenNames = []
+    this.joints?.clear()
+    this.joints = undefined
     this.table.clear()
     if (this.started && this.bodyPasses) {
       this.bodyPasses.write(this.table.data)
@@ -1264,6 +1335,17 @@ export class World {
       this.told = this.table.count
       bodyPasses.setCount(this.told)
     }
+    // The joints that came, went or were told otherwise: their bodies wake, and look again for
+    // what they touch, since what a joint holds does not touch.
+    const joints = this.joints
+    if (joints) {
+      for (const { index } of joints.takeStirred()) {
+        bodyPasses.wake(index)
+        bodyPasses.forget(index)
+      }
+      const pieces = joints.changes()
+      if (pieces.length > 0) bodyPasses.setJoints(joints.rows, joints.held, pieces)
+    }
     // a hull the GPU does not have yet: of a body that came in, or was given another shape
     this.writeHulls()
     const particles = this.particlePasses
@@ -1344,6 +1426,86 @@ export class World {
       send(0, steps)
     }
     this.steps += steps
+    this.askBroken()
+  }
+
+  /** What a rigid body has to know of the particles tied to it, and those of it (decision 137). */
+  private tieTo(body: Body, knots: readonly { name: number; at: Vec3; mass: number }[]): TiedBody {
+    const { index, position, turn } = body.carrier()
+    const back: Quat = [-turn[0], -turn[1], -turn[2], turn[3]]
+    const held = knots.reduce((sum, { mass }) => sum + mass, 0)
+    body.holds(held) // it carries them
+    this.carriers.add(body)
+    return {
+      body: index,
+      held,
+      knots: knots.map(({ name, at }) => ({
+        name,
+        arm: rotate(back, [at[0] - position[0], at[1] - position[1], at[2] - position[2]]),
+      })),
+    }
+  }
+
+  /** Puts a joint in the table: its bodies must be in this world. */
+  private join(joint: Joint): void {
+    for (const body of [joint.a, joint.b]) {
+      if (body && !this.table.has(body)) {
+        throw new Error('a joint holds bodies of its world: add them too')
+      }
+    }
+    this.joints?.add(joint, (row) => this.readJoints(row, 1))
+  }
+
+  /** The rows of so many joints as the GPU has them now; nothing if the world changed meanwhile. */
+  private async readJoints(first: number, count: number): Promise<Float32Array | undefined> {
+    const buffer = this.bodyPasses?.jointsBuffer()
+    const filling = this.fillings
+    if (!buffer || !this.started) return undefined
+    const size = count * JOINT_FLOATS * 4
+    if (
+      jointRowsAt(this.bodyPasses?.capacity ?? 0) + first * JOINT_FLOATS * 4 + size >
+      buffer.size
+    ) {
+      return undefined // it came in, and no step has run since
+    }
+    const copy = this.device.createBuffer({
+      size,
+      usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+    })
+    const encoder = this.device.createCommandEncoder()
+    const at = jointRowsAt(this.bodyPasses?.capacity ?? 0) + first * JOINT_FLOATS * 4
+    encoder.copyBufferToBuffer(buffer, at, copy, 0, size)
+    this.device.queue.submit([encoder.finish()])
+    await copy.mapAsync(GPUMapMode.READ)
+    const rows = new Float32Array(copy.getMappedRange().slice(0))
+    copy.destroy()
+    return this.fillings === filling ? rows : undefined
+  }
+
+  /** Asks the GPU which joints broke, if some can: one question at a time, never waited for. */
+  private askBroken(): void {
+    const joints = this.joints
+    if (!joints || this.asking) return
+    const whole = joints.all.filter((joint) => joint.breaks && !joint.broken)
+    if (whole.length === 0) return
+    const rows = whole.map((joint) => joint.index)
+    const first = Math.min(...rows)
+    this.asking = true
+    this.readJoints(first, Math.max(...rows) - first + 1)
+      .then((data) => {
+        if (!data) return
+        const words = new Uint32Array(data.buffer)
+        whole.forEach((joint, k) => {
+          // one that left since, or left and came back in another row, is not that one any more
+          if (joint.index !== rows[k]) return
+          const at = (rows[k] - first) * JOINT_FLOATS + JOINT_STATE
+          if (words[at] === JOINT_BROKEN) joint.broke()
+        })
+      })
+      .catch(() => {}) // the device was lost, or the world destroyed
+      .finally(() => {
+        this.asking = false
+      })
   }
 
   /**
@@ -1621,9 +1783,16 @@ export class World {
       return
     }
     const woven = isWoven(thing)
+    if (thing instanceof Joint) {
+      if (this.added.includes(thing) || this.prepared.has(thing)) {
+        throw new Error('this thing was already given to this world')
+      }
+      if (thing.index >= 0) throw new Error('this joint is in another world')
+      return
+    }
     if (!(thing instanceof Body) && !(thing instanceof Particles) && !woven && !isCaged(thing)) {
       throw new TypeError(
-        'a world holds bodies, particles, ropes, cloths, soft bodies and walls: make them with new',
+        'a world holds bodies, joints, particles, ropes, cloths, soft bodies and walls: make them with new',
       )
     }
     if (woven && !this.options.particles) {
@@ -1673,6 +1842,17 @@ export class World {
     }
     if (thing instanceof Mesh) {
       throw new Error('a mesh is given before init, and stays where it is')
+    }
+    // A joint can come at any moment, also one made just now: it needs no room kept for it.
+    if (thing instanceof Joint) {
+      if (!this.joints) {
+        throw new Error(
+          'this world was started with no joint: add or prepare one before init, so that it is ready for them',
+        )
+      }
+      if (thing.index >= 0) throw new Error('this joint is in a world already')
+      this.join(thing)
+      return
     }
     const known = this.prepared.has(thing) || this.added.includes(thing)
     if (!known) {

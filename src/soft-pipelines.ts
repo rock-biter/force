@@ -1,7 +1,7 @@
 // The shaders of the soft bodies that hold their shape (decision 132), compiled once for a world
 // that has one.
 
-import { underOf } from './particle-pipelines.js'
+import { loadOf, underOf } from './particle-pipelines.js'
 import gravityCode from './shaders/gravity.wgsl?raw'
 import meetingCode from './shaders/meeting.wgsl?raw'
 import blocksCode from './shaders/particles/book-blocks.wgsl?raw'
@@ -114,7 +114,7 @@ var<private> kept: u32;`,
     probesCode +
     moments
   const place = commonCode + head + placeCode
-  const carry = `${commonCode}const HULLS = ${hulls};\nconst COMPOUNDS = ${compounds};\n${carryCode}${moments}`
+  const carry = commonCode + carryCode + loadOf({ hulls, compounds })
   const whole = commonCode + turnCode + wholeCode
   const pipelines = {
     predict: own(gravityCode + predictCode),

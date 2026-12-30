@@ -1,7 +1,7 @@
 ---
 title: Ropes, cloths and soft bodies
 group: How the engine works
-order: 10
+order: 11
 ---
 
 Take a string of beads. Each bead is a small ball, and the thread between two beads keeps them
@@ -100,9 +100,43 @@ A held particle stays where it starts, as if it had no end of mass: the nail a c
 They chain, and are called before `init`. A held particle cannot be let go, or moved, once the
 world runs.
 
-A soft body given as a `shape` can also be held by a rigid body, and goes where it goes:
-[holding it by a rigid body](./api-soft-body.md#holding-it-by-a-rigid-body). A rope or a cloth cannot,
-yet.
+## On a rigid body
+
+After 0.23.2. With a `Body` as the last thing you give it, each of those methods of a rope and a cloth
+ties the particles to that body in place of the world: a crate at the end of a rope, a swing, a flag on a pole that you
+move.
+
+```ts
+// a crate of 50 kg that hangs from a rope of 2 m, tied to the middle of its top
+const crate = world.add(new Body({ shape: { box: [0.4, 0.4, 0.4] }, position: [0, 1, 0], mass: 50 }))
+const rope = new Rope({ from: [0, 3.2, 0], to: [0, 1.2, 0] })
+world.add(rope.pinStart().pinEnd(crate))
+```
+
+It goes both ways: the crate hangs from the rope, and pulls it. A body that you move, a `kinematic`
+one, pulls and is not pulled: a car that tows a box. What to know:
+
+- **They are tied as they stand when the world starts.** Lay the rope so that its end is where the
+  knot belongs.
+- **Tie it at the surface of the body.** A tied particle does not touch its body, but the others do:
+  those that start inside it are pushed out.
+- **A rope holds any weight.** Between two places it is held at, where one is a body, the engine adds
+  a [tether](./joints.md#heavy-loads-on-long-chains), a joint that keeps the two from going farther
+  apart than the rope is long. So a crate of 1000 kg on a rope of 1 kg stays within a millimeter of
+  where it should be. The particles between the two stretch a little while it swings: along them the
+  rope of 2 m was 2.12 m long, and 2 m again once it hung still. A rope with a `give` stretches as you
+  asked, and has no tether.
+- **A cloth has none.** One of 1 m and 11 × 11 particles held a box of 5 kg well; under 50 kg it
+  stretched and bounced by 30 cm.
+- **The body carries what is tied to it:** the mass of the tied particles counts as its own. It is
+  added to the same world before `init`, and stays there: `world.remove` of it throws while the
+  world runs. `place` moves the body and the tied particles, not the rest of the rope, which is then
+  pulled after it.
+
+The seat of a swing in [every joint in one place](../../examples/joints/) hangs from two ropes.
+
+A soft body given as a `shape` is held by a rigid body in the same way: [holding it by a rigid
+body](./api-soft-body.md#holding-it-by-a-rigid-body).
 
 ## Give and damping
 

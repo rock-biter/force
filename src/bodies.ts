@@ -596,6 +596,11 @@ export class Bodies {
     this.holesToWrite.push(index)
   }
 
+  /** Whether a body is in this table. */
+  has(body: Body): boolean {
+    return body.index >= 0 && this.bodies[body.index] === body
+  }
+
   /** Takes every body away: the table is empty, and each body can enter a table again. */
   clear(): void {
     for (const body of this.bodies) body?.leave()

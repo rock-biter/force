@@ -1,8 +1,8 @@
 # Joint
 
-*Theory · 13 min read · Updated December 30, 2026 · [Topic map](./README.md)*
+*Theory · 14 min read · Updated December 30, 2026 · [Topic map](./README.md)*
 
-**In short:** a joint takes away some of the six ways one body can move beside another: a hinge leaves one, a ball joint three. So all joints are one thing with different settings, and the hard part is not their number but heavy things on long chains. This page says which joints exist, which are worth building, how engines hold them, and ends with a hypothesis for FORCE, tried on the CPU and not built.
+**In short:** a joint takes away some of the six ways one body can move beside another: a hinge leaves one, a ball joint three. So all joints are one thing with different settings, and the hard part is not their number but heavy things on long chains. This page says which joints exist, which are worth building, how engines hold them, and how FORCE does.
 
 ## The idea
 
@@ -19,16 +19,16 @@ A spring and the friction of a rusty hinge are the same thing again. A spring is
 
 ## Every joint we found
 
-Read in more than a dozen engines ([notes on four CPU engines](./joint-engines-notes.md), [on GPU and game engines](./joint-gpu-engines-notes.md)), with what they are used for ([notes](./joint-uses-notes.md)). The last column is our proposal.
+Read in more than a dozen engines ([notes on four CPU engines](./joint-engines-notes.md), [on GPU and game engines](./joint-gpu-engines-notes.md)), with what they are used for ([notes](./joint-uses-notes.md)). The last column says what FORCE has.
 
 | Joint | What it leaves free | Used for | In FORCE |
 | --- | --- | --- | --- |
-| **Point** (ball, spherical, pin) | the 3 turns | chains, wrecking balls, a thing held by the mouse | first |
-| **Distance** (rope, rod, spring) | all but coming apart past a length, or coming near | leashes, grappling hooks, elastic links | first |
-| **Hinge** (revolute) | 1 turn | doors, wheels, mills, levers | second |
-| **Slider** (prismatic) | 1 move | drawers, lifts, pistons, buttons | after |
-| **Fixed** (weld) | nothing | what must break, or be carried for a while; for good, one body of several parts is better | after |
-| **Ball with a cone and a twist** | the 3 turns, within limits | shoulders, hips, necks: ragdolls | after |
+| **Point** (ball, spherical, pin) | the 3 turns | chains, wrecking balls, a thing held by the mouse | `ball` |
+| **Distance** (rope, rod, spring) | all but coming apart past a length, or coming near | leashes, grappling hooks, elastic links | `distance` |
+| **Hinge** (revolute) | 1 turn | doors, wheels, mills, levers | `hinge` |
+| **Slider** (prismatic) | 1 move | drawers, lifts, pistons, buttons | `slider` |
+| **Fixed** (weld) | nothing | what must break, or be carried for a while; for good, one body of several parts is better | `fixed` |
+| **Ball with a cone and a twist** | the 3 turns, within limits | shoulders, hips, necks: ragdolls | `ball`, with `cone` and `twist` |
 | Drive toward a pose (motor joint) | all, but pulled back | a hand, a powered ragdoll | later |
 | Wheel with suspension | 1 move on a spring, 1 turn, steering | cars; many games use rays instead of wheels | later: slider and hinge |
 | Generic, six directions to set | what you choose | the odd case | inside from the start, public later |
@@ -83,8 +83,8 @@ Who solves it? Jolt, Godot and Unreal's cable go one way only: the cloak follows
 
 | | the world | a rigid body | a rope, a cloth | a soft body given as a shape |
 | --- | --- | --- | --- | --- |
-| **a rigid body** | missing | **missing: the joints** | **missing** | `pin(part, body)` |
-| **a rope, a cloth**, a soft body of particles | `pin` | **missing** | `world.tie` | through a small rigid body, once that exists |
+| **a rigid body** | `Joint` | `Joint` | `pinEnd(body)`, `pinRow(0, body)` | `pin(part, body)` |
+| **a rope, a cloth**, a soft body of particles | `pin` | as above | `world.tie` | through a small rigid body: not tried |
 | **a soft body given as a shape** | `pin(part)` | `pin(part, body)` | as above | through a small rigid body: tried, works |
 
 So the rigid body can join any two others, at worst as a small one that both hold: two jellies joined by a crate of 5 kg came to rest.
@@ -93,18 +93,24 @@ Two rules most engines repeat. What is tied does not collide with what it is tie
 
 ## On the GPU
 
-- **Turns.** Bodies that touch are solved one group at a time, no two of a group touching: each group is a *color*. Two joined bodies need different colors too, also when they do not collide. Today a body that finds no free color takes the last, and can share it with a neighbour, a fault [already open](../open-points.md): a joint would feel it more than a contact.
+- **Turns.** Bodies that touch are solved one group at a time, no two of a group touching: each group is a *color*. Two joined bodies need different colors too, also when they do not collide. A body that finds no free color takes the last, and can share it with a neighbour, a fault [still open](../open-points.md) for contacts. A joint would feel it more: each of the two closes the whole gap, and it opens on the other side. So in a world with joints a body keeps its color, unless one near it or joined to it has the same, and then takes one that none of them has; if all are taken, rather that of a body it only touches than that of one it is joined to.
 - **No writing to the other.** Each body works out the joint for itself, so it is computed twice, and nothing is written in a shared place. After all colors, one pass over the joints updates what they remember.
-- **Cost:** 3 to 8 rules a joint, where one point of contact has 3, and no search for where things touch. Not measured.
-- **Room.** The pass that solves bodies has 7 storage buffers of the 8 a device gives, and one of the 7, where new colors are written, it never uses. Joints could take that place ([decision 052](../decisions/052-room-to-spare-in-every-shader.md) asks for room to spare).
+- **Cost:** 3 to 8 rules a joint, where one point of contact has 3, and no search for where things touch. 4000 joints between 4400 parts, 6 ms a step on a Mac M1, against 4.8 for as many loose boxes.
+- **Room.** The pass that solves bodies had 7 storage buffers of the 8 a device gives, and one of the 7, where new colors are written, it never used. The joints took that place ([decision 052](../decisions/052-room-to-spare-in-every-shader.md) asks for room to spare).
+- **Code that is not run costs too.** The rules of the joints in the same shader as the contacts made it twice as slow also for bodies with no joint. They are two shaders now, launched one after the other for each color.
 
 ## In FORCE
 
-Not built. The hypothesis is [decision 136](../decisions/136-one-joint-with-six-directions.md): one joint of six directions, solved in the block of each body, with names on top; ties to finer things solved where those are solved; tethers for chains.
+Built ([chapter 204](../logbook/204-a-wheel-a-door-a-doll.md)): one joint of six directions, solved in the block of each body ([decision 136](../decisions/136-one-joint-with-six-directions.md)), with five names on top and the words of [decision 137](../decisions/137-the-words-of-a-joint.md). The code is [`src/joint.ts`](../../src/joint.ts), [`src/joint-table.ts`](../../src/joint-table.ts) and [`bodies-joints.wgsl`](../../src/shaders/bodies-joints.wgsl); how to use it, in [the manual](../manual/joints.md).
 
-In the trial a hinge made of a point and an axis held a door of 20 kg with 100 on it within 1 mm and 0.65°. Made of two points, as two real hinges, 0.5 mm and 0.03°: the lever between them does the work. Which one FORCE uses is for the step that builds it.
+What the trial did not say, and building did:
 
-Not tried by us at all: limits, motors and breaking, joints and contacts on the same body, the cost on a GPU, a phone.
+- **The memory must fade as the gap does.** A joint leaves 90% of a gap for the next substep, a contact 99%. With the gap at 90 and the remembered force still at 99, a chain with 100 times the load swung higher than it was let go from, with 47 to 57% more energy. With both at 90, none is made.
+- **A hinge is a point and an axis,** not two points: a door of 20 kg with 100 on it stays within 0.8 mm and 0.06°. The turns had to start as stiff as the door is hard to turn *about its hinges*, not about its middle: at first they were too soft.
+- **A spring is told by its swings a second.** Its stiffness comes out of the mass the joint moves, as things are then, and both spring and damping are taken where the substep ends, so none is too stiff for the step.
+- **A rope tied to a body** is solved with the springs of the rope, and the body takes the sum of the pulls once a substep, as from a soft body: a move and a turn of the two as one stiff thing. The tether is a `distance` that the engine makes.
+
+Not tried: a phone.
 
 ## Check yourself
 

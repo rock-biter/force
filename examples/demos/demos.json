@@ -77,6 +77,12 @@
     "words": "compound hammers dumbbells crates balls cones particles sand"
   },
   {
+    "id": "joints",
+    "title": "Joints",
+    "text": "A chain, a wheel, a lift, doors, a shelf and dolls.",
+    "words": "ball distance hinge slider fixed ragdoll motor spring rope swing rigid crates"
+  },
+  {
     "id": "all-together",
     "title": "All together",
     "text": "Every rigid shape and loose particles in one heap.",

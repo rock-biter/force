@@ -947,8 +947,11 @@
         "docs/logbook/058-how-engines-set-a-spring.md",
         "docs/logbook/203-six-ways-to-move.md",
         "docs/topics/joint.md",
-        "docs/decisions/136-one-joint-with-six-directions.md"
-      ]
+        "docs/decisions/136-one-joint-with-six-directions.md",
+        "docs/logbook/204-a-wheel-a-door-a-doll.md",
+        "docs/decisions/137-the-words-of-a-joint.md"
+      ],
+      "code": ["src/joint.ts", "src/joint-table.ts", "src/shaders/bodies-joints.wgsl"]
     },
     {
       "id": "implicit-integration",
@@ -1930,7 +1933,8 @@
         "docs/logbook/088-crates-on-the-gpu.md",
         "docs/logbook/089-crates-that-hold.md",
         "docs/logbook/090-what-a-step-costs.md",
-        "docs/logbook/091-a-column-on-a-spring.md"
+        "docs/logbook/091-a-column-on-a-spring.md",
+        "docs/logbook/204-a-wheel-a-door-a-doll.md"
       ]
     },
     {
@@ -2088,7 +2092,8 @@
         "docs/logbook/129-a-sack-of-ropes.md",
         "docs/logbook/196-a-material-not-a-pull.md",
         "docs/topics/soft-body.md",
-        "docs/topics/joint.md"
+        "docs/topics/joint.md",
+        "docs/logbook/204-a-wheel-a-door-a-doll.md"
       ],
       "code": [
         "examples/turn-sorting/main.ts",
@@ -2096,7 +2101,8 @@
         "examples/heap-lab/main.ts",
         "src/shaders/bodies.wgsl",
         "src/cloth.ts",
-        "src/spring-groups.ts"
+        "src/spring-groups.ts",
+        "src/shaders/bodies-joints.wgsl"
       ]
     },
     {
@@ -6261,8 +6267,10 @@
       "citedIn": [
         "iterative-dynamics-paper",
         "docs/logbook/203-six-ways-to-move.md",
-        "docs/topics/joint.md"
-      ]
+        "docs/topics/joint.md",
+        "docs/logbook/204-a-wheel-a-door-a-doll.md"
+      ],
+      "code": ["src/joint.ts", "src/shaders/bodies-joints.wgsl"]
     },
     {
       "id": "prismatic-joint",
@@ -6279,8 +6287,10 @@
       "citedIn": [
         "iterative-dynamics-paper",
         "docs/logbook/203-six-ways-to-move.md",
-        "docs/topics/joint.md"
-      ]
+        "docs/topics/joint.md",
+        "docs/logbook/204-a-wheel-a-door-a-doll.md"
+      ],
+      "code": ["src/joint.ts", "src/shaders/bodies-joints.wgsl"]
     },
     {
       "id": "joint-motor",
@@ -6298,8 +6308,10 @@
       "citedIn": [
         "iterative-dynamics-paper",
         "docs/logbook/203-six-ways-to-move.md",
-        "docs/topics/joint.md"
-      ]
+        "docs/topics/joint.md",
+        "docs/logbook/204-a-wheel-a-door-a-doll.md"
+      ],
+      "code": ["src/joint.ts", "src/shaders/bodies-joints.wgsl"]
     },
     {
       "id": "gyroscopic-torque",
@@ -6812,8 +6824,10 @@
       "citedIn": [
         "advanced-character-physics",
         "docs/logbook/203-six-ways-to-move.md",
-        "docs/topics/joint.md"
-      ]
+        "docs/topics/joint.md",
+        "docs/logbook/204-a-wheel-a-door-a-doll.md"
+      ],
+      "code": ["src/joint.ts", "src/shaders/bodies-joints.wgsl"]
     },
     {
       "id": "octree",
@@ -6991,7 +7005,12 @@
         "seen": "2026-11-17"
       },
       "partOf": "articulated-body",
-      "citedIn": ["advanced-character-physics", "docs/topics/joint.md"]
+      "citedIn": [
+        "advanced-character-physics",
+        "docs/topics/joint.md",
+        "docs/logbook/204-a-wheel-a-door-a-doll.md"
+      ],
+      "code": ["examples/joints/main.ts"]
     },
     {
       "id": "capsule",
@@ -9429,9 +9448,12 @@
         "docs/logbook/073-eight-ways-to-close-a-net.md",
         "docs/topics/joint.md",
         "docs/logbook/203-six-ways-to-move.md",
-        "docs/decisions/136-one-joint-with-six-directions.md"
+        "docs/decisions/136-one-joint-with-six-directions.md",
+        "docs/logbook/204-a-wheel-a-door-a-doll.md",
+        "docs/decisions/137-the-words-of-a-joint.md"
       ],
-      "partOf": "distance-constraint"
+      "partOf": "distance-constraint",
+      "code": ["src/rope.ts"]
     },
     {
       "id": "shear-constraint",
@@ -9487,10 +9509,12 @@
         "docs/logbook/058-how-engines-set-a-spring.md",
         "box2d-types",
         "docs/logbook/203-six-ways-to-move.md",
-        "docs/topics/joint.md"
+        "docs/topics/joint.md",
+        "docs/logbook/204-a-wheel-a-door-a-doll.md"
       ],
       "partOf": "joint",
-      "related": ["distance-constraint", "spring"]
+      "related": ["distance-constraint", "spring"],
+      "code": ["src/joint.ts", "src/shaders/bodies-joints.wgsl"]
     },
     {
       "id": "mass-independent-spring",
@@ -14258,8 +14282,10 @@
         "docs/topics/joint.md",
         "docs/decisions/136-one-joint-with-six-directions.md",
         "stable-constrained-dynamics-paper",
-        "avbd-paper"
-      ]
+        "avbd-paper",
+        "docs/logbook/204-a-wheel-a-door-a-doll.md"
+      ],
+      "code": ["src/shaders/bodies-joints.wgsl"]
     },
     {
       "id": "ball-joint",
@@ -14275,8 +14301,10 @@
       "citedIn": [
         "docs/logbook/203-six-ways-to-move.md",
         "docs/topics/joint.md",
-        "docs/decisions/136-one-joint-with-six-directions.md"
-      ]
+        "docs/decisions/136-one-joint-with-six-directions.md",
+        "docs/logbook/204-a-wheel-a-door-a-doll.md"
+      ],
+      "code": ["src/joint.ts", "src/shaders/bodies-joints.wgsl"]
     },
     {
       "id": "fixed-joint",
@@ -14293,8 +14321,10 @@
       "citedIn": [
         "docs/logbook/203-six-ways-to-move.md",
         "docs/topics/joint.md",
-        "docs/decisions/136-one-joint-with-six-directions.md"
-      ]
+        "docs/decisions/136-one-joint-with-six-directions.md",
+        "docs/logbook/204-a-wheel-a-door-a-doll.md"
+      ],
+      "code": ["src/joint.ts", "src/shaders/bodies-joints.wgsl"]
     },
     {
       "id": "generic-joint",
@@ -14311,8 +14341,10 @@
       "citedIn": [
         "docs/logbook/203-six-ways-to-move.md",
         "docs/topics/joint.md",
-        "docs/decisions/136-one-joint-with-six-directions.md"
-      ]
+        "docs/decisions/136-one-joint-with-six-directions.md",
+        "docs/logbook/204-a-wheel-a-door-a-doll.md"
+      ],
+      "code": ["src/shaders/bodies-joints.wgsl"]
     },
     {
       "id": "attachment-point",
@@ -14343,8 +14375,10 @@
       "citedIn": [
         "docs/logbook/203-six-ways-to-move.md",
         "docs/topics/joint.md",
-        "docs/decisions/136-one-joint-with-six-directions.md"
-      ]
+        "docs/decisions/136-one-joint-with-six-directions.md",
+        "docs/logbook/204-a-wheel-a-door-a-doll.md"
+      ],
+      "code": ["src/joint.ts", "src/shaders/bodies-joints.wgsl"]
     },
     {
       "id": "swing-twist",
@@ -14361,8 +14395,10 @@
       "citedIn": [
         "docs/topics/joint.md",
         "docs/topics/joint-papers-notes.md",
-        "docs/topics/joint-engines-notes.md"
-      ]
+        "docs/topics/joint-engines-notes.md",
+        "docs/logbook/204-a-wheel-a-door-a-doll.md"
+      ],
+      "code": ["src/shaders/bodies-joints.wgsl"]
     },
     {
       "id": "reduced-coordinates",
