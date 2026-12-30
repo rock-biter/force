@@ -7,7 +7,7 @@ A GPU-first physics engine for the web, built on [WebGPU](https://www.w3.org/TR/
 **[Demos →](https://rock-biter.github.io/force/)** · [Docs](https://rock-biter.github.io/force/docs/) ·
 [npm](https://www.npmjs.com/package/force-gpu) · [Logbook](./docs/README.md)
 
-> **Early development**, version 0.23.2: the API will still change without notice.
+> **Early development**, version 0.24.0: the API will still change without notice.
 
 ## Usage
 
@@ -101,11 +101,11 @@ served from HTTPS or localhost. On TypeScript 5, also install
 
 ## Where we are
 
-*December 30, 2026.* Version 0.23.2: rigid bodies of five shapes, particles, ropes, cloths, a
+*December 30, 2026.* Version 0.24.0: rigid bodies of five shapes, particles, ropes, cloths, a
 ground with hills, a mesh that does not move, and soft bodies, a jelly or a toy from a 3D model.
-After it, for the next version, [joints](./docs/logbook/204-a-wheel-a-door-a-doll.md): doors,
-wheels, chains, lifts, dolls, and ropes that hold a crate. What comes next is being chosen. What is
-open is in [one list](./docs/open-points.md), and the whole story in the
+New in it, [joints](./docs/logbook/204-a-wheel-a-door-a-doll.md): doors, wheels, chains, lifts,
+dolls, and ropes that hold a crate, on an iPhone too. What comes next is being chosen. What is open
+is in [one list](./docs/open-points.md), and the whole story in the
 [logbook](./docs/README.md).
 
 ## Development

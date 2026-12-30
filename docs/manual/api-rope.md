@@ -89,7 +89,7 @@ Each returns the rope, so they chain: `new Rope({ … }).pinStart().pinEnd()`. C
 A held particle has 1 / mass of 0 in the world's buffer, and stays where it started. It cannot be
 let go, or moved, once the world runs.
 
-After 0.23.2, with a [`Body`](./api-body.md), given last to `pin` as in `pin(4, crate)`, the
+From 0.24.0, with a [`Body`](./api-body.md), given last to `pin` as in `pin(4, crate)`, the
 particles are tied to it where they are on it when the world starts, and each pulls the other: see
 [on a rigid body](./ropes-and-cloths.md#on-a-rigid-body). They keep their mass, which the body
 carries. `world.init` throws `Error` if the body was not added to the same world.

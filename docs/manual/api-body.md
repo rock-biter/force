@@ -186,7 +186,7 @@ nothing to do with `world.prepare`.
 
 ## Limits in 0.21.1
 
-- Four shapes: boxes, balls, capsules from 0.2.1 and [convex hulls](./shape-hull.md#limits) from 0.21.0, and [several of them as one body](./shape-compound.md). What holds two bodies together is a [joint](./api-joint.md), after 0.23.2.
+- Four shapes: boxes, balls, capsules from 0.2.1 and [convex hulls](./shape-hull.md#limits) from 0.21.0, and [several of them as one body](./shape-compound.md). What holds two bodies together is a [joint](./api-joint.md), from 0.24.0.
 - A body finds 20 neighbours at most, the bodies near it it can touch, unless the world was made with another number: [how many neighbours](./rigid-bodies.md#how-many-neighbours).
 - A body keeps the [material](./api-material.md) it was made with: `reset` does not change it.
 - Bodies meet particles in a world made with `particles`: see [Particles meet bodies](./particles-meet-bodies.md).

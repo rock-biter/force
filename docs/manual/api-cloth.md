@@ -99,7 +99,7 @@ Each returns the cloth, so they chain. Call them before `world.init`.
 A held particle stays where it starts, as if its mass had no end. It cannot be let go, or moved,
 once the world runs.
 
-After 0.23.2, with a [`Body`](./api-body.md), they are tied to it where they are on it when the world
+From 0.24.0, with a [`Body`](./api-body.md), they are tied to it where they are on it when the world
 starts, and each pulls the other: see [on a rigid body](./ropes-and-cloths.md#on-a-rigid-body).
 `world.init` throws `Error` if the body was not added to the same world.
 

@@ -63,7 +63,7 @@ renderer.setAnimationLoop((now) => {
 8. **Held particles stay where they start** (`pin`, `pinStart`, `pinRow`, 1/mass of 0): give a
    rope, cloth or soft body its final shape at the start, do not plan to pull it into shape later.
    With a rigid body as last argument they are held by that body instead, and go where it goes: a
-   soft body given as a `shape` from 0.23.2, ropes and cloths after it.
+   soft body given as a `shape` from 0.23.2, ropes and cloths from 0.24.0.
 
 ## Rigid bodies
 
@@ -95,7 +95,7 @@ renderer.setAnimationLoop((now) => {
   lets the contacts learn the weight first.
 - Bodies that stay calm for `sleepAfter` steps (45) sleep and cost nothing until woken.
 
-## Joints (after 0.23.2)
+## Joints (from 0.24.0)
 
 - `world.add(new Joint({ type, a, b, ... }))` holds the body `b` to the body `a`, or to the world
   with no `a`. Places and directions (`at`, `axis`, `from`, `to`) are in the world, as the bodies
@@ -153,7 +153,7 @@ renderer.setAnimationLoop((now) => {
 - `new Particles({ positions, velocities?, sizes?, material? })`: a set of loose particles.
 - `new Rope({ particles or length, position, turn })` or `new Rope({ from, to })`, with `give`,
   `damping`, `mass`, `material`; `pin(k)`, `pinStart()`, `pinEnd()`.
-- After 0.23.2, `rope.pinEnd(crate)`, `rope.pin(k, crate)`, `cloth.pinRow(0, pole)` and the others tie
+- From 0.24.0, `rope.pinEnd(crate)`, `rope.pin(k, crate)`, `cloth.pinRow(0, pole)` and the others tie
   those particles to a rigid body, where they are on it at the start: each pulls the other. Lay the
   end on the surface of the body, not inside it. Add both before `init`; the body cannot be removed
   while the world runs. A rope holds any weight; a cloth stretches under a heavy one.

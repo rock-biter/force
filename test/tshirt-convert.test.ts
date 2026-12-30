@@ -57,7 +57,10 @@ describe('the converter of a model into a cloth', () => {
     expect(cloth.freeFolds).toBe(1)
   })
 
-  it('makes the T-shirt of the page into groups that share no particle, at any spacing', () => {
+  // 2 s of work on a quiet Mac: the 5 s a test is given were not enough on a busy one
+  it('makes the T-shirt of the page into groups that share no particle, at any spacing', {
+    timeout: 60_000,
+  }, () => {
     for (const [spacing, particles] of [
       [0.025, 1491],
       [0.01, 9334],

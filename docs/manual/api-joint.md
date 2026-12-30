@@ -4,7 +4,7 @@ group: API
 order: 4
 ---
 
-After 0.23.2. A `Joint` holds two rigid bodies together, or one and the world: a door on its frame, the
+From 0.24.0. A `Joint` holds two rigid bodies together, or one and the world: a door on its frame, the
 links of a chain, a lift on its rail. What each type is for, and how to choose: [joints](./joints.md).
 
 ```ts

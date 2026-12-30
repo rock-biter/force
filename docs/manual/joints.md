@@ -4,7 +4,7 @@ group: How the engine works
 order: 7
 ---
 
-After 0.23.2. In three.js a door is a mesh inside a `Group` placed at the hinges: you turn the group,
+From 0.24.0. In three.js a door is a mesh inside a `Group` placed at the hinges: you turn the group,
 and the door follows. Here the door is a rigid body as free as any other, and a *joint* is a rule the
 solver keeps true at every step: "this edge of the door stays on the frame". What the rule leaves
 free, turning about the hinges, is up to gravity, to hits, to who pushes.
@@ -117,6 +117,10 @@ Once it is out, `broken` is `false` again, so this line can run at every frame.
 How much a joint holds now is in `await joint.read()`, a good way to choose the number: a beam of 10
 kg and 1 m welded by one end weighs on its weld with 98 N and 49 N·m. A hit asks for much more than a
 weight, for a moment.
+
+Leave some room over what it must hold. In the first step of a world a joint asks for up to a tenth
+more than the weight, and up to two thirds more where its body is less than 10 cm from the ground or
+from another body, without touching it. At rest there, the number stays about 3% too high.
 
 ## While the world runs
 

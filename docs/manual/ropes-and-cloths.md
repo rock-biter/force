@@ -102,7 +102,7 @@ world runs.
 
 ## On a rigid body
 
-After 0.23.2. With a `Body` as the last thing you give it, each of those methods of a rope and a cloth
+From 0.24.0. With a `Body` as the last thing you give it, each of those methods of a rope and a cloth
 ties the particles to that body in place of the world: a crate at the end of a rope, a swing, a flag on a pole that you
 move.
 

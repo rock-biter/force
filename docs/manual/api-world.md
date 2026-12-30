@@ -90,7 +90,7 @@ add<T extends Thing>(thing: T, ...more: Thing[]): T
 
 Gives the world things that are there from the start, and returns the first one, so that you can
 keep it: `const rope = world.add(new Rope({ … }))`. A `Thing` is a `Body`, `Particles`, `Rope`,
-`Cloth`, `SoftBody`, `Wall`, `Mesh` or, after 0.23.2, a `Joint`.
+`Cloth`, `SoftBody`, `Wall`, `Mesh` or, from 0.24.0, a `Joint`.
 
 After `init`, `add` lets in a body or a set of particles that was prepared, or that was in the
 world and was removed. A body enters where it was last told to be (its `position`, or the last

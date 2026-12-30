@@ -110,7 +110,7 @@ What the trial did not say, and building did:
 - **A spring is told by its swings a second.** Its stiffness comes out of the mass the joint moves, as things are then, and both spring and damping are taken where the substep ends, so none is too stiff for the step.
 - **A rope tied to a body** is solved with the springs of the rope, and the body takes the sum of the pulls once a substep, as from a soft body: a move and a turn of the two as one stiff thing. The tether is a `distance` that the engine makes.
 
-Not tried: a phone.
+The demo runs well on the user's iPhone 16 Pro (December 30, 2026), not timed there. Not tried: an Android phone.
 
 ## Check yourself
 

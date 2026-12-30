@@ -44,7 +44,7 @@
 
 - The ball thrown away: answered in the [next chapter](./205-the-fourth-number.md).
 - A cloth has no tether, and stretches 30 cm under a box of 50 kg.
-- Nothing of this ran on a phone. In Safari the numbers are those of Chrome.
+- Nothing of this ran on a phone. *(Later the same day the user opened the demo on their iPhone: it works well.)* In Safari the numbers are those of Chrome.
 
 ## Sources
 
