@@ -1,6 +1,6 @@
 {
   "name": "force-gpu",
-  "version": "0.23.2",
+  "version": "0.24.0",
   "description": "A GPU-first physics engine for the web, built on WebGPU.",
   "keywords": [
     "webgpu",
