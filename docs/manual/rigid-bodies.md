@@ -38,7 +38,7 @@ Three kinds, as in other engines ([decision 069](../decisions/069-three-kinds-of
 - **dynamic**, the default: the simulation moves it, by gravity, contacts and particles.
 - **fixed**: it never moves, as if its mass had no end.
 - **kinematic**: you move it, with `body.moveTo([x, y, z])`. The engine works out the speed that
-  takes it there in the next steps, and the others feel it as a body that comes at them at that
+  takes it there, and the others feel it as a body that comes at them at that
   speed. Nothing stops it: it gives way to nothing, goes through walls, and never sleeps.
 
 ```js
@@ -51,9 +51,28 @@ const paddle = world.add(
 paddle.moveTo([Math.sin(time) * 1.5, 0.5, 0])
 ```
 
+### Turning it
+
+After 0.24.0. `body.turnTo` says how a kinematic body is turned, as `moveTo` says where it is. What lies
+on it goes round with it by friction alone, until it turns too fast to hold it:
+
+```js
+const table = world.add(new Body({ type: 'kinematic', shape: { box: [3, 0.1, 3] }, position: [0, 0.5, 0] }))
+// at every frame, before world.update: 1.5 radians a second
+angle += 1.5 * seconds
+table.turnTo(turned.setFromAxisAngle(up, angle).toArray()) // three.js: a Quaternion and a Vector3
+```
+
+[A table that turns](../../examples/docs/live/turntable/ "live")
+
+A crate at a distance r from the middle stays while speed² × r is less than µ × 9.81: with a friction
+of 0.5, at 1.3 m up to 1.9 radians a second, at 40 cm up to 3.5. Joints, ropes, cloths and soft bodies
+held by a body that turns go with it.
+
 Something that bounds the whole scene, a floor, a side of a box, a slope, is better a
 [wall](./ground-and-walls.md#walls-never-move) than a fixed body: it has no end, while a body
-much wider than 2.2 m may not be found by what touches it ([limits](#limits-from-the-code)).
+much wider than 2.2 m may not be found by what touches it far from its center
+([limits](#limits-from-the-code)).
 
 ## How the solver works
 

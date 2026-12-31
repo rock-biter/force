@@ -87,7 +87,7 @@ While it runs you can:
 
 - change settings with `world.set({ friction, rolling, restitution, mix, gravity, substeps })` and
   `world.particles.set({ ... })`, from the next step on;
-- command a body: `moveTo`, `place`, `reset`, `reshape`, `gravityScale`. A command does nothing at
+- command a body: `moveTo`, `turnTo`, `place`, `reset`, `reshape`, `gravityScale`. A command does nothing at
   once: it is written on the GPU before the next steps;
 - let in a body or a set that was prepared, with `world.add`, and take it out with `remove`;
 - let in a joint, also one made just now, if the world started with one, take it out, or change how

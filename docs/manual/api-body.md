@@ -53,8 +53,8 @@ new Body(options: BodyOptions)
 | `type` | `BodyType` | | `'dynamic'` | Who moves it: see below. |
 | `position` | `Vec3` | m | `[0, 0, 0]` | Where its center is. |
 | `turn` | `Quat` | | `[0, 0, 0, 1]`, not turned | How it is turned, as a quaternion x, y, z, w. Any length: it is made of length 1. |
-| `velocity` | `Vec3` | m/s | `[0, 0, 0]` | How fast it goes at the start. |
-| `spin` | `Vec3` | rad/s | `[0, 0, 0]` | How fast it turns at the start, around the direction of the vector. |
+| `velocity` | `Vec3` | m/s | `[0, 0, 0]` | How fast it goes at the start. Not for a kinematic body, whose speeds come from `moveTo` and `turnTo`. |
+| `spin` | `Vec3` | rad/s | `[0, 0, 0]` | How fast it turns at the start, around the direction of the vector. As above. |
 | `density` | `number` | kg/m³ | 1000, as water | Its mass is this times its volume. |
 | `mass` | `number` | kg | from the density | In place of a density: when both are given, the mass wins. |
 | `gravityScale` | `number` | | 1 | What gravity is multiplied by for this body: 0 none, 2 twice, less than 0 falls the other way. |
@@ -73,7 +73,7 @@ number]`: a three.js `Vector3` or `Quaternion` gives them with `toArray()`.
 | --- | --- | --- |
 | `'dynamic'` | the simulation: gravity, contacts, particles | crates, balls, bricks |
 | `'fixed'` | nothing: it never moves, as if its mass had no end | a floor, a table, a pillar |
-| `'kinematic'` | you, with `moveTo`; nothing in the simulation stops it | a hand, a paddle, a moving platform |
+| `'kinematic'` | you, with `moveTo` and `turnTo`; nothing in the simulation stops it | a hand, a paddle, a moving platform, a turntable |
 
 A kinematic body pushes what it meets as a body that moves at its speed and never gives way, and it
 goes through walls ([decision 069](../decisions/069-three-kinds-of-bodies.md)). A body's type is
@@ -82,7 +82,8 @@ fixed when it is made.
 ### Throws
 
 `RangeError` if a size or the radius is not more than 0, the mass of a dynamic body (given, or from
-the density) is not more than 0, the turn has a length of 0, or the gravity scale is not a number.
+the density) is not more than 0, the turn has a length of 0, or the gravity scale is not a number. After 0.24.0, also if the position or
+the turn is not made of numbers.
 
 ## Properties
 
@@ -105,12 +106,44 @@ is in a world, a command changes how it will come in.
 moveTo(position: Vec3): void
 ```
 
-For a kinematic body: where its center must be after the next steps, in meters. It travels there at
-the speed that takes it there in the time of those steps, so what it meets on the way is pushed as
-by a body that comes at it. Call it at every frame, before `world.update`; with no new `moveTo`, it
-stops where it is.
+For a kinematic body: where its center must be now, in meters. It travels there at the speed that
+takes it there, so what it meets on the way is pushed as by a body that comes at it, and what lies
+on it is carried. Call it at every frame, before `world.update`; with no new `moveTo`, it stops where
+you last said.
 
-Throws `TypeError` if the body is not kinematic.
+After `update` it is up to a step behind, as every body is: see
+[`world.alpha`](./drawing.md#between-two-steps).
+
+Up to 0.24.0 it covered the whole way since the last step in the steps of its own frame, none, one or
+two. Unless frames and steps kept the same pace it went by jerks, and what lay on it slid: after
+0.24.0 a steady move is steady, down to 15 frames a second, where the world starts to lose time.
+
+Throws `TypeError` if the body is not kinematic, and after 0.24.0 `RangeError` if the position is not
+made of numbers.
+
+### turnTo
+
+```ts
+turnTo(turn: Quat): void
+```
+
+After 0.24.0. For a kinematic body: how it must be turned now, as a quaternion of any length. It turns
+there about its center, at the speed that takes it there: it carries what lies on it, and
+pushes what it hits at the speed of the point that hits. Call it at every frame, as `moveTo`; each of the two leaves the other
+as it was.
+
+```ts
+turned.setFromAxisAngle(up, angle) // three.js: a Quaternion, a Vector3, radians
+table.turnTo(turned.toArray())
+```
+
+It takes the short way, so it must have less than half a turn to go: at 30 frames a second or more,
+under 10 turns a second is safe. For a hull or a compound the center is
+its center of mass. To turn a body about another point, as a door about its hinges, give it both its place
+and its turn.
+
+Throws `TypeError` if the body is not kinematic, `RangeError` if the turn has a length of 0 or is not
+made of numbers.
 
 ### place
 
@@ -120,7 +153,8 @@ place(position: Vec3): void
 
 Puts the body somewhere at once, at rest, without travelling: a teleport. What is there finds the
 body inside it, and is not pushed by how fast it came. For a start, not for a move: a kinematic
-body that must push things moves with `moveTo`.
+body that must push things moves with `moveTo`. If it was told to turn in the same frame, it is turned
+so at once too.
 
 ### reset
 
@@ -160,6 +194,7 @@ prepare one before `init`.
 
 FORCE does not read back where the GPU has moved a body. So "where it was last put" is the last
 position you gave: in `new Body`, `place` or `reset`, or for a kinematic body the last `moveTo`.
+How it is turned goes the same way: the last `turn` you gave, or the last `turnTo`.
 This matters in two places:
 
 - `reset` with no `position`, and `world.add` of a body that was removed, put it back there, not

@@ -69,8 +69,10 @@ renderer.setAnimationLoop((now) => {
 
 - `new Body({ shape, type, position, turn, velocity, spin, density or mass, gravityScale, material })`.
 - **Types:** `'dynamic'` (default, moved by the simulation), `'fixed'` (never moves: a table, a
-  pillar), `'kinematic'` (moved by you with `body.moveTo(position)` before each `update`; nothing
-  stops it, it goes through walls: a hand, a paddle).
+  pillar), `'kinematic'` (moved by you with `body.moveTo(position)` before each `update`, and
+  after 0.24.0 turned with `body.turnTo(quaternion)`, about its center; nothing stops it, it goes
+  through walls: a hand, a paddle, a turntable). Say where it is now, at every frame: it carries what
+  lies on it. Up to 0.24.0 it went by jerks where frames and steps do not keep the same pace.
 - **Shapes:**
   - `{ box: [width, height, depth] }`, full sizes as a `BoxGeometry`;
   - `{ ball: r }`;
@@ -84,7 +86,7 @@ renderer.setAnimationLoop((now) => {
     `new Compound([{ shape, position, turn, density }, ...])`, 1 to 16 parts, each a box, ball,
     capsule or hull placed as a mesh in a `Group`. Draw each of `compound.parts`, or place the body
     at `compound.center` with `compound.turn`.
-- **Commands:** `moveTo`, `place` (teleport, at rest), `reset({...})` (made again: not its type
+- **Commands:** `moveTo`, `turnTo`, `place` (teleport, at rest), `reset({...})` (made again: not its type
   nor material), `reshape(shape)`, `gravityScale = n`. Each is written on the GPU before the next
   steps. FORCE never reads bodies back: to know where one is, read `world.bodyBuffer` (async copy).
 - **Neighbours:** a body keeps 20 neighbours unless `new World({ neighbours })` says 4 to 256. Keep

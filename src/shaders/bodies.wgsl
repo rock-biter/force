@@ -631,7 +631,15 @@ fn meet(ca: vec3f, axesA: mat3x3f, halfA: vec3f, cb: vec3f, axesB: mat3x3f, half
 
 /** How near two bodies must be to get a contact: the margin, and how far they close in a step. */
 fn reachOf(i: u32, j: u32) -> f32 {
-  return MARGIN + distance(bodies[i].velocity, bodies[j].velocity) * params.step;
+  return MARGIN + distance(bodies[i].velocity, bodies[j].velocity) * params.step + sweepOf(i) + sweepOf(j);
+}
+
+/**
+ * How far the farthest corner of a kinematic body goes in a step by turning: the end of a blade can
+ * be fast where its center stands still. 0 for the others.
+ */
+fn sweepOf(i: u32) -> f32 {
+  return select(0.0, length(bodies[i].spin) * length(bodies[i].half) * params.step, bodies[i].kinematic > 0);
 }
 
 /** Whether the bodies i and j are near enough to touch within this step. */
@@ -758,6 +766,7 @@ fn begin(@builtin(global_invocation_id) id: vec3u) {
   if (body.kinematic > 0) {
     starts[i] = Start(body.position, 0, body.turn, body.position, 0, body.turn);
     bodies[i].position = body.position + body.velocity * params.h;
+    bodies[i].turn = turnBy(body.turn, body.spin * params.h);
     return;
   }
   if (body.asleep > 0) {
@@ -837,7 +846,7 @@ fn cover(@builtin(global_invocation_id) id: vec3u) {
   // A kinematic body is where it is told, however fast: it covers as far as it will go in the
   // step that comes, so that a particle in its way finds it before it arrives.
   if (body.kinematic > 0) {
-    reach += length(body.velocity) * params.step;
+    reach += length(body.velocity) * params.step + sweepOf(i);
   }
   let low = vec3i(floor((body.position - reach) / COVER));
   let high = min(vec3i(floor((body.position + reach) / COVER)), low + COVER_SIDE - 1);
@@ -877,12 +886,15 @@ fn tire(@builtin(global_invocation_id) id: vec3u) {
   // So is a body that a moving particle touches: the particles under a body asleep hold it up,
   // and when they go the body must wake and fall, not hang where it was.
   let stirred = starts[i].stirred;
-  let calm = stirred == 0 && length(body.velocity) < CALM && length(body.spin) * length(body.half) < CALM;
+  // A kinematic body on its way is moving for real however slow it is: what lies on it goes with it,
+  // and asleep would be left behind, as a crate was on a platform slower than 3 cm/s (chapter 207).
+  let told = body.kinematic > 0 && dot(body.velocity, body.velocity) + dot(body.spin, body.spin) > 0;
+  let calm = !told && stirred == 0 && length(body.velocity) < CALM && length(body.spin) * length(body.half) < CALM;
   let steps = select(0u, min((restBefore[i] & 0xffffu) + 1, 0xffffu), calm);
   // At rest: nothing to tell. Moving for real: it counts as 0 away from itself, and is felt
   // REACH neighbours far. Only creeping, as bodies in a large pile do for a long time: it starts
   // one short of REACH, and keeps awake itself and the bodies next to it, no farther.
-  let brisk = stirred > 1 || length(body.velocity) > BRISK || length(body.spin) * length(body.half) > BRISK;
+  let brisk = told || stirred > 1 || length(body.velocity) > BRISK || length(body.spin) * length(body.half) > BRISK;
   var away = select(REACH - 1, 0u, brisk);
   if (steps >= params.sleepAfter) {
     away = FAR;
@@ -2401,14 +2413,17 @@ struct Speeds {
 
 /**
  * The speeds the body j had when the substep began, with what gravity adds in a substep: where
- * it would have gone alone, over the time. A kinematic body has the speed it was given.
+ * it would have gone alone, over the time. A kinematic body has the speeds it was given.
  */
 fn again(j: u32) -> Speeds {
   if (j == NONE) {
     return Speeds(vec3f(), vec3f());
   }
   if (!gives(j)) {
-    return Speeds(select(vec3f(), bodies[j].velocity, bodies[j].kinematic > 0), vec3f());
+    if (bodies[j].kinematic > 0) {
+      return Speeds(bodies[j].velocity, bodies[j].spin);
+    }
+    return Speeds(vec3f(), vec3f());
   }
   let start = starts[j];
   return Speeds((start.alone - start.position) / params.h, turned(start.turnAlone, start.turn) / params.h);

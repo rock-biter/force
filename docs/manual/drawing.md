@@ -80,6 +80,10 @@ Good to know:
 
 - **It changes the picture alone.** What the world simulates, and what you read from its buffers,
   is the same with it or without.
+- **A `kinematic` body** drawn ahead is where you last told it to be, after 0.24.0; in a frame that ran
+  no step, as near as its last speed says. So if the page draws it as a mesh of its own, where it told
+  it to be, that mesh and the bodies drawn ahead agree. If the page draws the bodies as they are in
+  the buffer, that mesh must be drawn behind by the same `ahead`.
 - **It is a guess,** that things go on as they were going. What is about to hit does not know it yet,
   and is drawn past the surface for a frame, by less than its speed × `world.step`: a ball that
   landed at 4.3 m/s was drawn 28 mm into the floor, where the simulation had it 1.4 mm in. What is

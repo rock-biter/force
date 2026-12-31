@@ -1233,7 +1233,11 @@
         "studied": "2026-11-11"
       },
       "partOf": "fixed-timestep",
-      "citedIn": ["docs/logbook/004-the-detour.md", "docs/logbook/008-the-first-loop.md"],
+      "citedIn": [
+        "docs/logbook/004-the-detour.md",
+        "docs/logbook/008-the-first-loop.md",
+        "docs/logbook/207-a-table-that-turns.md"
+      ],
       "page": "docs/topics/fixed-timestep.md#the-accumulator",
       "code": ["src/fixed-timestep.ts"]
     },
@@ -2296,7 +2300,8 @@
       "related": ["soft-body"],
       "citedIn": [
         "docs/logbook/004-the-detour.md",
-        "docs/logbook/119-ropes-and-cloths-in-other-engines.md"
+        "docs/logbook/119-ropes-and-cloths-in-other-engines.md",
+        "docs/logbook/207-a-table-that-turns.md"
       ]
     },
     {
@@ -12056,9 +12061,61 @@
         "docs/logbook/107-a-world-of-bodies.md",
         "docs/logbook/122-walls-that-bodies-meet.md",
         "docs/logbook/124-a-solar-system.md",
-        "docs/logbook/151-a-ground-that-carries.md"
+        "docs/logbook/151-a-ground-that-carries.md",
+        "docs/logbook/207-a-table-that-turns.md",
+        "docs/decisions/138-a-kinematic-body-turns.md"
       ],
       "code": ["src/bodies.ts", "src/shaders/bodies.wgsl", "src/world.ts", "examples/world/main.ts"]
+    },
+    {
+      "id": "rapier-js-rigid-body-ts",
+      "kind": "code",
+      "title": "rapier.js, rigid_body.ts",
+      "summary": "setNextKinematicTranslation and setNextKinematicRotation, two methods: where a kinematic body is after the next step",
+      "area": "engine",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-31"
+      },
+      "partOf": "rapier",
+      "about": ["kinematic-body"],
+      "citedIn": ["docs/decisions/138-a-kinematic-body-turns.md"],
+      "url": "https://github.com/dimforge/rapier.js/blob/master/src.ts/dynamics/rigid_body.ts",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "box2d-h",
+      "kind": "code",
+      "title": "Box2D, box2d.h",
+      "summary": "b2Body_SetTargetTransform: a place and a turn a kinematic body must reach in the next time step, close but maybe not exact",
+      "area": "engine",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-31"
+      },
+      "partOf": "box2d",
+      "about": ["kinematic-body"],
+      "citedIn": ["docs/decisions/138-a-kinematic-body-turns.md"],
+      "url": "https://github.com/erincatto/box2d/blob/main/include/box2d/box2d.h",
+      "authors": "Erin Catto",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "jolt-body-interface",
+      "kind": "code",
+      "title": "Jolt, BodyInterface.h",
+      "summary": "MoveKinematic: a place, a turn and a time in one call, and the body gets the speed that takes it there in that time",
+      "area": "engine",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-31"
+      },
+      "partOf": "jolt",
+      "about": ["kinematic-body"],
+      "citedIn": ["docs/decisions/138-a-kinematic-body-turns.md"],
+      "url": "https://github.com/jrouwe/JoltPhysics/blob/master/Jolt/Physics/Body/BodyInterface.h",
+      "authors": "Jorrit Rouwe",
+      "claudeRead": "parts"
     },
     {
       "id": "rapier-js-rigid-bodies",
@@ -14285,6 +14342,23 @@
       "claudeRead": "parts"
     },
     {
+      "id": "halite-soft-tissue",
+      "kind": "video",
+      "title": "FEM soft tissue sims for my characters",
+      "summary": "A post with a video: a character's chest leans, shakes and is pressed, and its soft parts follow; worked out offline with finite elements, to be made light enough for a game",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-31"
+      },
+      "about": ["soft-body", "finite-element-method", "reduced-order-model"],
+      "citedIn": ["docs/logbook/207-a-table-that-turns.md"],
+      "url": "https://x.com/1w7g0/status/2138094573557780555",
+      "authors": "1w7g0",
+      "year": 2026,
+      "claudeRead": "parts"
+    },
+    {
       "id": "reduced-order-model",
       "kind": "concept",
       "title": "Reduced-order model",
@@ -14295,7 +14369,7 @@
         "mentioned": "2026-12-30"
       },
       "related": ["finite-element-method", "soft-body"],
-      "citedIn": ["natupy", "docs/topics/soft-body.md"]
+      "citedIn": ["natupy", "docs/topics/soft-body.md", "docs/logbook/207-a-table-that-turns.md"]
     },
     {
       "id": "geometric-stiffness",

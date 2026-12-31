@@ -168,6 +168,62 @@ function sized(options: BodyOptions): { half: Vec3; code: number; mass: number }
   return { half, code, mass }
 }
 
+/** A place, copied, so that who gave it can go on changing theirs. */
+function point(position: Vec3): Vec3 {
+  const [x, y, z] = position
+  if (!Number.isFinite(x + y + z)) {
+    throw new RangeError(`a position must be three numbers, got ${[x, y, z]}`)
+  }
+  return [x, y, z]
+}
+
+/** A turn, copied and made of length 1. */
+function unit(turn: Quat): Quat {
+  const [x, y, z, w] = turn
+  const length = Math.hypot(x, y, z, w)
+  if (!(length > 0 && Number.isFinite(length))) {
+    throw new RangeError(`a turn must be four numbers, not all 0, got ${[x, y, z, w]}`)
+  }
+  return [x / length, y / length, z / length, w / length]
+}
+
+/**
+ * The spin that takes one turn to another in so many seconds, the short way: in radians a second,
+ * around the direction of the vector.
+ */
+function spinTo(from: Quat, to: Quat, seconds: number): Vec3 {
+  const [x, y, z, w] = from
+  const [a, b, c, d] = to
+  // `to` after undoing `from`: how far there is to turn
+  const way = [
+    a * w - d * x - b * z + c * y,
+    b * w - d * y - c * x + a * z,
+    c * w - d * z - a * y + b * x,
+  ]
+  const along = d * w + a * x + b * y + c * z
+  const across = Math.hypot(...way)
+  if (across < 1e-9) return [0, 0, 0]
+  const angle = 2 * Math.atan2(across, Math.abs(along))
+  const speed = (angle / across / seconds) * (along < 0 ? -1 : 1)
+  return [way[0] * speed, way[1] * speed, way[2] * speed]
+}
+
+/** A turn after turning on by a spin, in radians a second, for so many seconds. */
+function spunBy(turn: Quat, spin: Vec3, seconds: number): Quat {
+  const speed = Math.hypot(...spin)
+  if (speed * seconds < 1e-12) return turn
+  const half = (speed * seconds) / 2
+  const [a, b, c] = spin.map((v) => (v / speed) * Math.sin(half))
+  const d = Math.cos(half)
+  const [x, y, z, w] = turn
+  return unit([
+    d * x + a * w + b * z - c * y,
+    d * y - a * z + b * w + c * x,
+    d * z + a * y - b * x + c * w,
+    d * w - a * x - b * y - c * z,
+  ])
+}
+
 /** A row to write a body in before it is taken as said: what cannot be is refused there. */
 const TRIAL = new Float32Array(BODY_FLOATS)
 
@@ -175,23 +231,18 @@ const TRIAL = new Float32Array(BODY_FLOATS)
  * Writes a body in `row`, as the GPU holds it. What a step works out and keeps in the row (how it
  * fell, whether it moved, whether it sleeps) starts at 0.
  *
- * @throws {RangeError} If a size, the mass or the density is not a number more than 0.
+ * @throws {RangeError} If a size, the mass or the density is not a number more than 0, or the
+ * position or the turn is not made of numbers.
  */
 export function writeBody(row: Float32Array, options: BodyOptions): void {
   const { position = [0, 0, 0], turn = [0, 0, 0, 1] } = options
   const { type = 'dynamic' } = options
   const { half, code, mass } = sized(options)
-  const length = Math.hypot(...turn)
-  if (!(length > 0)) {
-    throw new RangeError('a turn of length 0 says no direction')
-  }
+  const facing = unit(turn) // refuses what says no direction
   row.fill(0, 0, BODY_FLOATS)
-  row.set(position, POSITION)
+  row.set(point(position), POSITION)
   row[MASS] = mass
-  row.set(
-    turn.map((v) => v / length),
-    TURN,
-  )
+  row.set(facing, TURN)
   row.set(options.velocity ?? [0, 0, 0], VELOCITY)
   // how fast it went up a substep ago: as now, so that a body thrown is not taken for one at rest
   row[FALL] = options.velocity?.[1] ?? 0
@@ -234,8 +285,15 @@ export class Body {
   private row: Float32Array = new Float32Array(BODY_FLOATS)
   /** Where a kinematic body is after the steps sent so far. */
   private at: Vec3
-  /** Where it must be after the next steps, if it was told. */
+  /** Where it goes, if it was told and is not there yet. */
   private target: Vec3 | undefined
+  /** How it is turned after the steps sent so far, and how it must be when it is there. */
+  private facing: Quat
+  private turning: Quat | undefined
+  /** In how many seconds from the steps sent so far it must be there, and turned so; nothing if told
+   * just now. */
+  private due: number | undefined
+  private turnDue: number | undefined
   /** Whether the row on the GPU still holds a speed, which the next steps must not keep. */
   private moving = false
   /** Whether the whole row must be written again. */
@@ -261,7 +319,8 @@ export class Body {
   constructor(options: BodyOptions) {
     this.options = { ...options }
     this.type = options.type ?? 'dynamic'
-    this.at = options.position ?? [0, 0, 0]
+    this.at = point(options.position ?? [0, 0, 0])
+    this.facing = unit(options.turn ?? [0, 0, 0, 1])
     writeBody(this.row, this.options) // refuses at once what cannot be
   }
 
@@ -354,11 +413,12 @@ export class Body {
     this.slot = index
     this.row = row
     this.target = undefined
+    this.turning = undefined
     this.moving = false
     this.scaled = false
     this.reshaped = false
     this.changed = true
-    writeBody(row, { ...this.options, position: this.at })
+    writeBody(row, { ...this.options, position: this.at, turn: this.facing })
     if (row[MASS] > 0) row[MASS] += this.held
     row[ROW] = this.materialRow
     row[SHAPE] = this.shapeCode()
@@ -374,31 +434,61 @@ export class Body {
     this.slot = -1
     this.held = 0
     this.row = new Float32Array(BODY_FLOATS)
+    this.at = this.target ?? this.at
+    this.facing = this.turning ?? this.facing
     this.target = undefined
+    this.turning = undefined
     this.moving = false
   }
 
   /**
-   * For a kinematic body: where it must be after the next steps. It travels there, at the speed
-   * that takes it there, so what it meets on the way is pushed as by a body that comes at it.
+   * For a kinematic body: where it must be now, at the moment of the frame. It travels there, at
+   * the speed that takes it there, so what it meets on the way is pushed as by a body that comes at
+   * it, and what lies on it is carried.
    *
    * @throws {TypeError} If the body is not kinematic.
+   * @throws {RangeError} If the position is not made of numbers.
    */
   moveTo(position: Vec3): void {
     if (this.type !== 'kinematic') {
       throw new TypeError(`only a kinematic body can be moved, and this one is ${this.type}`)
     }
-    this.target = position
+    this.target = point(position)
+    this.due = undefined
+    if (this.slot < 0) this.at = this.target // how it will enter
+  }
+
+  /**
+   * For a kinematic body: how it must be turned now, at the moment of the frame, as a quaternion of
+   * any length (decision 138). It turns there about its center, the short way, at the speed that
+   * takes it there, so what it meets on the way is pushed, and what lies on it is carried. It goes
+   * with `moveTo`, and each of the two leaves the other as it was.
+   *
+   * @throws {TypeError} If the body is not kinematic.
+   * @throws {RangeError} If the turn has no length, or is not made of numbers.
+   */
+  turnTo(turn: Quat): void {
+    if (this.type !== 'kinematic') {
+      throw new TypeError(`only a kinematic body can be turned, and this one is ${this.type}`)
+    }
+    this.turning = unit(turn)
+    this.turnDue = undefined
+    if (this.slot < 0) this.facing = this.turning // how it will enter
   }
 
   /**
    * Puts the body somewhere at once, at rest, without travelling: a teleport. What is there finds
-   * the body inside it, and is not pushed by how fast it came. For a start, not for a move.
+   * the body inside it, and is not pushed by how fast it came. For a start, not for a move. A
+   * kinematic body told to turn in the same frame is turned so at once too.
+   *
+   * @throws {RangeError} If the position is not made of numbers.
    */
   place(position: Vec3): void {
-    this.at = position
+    this.at = point(position)
+    this.facing = this.turning ?? this.facing
     this.target = undefined
-    this.options.position = position
+    this.turning = undefined
+    this.options.position = this.at
     this.options.velocity = undefined
     this.options.spin = undefined
     this.changed = true
@@ -454,8 +544,11 @@ export class Body {
     const next = { ...this.options, velocity: undefined, spin: undefined, ...options }
     writeBody(TRIAL, next) // refuses at once what cannot be
     Object.assign(this.options, next)
-    if (options.position) this.at = options.position
+    // where it was last told to be, unless it is told now
+    this.at = options.position ? point(options.position) : (this.target ?? this.at)
+    this.facing = options.turn ? unit(options.turn) : (this.turning ?? this.facing)
     this.target = undefined
+    this.turning = undefined
     this.changed = true
   }
 
@@ -482,18 +575,24 @@ export class Body {
   }
 
   /**
-   * Makes the row ready for steps that last `seconds`, and says whether it must be written on the
-   * GPU: `anew` for a body added, placed or made again, which is then another body to its
-   * contacts and to its sleep, `moved` for a kinematic body on its way. For `Bodies.changes`.
+   * Makes the row ready for steps that last `seconds`, and end `rest` before the moment a
+   * kinematic body was told for: it goes on at one speed whether a frame has a step, none or two.
+   * Until chapter 207 it covered the whole way in the steps of its frame, and on a screen at 90 Hz
+   * went now at two thirds of its speed and now at four, too rough for what lay on it.
+   *
+   * Says whether it must be written on the GPU: `anew` for a body added, placed or made again,
+   * which is then another body to its contacts and to its sleep, `moved` for a kinematic body on
+   * its way. For `Bodies.changes`.
    *
    * @internal
    */
-  prepare(seconds: number): false | 'anew' | 'moved' {
+  prepare(seconds: number, rest: number): false | 'anew' | 'moved' {
     const anew = this.changed
-    const written = this.changed || this.target !== undefined || this.moving
+    const told = this.target !== undefined || this.turning !== undefined
+    const written = this.changed || told || this.moving
     if (this.changed) {
       this.reshaped = false // the whole row says the shape too
-      writeBody(this.row, { ...this.options, position: this.at })
+      writeBody(this.row, { ...this.options, position: this.at, turn: this.facing })
       if (this.row[MASS] > 0) this.row[MASS] += this.held
       this.row[ROW] = this.materialRow
       this.row[SHAPE] = this.shapeCode()
@@ -502,15 +601,28 @@ export class Body {
     if (this.type === 'kinematic' && written) {
       // Where it is, written again each time so that the GPU's small errors do not add up, and
       // the speed that takes it to where it must be: none, once it is there.
-      const to = this.target ?? this.at
+      const [to, turned] = [this.target ?? this.at, this.turning ?? this.facing]
+      const time = Math.max(this.due ?? seconds + rest, seconds)
+      const turnTime = Math.max(this.turnDue ?? seconds + rest, seconds)
+      const [x, y, z] = this.at
+      const velocity: Vec3 = [(to[0] - x) / time, (to[1] - y) / time, (to[2] - z) / time]
+      const spin = spinTo(this.facing, turned, turnTime)
       this.row.set(this.at, POSITION)
-      this.row.set(
-        to.map((v, k) => (v - this.at[k]) / seconds),
-        VELOCITY,
-      )
-      this.moving = this.target !== undefined
-      this.at = to
-      this.target = undefined
+      this.row.set(this.facing, TURN)
+      this.row.set(velocity, VELOCITY)
+      this.row.set(spin, SPIN)
+      this.moving = told
+      // Where the steps end before the moment it was told for, it goes the part of the way they
+      // cover, and the rest with the next.
+      const [u, v, w] = velocity
+      const there = time - seconds < 1e-9
+      this.at = there ? to : [x + u * seconds, y + v * seconds, z + w * seconds]
+      this.due = there ? undefined : time - seconds
+      if (there) this.target = undefined
+      const so = turnTime - seconds < 1e-9
+      this.facing = so ? turned : spunBy(this.facing, spin, seconds)
+      this.turnDue = so ? undefined : turnTime - seconds
+      if (so) this.turning = undefined
     }
     if (!written) return false
     return anew ? 'anew' : 'moved'
@@ -615,9 +727,10 @@ export class Bodies {
    * stopped. Each as its index and its part of `data`. With `part`, only those numbers of the row
    * changed, and the rest is the GPU's to keep: where a dynamic body is, and how fast. With
    * `anew`, the row is another body from now on, or one of another shape: it must wake, and its
-   * contacts be found again.
+   * contacts be found again. `rest`: how long after the end of those steps is the moment the page
+   * is at, which is when a kinematic body must be where it was told.
    */
-  changes(seconds: number): BodyChange[] {
+  changes(seconds: number, rest = 0): BodyChange[] {
     if (!(seconds > 0)) {
       throw new RangeError(`seconds must be more than 0, got ${seconds}`)
     }
@@ -630,7 +743,7 @@ export class Bodies {
       if (!body) continue
       const at = body.index * BODY_FLOATS
       const row = this.data.subarray(at, at + BODY_FLOATS)
-      const whole = body.prepare(seconds)
+      const whole = body.prepare(seconds, rest)
       const parts = body.takeParts()
       if (whole === 'anew') rows.push({ index: body.index, row, anew: true })
       else if (whole) rows.push({ index: body.index, row })

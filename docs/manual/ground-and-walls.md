@@ -48,7 +48,7 @@ A world has 6 walls at most, a level ground among them. They are given with `wor
 `Error`. `world.clear` takes them out with everything else.
 
 Something that moves and pushes, a paddle, a lift, a door, is a *kinematic* body: one you move
-with `moveTo` at every frame, and that nothing in the simulation stops. Something that has an
+with `moveTo` and `turnTo` at every frame, and that nothing in the simulation stops. Something that has an
 edge, a table top, a step, is a *fixed* body: it never moves either, but it has a shape and an
 end.
 

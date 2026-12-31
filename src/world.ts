@@ -401,6 +401,8 @@ export class World {
   private groundWritten = -1
   /** How many bodies the passes were last told there are. */
   private told = -1
+  /** Seconds from the end of the steps `update` runs now to the moment of its frame; 0 for `run`. */
+  private rest = 0
   private steps = 0
 
   /**
@@ -1172,7 +1174,9 @@ export class World {
     if (!this.started) return 0
     const steps = this.clock.advance(frameTime)
     if (steps > 0) {
+      this.rest = this.clock.alpha * this.clock.step
       this.run(steps)
+      this.rest = 0
     }
     return steps
   }
@@ -1317,7 +1321,10 @@ export class World {
     }
     // What was added or commanded since the last steps, then the steps. A body of which only a
     // few numbers changed keeps the rest as the GPU has it, and wakes.
-    for (const { index, row, part, anew } of this.table.changes(steps * this.clock.step)) {
+    for (const { index, row, part, anew } of this.table.changes(
+      steps * this.clock.step,
+      this.rest,
+    )) {
       if (part) {
         bodyPasses.patch(index, part.offset, row.subarray(part.offset, part.offset + part.length))
         bodyPasses.wake(index)

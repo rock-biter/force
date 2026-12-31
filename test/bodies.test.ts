@@ -4,6 +4,7 @@ import {
   BODY_WGSL,
   Bodies,
   Body,
+  type Quat,
   SHAPE_BALL,
   SHAPE_BOX,
   SHAPE_CAPSULE,
@@ -101,6 +102,102 @@ describe('Bodies', () => {
     expect(Array.from(stopped.row.slice(0, 3))).toEqual([2, 0, 4])
     expect(Array.from(stopped.row.slice(8, 11))).toEqual([0, 0, 0])
     expect(bodies.changes(0.5)).toEqual([])
+  })
+
+  it('turns a kinematic body as it must be, at the spin that gets it there the short way', () => {
+    const bodies = new Bodies(1)
+    const table = bodies.add(new Body({ type: 'kinematic', shape: { box: [2, 1, 2] } }))
+    bodies.changes(0.5)
+    const half = Math.SQRT1_2
+    table.turnTo([0, 3 * half, 0, 3 * half]) // a quarter of a turn about y, of any length
+    const [turning] = bodies.changes(0.5)
+    expect(Array.from(turning.row.slice(4, 8))).toEqual([0, 0, 0, 1]) // how it is now
+    expect(turning.row[13]).toBeCloseTo(Math.PI, 5) // π/2 in half a second
+    expect([turning.row[12], turning.row[14]]).toEqual([0, 0])
+    // Then it is there: one more write, with no spin, and after that none.
+    const [stopped] = bodies.changes(0.5)
+    expect(stopped.row[5]).toBeCloseTo(half, 6)
+    expect(Array.from(stopped.row.slice(12, 15))).toEqual([0, 0, 0])
+    expect(bodies.changes(0.5)).toEqual([])
+    // the same turn said with the other sign is no turn; three quarters are one the other way
+    table.turnTo([0, -half, 0, -half])
+    expect(Math.abs(bodies.changes(1)[0].row[13])).toBeLessThan(1e-6)
+    table.turnTo([0, -half, 0, half])
+    expect(Math.abs(bodies.changes(1)[0].row[13])).toBeCloseTo(Math.PI, 5)
+  })
+
+  it('spins about any axis, from any turn', () => {
+    const bodies = new Bodies(1)
+    const from: [number, number, number, number] = [0.5, 0.5, 0.5, 0.5] // x to y, y to z, z to x
+    const body = bodies.add(new Body({ type: 'kinematic', shape: { ball: 1 }, turn: from }))
+    bodies.changes(1)
+    // 0.2 radians about the x of the world, after `from`
+    const [s, c] = [Math.sin(0.1), Math.cos(0.1)]
+    body.turnTo([(s + c) / 2, (c - s) / 2, (c + s) / 2, (c - s) / 2])
+    const [change] = bodies.changes(1)
+    expect(change.row[12]).toBeCloseTo(0.2, 6)
+    expect(change.row[13]).toBeCloseTo(0, 6)
+    expect(change.row[14]).toBeCloseTo(0, 6)
+  })
+
+  it('keeps the turn it was given when it is moved, placed or given another shape', () => {
+    const bodies = new Bodies(1)
+    const body = bodies.add(new Body({ type: 'kinematic', shape: { ball: 1 } }))
+    body.turnTo([1, 0, 0, 0])
+    bodies.changes(1)
+    const turn = () => Array.from(bodies.changes(1)[0].row.slice(4, 8))
+    body.moveTo([1, 0, 0])
+    expect(turn()).toEqual([1, 0, 0, 0])
+    body.reshape({ ball: 2 })
+    expect(turn()).toEqual([1, 0, 0, 0])
+    body.place([0, 2, 0])
+    expect(turn()).toEqual([1, 0, 0, 0])
+    body.reset({ turn: [0, 0, 0, 1] })
+    expect(turn()).toEqual([0, 0, 0, 1])
+  })
+
+  it('enters where it was told to be before, and reads a point once', () => {
+    const body = new Body({ type: 'kinematic', shape: { ball: 1 } })
+    const point: [number, number, number] = [3, 0, 0]
+    body.moveTo(point)
+    body.turnTo([0, 1, 0, 0])
+    point[0] = 9 // the page uses the same three numbers for something else
+    const bodies = new Bodies(1)
+    bodies.add(body)
+    const [entered] = bodies.changes(1)
+    expect(Array.from(entered.row.slice(0, 3))).toEqual([3, 0, 0])
+    expect(Array.from(entered.row.slice(4, 8))).toEqual([0, 1, 0, 0])
+    expect(Array.from(entered.row.slice(8, 11))).toEqual([0, 0, 0])
+  })
+
+  it('goes at one speed whether a frame has a step, none or two', () => {
+    const step = 1 / 60
+    // frames of 1/90 s, on which steps of 1/60 s fall as 0, 1, 1, 0, 1, 1
+    const bodies = new Bodies(1)
+    const paddle = bodies.add(new Body({ type: 'kinematic', shape: { ball: 1 } }))
+    bodies.changes(step)
+    let steps = 0
+    for (let frame = 1; frame <= 90; frame++) {
+      const now = frame / 90
+      paddle.moveTo([2 * now, 0, 0]) // 2 m/s
+      paddle.turnTo([0, Math.sin(1.5 * now), 0, Math.cos(1.5 * now)]) // 3 radians a second
+      const run = Math.floor(now / step + 1e-9) - steps
+      if (run === 0) continue
+      const rest = now - (steps + run) * step
+      const [{ row }] = bodies.changes(run * step, rest)
+      expect(row[0]).toBeCloseTo(2 * steps * step, 5) // where it was at the end of the last steps
+      expect(row[8]).toBeCloseTo(2, 4)
+      expect(row[13]).toBeCloseTo(3, 4)
+      steps += run
+    }
+    // told no more, it arrives with the next steps, and stops
+    paddle.moveTo([3, 0, 0])
+    bodies.changes(step, step / 2)
+    const [arriving] = bodies.changes(step, step / 4)
+    expect(arriving.row[0] + arriving.row[8] * step).toBeCloseTo(3, 5)
+    const [stopped] = bodies.changes(step, 0)
+    expect([stopped.row[0], stopped.row[8]]).toEqual([3, 0])
+    expect(bodies.changes(step)).toEqual([])
   })
 
   it('places a body at once, with no speed', () => {
@@ -260,6 +357,15 @@ describe('Bodies', () => {
   it('lets only a kinematic body be moved', () => {
     const body = new Bodies(1).add(new Body({ shape: { ball: 1 } }))
     expect(() => body.moveTo([0, 0, 0])).toThrow(TypeError)
+    expect(() => body.turnTo([0, 0, 0, 1])).toThrow(TypeError)
+    const hand = new Body({ type: 'kinematic', shape: { ball: 1 } })
+    expect(() => hand.turnTo([0, 0, 0, 0])).toThrow(RangeError)
+    expect(() => hand.turnTo([0, Number.NaN, 0, 1])).toThrow(RangeError)
+    expect(() => hand.turnTo([0, 1, 0] as unknown as Quat)).toThrow(RangeError)
+    // one that is not a number would stay in the body for good
+    expect(() => hand.moveTo([Number.NaN, 0, 0])).toThrow(RangeError)
+    expect(() => hand.place([0, Number.POSITIVE_INFINITY, 0])).toThrow(RangeError)
+    expect(() => new Body({ shape: { ball: 1 }, position: [0, Number.NaN, 0] })).toThrow(RangeError)
   })
 })
 

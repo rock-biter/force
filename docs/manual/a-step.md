@@ -95,7 +95,7 @@ do not need it to use the engine.
 **Then, in each substep:**
 
 1. **begin**: each body moves on to a first guess, by its speed and gravity. A [kinematic](./rigid-bodies.md#dynamic-kinematic-fixed)
-   body moves by the speed it was given.
+   body moves and turns by the speeds it was given.
 2. **predict**: gravity is added to each particle's speed, and the particle moves to where that
    speed takes it in a substep: its first guess. Everything after corrects that guess.
 3. **The address book**: count, sum, fill, move. The particles are sorted by the cell they are in,

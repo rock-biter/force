@@ -1,6 +1,6 @@
 # Open points
 
-*Updated December 31, 2026 · chapter 206*
+*Updated December 31, 2026 · chapter 207*
 
 Everything we left behind on the way: faults found and not understood, things asked for and not
 built, questions a decision left open. One list, so that nothing is lost between two sessions.
@@ -148,7 +148,9 @@ From chapters [196](./logbook/196-a-material-not-a-pull.md) to [199](./logbook/1
 - **Ropes and cloths on a rigid body** are built (same chapter). Left: a cloth has no tether, and one of 1 m stretches 30 cm under a box of 50 kg; a rope is 12 cm longer than its 2 m while it swings; over a pulley its tether, a straight line, does not hold a heavy load; none can be tied or let go while the world runs. **Two soft bodies** can be joined by a small rigid body that holds both: tried once in a copy of the engine ([chapter 203](./logbook/203-six-ways-to-move.md)), with no example in the manual.
 - **The pull that turns** (*geometric stiffness*, [theory](./topics/joint.md)) is left out of our contacts *(read)*: whether heavy crates on light ones would gain from it was not tried.
 - **The hand that grabs:** several hands, a hand on rigid bodies ([decision 093](./decisions/093-a-hand-that-grabs-a-cloth.md)).
-- **Kinematic bodies** among particles, and that turn ([decision 069](./decisions/069-three-kinds-of-bodies.md)).
+- **Kinematic bodies** ([chapter 207](./logbook/207-a-table-that-turns.md), [decision 138](./decisions/138-a-kinematic-body-turns.md)): a turn about a point that is not the center, as a door's hinges, is for the page to work out; on a platform slower than 3 cm/s a tower of more than about seven crates leans back, since the top ones sleep.
+- **A ground given other heights at every frame,** with `ground.update`, goes to them in the first step of the frame *(read)*: where frames and steps do not keep one pace it may go by jerks, as `moveTo` did until chapter 207. `ground.animate` does not: it writes at every step.
+- **A character with soft parts,** as in [a video](https://x.com/1w7g0/status/2138094573557780555) the user sent (December 31, 2026): the chest can now lean and the soft parts follow. Missing: the bones of a model given as bodies, the skin where what is soft meets what is not, a soft part that starts already hanging ([theory](./topics/soft-body.md)), and more than one stiffness in a body.
 - **A body that grows is another body to its contacts:** they start again soft, as for a body made
   inside another. A growth that is felt as a speed is still open ([decision 069](./decisions/069-three-kinds-of-bodies.md), [chapter 143](./logbook/143-ten-oddities.md)).
 - **A body added in the row of one that left in the same turn** takes its neighbours for a step *(read)*.
@@ -228,6 +230,7 @@ From chapters [196](./logbook/196-a-material-not-a-pull.md) to [199](./logbook/1
 
 ## Closed
 
+- **December 31, 2026, [chapter 207](./logbook/207-a-table-that-turns.md).** A kinematic body that turns, open since [decision 069](./decisions/069-three-kinds-of-bodies.md), and among particles: `turnTo`, checked against a pencil and in sand (decision 138, accepted). Found and cured on the way: what `moveTo` moved went by jerks on most screens, at 1.3 or 2.7 m/s in place of 2 at 90 Hz, and what lay on it slid off, at 90 Hz the back and at 50 the front; and a platform slower than 3 cm/s left a sleeping crate behind.
 - **December 31, 2026, [chapter 206](./logbook/206-ask-then-change.md).** Two faults of the joints of 0.24.0. A joint read up to two thirds more force than it held where its body was within 10 cm of something it did not touch, so a `breakForce` could go off at once: a body with joints now leaves out the contacts that are open and do not push. And in a heap of falling dolls two joined bodies could take the same color at once and fly off, up to 4254 m/s, in 10 falls of 120: now one asks, and changes in the round after, one of two at a time; none of 120. Also where joints come in while the world runs: a net of 420 balls had 10 joined pairs of one color in its first step, now none.
 - **December 30, 2026, [chapter 205](./logbook/205-the-fourth-number.md).** A ball thrown away at 300 km/s among particles, which stood here for a few hours as a fault of the engine, also on npm: it was our scene, with three numbers a particle in place of four, so that coordinates were read as 1 / mass, some below 0. `Particles` now refuses a 1 / mass below 0 and what is not a number.
 - **December 30, 2026, [chapter 204](./logbook/204-a-wheel-a-door-a-doll.md).** Joints between bodies, five types with motors, springs, ends and breaking, and ropes and cloths tied to a rigid body, both ways, with one demo of all. Two joined bodies could share a color when both changed it at once, which this page called never seen: cured in chapter 206. Decided on the way, and accepted by the user: the words, how fast a gap closes, who makes the tether (decision 137).
