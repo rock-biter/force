@@ -80,7 +80,7 @@ Good to know:
 
 - **It changes the picture alone.** What the world simulates, and what you read from its buffers,
   is the same with it or without.
-- **A `kinematic` body** drawn ahead is where you last told it to be, after 0.24.0; in a frame that ran
+- **A `kinematic` body** drawn ahead is where you last told it to be, from 0.24.1; in a frame that ran
   no step, as near as its last speed says. So if the page draws it as a mesh of its own, where it told
   it to be, that mesh and the bodies drawn ahead agree. If the page draws the bodies as they are in
   the buffer, that mesh must be drawn behind by the same `ahead`.

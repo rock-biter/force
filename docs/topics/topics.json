@@ -870,7 +870,8 @@
         "docs/logbook/201-a-foot-in-the-ground.md",
         "docs/decisions/134-a-soft-body-is-held-by-a-region.md",
         "docs/logbook/202-a-jelly-on-a-crate.md",
-        "docs/decisions/135-a-rigid-body-can-hold-a-soft-one.md"
+        "docs/decisions/135-a-rigid-body-can-hold-a-soft-one.md",
+        "docs/logbook/208-a-bulldog-shakes-its-head.md"
       ],
       "code": [
         "src/soft-body.ts",
@@ -11100,7 +11101,10 @@
       },
       "partOf": "mesh-to-cloth",
       "related": ["remeshing"],
-      "citedIn": ["docs/logbook/080-from-a-model-to-a-cloth.md"]
+      "citedIn": [
+        "docs/logbook/080-from-a-model-to-a-cloth.md",
+        "docs/logbook/208-a-bulldog-shakes-its-head.md"
+      ]
     },
     {
       "id": "remeshing",
@@ -11777,8 +11781,10 @@
         "docs/topics/collider-shape.md",
         "docs/logbook/176-a-surface-with-no-inside.md",
         "docs/logbook/198-the-surface-it-is-drawn-with.md",
-        "docs/topics/soft-body.md"
-      ]
+        "docs/topics/soft-body.md",
+        "docs/logbook/208-a-bulldog-shakes-its-head.md"
+      ],
+      "code": ["examples/bulldog/model/sculpt.ts"]
     },
     {
       "id": "surface-nets",
@@ -11786,12 +11792,14 @@
       "title": "Surface Nets",
       "summary": "A way to get a mesh from a signed distance field: one vertex in each cell of a grid that the surface crosses",
       "area": "math",
-      "status": "mentioned",
+      "status": "seen",
       "since": {
-        "mentioned": "2026-12-05"
+        "mentioned": "2026-12-05",
+        "seen": "2026-12-31"
       },
       "related": ["signed-distance-field", "remeshing"],
-      "citedIn": ["forged-lab-squishies"]
+      "citedIn": ["forged-lab-squishies", "docs/logbook/208-a-bulldog-shakes-its-head.md"],
+      "code": ["examples/bulldog/model/net.mjs"]
     },
     {
       "id": "simd",
@@ -12063,9 +12071,16 @@
         "docs/logbook/124-a-solar-system.md",
         "docs/logbook/151-a-ground-that-carries.md",
         "docs/logbook/207-a-table-that-turns.md",
-        "docs/decisions/138-a-kinematic-body-turns.md"
+        "docs/decisions/138-a-kinematic-body-turns.md",
+        "docs/logbook/208-a-bulldog-shakes-its-head.md"
       ],
-      "code": ["src/bodies.ts", "src/shaders/bodies.wgsl", "src/world.ts", "examples/world/main.ts"]
+      "code": [
+        "src/bodies.ts",
+        "src/shaders/bodies.wgsl",
+        "src/world.ts",
+        "examples/world/main.ts",
+        "examples/bulldog/main.ts"
+      ]
     },
     {
       "id": "rapier-js-rigid-body-ts",
@@ -12419,7 +12434,8 @@
         "docs/logbook/119-ropes-and-cloths-in-other-engines.md",
         "docs/logbook/120-a-cloth-like-a-mesh.md",
         "docs/logbook/127-ropes-and-a-cloth-on-the-world.md",
-        "docs/logbook/129-a-sack-of-ropes.md"
+        "docs/logbook/129-a-sack-of-ropes.md",
+        "docs/logbook/208-a-bulldog-shakes-its-head.md"
       ],
       "code": ["src/rope.ts", "src/cloth.ts", "src/soft-body.ts"]
     },
@@ -14178,9 +14194,10 @@
       "citedIn": [
         "docs/logbook/195-a-jelly-that-holds.md",
         "docs/logbook/196-a-material-not-a-pull.md",
-        "docs/topics/soft-body.md"
+        "docs/topics/soft-body.md",
+        "docs/logbook/208-a-bulldog-shakes-its-head.md"
       ],
-      "code": ["examples/kit/soft-view.ts"]
+      "code": ["examples/kit/soft-view.ts", "examples/bulldog/drawing.ts"]
     },
     {
       "id": "meshless-deformations-paper",
@@ -14352,7 +14369,10 @@
         "mentioned": "2026-12-31"
       },
       "about": ["soft-body", "finite-element-method", "reduced-order-model"],
-      "citedIn": ["docs/logbook/207-a-table-that-turns.md"],
+      "citedIn": [
+        "docs/logbook/207-a-table-that-turns.md",
+        "docs/logbook/208-a-bulldog-shakes-its-head.md"
+      ],
       "url": "https://x.com/1w7g0/status/2138094573557780555",
       "authors": "1w7g0",
       "year": 2026,
@@ -14737,6 +14757,100 @@
       "year": 2010,
       "claudeRead": "parts",
       "citedIn": ["docs/topics/joint-papers-notes.md"]
+    },
+    {
+      "id": "shape-with-no-load",
+      "kind": "concept",
+      "title": "The shape with no load",
+      "summary": "What a soft thing would look like if nothing pulled at it, found from how it looks under its weight: models are drawn, and hearts scanned, with the load in them",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-31"
+      },
+      "partOf": "soft-body",
+      "related": ["finite-element-method"],
+      "citedIn": [
+        "docs/logbook/208-a-bulldog-shakes-its-head.md",
+        "docs/topics/soft-body.md",
+        "docs/manual/soft-characters.md"
+      ],
+      "code": ["examples/bulldog/lips.ts"]
+    },
+    {
+      "id": "sellier-method",
+      "kind": "concept",
+      "title": "Sellier's method",
+      "summary": "To find the shape with no load: let the body give, see how far each point ends from where it should be, move the shape as much the other way, again. It may not end if the load is large",
+      "area": "physics",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-31"
+      },
+      "partOf": "shape-with-no-load",
+      "citedIn": ["docs/logbook/208-a-bulldog-shakes-its-head.md", "docs/topics/soft-body.md"],
+      "code": ["examples/bulldog/lips.ts"]
+    },
+    {
+      "id": "mesh-parameterization",
+      "kind": "concept",
+      "title": "Laying a mesh flat (UV unwrapping)",
+      "summary": "Giving each point of a surface a place on a flat picture, with cuts where it cannot open: the UV of a texture",
+      "area": "math",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-31"
+      },
+      "citedIn": ["docs/logbook/208-a-bulldog-shakes-its-head.md"],
+      "code": ["examples/bulldog/model/flatten.mjs"]
+    },
+    {
+      "id": "as-rigid-as-possible",
+      "kind": "concept",
+      "title": "As rigid as possible (ARAP)",
+      "summary": "Bending or flattening a mesh so that each triangle only turns, as far as it can: turn each to fit, join them all, and again",
+      "area": "math",
+      "status": "seen",
+      "since": {
+        "seen": "2026-12-31"
+      },
+      "related": ["polar-decomposition", "mesh-parameterization"],
+      "citedIn": ["docs/logbook/208-a-bulldog-shakes-its-head.md"],
+      "code": ["examples/bulldog/model/flatten.mjs"]
+    },
+    {
+      "id": "relaxed-configurations-paper",
+      "kind": "paper",
+      "title": "Reconstructing relaxed configurations in elastic bodies",
+      "summary": "The shape of a heart with no load from one that is loaded: why the problem may have no good answer, and Sellier's method against solving it at once",
+      "area": "physics",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-31"
+      },
+      "about": ["shape-with-no-load", "sellier-method", "finite-element-method"],
+      "citedIn": ["docs/logbook/208-a-bulldog-shakes-its-head.md", "docs/topics/soft-body.md"],
+      "url": "https://arxiv.org/abs/2312.11477",
+      "authors": "N. A. Barnafi, F. Regazzoni, D. Riccobelli",
+      "year": 2023,
+      "claudeRead": "parts"
+    },
+    {
+      "id": "local-global-parameterization-paper",
+      "kind": "paper",
+      "title": "A Local/Global Approach to Mesh Parameterization",
+      "summary": "Laying a mesh flat in two steps repeated: the best turn of each triangle by itself, then one linear system that joins them",
+      "area": "math",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-31"
+      },
+      "about": ["mesh-parameterization", "as-rigid-as-possible"],
+      "citedIn": ["docs/logbook/208-a-bulldog-shakes-its-head.md"],
+      "url": "https://www.cs.jhu.edu/~misha/ReadingSeminar/Papers/Liu08.pdf",
+      "authors": "Ligang Liu, Lei Zhang, Yin Xu, Craig Gotsman, Steven J. Gortler",
+      "year": 2008,
+      "claudeRead": "parts"
     }
   ]
 }

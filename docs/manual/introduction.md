@@ -44,7 +44,7 @@ FORCE does not draw anything itself, and needs no renderer in particular.
 
 ## Where it stands
 
-Version 0.24.0, in early development: the API will still change without notice. The engine is
+Version 0.24.1, in early development: the API will still change without notice. The engine is
 built in the open, one step at a time, and every step is told in the
 [logbook](https://rock-biter.github.io/force/logbook/). What works today is what these pages describe. Every demo on the
 website has a button at the bottom right that shows its code.
@@ -58,7 +58,8 @@ website has a button at the bottom right that shows its code.
   and [PixiJS 3D](./render-pixijs-3d.md).
 - **How the engine works**: what happens in [a step](./a-step.md), from the moment you call
   `world.update` to the positions your renderer reads, and how particles, contacts, springs, rigid
-  bodies and [joints](./joints.md) are solved. Read them to know which setting to change, and why.
+  bodies and [joints](./joints.md) are solved. Read them to know which setting to change, and why. The
+  last one is a recipe: [a character with soft parts](./soft-characters.md).
 - **Rigid body shapes**: a page for each shape a body can have, from the [box](./shape-box.md) to
   [bodies of several parts](./shape-compound.md): how it is given, how it meets the others, how it
   is drawn.

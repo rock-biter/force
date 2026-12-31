@@ -53,7 +53,7 @@ paddle.moveTo([Math.sin(time) * 1.5, 0.5, 0])
 
 ### Turning it
 
-After 0.24.0. `body.turnTo` says how a kinematic body is turned, as `moveTo` says where it is. What lies
+From 0.24.1. `body.turnTo` says how a kinematic body is turned, as `moveTo` says where it is. What lies
 on it goes round with it by friction alone, until it turns too fast to hold it:
 
 ```js

@@ -200,7 +200,8 @@ const skin = jelly.skin(geometry.getAttribute('position').array) // after world.
 ```
 
 The points are in the world already: the mesh has no matrix of its own. The demo does it with
-three.js in [`examples/kit/soft-view.ts`](../../examples/kit/soft-view.ts).
+three.js in [`examples/kit/soft-view.ts`](../../examples/kit/soft-view.ts). One mesh that is soft in a part
+and follows bones in the rest: [a character with soft parts](./soft-characters.md).
 
 ### What to know
 

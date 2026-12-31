@@ -131,6 +131,12 @@
     "words": "soft bodies mesh three.js"
   },
   {
+    "id": "bulldog",
+    "title": "A bulldog",
+    "text": "Its lips are soft: they sway, hang and flatten on a glass.",
+    "words": "soft bodies character skin kinematic bones pin jelly"
+  },
+  {
     "id": "bridge",
     "title": "A bridge over a valley",
     "text": "Sand, tables and crates fall on it, and through its gap.",

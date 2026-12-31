@@ -70,7 +70,7 @@ renderer.setAnimationLoop((now) => {
 - `new Body({ shape, type, position, turn, velocity, spin, density or mass, gravityScale, material })`.
 - **Types:** `'dynamic'` (default, moved by the simulation), `'fixed'` (never moves: a table, a
   pillar), `'kinematic'` (moved by you with `body.moveTo(position)` before each `update`, and
-  after 0.24.0 turned with `body.turnTo(quaternion)`, about its center; nothing stops it, it goes
+  from 0.24.1 turned with `body.turnTo(quaternion)`, about its center; nothing stops it, it goes
   through walls: a hand, a paddle, a turntable). Say where it is now, at every frame: it carries what
   lies on it. Up to 0.24.0 it went by jerks where frames and steps do not keep the same pace.
 - **Shapes:**
@@ -182,7 +182,11 @@ renderer.setAnimationLoop((now) => {
   on it: `body.skin(points)` after `init`, with the points as the `shape` is given (around the
   origin, not placed), gives `nodes` and `weights`, four each a point; the vertex shader reads
   `world.softBuffer`, four vec4 a node: point = Σ weight × softBuffer[4 × node].xyz, in the world
-  already. A rigid body four times heavier than the soft one it lies on slides off it. A soft
+  already. For a soft part of an animated character (from 0.24.1): bones as `kinematic` bodies
+  (`moveTo`, `turnTo`), the part as a closed `surface` pinned to its bone, drawn as the skinned mesh
+  mixed with the soft place by a weight a vertex. A model is drawn with its parts hanging already, so
+  as they are they hang twice: look for the shape at rest first (manual, `soft-characters`).
+  A rigid body four times heavier than the soft one it lies on slides off it. A soft
   body goes one cell a substep at most (14.4 m/s with a `cell` of 0.12 and 2 substeps), and a
   rigid body that goes farther than its own thickness in a substep can end inside it:
   `world.set({ substeps: 4 })` for small things that go fast.

@@ -81,7 +81,8 @@ is drawn with.
 world.add(new SoftBody({ shape: { ball: 0.3 }, position: [0, 3, 0], stiffness: 100 })) // kPa
 ```
 
-See [a body that holds its shape](./api-soft-body.md#a-body-that-holds-its-shape).
+See [a body that holds its shape](./api-soft-body.md#a-body-that-holds-its-shape), and, for a part of a
+character, [a character with soft parts](./soft-characters.md).
 
 [Soft bodies](../../examples/jelly/ "demo")
 

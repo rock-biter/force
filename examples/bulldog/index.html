@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FORCE: a bulldog</title>
+    <meta
+      name="description"
+      content="A bulldog whose lips are soft bodies on the GPU: they sway as it shakes its head, hang when it looks down, and flatten on a glass."
+    />
+    <link rel="stylesheet" href="../site.css" />
+    <style>
+      /* the scene is dark: the text over it is light; `body`, to win over site.css wherever it comes */
+      body .crumb,
+      body .crumb a {
+        color: #e8edf1;
+      }
+      body .crumb p {
+        color: #b9c6cf;
+      }
+    </style>
+  </head>
+  <!-- The code of this demo is main.ts, next to this page: its scene and its settings are there. -->
+  <body class="stage">
+    <nav class="crumb">
+      <a href="../">← FORCE</a> · A bulldog
+      <p>The page moves its head, its soft lips follow. Pull one with the pointer.</p>
+      <p>Drag to turn the camera, two fingers on a phone.</p>
+      <p id="note">Letting the lips hang…</p>
+    </nav>
+    <script type="module" src="./main.ts"></script>
+    <script type="module" src="../kit/view-code.ts"></script>
+  </body>
+</html>

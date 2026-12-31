@@ -1,6 +1,6 @@
 # A soft body that holds its shape
 
-*Theory · 10 min read · Updated December 30, 2026 · [Topic map](./README.md)*
+*Theory · 11 min read · Updated December 31, 2026 · [Topic map](./README.md)*
 
 **In short:** a jelly must come back to its shape after anything happens to it, be soft to the finger, still carry its own weight, and be touched where one sees it. FORCE bends it as a coarse *lattice* of cubes, each a piece of a rubber-like *material* with a stiffness in kilopascals, and finds what touches it on the true surface, by undoing the bend ([decision 132](../decisions/132-a-soft-body-is-a-material-on-a-lattice.md)). This page says how, what was measured, what was tried before, and where it stops.
 
@@ -103,10 +103,13 @@ The mass of the held nodes counts as the body's, at its center, so a body does n
 
 The check is the momentum of the two together, with no gravity, which should not change: 77.1 kg·m/s, and 74.9 after 16 s, for 45 kg of jelly on a crate of 100. The 3% is not explained.
 
-One more source is [NatuPy](https://github.com/mino-minomushi/NatuPy), soft tissue on the chest of an avatar *(its docs and most of its paper read, not run)*. It is no simulation: a formula of five moving numbers, fitted to a finite element one and compared with that only, for one form of body, and nothing can touch it. Two things in it are for us, not built:
+One more source is [NatuPy](https://github.com/mino-minomushi/NatuPy), soft tissue on the chest of an avatar *(its docs and most of its paper read, not run)*. It is no simulation: a formula of five moving numbers, fitted to a finite element one and compared with that only, for one form of body, and nothing can touch it. One thing in it is for us, not built: **a skin that pulls only when it is taut,** softer first and stiffer after, so that the inside can be soft and not stretch too far.
 
-- **It measures from where the tissue already hangs.** A model is most often drawn with gravity in it *(our guess)*: held and let go, it would sag a second time.
-- **A skin that pulls only when it is taut,** softer first and stiffer after, so that the inside can be soft and not stretch too far.
+## Drawn with the weight in it
+
+A character is drawn with its soft parts hanging. Taken as the shape at rest, they hang a second time: the lips of [a bulldog](../../examples/bulldog/), at 10 kPa, 48 mm lower. The shape with no load is wanted, and only the loaded one is known: an *inverse* problem. Medicine has it with every scan, since a heart is never seen without blood in it.
+
+The way most used there is Sellier's (Barnafi, Regazzoni and Riccobelli, 2023, tell it and others): let the body give under the load, see how far each point went from where it should be, move the shape at rest a part of that the other way, again until nothing moves. It needs the simulation only. We had come to the same rounds by ourselves, with 0.8 of the way: 48, 12, 2.1, 0.6 mm. It ends when the shape does not change much, and may not otherwise: at 6 kPa ours was 3.8 mm off after ten. The problem may have no good answer at all: the shape found can go through itself. The page does it, not the engine ([chapter 208](../logbook/208-a-bulldog-shakes-its-head.md)).
 
 ## The ways tried, in one table
 

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 250" font-family="ui-monospace, Menlo, monospace" font-size="12">
+  <title>A soft part hangs in the drawing; taken as its shape at rest it hangs a second time, lower; a shorter shape at rest hangs as the drawing</title>
+  <rect width="640" height="250" fill="#f2f1ec"/>
+  <g stroke="#85857f" stroke-dasharray="4 4">
+    <line x1="30" y1="150" x2="610" y2="150"/>
+  </g>
+  <g fill="none" stroke="#16161a" stroke-width="2">
+    <path d="M50 70 H190"/>
+    <path d="M260 70 H400"/>
+    <path d="M470 70 H610"/>
+  </g>
+  <g fill="#85857f" fill-opacity="0.25">
+    <rect x="50" y="46" width="140" height="24"/>
+    <rect x="260" y="46" width="140" height="24"/>
+    <rect x="470" y="46" width="140" height="24"/>
+  </g>
+  <g stroke-width="2">
+    <path d="M95 70 C92 105 88 150 120 150 C152 150 148 105 145 70" fill="#4ea3ff" fill-opacity="0.35" stroke="#16161a"/>
+    <path d="M305 70 C304 115 296 182 330 182 C364 182 356 115 355 70" fill="#d1495b" fill-opacity="0.3" stroke="#d1495b"/>
+    <path d="M305 70 C302 105 298 150 330 150 C362 150 358 105 355 70" fill="none" stroke="#16161a" stroke-dasharray="3 3" stroke-width="1.2"/>
+    <path d="M515 70 C512 105 508 150 540 150 C572 150 568 105 565 70" fill="#4ea3ff" fill-opacity="0.35" stroke="#16161a"/>
+    <path d="M515 70 C510 95 506 124 540 124 C574 124 570 95 565 70" fill="none" stroke="#d1495b" stroke-dasharray="5 3"/>
+  </g>
+  <g text-anchor="middle" fill="#16161a">
+    <text x="120" y="28">the drawing</text>
+    <text x="330" y="28">it hangs twice</text>
+    <text x="540" y="28">it hangs as drawn</text>
+    <text x="120" y="62" fill="#85857f">the bone</text>
+  </g>
+  <g text-anchor="middle" fill="#85857f">
+    <text x="120" y="212">gravity is in it</text>
+    <text x="120" y="228">already</text>
+    <text x="330" y="212">the drawing taken</text>
+    <text x="330" y="228">as the shape at rest</text>
+    <text x="540" y="212">red: the shape at rest</text>
+    <text x="540" y="228">to look for</text>
+  </g>
+</svg>
