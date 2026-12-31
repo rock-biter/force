@@ -118,9 +118,10 @@ How much a joint holds now is in `await joint.read()`, a good way to choose the 
 kg and 1 m welded by one end weighs on its weld with 98 N and 49 N·m. A hit asks for much more than a
 weight, for a moment.
 
-Leave some room over what it must hold. In the first step of a world a joint asks for up to a tenth
-more than the weight, and up to two thirds more where its body is less than 10 cm from the ground or
-from another body, without touching it. At rest there, the number stays about 3% too high.
+Leave some room over what it must hold: in the first step of a world a joint asks for up to a tenth
+more than the weight. In 0.24.0 it asked for up to two thirds more where its body was less than 10 cm
+from the ground or from another body, without touching it, and could break at once. After 0.24.0 this
+is so only under 1 mm, where the two count as touching.
 
 ## While the world runs
 

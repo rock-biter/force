@@ -66,8 +66,11 @@ export const SET_WORDS = 8 // the struct Set: a normal, how many contacts, where
 export const NONE = 0xffffffff
 // Rounds of coloring in a step: an even number, so the colors end in the buffer they began in.
 const COLOR_ROUNDS = 2
-// With joints: two joined bodies must never share a color, and a clash takes a round or two.
-const COLOR_ROUNDS_JOINED = 4
+// With joints: two joined bodies must never share a color, so one asks in a round and changes in
+// the next, one of two at a time. In the step after joints came in, more: the bodies they hold may
+// all have one color, and a net of 64 by 64 took twelve rounds to have none shared.
+const COLOR_ROUNDS_JOINED = 6
+const COLOR_ROUNDS_CAME = 16
 const PLACES = 63 // bodies a cell of the grid can hold: as in bodies.wgsl
 // Bodies a cell of the second grid can hold: a particle does not see a body past them. 8 were too
 // few for a sack of twelve balls 1 m wide, where particles of its net went into the ninth
@@ -314,6 +317,7 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
   let jointCount = 0
   let lowered = 0 // the color whose bodies look for a lesser one, at the next step
   let jointHeld = 0 // how many bodies have some
+  let jointsCame = false // whether some came in since the last step
   let joints = options.joints ? jointsBuffer(0) : undefined
   // On how many bodies the passes run: all there is room for, until `setCount` says fewer.
   let threads = bodies
@@ -744,10 +748,12 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
         }
         set(1, resting[0])
         launch(pipelines.doze)
-        for (let round = 0; round < (tied ? COLOR_ROUNDS_JOINED : COLOR_ROUNDS); round++) {
+        const rounds = !tied ? COLOR_ROUNDS : jointsCame ? COLOR_ROUNDS_CAME : COLOR_ROUNDS_JOINED
+        jointsCame = false
+        for (let round = 0; round < rounds; round++) {
           set(1, coloring[round % 2])
           if (!tied) launch(pipelines.color)
-          else if (round < COLOR_ROUNDS_JOINED - 1) launch(pipelines.colorJoined)
+          else if (round < rounds - 1) launch(pipelines.colorJoined)
           else {
             // last, one color after the other, those that can take a lesser one
             set(2, picks[(lowered++ % Math.max(COLORS - 1, 1)) + Math.min(COLORS - 1, 1)])
@@ -917,11 +923,13 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
      * Writes joints (decision 136), for passes made with `joints`: how many rows there are, holes
      * among them, how many bodies have some, and the pieces that changed, each with the byte it
      * starts at. What the GPU keeps of the others stays as it is, also where more room is made.
+     * `came`: whether some are new, so that their bodies are given colors that differ.
      */
     setJoints(
       rows: number,
       held: number,
       pieces: readonly { at: number; data: Uint32Array<ArrayBuffer> }[],
+      came: boolean,
     ) {
       if (!joints) throw new Error('joints go with passes made with `joints`')
       if (rows > jointRoom) {
@@ -936,6 +944,7 @@ export async function makeBodyPasses(device: GPUDevice, options: BodyPassesOptio
       }
       jointCount = rows
       jointHeld = held
+      jointsCame ||= came
       for (const { at, data } of pieces) device.queue.writeBuffer(joints, at, data)
     },
     /** Gives bodies a color to begin with: joined bodies must differ from the first step on. */

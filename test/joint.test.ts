@@ -165,6 +165,19 @@ describe('JointTable', () => {
     expect(table.of(c).length).toBe(2)
   })
 
+  it('says once that joints came in, not that one was told otherwise', () => {
+    const [a, b] = [crate(), crate()]
+    const table = tableOf(a, b)
+    expect(table.takeCame()).toBe(false)
+    const joint = new Joint({ type: 'distance', a, b })
+    table.add(joint, nothing)
+    expect(table.takeCame()).toBe(true)
+    joint.set({ breakForce: 10 })
+    expect(table.takeCame()).toBe(false)
+    table.remove(joint)
+    expect(table.takeCame()).toBe(false)
+  })
+
   it('gives two joined bodies two colors, and none to those that do not move', () => {
     const all = Array.from({ length: 6 }, () => crate())
     const table = tableOf(...all)

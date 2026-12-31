@@ -101,12 +101,12 @@ served from HTTPS or localhost. On TypeScript 5, also install
 
 ## Where we are
 
-*December 30, 2026.* Version 0.24.0: rigid bodies of five shapes, particles, ropes, cloths, a
-ground with hills, a mesh that does not move, and soft bodies, a jelly or a toy from a 3D model.
-New in it, [joints](./docs/logbook/204-a-wheel-a-door-a-doll.md): doors, wheels, chains, lifts,
-dolls, and ropes that hold a crate, on an iPhone too. What comes next is being chosen. What is open
-is in [one list](./docs/open-points.md), and the whole story in the
-[logbook](./docs/README.md).
+*December 31, 2026.* Version 0.24.0: rigid bodies of five shapes, particles, ropes, cloths, a
+ground with hills, a mesh that does not move, soft bodies, and
+[joints](./docs/logbook/204-a-wheel-a-door-a-doll.md): doors, wheels, chains, lifts, dolls. After it,
+[two faults of the joints are cured](./docs/logbook/206-ask-then-change.md). Next come demos and
+projects made with it, to see how far it goes. What is open is in [one list](./docs/open-points.md),
+and the whole story in the [logbook](./docs/README.md).
 
 ## Development
 

@@ -949,7 +949,8 @@
         "docs/topics/joint.md",
         "docs/decisions/136-one-joint-with-six-directions.md",
         "docs/logbook/204-a-wheel-a-door-a-doll.md",
-        "docs/decisions/137-the-words-of-a-joint.md"
+        "docs/decisions/137-the-words-of-a-joint.md",
+        "docs/logbook/206-ask-then-change.md"
       ],
       "code": ["src/joint.ts", "src/joint-table.ts", "src/shaders/bodies-joints.wgsl"]
     },
@@ -2136,8 +2137,24 @@
         "avbd-paper",
         "docs/logbook/083-a-die-on-the-table.md",
         "docs/logbook/084-a-particle-that-jumps-to-balance.md",
-        "docs/logbook/085-two-engines-on-webgpu.md"
+        "docs/logbook/085-two-engines-on-webgpu.md",
+        "docs/logbook/206-ask-then-change.md"
       ]
+    },
+    {
+      "id": "symmetry-breaking",
+      "kind": "concept",
+      "title": "Symmetry breaking",
+      "summary": "Neighbours that decide at the same moment, from the same things, decide alike: something that differs between them, such as a lot or their place in the list, says which one goes first",
+      "area": "gpu",
+      "status": "mentioned",
+      "since": {
+        "mentioned": "2026-12-31"
+      },
+      "partOf": "graph-coloring",
+      "related": ["body-coloring"],
+      "citedIn": ["docs/logbook/206-ask-then-change.md"],
+      "code": ["src/shaders/bodies-joints.wgsl"]
     },
     {
       "id": "overflow-color",

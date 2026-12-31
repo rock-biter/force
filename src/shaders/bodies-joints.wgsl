@@ -391,7 +391,7 @@ fn solveJoined(@builtin(global_invocation_id) id: vec3u) {
   if (body.mass == 0 || body.asleep > 0) {
     return;
   }
-  settle(i, body, jointsOn(i));
+  settle(i, body, jointsOn(i), true);
 }
 
 /** Whether a joint keeps these two bodies from touching. */
@@ -466,11 +466,18 @@ fn colorJoined(@builtin(global_invocation_id) id: vec3u) {
   if (i >= params.count) {
     return;
   }
-  let mine = colors[i];
-  newColors[i] = mine;
+  let mine = colors[i] & COLOR;
   let around = colorsAround(i);
   if (bodies[i].mass == 0 || !around.clash) {
-    return; // nothing solves it, or it is alone with its color
+    newColors[i] = mine; // nothing solves it, or it is alone with its color
+    return;
+  }
+  // It asks, and changes in a round after: two joined bodies that changed at once could take the
+  // same color, and in a heap of dolls now and then a leg and its shin did, and flew off. So of
+  // two that asked only one changes, and the other looks again.
+  newColors[i] = mine | ASKS;
+  if ((colors[i] & ASKS) == 0 || around.waits) {
+    return;
   }
   let all = select((1u << params.colors) - 1, 0xffffffffu, params.colors > 31);
   var open = all & ~around.near;
@@ -498,7 +505,7 @@ fn colorLower(@builtin(global_invocation_id) id: vec3u) {
   if (i >= params.count) {
     return;
   }
-  let mine = colors[i];
+  let mine = colors[i] & COLOR;
   newColors[i] = mine;
   if (mine != pick.color) {
     return;
@@ -509,23 +516,29 @@ fn colorLower(@builtin(global_invocation_id) id: vec3u) {
   }
 }
 
+// Beside its color, that a body asks for another.
+const ASKS = 0x80000000u;
+const COLOR = 0xffu;
+
 struct Around {
   near: u32, // the colors of the bodies near one, a bit each
   held: u32, // those of the bodies it is joined to
   clash: bool, // whether one that goes before it has its color
+  waits: bool, // whether one it is joined to, that goes before it, asks for another too
 }
 
 fn colorsAround(i: u32) -> Around {
-  var around = Around(0, 0, false);
-  let mine = colors[i];
+  var around = Around(0, 0, false, false);
+  let mine = colors[i] & COLOR;
   for (var s = 0u; s < LINKS; s++) {
     let j = links[i * LINKS + s];
     if (j == NONE) {
       continue;
     }
     if (bodies[j].mass > 0) {
-      around.near |= 1u << colors[j];
-      around.clash = around.clash || (colors[j] == mine && goesFirst(j, i));
+      let its = colors[j] & COLOR;
+      around.near |= 1u << its;
+      around.clash = around.clash || (its == mine && goesFirst(j, i));
     }
   }
   let list = jointsNow.first[i];
@@ -538,8 +551,10 @@ fn colorsAround(i: u32) -> Around {
       continue;
     }
     if (bodies[j].mass > 0) {
-      around.held |= 1u << colors[j];
-      around.clash = around.clash || (colors[j] == mine && goesFirst(j, i));
+      let its = colors[j] & COLOR;
+      around.held |= 1u << its;
+      around.clash = around.clash || (its == mine && goesFirst(j, i));
+      around.waits = around.waits || ((colors[j] & ASKS) != 0 && lotOf(j) > lotOf(i));
     }
   }
   around.near |= around.held;
@@ -551,6 +566,19 @@ fn goesFirst(j: u32, i: u32) -> bool {
   let joinsJ = jointsNow.first[j].y;
   let joinsI = jointsNow.first[i].y;
   return joinsJ > joinsI || (joinsJ == joinsI && j < i);
+}
+
+/**
+ * Who changes first of two joined bodies that ask for another color: by lot, since in the order of
+ * the list a chain would wait for its first link, then for the second. The lot is the body's own
+ * number with its bits mixed. A product alone is not enough: it goes one way along a chain whose
+ * bodies are 21 places apart, and a net of 420 kept shared colors for five steps. No two are
+ * alike: each line can be undone.
+ */
+fn lotOf(j: u32) -> u32 {
+  var lot = (j ^ (j >> 16)) * 0x45d9f3bu;
+  lot = (lot ^ (lot >> 16)) * 0x45d9f3bu;
+  return lot ^ (lot >> 16);
 }
 
 /** Whether the solver can move a body: it has a mass and is awake. */

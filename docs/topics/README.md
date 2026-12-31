@@ -5,7 +5,7 @@
 Everything we have met while building FORCE, concepts and sources, and how far we went with each
 one. Use it to look up a term, to find what to read, or to pick what to explore next.
 
-- **450 concepts:** ● 42 studied · ◐ 259 seen · ○ 149 mentioned
+- **451 concepts:** ● 42 studied · ◐ 259 seen · ○ 150 mentioned
 - **311 sources:** ● 15 studied · ◐ 40 seen · ○ 256 mentioned · read by Claude: 187 parts, 57 in full
 
 | | Status | What it means |
@@ -622,6 +622,7 @@ WebGPU, WGSL and how to make thousands of threads work.
 | ○ | Storage buffer | A buffer seen from the shader as var<storage>: it can be big, hold an array with no fixed length, and be written by the threads | Buffer | [WGSL specification, §7.3 var Declarations](https://www.w3.org/TR/WGSL/#var-decls) |
 | ○ | Stream compaction | Keeping the elements that are wanted together at the front of an array, from counts and their sums: here the particles in the world before those out |  | [125](../logbook/125-particles-that-come-and-go.md) |
 | ◐ | Structure of arrays (SoA) | One array per property, all positions together and all velocities together, instead of one object per particle |  | [004](../logbook/004-the-detour.md) |
+| ○ | Symmetry breaking | Neighbours that decide at the same moment, from the same things, decide alike: something that differs between them, such as a lot or their place in the list, says which one goes first | Constraint graph coloring | [206](../logbook/206-ask-then-change.md) |
 | ○ | Textures and samplers in WGSL | Module-scope variables holding an opaque handle to a texture or a sampler; a storage texture can also be written, with textureStore | WGSL | [WGSL specification, §7.3 var Declarations](https://www.w3.org/TR/WGSL/#var-decls) |
 | ◐ | The cost of a dispatch | What one more dispatch adds to a step: a small fixed price for the launch, then the work of its threads. Sending each dispatch in its own submit costs far more than the dispatch | Workgroups and dispatch | [020](../logbook/020-a-cheap-launch.md) |
 | ◐ | The delay of a readback | How late data read back from the GPU arrives: the work in front of it, plus a fixed price that does not depend on the size until megabytes. A step that waits for it becomes asynchronous | Readback | [021](../logbook/021-a-short-trip.md) |

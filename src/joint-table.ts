@@ -35,6 +35,7 @@ export class JointTable {
   private readonly whole = new Set<number>()
   private readonly settings = new Map<number, Set<JointPart>>()
   private linked = true
+  private came = false
 
   /** `bodies`: how many bodies the world has room for. */
   constructor(private readonly bodies: number) {
@@ -70,6 +71,14 @@ export class JointTable {
     this.stir(joint)
     this.whole.add(row)
     this.linked = false
+    this.came = true
+  }
+
+  /** Whether joints came in since it was last asked. */
+  takeCame(): boolean {
+    const came = this.came
+    this.came = false
+    return came
   }
 
   remove(joint: Joint): void {

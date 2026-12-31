@@ -1344,7 +1344,9 @@ export class World {
         bodyPasses.forget(index)
       }
       const pieces = joints.changes()
-      if (pieces.length > 0) bodyPasses.setJoints(joints.rows, joints.held, pieces)
+      if (pieces.length > 0) {
+        bodyPasses.setJoints(joints.rows, joints.held, pieces, joints.takeCame())
+      }
     }
     // a hull the GPU does not have yet: of a body that came in, or was given another shape
     this.writeHulls()

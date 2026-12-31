@@ -1995,14 +1995,14 @@ fn solve(@builtin(global_invocation_id) id: vec3u) {
   if (body.mass == 0 || body.asleep > 0) {
     return;
   }
-  settle(i, body, System());
+  settle(i, body, System(), false);
 }
 
 /**
  * The 6 equations of a body, and where they send it. `tied`: what else holds it than its contacts,
- * its joints (bodies-joints.wgsl); nothing, for a body with none.
+ * its joints (bodies-joints.wgsl); nothing, for a body with none. `withJoints`: whether it has some.
  */
-fn settle(i: u32, body: Body, tied: System) {
+fn settle(i: u32, body: Body, tied: System, withJoints: bool) {
   let start = starts[i];
   let h2 = params.h * params.h;
 
@@ -2062,6 +2062,17 @@ fn settle(i: u32, body: Body, tied: System) {
         side = -1.0;
       }
       let push = contactForce(contact.stiffness, wrong, contact.force, friction);
+      // A contact is made ready before the two touch, within MARGIN of each other. An open one
+      // holds nothing, but its stiffness makes each move of the body smaller than it must be, and a
+      // joint, that pulls harder each time it is still wrong, ended with up to two thirds more force
+      // than there was to hold. So a body with joints leaves it out, unless it pushed in the round
+      // before: in a pile a contact pushes in one round and not in the next, and without those,
+      // towers flew apart. Bodies with no joints keep them all: with the same rule a tower of 60 took
+      // longer to come to rest (chapter 206).
+      let open = min(wrong.x, contact.goalNormal) > TOUCHING;
+      if (withJoints && open && push.x >= 0 && contact.force.x == 0) {
+        continue;
+      }
       // How each rule's error grows as this body moves (`ways`) and as it turns (`levers`):
       // a column for each rule. Each adds its push to the right side and its stiffness to the left.
       let ways = mat3x3f(along[0] * side, along[1] * side, along[2] * side);
