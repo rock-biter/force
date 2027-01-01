@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FORCE: a mannequin</title>
+    <meta
+      name="description"
+      content="The soft parts of a character, on the GPU: a mannequin with breasts that are soft bodies, to move and turn with the pointer."
+    />
+    <!-- Not ready: it has an address on the site, but no page links it and search engines skip it. -->
+    <meta name="robots" content="noindex" />
+    <link rel="stylesheet" href="../site.css" />
+    <style>
+      /* the scene is dark: the text over it is light; `body`, to win over site.css wherever it comes */
+      body .crumb,
+      body .crumb a {
+        color: #e8edf1;
+      }
+      body .crumb p {
+        color: #b9c6cf;
+      }
+    </style>
+  </head>
+  <!-- The code of this demo is main.ts, next to this page: its scene and its settings are there. -->
+  <body class="stage">
+    <nav class="crumb">
+      <a href="../">← FORCE</a> · A mannequin
+      <p>Drag it to move it. With the right button, or Shift, you turn it.</p>
+      <p>Drag beside it to turn the camera, two fingers on a phone.</p>
+      <p id="note">Letting the flesh hang…</p>
+    </nav>
+    <script type="module" src="./main.ts"></script>
+    <script type="module" src="../kit/view-code.ts"></script>
+  </body>
+</html>
