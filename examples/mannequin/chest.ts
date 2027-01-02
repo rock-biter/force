@@ -1,10 +1,17 @@
 // The hard chest of the mannequin, without its breasts: how far a place is from it, in meters, less
 // than 0 inside. Read between the places of a grid, which model/make.mjs writes.
 
+export type Size = 'small' | 'medium' | 'large'
+const grids = {
+  small: new URL('./chest-small.bin', import.meta.url),
+  medium: new URL('./chest.bin', import.meta.url),
+  large: new URL('./chest-large.bin', import.meta.url),
+}
+
 export type Chest = (x: number, y: number, z: number) => number
 
-export async function loadChest(): Promise<Chest> {
-  const answer = await fetch(new URL('chest.bin', import.meta.url))
+export async function loadChest(size: Size): Promise<Chest> {
+  const answer = await fetch(grids[size])
   if (!answer.ok) throw new Error(`chest.bin: ${answer.status}`)
   const numbers = new Float32Array(await answer.arrayBuffer())
   const [lowX, lowY, lowZ, cell, nx, ny, nz] = numbers

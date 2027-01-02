@@ -12,7 +12,6 @@ export interface FleshSettings {
 }
 
 const CELL = 0.018 // meters: the cubes that bend, seven along each
-const ANCHOR_DEPTH = 0.006 // meters inside the chest: the outer layer can slide under gravity
 
 export function fleshBody(rest: Pick<Rest, 'surface' | 'indices'>, of: FleshSettings): SoftBody {
   return new SoftBody({
@@ -26,6 +25,6 @@ export function fleshBody(rest: Pick<Rest, 'surface' | 'indices'>, of: FleshSett
 
 /** Only the root is pinned. The same depth is used when finding the unloaded shape. */
 export const inChest =
-  (chest: Chest) =>
+  (chest: Chest, large: boolean) =>
   (x: number, y: number, z: number): boolean =>
-    chest(x, y, z) < -ANCHOR_DEPTH
+    chest(x, y, z) < (large ? 0.006 : -0.006)

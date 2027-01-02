@@ -37,17 +37,19 @@ function sharedHead(): Plugin {
       const description = html.match(/<meta\s+name="description"\s+content="([^"]*)"/)?.[1]
 
       // A preview is drawn by another site, far from this page: it needs full addresses.
+      const mannequin = folder === 'mannequin/'
       const preview: Record<string, string> = {
         'og:type': 'website',
         'og:site_name': 'FORCE',
         'og:title': title,
         ...(description ? { 'og:description': description } : {}),
         'og:url': SITE + folder,
-        'og:image': `${SITE}og.jpg`,
+        'og:image': SITE + (mannequin ? 'og-mannequin.jpg' : 'og.jpg'),
         'og:image:width': '1200',
         'og:image:height': '675',
-        'og:image:alt':
-          'FORCE, GPU physics engine: a cube of blue particles collapsing onto a grid',
+        'og:image:alt': mannequin
+          ? 'FORCE soft-body mannequin demo with a checkered 3D torso'
+          : 'FORCE, GPU physics engine: a cube of blue particles collapsing onto a grid',
       }
 
       const tags: HtmlTagDescriptor[] = [

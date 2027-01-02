@@ -7,8 +7,9 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 const COMMIT = 'a8bc2d54ff0ac92e78ff71431b1023eda42bf482'
 const FROM = `https://raw.githubusercontent.com/makehumancommunity/makehuman/${COMMIT}/makehuman/data/`
 const OLD = 0.15 // between 25 years, MakeHuman's "young", and its "old"
-const CUP = 0.75 // of its largest
-const NEARER = 0.6 // how much nearer to each other than usual, 0 to 1: at 1 the breasts touch
+const CUP = { small: 0.35, medium: 0.75, large: 1.08 }[process.argv[2] ?? 'medium']
+if (!CUP) throw new Error('Expected small, medium or large')
+const NEARER = process.argv[2] === 'large' ? 0.4 : 0.6 // how much nearer to each other than usual, 0 to 1: at 1 the breasts touch
 const TALL = 1.7 // meters
 
 const work = new URL('work/', import.meta.url)
@@ -82,6 +83,18 @@ const middle = [0, full[tip][1], (back + front) / 2]
 console.log(`breasts ${height(tip).toFixed(2)} m up`)
 for (const points of [full, flat]) {
   for (const p of points) for (let k = 0; k < 3; k++) p[k] = (p[k] - middle[k]) * size
+}
+// Extend the projection rather than extrapolating the cup past the point
+// where the two inner folds intersect. Fade out at the rib cage.
+if (process.argv[2] === 'large') {
+  for (const p of full) {
+    const t = Math.min(1, Math.max(0, (p[2] - 0.065) / 0.06))
+    const away = Math.max(Math.abs(p[1]), Math.abs(p[0]) - 0.045)
+    const u = Math.min(1, Math.max(0, (0.18 - away) / 0.07))
+    const blend = t * t * (3 - 2 * t) * u * u * (3 - 2 * u)
+    p[1] *= 1 + 0.12 * blend
+    p[2] += 0.0127 * blend
+  }
 }
 console.log('tip at', full[tip].map((v) => v.toFixed(3)).join(' '))
 

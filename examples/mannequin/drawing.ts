@@ -35,6 +35,7 @@ import {
   placed,
   type Vec3Node,
 } from '../kit/flesh-view.js'
+import type { Size } from './chest.js'
 import { ARM, CUTS } from './model/cuts.js'
 
 /** The model: see model/make.mjs. */
@@ -45,8 +46,14 @@ export interface Mannequin {
   flesh: BufferGeometry
 }
 
-export async function loadMannequin(): Promise<Mannequin> {
-  const url = new URL('mannequin.glb', import.meta.url).href
+const models = {
+  small: new URL('./mannequin-small.glb', import.meta.url),
+  medium: new URL('./mannequin.glb', import.meta.url),
+  large: new URL('./mannequin-large.glb', import.meta.url),
+}
+
+export async function loadMannequin(size: Size): Promise<Mannequin> {
+  const url = models[size].href
   const { scene } = await new GLTFLoader().loadAsync(url)
   const part = (name: string) =>
     (scene.getObjectByName(name) as unknown as { geometry: BufferGeometry }).geometry
@@ -70,6 +77,7 @@ export function skinMesh(
   geometry: BufferGeometry,
   bone: Bone,
   tied: OnFlesh,
+  shift: FloatNode,
 ): { mesh: Mesh; plain: { value: number } } {
   const local = attribute('position', 'vec3') as unknown as Vec3Node
   const bust = attribute('bust', 'vec2')
@@ -90,6 +98,9 @@ export function skinMesh(
     buffers.place(body, seen(local.sub(vec3(at.x, at.y, at.z)) as unknown as Vec3Node)),
     buffers.turn(body, seen(attribute('normal', 'vec3') as unknown as Vec3Node)),
   )
+  const point = material.positionNode as unknown as Vec3Node
+  const across = buffers.turn(body, seen(vec3(1, 0, 0) as unknown as Vec3Node))
+  material.positionNode = point.add(across.mul(shift))
   const plain = uniform(0) // 1: cloth in place of the checks
   const p = varying(local) as unknown as Vec3Node
   const light = varying(bust.y)
@@ -128,8 +139,8 @@ export function light(view: Scene, renderer: WebGPURenderer): void {
   key.castShadow = true
   key.shadow.mapSize.set(2048, 2048)
   Object.assign(key.shadow.camera, { left: -1, right: 1, top: 1, bottom: -1, far: 6 })
-  key.shadow.normalBias = 0.008
-  key.shadow.radius = 4
+  key.shadow.normalBias = 0.0025
+  key.shadow.radius = 1.5
   const rim = new DirectionalLight(0xa9c8ff, 1.7)
   rim.position.set(2, 1, -2)
   const fill = new DirectionalLight(0xc8d8ff, 0.45)

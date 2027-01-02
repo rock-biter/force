@@ -37,7 +37,7 @@ export interface Hold {
 const pose = () => ({ position: new Vector3(), turn: new Quaternion() })
 
 /** `shape`: the mannequin as it is drawn, for the pointer to meet. */
-export function holdWith(shape: BufferGeometry): Hold & { on(stage: Stage): void } {
+export function holdWith(shape: () => BufferGeometry): Hold & { on(stage: Stage): void } {
   const wanted = pose()
   const between = pose()
   const now = pose()
@@ -78,7 +78,7 @@ export function holdWith(shape: BufferGeometry): Hold & { on(stage: Stage): void
 
 function listen(
   { renderer, camera, orbit }: Stage,
-  shape: BufferGeometry,
+  shape: () => BufferGeometry,
   hold: Hold,
   wanted: { position: Vector3; turn: Quaternion },
   now: { position: Vector3; turn: Quaternion },
@@ -103,10 +103,11 @@ function listen(
     raycaster.setFromCamera(screen, camera)
     return raycaster.ray
   }
-  const solid = new Mesh(shape) // never drawn
+  const solid = new Mesh(shape()) // never drawn
   /** Where the pointer's ray meets the mannequin; its flesh is taken as it is at rest. */
   const meets = (event: PointerEvent): Vector3 | undefined => {
     aimAt(event)
+    solid.geometry = shape()
     solid.position.copy(now.position)
     solid.quaternion.copy(now.turn)
     solid.updateMatrixWorld()

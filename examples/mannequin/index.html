@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>FORCE: a mannequin</title>
+    <title>Soft-body mannequin | FORCE GPU physics demo</title>
     <meta
       name="description"
-      content="The soft parts of a character, on the GPU: a mannequin with breasts that are soft bodies, to move and turn with the pointer."
+      content="Move and rotate a 3D mannequin to see how soft bodies respond to gravity and contact. Adjust stiffness and damping in this interactive WebGPU demo."
     />
     <!-- In the works: only its chapter of the logbook links it, and search engines skip it. -->
     <meta name="robots" content="noindex" />
@@ -19,6 +19,37 @@
       }
       body .crumb p {
         color: #b9c6cf;
+      }
+      body.stage {
+        background: #222b33;
+      }
+      #loading {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: min(160px, 42vw);
+        height: 5px;
+        z-index: 1;
+        pointer-events: none;
+        appearance: none;
+        overflow: hidden;
+        border: 0;
+        border-radius: 5px;
+        background: #111a22;
+        box-shadow: 0 0 0 1px #ffffff38, 0 2px 8px #0005;
+      }
+      #loading::-webkit-progress-bar {
+        background: transparent;
+      }
+      #loading::-webkit-progress-value {
+        background: #9fd8cc;
+        border-radius: inherit;
+        transition: width 120ms linear;
+      }
+      #loading::-moz-progress-bar {
+        background: #9fd8cc;
+        border-radius: inherit;
       }
       #glass-control:not([hidden]) {
         position: fixed;
@@ -57,11 +88,11 @@
       <a href="../">← FORCE</a> · A mannequin
       <p>Drag it to turn it. With the right button, or Shift, you move it.</p>
       <p>Drag beside it to turn the camera, two fingers on a phone.</p>
-      <p id="note">Letting the flesh hang…</p>
     </nav>
+    <progress id="loading" aria-label="Loading mannequin" max="100" value="5"></progress>
     <label id="glass-control" hidden>
       Near
-      <input id="distance" type="range" min="11" max="30" step="0.1" value="18" aria-label="Glass distance in centimetres" />
+      <input id="distance" type="range" min="10.4" max="30" step="0.1" value="18" aria-label="Glass distance in centimetres" />
       Far
     </label>
     <script type="module" src="./main.ts"></script>

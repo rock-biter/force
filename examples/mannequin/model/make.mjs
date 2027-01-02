@@ -7,6 +7,9 @@ import { writeGlb } from '../../kit/model/glb.mjs'
 import { net } from '../../kit/model/net.mjs'
 import { cuts, flesh, hard, skin, softness } from './shape.mjs'
 
+const size = process.argv[2] ?? 'medium'
+const suffix = size === 'medium' ? '' : `-${size}`
+
 /** The way out of a field at a point, and how steep it is there. */
 const slope = (field, p, e = 0.0008) => {
   const g = [0, 1, 2].map((k) => {
@@ -75,10 +78,13 @@ for (let i = 0; i < points; i++) {
   _BUST.set([softness(p), 1 - 0.8 * Math.min(lost / 4, 1)], i * 2)
 }
 writeGlb(
-  new URL('../mannequin.glb', import.meta.url).pathname,
+  new URL(`../mannequin${suffix}.glb`, import.meta.url).pathname,
   {
     skin: { POSITION, NORMAL, TEXCOORD_0: flat.uv, _BUST, index: flat.corners },
-    flesh: mesh(flesh, [-0.01, -0.14, -0.02], [0.24, 0.18, 0.24], 0.007),
+    flesh:
+      size === 'large'
+        ? mesh(flesh, [-0.01, -0.134, -0.014], [0.24, 0.18, 0.24], 0.0072)
+        : mesh(flesh, [-0.01, -0.14, -0.02], [0.24, 0.18, 0.24], 0.007),
   },
   'examples/mannequin/model',
 )
@@ -97,6 +103,6 @@ for (let k = 0; k < MANY[2]; k++) {
   }
 }
 writeFileSync(
-  new URL('../chest.bin', import.meta.url),
+  new URL(`../chest${suffix}.bin`, import.meta.url),
   Float32Array.from([...LOW, STEP, ...MANY, ...places]),
 )

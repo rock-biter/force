@@ -1,7 +1,11 @@
 #!/bin/sh
-# Makes ../mannequin.glb and ../chest.bin again. Needs Node 23.6 or later, which runs TypeScript as it
+# Rebuild all sizes or pass names, e.g. ./make.sh small large.
+# Needs Node 23.6 or later, which runs TypeScript as it
 # is, and the network the first time. What is fetched stays in work/, which git ignores.
 set -e
 cd "$(dirname "$0")"
-node body.mjs
-node make.mjs
+if [ "$#" -eq 0 ]; then set -- small medium large; fi
+for size in "$@"; do
+  node body.mjs "$size"
+  node make.mjs "$size"
+done

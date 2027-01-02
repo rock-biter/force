@@ -67,6 +67,7 @@ export async function restOf(
   drawn: Pick<Rest, 'surface' | 'indices' | 'points'>,
   make: (rest: Rest) => SoftBody,
   near = 0.001,
+  progress?: (fraction: number) => void,
 ): Promise<Rest> {
   const { surface, points, indices } = drawn
   const rest: Rest = { surface: surface.slice(), indices, points: points.slice(), off: [] }
@@ -80,6 +81,7 @@ export async function restOf(
     const surfaceAway = awayFrom(surface, part.skin(rest.surface), nodes)
     const pointsAway = awayFrom(points, part.skin(rest.points), nodes)
     rest.off.push(surfaceAway.farthest)
+    progress?.((round + 1) / ROUNDS)
     if (surfaceAway.farthest < near || round === ROUNDS - 1) break
     rest.surface = rest.surface.map((v, i) => v - PART * surfaceAway.away[i])
     rest.points = rest.points.map((v, i) => v - PART * pointsAway.away[i])
