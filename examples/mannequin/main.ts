@@ -41,7 +41,7 @@ const settings = {
   size: 'medium' as Size,
   drag: 'turns', // what dragging the mannequin does; the right button, or Shift, does the other
   stiffness: STIFFNESS, // of the flesh, in kilopascals: fat has 1 to 5, a jelly 30
-  damping: 0.7, // how fast its wobble dies, 0 to 1
+  damping: 0.5, // how fast its wobble dies, 0 to 1
   checks: true, // on the skin, to see how it stretches
   glass: false,
   colliders: false, // as lines: what touches in place of what is seen

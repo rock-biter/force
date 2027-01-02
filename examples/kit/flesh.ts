@@ -13,7 +13,8 @@ export interface Rest {
   indices: ArrayLike<number>
   /** The points of the skin that go with it. */
   points: Float32Array
-  /** How far from the drawn one the surface hangs, in meters, at each round: its farthest point. */
+  /** How far from the drawn one the surface hangs, in meters, at each round: its farthest point. The
+   * shape is the one of the round where it is least. */
   off: number[]
 }
 
@@ -71,6 +72,7 @@ export async function restOf(
 ): Promise<Rest> {
   const { surface, points, indices } = drawn
   const rest: Rest = { surface: surface.slice(), indices, points: points.slice(), off: [] }
+  let best = { surface: rest.surface, points: rest.points, farthest: Number.POSITIVE_INFINITY }
   const world = new World({ device })
   for (let round = 0; round < ROUNDS; round++) {
     world.clear()
@@ -80,14 +82,17 @@ export async function restOf(
     const nodes = await nodesOf(world)
     const surfaceAway = awayFrom(surface, part.skin(rest.surface), nodes)
     const pointsAway = awayFrom(points, part.skin(rest.points), nodes)
-    rest.off.push(surfaceAway.farthest)
+    const { farthest } = surfaceAway
+    rest.off.push(farthest)
+    // a round may end farther than the one before
+    if (farthest < best.farthest) best = { surface: rest.surface, points: rest.points, farthest }
     progress?.((round + 1) / ROUNDS)
-    if (surfaceAway.farthest < near || round === ROUNDS - 1) break
+    if (farthest < near || round === ROUNDS - 1) break
     rest.surface = rest.surface.map((v, i) => v - PART * surfaceAway.away[i])
     rest.points = rest.points.map((v, i) => v - PART * pointsAway.away[i])
   }
   world.clear()
-  return rest
+  return { ...rest, surface: best.surface, points: best.points }
 }
 
 /** The same part on the other side of the body. */

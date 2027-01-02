@@ -12,8 +12,29 @@ const stream = (a, stride) =>
 const triangles = (indices) =>
   encoder.encodeIndexBuffer(bytes(Uint16Array.from(indices)), indices.length, 2)
 
-export function pack(path, skin, flesh, grid) {
-  const { POSITION, NORMAL, TEXCOORD_0, _BUST, index } = skin
+/**
+ * The same mesh with its triangles, and then its points, in the order that packs best: neighbours
+ * close to each other. `mesh`: the triangles in `index`, and arrays with some numbers a point.
+ */
+function ordered({ index, ...arrays }) {
+  const triangles = Uint32Array.from(index)
+  const count = arrays.POSITION.length / 3
+  const [places, used] = encoder.reorderMesh(triangles, true, true)
+  const moved = { index: triangles }
+  for (const [name, from] of Object.entries(arrays)) {
+    const size = from.length / count
+    const to = new from.constructor(used * size)
+    places.forEach((place, i) => {
+      if (place !== 0xffffffff) to.set(from.subarray(i * size, (i + 1) * size), place * size)
+    })
+    moved[name] = to
+  }
+  return moved
+}
+
+export function pack(path, skinAsMade, fleshAsMade, grid) {
+  const { POSITION, NORMAL, TEXCOORD_0, _BUST, index } = ordered(skinAsMade)
+  const flesh = ordered(fleshAsMade)
   const count = POSITION.length / 3
   const unique = new Map()
   const rows = []

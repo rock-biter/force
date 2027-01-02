@@ -39,6 +39,8 @@ Who moves the stiffness slider still waits for a search, since that answer is no
 
 **A mistake on the way.** To check that the scripts make the same files again, we ran only the last one for each size. Two files of three came out different. The compression was not at fault: an earlier script prepares the body of each size, and without it all three were made from the body of the largest. Comparing the files showed it at once.
 
+**Later the same day** we went back to two things left open. The search had stopped on a round worse than one before it: for the largest size, 7.4 mm off where it had been at 3.8. Now it keeps its best round. And Meshopt advises putting the triangles and the points in a better order before packing, neighbours close to each other: the first size, answer included, went from 208 to 180 KB, with the same triangles.
+
 ## What we take away
 
 - Measure where the time goes before making something faster. The smaller files help who has a slow connection; they did nothing for the wait on our Mac.
@@ -48,8 +50,7 @@ Who moves the stiffness slider still waits for a search, since that answer is no
 
 ## Open questions
 
-- For the largest size the search stops after ten rounds with the farthest point still 7 mm off, and it was nearer, 4 mm, three rounds before. Now that it runs only once, it could keep its best round, or take more.
-- Meshopt advises putting the points in a better order before packing them. We did not try: the files may get smaller still.
+- With much damping the two soft parts sometimes go into each other and stay caught, as the user saw. The page is back to a damping of 0.5, but the slider goes higher. We shook the mannequin 36 times, at three dampings, and it did not happen to us.
 - We measured on one Mac, with no network in between. On a phone we measured nothing.
 
 ## Sources

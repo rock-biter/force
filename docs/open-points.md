@@ -153,8 +153,8 @@ From chapters [196](./logbook/196-a-material-not-a-pull.md) to [199](./logbook/1
 - **A character with soft parts:** tried in a demo, with nothing new in the engine ([chapter 208](./logbook/208-drawn-with-the-weight-in-it.md)). Open:
   - **The demo is in the works:** only its chapter links it, not the page of the demos nor the home page. The recipe for the manual is written, and waits with it on the branch `bulldog`.
   - **The shape with no weight** is found once by a script and kept in a file, and by the page, in seconds, only for another stiffness ([chapter 209](./logbook/209-find-it-once.md)): should the engine do it?
-  - **The search may stop on a round that is not its best:** for the largest size it ends 7 mm off after ten rounds, and was 4 mm off three rounds before.
-  - **The files could be smaller still:** the order of the points that Meshopt advises was not tried. And how long the page takes to open on a phone was not measured.
+  - **Two soft parts that stay caught in each other:** seen by the user, at times, with a damping above 0.5, which is where the page starts again. Not seen in 36 shakes by a script, 12 each at 0.5, 0.7 and 0.9 ([chapter 209](./logbook/209-find-it-once.md)): the way to make it happen is still to be found.
+  - **How long the page takes to open on a phone** was not measured.
   - **One stiffness in a body,** and no skin that pulls when it is taut ([theory](./topics/soft-body.md)).
   - **A whole skeleton,** with an animation from a file: what we tried has one or two bones.
 - **A body that grows is another body to its contacts:** they start again soft, as for a body made
