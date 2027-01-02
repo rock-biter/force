@@ -66,6 +66,48 @@
         background: #9fd8cc;
         border-radius: inherit;
       }
+      #disclaimer {
+        box-sizing: border-box;
+        width: min(400px, calc(100vw - 32px));
+        padding: 24px;
+        border: 1px solid #ffffff2e;
+        border-radius: 14px;
+        background: #111a2299;
+        -webkit-backdrop-filter: blur(6px);
+        backdrop-filter: blur(6px);
+        box-shadow: 0 12px 40px #0006;
+        color: #f2f5f7;
+        font: 15px/1.5 system-ui, sans-serif;
+        text-align: center;
+      }
+      /* the focus starts on the dialog, so that the button has its ring only for who uses Tab */
+      #disclaimer:focus {
+        outline: none;
+      }
+      #disclaimer::backdrop {
+        background: #111a2259;
+      }
+      #disclaimer p {
+        margin: 0 0 20px;
+      }
+      #disclaimer button {
+        min-height: 44px;
+        padding: 0 28px;
+        border: 0;
+        border-radius: 8px;
+        background: white;
+        color: #111a22;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      #disclaimer button:hover {
+        background: #dfe5e9;
+      }
+      #disclaimer button:focus-visible {
+        outline: 2px solid white;
+        outline-offset: 2px;
+      }
       #glass-control:not([hidden]) {
         position: fixed;
         left: 50%;
@@ -104,6 +146,19 @@
       <p>Drag it to turn it. With the right button, or Shift, you move it.</p>
       <p>Drag beside it to turn the camera, two fingers on a phone.</p>
     </nav>
+    <dialog id="disclaimer" tabindex="-1" aria-describedby="disclaimer-text" aria-label="About this demo">
+      <p id="disclaimer-text">
+        This demo is only a study of how soft bodies can be simulated on a human body. It is not meant
+        to be offensive or pornographic in any way.
+      </p>
+      <form method="dialog"><button type="submit">Gotcha!</button></form>
+    </dialog>
+    <!-- Here and not in main.ts: it opens at once, while the demo loads behind it. -->
+    <script>
+      const disclaimer = document.querySelector('#disclaimer')
+      disclaimer.showModal()
+      disclaimer.focus()
+    </script>
     <progress id="loading" aria-label="Loading mannequin" max="100" value="5"></progress>
     <div role="status"><span id="loading-message" hidden>You dirty pig! 🐷</span></div>
     <label id="glass-control" hidden>
