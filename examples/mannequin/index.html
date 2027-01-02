@@ -39,6 +39,21 @@
         background: #111a22;
         box-shadow: 0 0 0 1px #ffffff38, 0 2px 8px #0005;
       }
+      #loading-message {
+        white-space: nowrap;
+        position: fixed;
+        bottom: calc(50% + 12px);
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 1;
+        pointer-events: none;
+        color: white;
+        background: #111a22e6;
+        border-radius: 6px;
+        padding: 4px 12px;
+        font-size: 16px;
+        font-weight: bold;
+      }
       #loading::-webkit-progress-bar {
         background: transparent;
       }
@@ -90,6 +105,7 @@
       <p>Drag beside it to turn the camera, two fingers on a phone.</p>
     </nav>
     <progress id="loading" aria-label="Loading mannequin" max="100" value="5"></progress>
+    <div role="status"><span id="loading-message" hidden>You dirty pig! 🐷</span></div>
     <label id="glass-control" hidden>
       Near
       <input id="distance" type="range" min="10.4" max="30" step="0.1" value="18" aria-label="Glass distance in centimetres" />

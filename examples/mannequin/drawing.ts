@@ -2,7 +2,6 @@
 
 import type { Body } from 'force-gpu'
 import type { BufferGeometry, Quaternion, Vector3 } from 'three'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import {
   abs,
   attribute,
@@ -35,33 +34,7 @@ import {
   placed,
   type Vec3Node,
 } from '../kit/flesh-view.js'
-import type { Size } from './chest.js'
 import { ARM, CUTS } from './model/cuts.js'
-
-/** The model: see model/make.mjs. */
-export interface Mannequin {
-  /** With `bust`, two numbers a point: how soft it is, and how much light its folds leave. */
-  skin: BufferGeometry
-  /** The closed surface of the left breast, with its root inside the chest. */
-  flesh: BufferGeometry
-}
-
-const models = {
-  small: new URL('./mannequin-small.glb', import.meta.url),
-  medium: new URL('./mannequin.glb', import.meta.url),
-  large: new URL('./mannequin-large.glb', import.meta.url),
-}
-
-export async function loadMannequin(size: Size): Promise<Mannequin> {
-  const url = models[size].href
-  const { scene } = await new GLTFLoader().loadAsync(url)
-  const part = (name: string) =>
-    (scene.getObjectByName(name) as unknown as { geometry: BufferGeometry }).geometry
-  const skin = part('skin')
-  skin.setAttribute('bust', skin.getAttribute('_bust'))
-  skin.deleteAttribute('_bust')
-  return { skin, flesh: part('flesh') }
-}
 
 /** The body that holds the flesh, and where in the model it is and how it is turned there. */
 export interface Bone {

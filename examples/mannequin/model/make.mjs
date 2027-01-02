@@ -1,10 +1,9 @@
-// The mannequin, step 3: ../mannequin.glb, from the fields of ./shape.mjs, and ../chest.bin. Two
+// The mannequin, step 3: a Meshopt file per size from the fields of ./shape.mjs. Two
 // meshes: the skin, laid flat for its checks, with two numbers a point (how soft it is, how much
 // light the folds leave), and the closed surface of the left breast, the shape of a soft body.
-import { writeFileSync } from 'node:fs'
 import { flatten } from '../../kit/model/flatten.mjs'
-import { writeGlb } from '../../kit/model/glb.mjs'
 import { net } from '../../kit/model/net.mjs'
+import { pack } from './pack.mjs'
 import { cuts, flesh, hard, skin, softness } from './shape.mjs'
 
 const size = process.argv[2] ?? 'medium'
@@ -77,17 +76,10 @@ for (let i = 0; i < points; i++) {
   }
   _BUST.set([softness(p), 1 - 0.8 * Math.min(lost / 4, 1)], i * 2)
 }
-writeGlb(
-  new URL(`../mannequin${suffix}.glb`, import.meta.url).pathname,
-  {
-    skin: { POSITION, NORMAL, TEXCOORD_0: flat.uv, _BUST, index: flat.corners },
-    flesh:
-      size === 'large'
-        ? mesh(flesh, [-0.01, -0.134, -0.014], [0.24, 0.18, 0.24], 0.0072)
-        : mesh(flesh, [-0.01, -0.14, -0.02], [0.24, 0.18, 0.24], 0.007),
-  },
-  'examples/mannequin/model',
-)
+const surface =
+  size === 'large'
+    ? mesh(flesh, [-0.01, -0.134, -0.014], [0.24, 0.18, 0.24], 0.0072)
+    : mesh(flesh, [-0.01, -0.14, -0.02], [0.24, 0.18, 0.24], 0.007)
 
 // The hard chest for the page, which asks it what of the flesh is held: how far each place of a grid
 // is from it. Seven numbers first: a corner, the side of a cell, how many places each way.
@@ -102,7 +94,9 @@ for (let k = 0; k < MANY[2]; k++) {
     }
   }
 }
-writeFileSync(
-  new URL(`../chest${suffix}.bin`, import.meta.url),
+pack(
+  new URL(`../mannequin${suffix}.bin`, import.meta.url),
+  { POSITION, NORMAL, TEXCOORD_0: flat.uv, _BUST, index: flat.corners },
+  surface,
   Float32Array.from([...LOW, STEP, ...MANY, ...places]),
 )

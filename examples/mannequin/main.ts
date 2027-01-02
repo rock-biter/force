@@ -11,7 +11,7 @@
 //
 // The pointer is in ./hold.ts, the drawing in ./drawing.ts, the model in model/.
 
-import { Body, Hull, requestGPUDevice, type SoftBody, World } from 'force-gpu'
+import { Body, requestGPUDevice, type SoftBody, World } from 'force-gpu'
 import {
   BoxGeometry,
   EdgesGeometry,
@@ -29,16 +29,18 @@ import { mirrored, type OnFlesh, type Rest, restOf, tieSkin } from '../kit/flesh
 import { buffersOf, hullWires, softWires } from '../kit/flesh-view.js'
 import { oneAtATime } from '../kit/serial.js'
 import { makeStage } from '../kit/stage.js'
-import { type Chest, loadChest, type Size } from './chest.js'
+import type { Size } from './chest.js'
 import { skinContact } from './contact.js'
-import { glass, light, loadMannequin, skinMesh } from './drawing.js'
-import { fleshBody, inChest } from './flesh.js'
+import { glass, light, skinMesh } from './drawing.js'
+import { fleshBody } from './flesh.js'
 import { holdWith } from './hold.js'
+import { mannequin } from './parts.js'
+import { loadRest, STIFFNESS } from './rest.js'
 
 const settings = {
   size: 'medium' as Size,
   drag: 'turns', // what dragging the mannequin does; the right button, or Shift, does the other
-  stiffness: 2, // of the flesh, in kilopascals: fat has 1 to 5, a jelly 30
+  stiffness: STIFFNESS, // of the flesh, in kilopascals: fat has 1 to 5, a jelly 30
   damping: 0.7, // how fast its wobble dies, 0 to 1
   checks: true, // on the skin, to see how it stretches
   glass: false,
@@ -47,62 +49,6 @@ const settings = {
 
 const SETTLE = 60 // steps: 1 s
 const [KINEMATIC, SOFT] = [0x35c9ff, 0xffa62b] // the lines of the colliders
-
-/** The rib cage, which the flesh is held by and falls back on: points on the hard chest. */
-function ribs(chest: Chest): Hull {
-  const points: number[] = []
-  for (const y of [-0.13, -0.08, -0.03, 0.02, 0.07, 0.11]) {
-    for (let k = 0; k < 10; k++) {
-      const angle = (k / 10) * 2 * Math.PI
-      const way = [Math.sin(angle), Math.cos(angle)]
-      let far = 0 // from the middle outwards, to where the hard chest ends
-      while (far < 0.145 && chest(way[0] * far, y, way[1] * far) < -0.002) far += 0.001
-      points.push(way[0] * far, y, way[1] * far)
-    }
-  }
-  return new Hull(points)
-}
-
-async function mannequin(size: Size) {
-  const [{ skin, flesh }, chest] = await Promise.all([loadMannequin(size), loadChest(size)])
-  const held = inChest(chest, size === 'large')
-
-  // A hull is where its center of mass is, along axes of its own.
-  const cage = ribs(chest)
-  const bone = {
-    body: new Body({ type: 'kinematic', shape: { hull: cage } }),
-    at: new Vector3(...cage.center),
-    turn: new Quaternion(...cage.turn),
-  }
-
-  // The points of the skin that go with the left breast, and with the right one.
-  const positions = skin.getAttribute('position')
-  const softness = skin.getAttribute('bust')
-  const sides = [1, -1].map((side) =>
-    [...Array(positions.count).keys()].filter(
-      (i) => softness.getX(i) > 0 && positions.getX(i) * side > 0,
-    ),
-  )
-  // both are looked for as the left one: the model is the same in a mirror
-  const drawn = sides.map((side, s) =>
-    side.flatMap((i) => [
-      positions.getX(i) * (s === 0 ? 1 : -1),
-      positions.getY(i),
-      positions.getZ(i),
-    ]),
-  )
-  const model = {
-    surface: Float32Array.from(flesh.getAttribute('position').array),
-    indices: flesh.index?.array ?? [],
-    points: Float32Array.from(drawn.flat()),
-  }
-
-  // Maximum travel into the upright silhouette, in meters.
-  const travel = { small: 0.021, medium: 0.04, large: 0.044 }[size]
-  let tip = 0
-  for (let i = 2; i < model.surface.length; i += 3) tip = Math.max(tip, model.surface[i])
-  return { size, skin, model, positions, softness, sides, drawn, cage, bone, held, travel, tip }
-}
 
 const loading = document.querySelector<HTMLProgressElement>('#loading')
 let hideTimer: number | undefined
@@ -118,8 +64,22 @@ function progress(value: number) {
   }
 }
 
+const message = document.querySelector<HTMLElement>('#loading-message')
+const READ = 2000 // milliseconds the message stays at least, even when the size is ready before
+let messageTimer: number | undefined
+function say(large: boolean) {
+  if (!message) return
+  window.clearTimeout(messageTimer)
+  message.hidden = !large
+}
+/** Takes the message away once it has been up long enough. `since`: when it was put up. */
+function unsay(since: number) {
+  messageTimer = window.setTimeout(() => say(false), Math.max(0, since + READ - performance.now()))
+}
+
 function failed(error: unknown) {
   if (loading) loading.hidden = true
+  say(false)
   showError(error)
 }
 
@@ -128,8 +88,8 @@ async function start(): Promise<void> {
   const world = new World({ device })
   progress(10)
   let current = await mannequin(settings.size)
-  // Keep only the last stiffness tried for each size. Damping changes do not
-  // affect the unloaded shape.
+  // The shape with no weight is in a file for the first stiffness, and looked for with the others:
+  // keep the last one tried for each size. Damping does not change it.
   const models = new Map([[current.size, current]])
   const unloaded = new Map<Size, { stiffness: number; shape: Rest }>()
   const hold = holdWith(() => current.skin)
@@ -230,17 +190,21 @@ async function start(): Promise<void> {
     const { skin, model, held, bone, sides, drawn } = next
     const saved = unloaded.get(options.size)
     const rest =
-      saved?.stiffness === options.stiffness
-        ? saved.shape
-        : await restOf(
-            device,
-            model,
-            (shape) => fleshBody(shape, { ...options, damping: 0.9 }).pin(held),
-            undefined,
-            (fraction) => progress(20 + 55 * fraction),
-          )
+      options.stiffness === STIFFNESS
+        ? await loadRest(next)
+        : saved?.stiffness === options.stiffness
+          ? saved.shape
+          : await restOf(
+              device,
+              model,
+              (shape) => fleshBody(shape, { ...options, damping: 0.9 }).pin(held),
+              undefined,
+              (fraction) => progress(20 + 55 * fraction),
+            )
     progress(78)
-    unloaded.set(options.size, { stiffness: options.stiffness, shape: rest })
+    if (options.stiffness !== STIFFNESS) {
+      unloaded.set(options.size, { stiffness: options.stiffness, shape: rest })
+    }
     // until `draw` it reads buffers that `init` throws away
     if (shown) shown.all.visible = false
     world.clear()
@@ -312,9 +276,13 @@ async function start(): Promise<void> {
   document.body.dataset.ready = 'yes'
 
   const again = oneAtATime(async () => {
+    const since = performance.now()
+    const large = settings.size === 'large' && current.size !== 'large'
+    say(large)
     progress(5)
     await build()
     draw()
+    if (large) unsay(since)
   }, failed)
   const onLast = (event: { last?: boolean }) => {
     if (event.last) again()
@@ -327,7 +295,10 @@ async function start(): Promise<void> {
       hold.turns = value === 'turns'
     })
   pane
-    .addBinding(settings, 'size', { options: { small: 'small', medium: 'medium', large: 'large' } })
+    .addBinding(settings, 'size', {
+      label: 'boob size',
+      options: { small: 'small', medium: 'medium', large: 'large' },
+    })
     .on('change', again)
   pane.addButton({ title: 'back to its place' }).on('click', () => hold.home())
   pane

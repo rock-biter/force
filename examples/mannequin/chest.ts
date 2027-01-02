@@ -2,18 +2,10 @@
 // than 0 inside. Read between the places of a grid, which model/make.mjs writes.
 
 export type Size = 'small' | 'medium' | 'large'
-const grids = {
-  small: new URL('./chest-small.bin', import.meta.url),
-  medium: new URL('./chest.bin', import.meta.url),
-  large: new URL('./chest-large.bin', import.meta.url),
-}
 
 export type Chest = (x: number, y: number, z: number) => number
 
-export async function loadChest(size: Size): Promise<Chest> {
-  const answer = await fetch(grids[size])
-  if (!answer.ok) throw new Error(`chest.bin: ${answer.status}`)
-  const numbers = new Float32Array(await answer.arrayBuffer())
+export function chestOf(numbers: Float32Array): Chest {
   const [lowX, lowY, lowZ, cell, nx, ny, nz] = numbers
   const places = numbers.subarray(7)
   /** Along one axis: the place before, and how far on from it towards the next, 0 to 1. */
