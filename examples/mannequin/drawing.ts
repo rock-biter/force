@@ -9,6 +9,7 @@ import {
   float,
   fwidth,
   mix,
+  normalView,
   screenUV,
   smoothstep,
   step,
@@ -134,4 +135,17 @@ export function light(view: Scene, renderer: WebGPURenderer): void {
   const fill = new DirectionalLight(0xc8d8ff, 0.45)
   fill.position.set(2.2, 0.2, 2)
   view.add(key, rim, fill, new AmbientLight(0xd4dce8, 0.8))
+}
+
+/** A clear pane seen head on, with darker edges when seen from the side. */
+export function glass(): MeshStandardNodeMaterial {
+  const material = new MeshStandardNodeMaterial({
+    color: 0x9fd8cc,
+    roughness: 0.1,
+    transparent: true,
+    depthWrite: false,
+  })
+  const along = float(1).sub(abs(normalView.z))
+  material.opacityNode = along.pow(2).mul(0.75).add(0.1) as unknown as FloatNode
+  return material
 }

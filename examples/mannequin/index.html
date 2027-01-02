@@ -20,6 +20,35 @@
       body .crumb p {
         color: #b9c6cf;
       }
+      #glass-control:not([hidden]) {
+        position: fixed;
+        left: 50%;
+        bottom: max(16px, env(safe-area-inset-bottom));
+        transform: translateX(-50%);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: min(360px, calc(100vw - 240px));
+        padding: 0 16px;
+        border-radius: 8px;
+        background: #20262eee;
+        color: #e8edf1;
+        font: 13px system-ui, sans-serif;
+      }
+      #glass-control input {
+        flex: 1;
+        min-width: 0;
+        height: 44px;
+        margin: 0;
+        accent-color: #9fd8cc;
+        cursor: ew-resize;
+      }
+      @media (max-width: 520px) {
+        #glass-control:not([hidden]) {
+          bottom: max(58px, env(safe-area-inset-bottom));
+          width: calc(100vw - 64px);
+        }
+      }
     </style>
   </head>
   <!-- The code of this demo is main.ts, next to this page: its scene and its settings are there. -->
@@ -30,6 +59,11 @@
       <p>Drag beside it to turn the camera, two fingers on a phone.</p>
       <p id="note">Letting the flesh hang…</p>
     </nav>
+    <label id="glass-control" hidden>
+      Near
+      <input id="distance" type="range" min="11" max="30" step="0.1" value="18" aria-label="Glass distance in centimetres" />
+      Far
+    </label>
     <script type="module" src="./main.ts"></script>
     <script type="module" src="../kit/view-code.ts"></script>
   </body>
