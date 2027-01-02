@@ -27,7 +27,7 @@ import { fleshBody, inChest } from './flesh.js'
 import { holdWith } from './hold.js'
 
 const settings = {
-  drag: 'moves', // what dragging the mannequin does; the right button, or Shift, does the other
+  drag: 'turns', // what dragging the mannequin does; the right button, or Shift, does the other
   stiffness: 3, // of the flesh, in kilopascals: fat has 1 to 5, a jelly 30
   damping: 0.25, // how fast its wobble dies, 0 to 1
   checks: true, // on the skin, to see how it stretches
@@ -87,6 +87,7 @@ async function start(): Promise<void> {
   }
 
   const hold = holdWith(skin)
+  hold.turns = settings.drag === 'turns'
   const at = new Vector3()
   const turn = new Quaternion()
   /** Tells the chest where the hand has it. */
@@ -161,7 +162,7 @@ async function start(): Promise<void> {
 
   const pane = new Pane({ title: 'A mannequin', expanded: window.innerWidth >= 600 })
   pane
-    .addBinding(settings, 'drag', { options: { 'moves it': 'moves', 'turns it': 'turns' } })
+    .addBinding(settings, 'drag', { options: { 'turns it': 'turns', 'moves it': 'moves' } })
     .on('change', ({ value }) => {
       hold.turns = value === 'turns'
     })
