@@ -11,14 +11,13 @@
 //
 // The pointer is in ./hold.ts, the drawing in ./drawing.ts, the model in model/.
 
-import { Body, Hull, requestGPUDevice, World } from 'force-gpu'
-import { Quaternion, Vector3 } from 'three'
-import type { Mesh } from 'three/webgpu'
+import { Body, Hull, requestGPUDevice, type SoftBody, World } from 'force-gpu'
+import { Group, Quaternion, Vector3 } from 'three'
 import { Pane } from 'tweakpane'
 import { showError } from '../debug/viewer.js'
 import { checked } from '../kit/check.js'
 import { mirrored, type OnFlesh, type Rest, restOf, tieSkin } from '../kit/flesh.js'
-import { buffersOf } from '../kit/flesh-view.js'
+import { buffersOf, hullWires, softWires } from '../kit/flesh-view.js'
 import { oneAtATime } from '../kit/serial.js'
 import { makeStage } from '../kit/stage.js'
 import { type Chest, loadChest } from './chest.js'
@@ -31,9 +30,11 @@ const settings = {
   stiffness: 3, // of the flesh, in kilopascals: fat has 1 to 5, a jelly 30
   damping: 0.25, // how fast its wobble dies, 0 to 1
   checks: true, // on the skin, to see how it stretches
+  colliders: false, // as lines: what touches in place of what is seen
 }
 
 const SETTLE = 60 // steps: 1 s
+const [KINEMATIC, SOFT] = [0x35c9ff, 0xffa62b] // the lines of the colliders
 
 /** The rib cage, which the flesh is held by and falls back on: points on the hard chest. */
 function ribs(chest: Chest): Hull {
@@ -99,7 +100,9 @@ async function start(): Promise<void> {
   let rest: Rest | undefined
   let restFor = 0 // the stiffness it was found for
   let on: OnFlesh
-  let shown: { mesh: Mesh; plain: { value: number } } | undefined
+  let breasts: { body: SoftBody; rest: Rest }[] = []
+  /** What is drawn: the skin, and the lines of the colliders. */
+  let shown: { all: Group; lines: Group; plain: { value: number } } | undefined
   const build = async () => {
     if (!rest || restFor !== settings.stiffness) {
       rest = await restOf(device, model, (shape) =>
@@ -108,14 +111,15 @@ async function start(): Promise<void> {
       restFor = settings.stiffness
     }
     // until `draw` it reads buffers that `init` throws away
-    if (shown) shown.mesh.visible = false
+    if (shown) shown.all.visible = false
     world.clear()
     hold.stand() // as it is drawn: the flesh is held as it is now, and drops to where it is drawn
     pose()
     world.add(bone.body)
-    const breasts = [rest, mirrored(rest)].map((side) =>
-      world.add(fleshBody(side, settings).pin(held, bone.body)),
-    )
+    breasts = [rest, mirrored(rest)].map((side) => ({
+      body: world.add(fleshBody(side, settings).pin(held, bone.body)),
+      rest: side,
+    }))
     await world.init()
     world.run(SETTLE)
     const [left, right] = [
@@ -123,8 +127,8 @@ async function start(): Promise<void> {
       rest.points.slice(drawn[0].length).map((v, i) => (i % 3 === 0 ? -v : v)),
     ]
     on = await tieSkin(world, skin.getAttribute('normal').array, [
-      { body: breasts[0], which: sides[0], points: left },
-      { body: breasts[1], which: sides[1], points: right },
+      { body: breasts[0].body, which: sides[0], points: left },
+      { body: breasts[1].body, which: sides[1], points: right },
     ])
   }
 
@@ -140,10 +144,17 @@ async function start(): Promise<void> {
   hold.on(stage)
   /** The mannequin on the buffers the world has now: `init` makes them anew. */
   const draw = () => {
-    if (shown) stage.view.remove(shown.mesh)
-    shown = skinMesh(buffersOf(stage.renderer, world), skin, bone, on)
-    shown.plain.value = settings.checks ? 0 : 1
-    stage.view.add(shown.mesh)
+    if (shown) stage.view.remove(shown.all)
+    const buffers = buffersOf(stage.renderer, world)
+    const { mesh, plain } = skinMesh(buffers, skin, bone, on)
+    const lines = new Group()
+    lines.add(hullWires(buffers, bone.body, cage, KINEMATIC))
+    for (const { body, rest } of breasts) lines.add(softWires(buffers, body, rest, SOFT))
+    shown = { all: new Group(), lines, plain }
+    shown.all.add(mesh, lines)
+    plain.value = settings.checks ? 0 : 1
+    lines.visible = settings.colliders
+    stage.view.add(shown.all)
   }
   draw()
   document.body.dataset.ready = 'yes'
@@ -173,6 +184,9 @@ async function start(): Promise<void> {
   pane.addBinding(settings, 'damping', { min: 0, max: 0.9, step: 0.05 }).on('change', onLast)
   pane.addBinding(settings, 'checks').on('change', ({ value }) => {
     if (shown) shown.plain.value = value ? 0 : 1
+  })
+  pane.addBinding(settings, 'colliders').on('change', ({ value }) => {
+    if (shown) shown.lines.visible = value
   })
 
   stage.start((seconds) => {

@@ -5,8 +5,15 @@
 // (`SoftBody.skin`); it is drawn between the two. All is read from the buffers the simulation writes,
 // in the vertex shader: nothing comes back to the CPU.
 
-import type { Body, World } from 'force-gpu'
-import { type BufferGeometry, Float32BufferAttribute, type Vector3 } from 'three'
+import type { Body, Hull, SoftBody, World } from 'force-gpu'
+import {
+  BufferAttribute,
+  BufferGeometry,
+  type ColorRepresentation,
+  EdgesGeometry,
+  Float32BufferAttribute,
+  type Vector3,
+} from 'three'
 import {
   abs,
   attribute,
@@ -28,6 +35,8 @@ import {
   vec4,
 } from 'three/tsl'
 import {
+  LineBasicNodeMaterial,
+  LineSegments,
   Mesh,
   type MeshStandardNodeMaterial,
   type Node,
@@ -35,7 +44,7 @@ import {
   type WebGPURenderer,
 } from 'three/webgpu'
 import { useExternalBuffer } from '../debug/particles.js'
-import type { OnFlesh } from './flesh.js'
+import type { OnFlesh, Rest } from './flesh.js'
 
 export type Vec3Node = Node<'vec3'>
 export type FloatNode = Node<'float'>
@@ -136,6 +145,72 @@ export function overFlesh(
       softness,
     ) as unknown as Vec3Node,
   )
+}
+
+/** Lines that the GPU places, drawn over everything: what they show is inside the skin. */
+function wires(geometry: BufferGeometry, place: Vec3Node, color: ColorRepresentation) {
+  const material = new LineBasicNodeMaterial({ color, transparent: true, depthTest: false })
+  material.positionNode = place
+  const lines = new LineSegments(geometry, material)
+  lines.frustumCulled = false
+  lines.renderOrder = 1
+  return lines
+}
+
+/** The collider of a hull as lines, where the body has it: its edges, without those inside a flat face. */
+export function hullWires(buffers: Buffers, body: Body, hull: Hull, color: ColorRepresentation) {
+  const solid = new BufferGeometry()
+  solid.setAttribute('position', new BufferAttribute(hull.positions, 3))
+  solid.setIndex(new BufferAttribute(hull.indices, 1))
+  const local = attribute('position', 'vec3') as unknown as Vec3Node
+  return wires(new EdgesGeometry(solid), buffers.place(body, local), color)
+}
+
+/**
+ * The collider of a soft body as lines, bent as it is now: the closed surface it was made with. That
+ * one is too fine to be read, so of all its points in a cube `apart` meters wide one is drawn.
+ */
+export function softWires(
+  buffers: Buffers,
+  body: SoftBody,
+  { surface, indices }: Pick<Rest, 'surface' | 'indices'>,
+  color: ColorRepresentation,
+  apart = 0.018,
+) {
+  const points: number[] = [] // those drawn
+  const cubes = new Map<string, number>()
+  const drawn = Array.from({ length: surface.length / 3 }, (_, i) => {
+    const point = surface.subarray(i * 3, i * 3 + 3)
+    const cube = Array.from(point, (v) => Math.floor(v / apart)).join()
+    const known = cubes.get(cube)
+    if (known !== undefined) return known
+    cubes.set(cube, cubes.size)
+    points.push(...point)
+    return cubes.size - 1
+  })
+  const count = cubes.size
+  const edges = new Set<number>()
+  for (let i = 0; i < indices.length; i += 3) {
+    for (let k = 0; k < 3; k++) {
+      const [a, b] = [drawn[indices[i + k]], drawn[indices[i + ((k + 1) % 3)]]]
+      // once, for the two triangles it is between
+      if (a !== b) edges.add(Math.min(a, b) * count + Math.max(a, b))
+    }
+  }
+  const skin = body.skin(Float32Array.from(points))
+  const geometry = new BufferGeometry()
+  geometry.setAttribute('position', new Float32BufferAttribute(points, 3))
+  geometry.setAttribute('fleshNodes', new Float32BufferAttribute(skin.nodes, 4))
+  geometry.setAttribute('fleshWeights', new Float32BufferAttribute(skin.weights, 4))
+  geometry.setIndex([...edges].flatMap((edge) => [Math.floor(edge / count), edge % count]))
+  const nodes = attribute('fleshNodes', 'vec4')
+  const weights = attribute('fleshWeights', 'vec4')
+  let place = vec3(0) as unknown as Vec3Node
+  for (const part of ['x', 'y', 'z', 'w'] as const) {
+    const node = buffers.soft?.element(nodes[part].toInt().mul(4)).xyz as Vec3Node
+    place = place.add(node.mul(weights[part])) as unknown as Vec3Node
+  }
+  return wires(geometry, place, color)
 }
 
 /**
