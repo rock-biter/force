@@ -5,8 +5,8 @@
 Everything we have met while building FORCE, concepts and sources, and how far we went with each
 one. Use it to look up a term, to find what to read, or to pick what to explore next.
 
-- **451 concepts:** ● 42 studied · ◐ 259 seen · ○ 150 mentioned
-- **315 sources:** ● 15 studied · ◐ 40 seen · ○ 260 mentioned · read by Claude: 191 parts, 57 in full
+- **455 concepts:** ● 42 studied · ◐ 263 seen · ○ 150 mentioned
+- **318 sources:** ● 15 studied · ◐ 40 seen · ○ 263 mentioned · read by Claude: 194 parts, 57 in full
 
 | | Status | What it means |
 | --- | --- | --- |
@@ -238,6 +238,7 @@ How things move, collide and stay together.
 | ◐ | Runge-Kutta 4 (RK4) | Samples the rate of change four times per step: very accurate, but four times the work, and it slowly loses energy | Integration | [Integration Basics](https://gafferongames.com/post/integration_basics/) |
 | ○ | Segregation of grains | Shaken or poured grains of different sizes sort themselves, the large ones often ending on top |  | [Data structures and algorithms for contact detection in numerical simulation of discrete particle systems](https://www2.msm.ctw.utwente.nl/sluding/PAPERS/OgarkoWCPT2010.pdf) |
 | ● | **[Self-collision](self-collision.md)** | Cloth or a soft body hitting itself: with spheres on the vertices, a wall with thin spots and no side | Cloth | [004](../logbook/004-the-detour.md) |
+| ◐ | Sellier's method | To find the shape with no load: let the body give, see how far each point ends from where it should be, move the shape as much the other way, again. It may not end if the load is large | The shape with no load | [208](../logbook/208-drawn-with-the-weight-in-it.md) |
 | ◐ | Semi-fixed timestep | Splitting long frames into steps no longer than a maximum: safer, but steps still differ in length | Fixed timestep | [Fix Your Timestep!](https://gafferongames.com/post/fix_your_timestep/) |
 | ● | **[Semi-implicit Euler](integration.md#semi-implicit-euler)** | Update the velocity first, then move with the new one: a small swap that keeps a spring's energy bounded when the step is small enough | Integration | [004](../logbook/004-the-detour.md) |
 | ● | **[Separating axes](convex-hull.md#how-it-works)** | Testing two boxes or other convex shapes along a few directions, such as the axes of their faces: along one where they do not overlap they do not touch, and the one where they overlap least gives the normal of the contact | Narrow phase | [086](../logbook/086-who-moves-whom.md) |
@@ -284,6 +285,7 @@ How things move, collide and stay together.
 | ○ | Tetrahedral mesh | A solid filled with small pyramids of four corners, as a surface is made of triangles: each one resists being squashed or stretched | Soft body | [[LAB] Squishies](https://casestudies.forged.build/lab-squishies/) |
 | ◐ | TGS solver | PhysX's solver with substeps: one round over the rules in each, and the rounds without correction at the end of the step | Solver | [004](../logbook/004-the-detour.md) |
 | ◐ | The body of a particle | A number each particle carries that says which cloth or rope it is part of, 0 for none: it tells the pushes, the drawing and the colors what belongs to what |  | [075](../logbook/075-which-side-you-came-from.md) |
+| ◐ | The shape with no load | What a soft thing would look like if nothing pulled at it, found from how it looks under its weight: models are drawn, and hearts scanned, with the load in them | Soft body | [208](../logbook/208-drawn-with-the-weight-in-it.md) |
 | ◐ | Thickness of a cloth | How far from its middle a cloth stops what touches it: a number of its own, apart from the radius of its particles | Cloth | [077](../logbook/077-the-surface-of-a-cloth.md) |
 | ● | **[Time accumulator](fixed-timestep.md#the-accumulator)** | Keeps the real time not simulated yet, and spends it in fixed steps | Fixed timestep | [004](../logbook/004-the-detour.md) |
 | ○ | Time of impact | Rewinding the step to the exact moment two things touch and handling the hit there: precise, but slow when hits are many | Collision response | [Advanced Character Physics](https://edelkas.github.io/n/files/bib/jakobsen.pdf) |
@@ -458,6 +460,7 @@ How things move, collide and stay together.
 | ◐ | [Rapier, integration_parameters.rs](https://github.com/dimforge/rapier/blob/master/src/dynamics/integration_parameters.rs) | Source code | The defaults of Rapier's solver: 4 substeps, contacts as springs of 30 Hz, the numbers of Box2D's Soft Step | Iterative solver, Soft Step, Soft constraint, Relax pass, Substepping, Warm starting | [001](../logbook/001-the-flip-book.md) | Parts |
 | ○ | [Rapier, staged_island_solver](https://github.com/dimforge/rapier/tree/master/src/dynamics/solver/staged_island_solver) | Source code | Where Rapier divides the step by the number of solver iterations: they are substeps | Substepping, Soft Step | [016](../logbook/016-the-same-road.md) | Parts |
 | ○ | [Real-Time Collision Detection](https://doi.org/10.1201/b14581)<br>*Christer Ericson, 2004* | Book | The reference book on finding collisions in games: grids, hierarchical grids, trees, sorting | Collision detection, Broad phase, Hierarchical grid, Octree, Sweep and prune, Closest point on a triangle | [Data structures and algorithms for contact detection in numerical simulation of discrete particle systems](https://www2.msm.ctw.utwente.nl/sluding/PAPERS/OgarkoWCPT2010.pdf) |  |
+| ○ | [Reconstructing relaxed configurations in elastic bodies](https://arxiv.org/abs/2312.11477)<br>*N. A. Barnafi, F. Regazzoni, D. Riccobelli, 2023* | Paper | The shape of a heart with no load from one that is loaded: why the problem may have no good answer, and Sellier's method against solving it at once | The shape with no load, Sellier's method, Finite element method (FEM) | [208](../logbook/208-drawn-with-the-weight-in-it.md) | Parts |
 | ○ | [Resolving Surface Collisions through Intersection Contour Minimization](https://doi.org/10.1145/1141911.1142007)<br>*Pascal Volino, Nadia Magnenat-Thalmann, 2006* | Paper | Undoing a crossing by shortening the line where two surfaces cross | Intersection contour minimization | [072](../logbook/072-read-to-the-end.md) |  |
 | ○ | [Robust Treatment of Collisions, Contact and Friction for Cloth Animation](https://www.cs.ubc.ca/~rbridson/docs/cloth2002.pdf)<br>*Robert Bridson, Ronald Fedkiw, John Anderson, 2002* | Paper | The classic pipeline for cloth in films: a thickness with repulsion, then the whole path checked, then impact zones as a fail-safe | Self-collision, Continuous collision detection, Impact zone, Strain limiting, Edge against edge contact | [071](../logbook/071-the-gate.md) | In full |
 | ○ | [Small Steps in Physics Simulation](https://mmacklin.com/smallsteps.pdf)<br>*Miles Macklin, Kier Storey, Michelle Lu, Pierre Terdiman, Nuttapong Chentanez, Stefan Jeschke, Matthias Müller, 2019* | Paper | Many substeps with one solver round each can beat one step with many rounds | Substepping, XPBD, Iterative solver, Floating point precision | [004](../logbook/004-the-detour.md) | In full |
@@ -496,6 +499,7 @@ The math behind motion: change over time, rotations, numbers on a computer.
 
 | | Concept | In short | Part of | First cited in |
 | --- | --- | --- | --- | --- |
+| ◐ | As rigid as possible (ARAP) | Bending or flattening a mesh so that each triangle only turns, as far as it can: turn each to fit, join them all, and again |  | [208](../logbook/208-drawn-with-the-weight-in-it.md) |
 | ○ | Barycentric coordinates | A point described as a mix of the corners around it, with weights that sum to 1, like the interpolation of varyings in a fragment shader |  | [Advanced Character Physics](https://edelkas.github.io/n/files/bib/jakobsen.pdf) |
 | ◐ | Blended normal | The normals of the nearby points of a surface mixed by distance, so that a surface of flat pieces looks, or pushes, as a smooth one |  | [077](../logbook/077-the-surface-of-a-cloth.md) |
 | ◐ | Clipping a polygon | Trimming an outline to one side of a line: going round it, corners inside are kept and a new corner is made where a side crosses. Used to find where a face of one box lies over a face of another |  | [089](../logbook/089-crates-that-hold.md) |
@@ -507,6 +511,7 @@ The math behind motion: change over time, rotations, numbers on a computer.
 | ◐ | Floating point precision | Numbers on a computer have a limited number of digits: 32-bit floats are fast on the GPU, but rounding errors add up |  | [004](../logbook/004-the-detour.md) |
 | ◐ | Integral | The reverse of a derivative: adding up small changes over time, such as velocity into position |  | [004](../logbook/004-the-detour.md) |
 | ◐ | Jacobian | The table of how much each rule changes when each coordinate moves: it gives the directions a solver pushes along |  | [Advanced Character Physics](https://edelkas.github.io/n/files/bib/jakobsen.pdf) |
+| ◐ | Laying a mesh flat (UV unwrapping) | Giving each point of a surface a place on a flat picture, with cuts where it cannot open: the UV of a texture |  | [208](../logbook/208-drawn-with-the-weight-in-it.md) |
 | ○ | Linear complementarity problem | The math name of the contact problem: each contact either pushes or is separating, never both |  | [Iterative Dynamics with Temporal Coherence](https://box2d.org/files/ErinCatto_IterativeDynamics_GDC2005.pdf) |
 | ○ | Mass matrix | The masses and inertias of all bodies in one table, so the equations of every body can be written at once |  | [Iterative Dynamics with Temporal Coherence](https://box2d.org/files/ErinCatto_IterativeDynamics_GDC2005.pdf) |
 | ◐ | Nearest points of two segments | Where two segments pass nearest each other: the line between the two points is at right angles to both, and a point past an end is brought back to it; the contact of two capsules |  | [132](../logbook/132-capsules.md) |
@@ -526,6 +531,7 @@ The math behind motion: change over time, rotations, numbers on a computer.
 
 | | Source | Kind | What it gives us | About | First cited in | Claude read |
 | --- | --- | --- | --- | --- | --- | --- |
+| ○ | [A Local/Global Approach to Mesh Parameterization](https://www.cs.jhu.edu/~misha/ReadingSeminar/Papers/Liu08.pdf)<br>*Ligang Liu, Lei Zhang, Yin Xu, Craig Gotsman, Steven J. Gortler, 2008* | Paper | Laying a mesh flat in two steps repeated: the best turn of each triangle by itself, then one linear system that joins them | Laying a mesh flat (UV unwrapping), As rigid as possible (ARAP) | [208](../logbook/208-drawn-with-the-weight-in-it.md) | Parts |
 | ◐ | [A Robust Method to Extract the Rotational Part of Deformations](https://matthias-research.github.io/pages/publications/stablePolarDecomp.pdf)<br>*Matthias Müller, Jan Bender, Nuttapong Chentanez, Miles Macklin* | Paper | The rotation nearest to a matrix by turning a quaternion a little toward it, a few times: stable for any matrix | Polar decomposition, Shape matching | [194](../logbook/194-four-ways-to-hold-a-jelly.md) | Parts |
 
 ## GPU
@@ -837,3 +843,4 @@ How we learn and write things down.
 | ◐ | [Diátaxis](https://diataxis.fr/) | Documentation | Keeping what you read to learn apart from what you look up | Kinds of documentation | [002](../logbook/002-the-toolbox.md) |  |
 | ◐ | [Documenting Architecture Decisions](https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions)<br>*Michael Nygard, 2011* | Article | The post that proposed decision records: context, decision, status and consequences, superseded but never deleted | Decision record | [006](../logbook/006-the-decision-log.md) |  |
 | ◐ | [llms.txt](https://llmstxt.org/) | Specification | A proposal for a markdown file at /llms.txt that tells an AI agent what a site is and where its pages are, as plain markdown: a title, a summary, then lists of links | A skill for AI agents | [130](../logbook/130-a-manual.md) | Parts |
+| ○ | [MakeHuman](https://github.com/makehumancommunity/makehuman) | Project | A program that makes people: a body mesh, and files that say how each point moves with age and build, in the public domain | Skinning | [208](../logbook/208-drawn-with-the-weight-in-it.md) | Parts |

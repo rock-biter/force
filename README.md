@@ -7,7 +7,7 @@ A GPU-first physics engine for the web, built on [WebGPU](https://www.w3.org/TR/
 **[Demos →](https://rock-biter.github.io/force/)** · [Docs](https://rock-biter.github.io/force/docs/) ·
 [npm](https://www.npmjs.com/package/force-gpu) · [Logbook](./docs/README.md)
 
-> **Early development**, version 0.24.0: the API will still change without notice.
+> **Early development**, version 0.24.1: the API will still change without notice.
 
 ## Usage
 
@@ -101,12 +101,12 @@ served from HTTPS or localhost. On TypeScript 5, also install
 
 ## Where we are
 
-*December 31, 2026.* Version 0.24.0: rigid bodies of five shapes, particles, ropes, cloths, a
-ground with hills, a mesh that does not move, soft bodies, and
-[joints](./docs/logbook/204-a-wheel-a-door-a-doll.md): doors, wheels, chains, lifts, dolls. After it,
-[two faults of the joints are cured](./docs/logbook/206-ask-then-change.md), and
-[what the page moves can turn, and goes smoothly](./docs/logbook/207-a-table-that-turns.md). Next come
-demos and projects made with it, to see how far it goes. What is open is in
+*January 2, 2027.* Version 0.24.1: rigid bodies of five shapes, particles, ropes, cloths, a
+ground with hills, a mesh that does not move, soft bodies and joints. New in it:
+[what the page moves can turn, and goes smoothly](./docs/logbook/207-a-table-that-turns.md), and
+[two faults of the joints are cured](./docs/logbook/206-ask-then-change.md). The latest step is
+[how to make a character with soft parts](./docs/logbook/208-drawn-with-the-weight-in-it.md). Next
+come demos and projects, to see how far it goes. What is open is in
 [one list](./docs/open-points.md), and the whole story in the [logbook](./docs/README.md).
 
 ## Development

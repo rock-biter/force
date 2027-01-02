@@ -70,7 +70,7 @@ renderer.setAnimationLoop((now) => {
 - `new Body({ shape, type, position, turn, velocity, spin, density or mass, gravityScale, material })`.
 - **Types:** `'dynamic'` (default, moved by the simulation), `'fixed'` (never moves: a table, a
   pillar), `'kinematic'` (moved by you with `body.moveTo(position)` before each `update`, and
-  after 0.24.0 turned with `body.turnTo(quaternion)`, about its center; nothing stops it, it goes
+  from 0.24.1 turned with `body.turnTo(quaternion)`, about its center; nothing stops it, it goes
   through walls: a hand, a paddle, a turntable). Say where it is now, at every frame: it carries what
   lies on it. Up to 0.24.0 it went by jerks where frames and steps do not keep the same pace.
 - **Shapes:**

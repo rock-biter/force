@@ -82,7 +82,7 @@ fixed when it is made.
 ### Throws
 
 `RangeError` if a size or the radius is not more than 0, the mass of a dynamic body (given, or from
-the density) is not more than 0, the turn has a length of 0, or the gravity scale is not a number. After 0.24.0, also if the position or
+the density) is not more than 0, the turn has a length of 0, or the gravity scale is not a number. From 0.24.1, also if the position or
 the turn is not made of numbers.
 
 ## Properties
@@ -115,10 +115,10 @@ After `update` it is up to a step behind, as every body is: see
 [`world.alpha`](./drawing.md#between-two-steps).
 
 Up to 0.24.0 it covered the whole way since the last step in the steps of its own frame, none, one or
-two. Unless frames and steps kept the same pace it went by jerks, and what lay on it slid: after
-0.24.0 a steady move is steady, down to 15 frames a second, where the world starts to lose time.
+two. Unless frames and steps kept the same pace it went by jerks, and what lay on it slid: from
+0.24.1 a steady move is steady, down to 15 frames a second, where the world starts to lose time.
 
-Throws `TypeError` if the body is not kinematic, and after 0.24.0 `RangeError` if the position is not
+Throws `TypeError` if the body is not kinematic, and from 0.24.1 `RangeError` if the position is not
 made of numbers.
 
 ### turnTo
@@ -127,7 +127,7 @@ made of numbers.
 turnTo(turn: Quat): void
 ```
 
-After 0.24.0. For a kinematic body: how it must be turned now, as a quaternion of any length. It turns
+From 0.24.1. For a kinematic body: how it must be turned now, as a quaternion of any length. It turns
 there about its center, at the speed that takes it there: it carries what lies on it, and
 pushes what it hits at the speed of the point that hits. Call it at every frame, as `moveTo`; each of the two leaves the other
 as it was.
