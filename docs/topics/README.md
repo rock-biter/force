@@ -5,8 +5,8 @@
 Everything we have met while building FORCE, concepts and sources, and how far we went with each
 one. Use it to look up a term, to find what to read, or to pick what to explore next.
 
-- **455 concepts:** ● 42 studied · ◐ 263 seen · ○ 150 mentioned
-- **318 sources:** ● 15 studied · ◐ 40 seen · ○ 263 mentioned · read by Claude: 194 parts, 57 in full
+- **457 concepts:** ● 42 studied · ◐ 265 seen · ○ 150 mentioned
+- **319 sources:** ● 15 studied · ◐ 40 seen · ○ 264 mentioned · read by Claude: 195 parts, 57 in full
 
 | | Status | What it means |
 | --- | --- | --- |
@@ -594,6 +594,7 @@ WebGPU, WGSL and how to make thousands of threads work.
 | ◐ | Mass splitting | Giving each rule that touches a body its own copy of it, with a share of its mass, then averaging the copies: rules can run together without taking turns | Solver | [Mass Splitting for Jitter-Free Parallel Rigid Body Simulation](https://doi.org/10.1145/2185520.2185601) |
 | ◐ | Memory alignment | Where a value may start in memory: a vec3f starts on a multiple of 16 bytes, so in an array it takes 16 bytes, not 12 | WGSL | [008](../logbook/008-the-first-loop.md) |
 | ○ | Memory locality | A GPU reads things that sit close together in memory faster than things scattered over it, as with the texels of a texture; a larger or more scattered table can be slower |  | [039](../logbook/039-far-apart-in-memory.md) |
+| ◐ | Mesh compression | A mesh in fewer bytes: numbers with fewer digits, then only the small differences between points that are near each other |  | [209](../logbook/209-find-it-once.md) |
 | ○ | Module and function scope | Where a name can be used: everywhere in the shader if declared outside functions, or from its line to the closing brace if declared inside one | WGSL | [WGSL specification, §7.2 Value Declarations](https://www.w3.org/TR/WGSL/#value-decls) |
 | ○ | Multiple render targets | One pass that writes several textures at once, such as color and normal |  | [046](../logbook/046-a-promise-not-yet-kept.md) |
 | ◐ | Neighbour list (Verlet list) | Each particle writes down the others closer than a diameter plus a margin, and the rounds read only those; the list holds until some particle has moved half the margin. FORCE used it until decision 034 | Neighbour search | [030](../logbook/030-the-lazy-list.md) |
@@ -647,6 +648,7 @@ WebGPU, WGSL and how to make thousands of threads work.
 | ○ | Variable lifetime | How long a variable keeps its memory: the whole run of the shader for globals, its block for locals. Two live variables never share memory, apart from resources | var declaration | [WGSL specification, §7.3 var Declarations](https://www.w3.org/TR/WGSL/#var-decls) |
 | ○ | Vertex normals from triangles | The normal at a vertex of a mesh as the sum of the normals of the triangles around it, the larger ones counting more: what three.js's computeVertexNormals does |  | [081](../logbook/081-a-t-shirt-shows-the-limits.md) |
 | ◐ | Vertex pulling | A mesh whose vertices have no positions of their own: the vertex shader takes the number of its vertex and reads the position from a buffer, here the simulation's |  | [063](../logbook/063-a-cloth.md) |
+| ◐ | Vertex quantization | Keeping the numbers of a mesh as small whole numbers, 16 or 8 bits in place of 32: smaller, and off by a little that can be worked out beforehand | Mesh compression | [209](../logbook/209-find-it-once.md) |
 | ○ | WebGPU | The browser API that lets a page use the GPU, both to draw and to calculate |  | [README](../../README.md) |
 | ◐ | WebGPU errors | Most mistakes do not throw: the call returns, the work is skipped, and the browser prints a warning in the console | WebGPU | [buffers](../guides/buffers.md) |
 | ◐ | WGSL | The shader language of WebGPU, the counterpart of GLSL | WebGPU | [guides index](../guides/README.md) |
@@ -692,6 +694,7 @@ WebGPU, WGSL and how to make thousands of threads work.
 | ○ | [MDN, Navigator.gpu](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/gpu) | Documentation | The entry point of WebGPU, only on HTTPS or localhost | WebGPU | [adapter-and-device](../guides/adapter-and-device.md) | Parts |
 | ○ | [MDN, WebGLRenderingContext.bufferData()](https://developer.mozilla.org/en-US/docs/Web/API/WebGLRenderingContext/bufferData) | Documentation | How WebGL fills a buffer; its usage is only an intended pattern, for speed | Buffer | [buffers](../guides/buffers.md) | Parts |
 | ○ | [MDN, WebGPU API](https://developer.mozilla.org/en-US/docs/Web/API/WebGPU_API) | Documentation | A readable API reference | WebGPU | [guide skill](../../.claude/skills/guide/SKILL.md) |  |
+| ○ | [meshoptimizer](https://github.com/zeux/meshoptimizer)<br>*Arseny Kapoulkine* | Project | A library that orders, simplifies and packs meshes; its packed buffers, Meshopt, are also an extension of glTF | Mesh compression, Vertex quantization | [209](../logbook/209-find-it-once.md) | Parts |
 | ○ | [No Graphics API](https://www.sebastianaaltonen.com/blog/no-graphics-api)<br>*Sebastian Aaltonen, 2025* | Article | Why GPU APIs could be far smaller on today's GPUs, with pointers and one table of textures, and what WebGPU lacks of it: bindless resources, 64-bit pointers, memory mapped for good | Bindless resources, Buffer mapping, Out-of-bounds access | [079](../logbook/079-engines-made-by-one-person.md) | Parts |
 | ○ | [NVIDIA CUDA particles sample](https://github.com/NVIDIA/cuda-samples/tree/0ec046d5e99d7214cc8e9fbac2cc1e66f3019878/cpp/2_Concepts_and_Techniques/particles)<br>*NVIDIA* | Source code | The code behind Green's paper: integrate, build the grid by sorting, then one thread per particle adds up spring, damper and sideways forces from the 27 cells and writes only its own velocity | Discrete element method (DEM), Dashpot, Uniform grid, Parallel sorting, Neighbour search, Damping | [025](../logbook/025-the-pillow.md) | Parts |
 | ○ | [NVIDIA Warp](https://github.com/NVIDIA/warp) | Project | Kernels on the GPU from Python: its mesh has a tree walked with a stack of 32, and a query for the nearest point with the side | Bounding volume hierarchy (BVH), Triangle mesh as a shape | [176](../logbook/176-a-surface-with-no-inside.md) | Parts |

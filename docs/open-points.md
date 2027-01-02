@@ -152,7 +152,9 @@ From chapters [196](./logbook/196-a-material-not-a-pull.md) to [199](./logbook/1
 - **A ground given other heights at every frame,** with `ground.update`, goes to them in the first step of the frame *(read)*: where frames and steps do not keep one pace it may go by jerks, as `moveTo` did until chapter 207. `ground.animate` does not: it writes at every step.
 - **A character with soft parts:** tried in a demo, with nothing new in the engine ([chapter 208](./logbook/208-drawn-with-the-weight-in-it.md)). Open:
   - **The demo is in the works:** only its chapter links it, not the page of the demos nor the home page. The recipe for the manual is written, and waits with it on the branch `bulldog`.
-  - **The shape with no weight** is found by the page, in two or three seconds at every start: should the engine do it?
+  - **The shape with no weight** is found once by a script and kept in a file, and by the page, in seconds, only for another stiffness ([chapter 209](./logbook/209-find-it-once.md)): should the engine do it?
+  - **The search may stop on a round that is not its best:** for the largest size it ends 7 mm off after ten rounds, and was 4 mm off three rounds before.
+  - **The files could be smaller still:** the order of the points that Meshopt advises was not tried. And how long the page takes to open on a phone was not measured.
   - **One stiffness in a body,** and no skin that pulls when it is taut ([theory](./topics/soft-body.md)).
   - **A whole skeleton,** with an animation from a file: what we tried has one or two bones.
 - **A body that grows is another body to its contacts:** they start again soft, as for a body made
@@ -234,6 +236,7 @@ From chapters [196](./logbook/196-a-material-not-a-pull.md) to [199](./logbook/1
 
 ## Closed
 
+- **January 2, 2027, [chapter 209](./logbook/209-find-it-once.md).** The seconds that the mannequin took at every start to find the shape with no weight: 3.9 of 4.6 on our Mac. A script finds it once for each size, and the page opens in about one second.
 - **January 2, 2027, [chapter 208](./logbook/208-drawn-with-the-weight-in-it.md).** What was missing for a character with soft parts, but for more than one stiffness: bones as bodies that the page moves, one skin over what is soft and what is not, and a soft part that starts already hanging, by a shape at rest found in a few rounds.
 - **December 31, 2026, [chapter 207](./logbook/207-a-table-that-turns.md).** A kinematic body that turns, open since [decision 069](./decisions/069-three-kinds-of-bodies.md), and among particles: `turnTo`, checked against a pencil and in sand (decision 138, accepted). Found and cured on the way: what `moveTo` moved went by jerks on most screens, at 1.3 or 2.7 m/s in place of 2 at 90 Hz, and what lay on it slid off, at 90 Hz the back and at 50 the front; and a platform slower than 3 cm/s left a sleeping crate behind.
 - **December 31, 2026, [chapter 206](./logbook/206-ask-then-change.md).** Two faults of the joints of 0.24.0. A joint read up to two thirds more force than it held where its body was within 10 cm of something it did not touch, so a `breakForce` could go off at once: a body with joints now leaves out the contacts that are open and do not push. And in a heap of falling dolls two joined bodies could take the same color at once and fly off, up to 4254 m/s, in 10 falls of 120: now one asks, and changes in the round after, one of two at a time; none of 120. Also where joints come in while the world runs: a net of 420 balls had 10 joined pairs of one color in its first step, now none.

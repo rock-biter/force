@@ -14757,7 +14757,11 @@
       },
       "partOf": "soft-body",
       "related": ["finite-element-method"],
-      "citedIn": ["docs/logbook/208-drawn-with-the-weight-in-it.md", "docs/topics/soft-body.md"],
+      "citedIn": [
+        "docs/logbook/208-drawn-with-the-weight-in-it.md",
+        "docs/topics/soft-body.md",
+        "docs/logbook/209-find-it-once.md"
+      ],
       "code": ["examples/kit/flesh.ts"]
     },
     {
@@ -14771,7 +14775,11 @@
         "seen": "2026-12-31"
       },
       "partOf": "shape-with-no-load",
-      "citedIn": ["docs/logbook/208-drawn-with-the-weight-in-it.md", "docs/topics/soft-body.md"],
+      "citedIn": [
+        "docs/logbook/208-drawn-with-the-weight-in-it.md",
+        "docs/topics/soft-body.md",
+        "docs/logbook/209-find-it-once.md"
+      ],
       "code": ["examples/kit/flesh.ts"]
     },
     {
@@ -14848,6 +14856,44 @@
       "about": ["mesh-skinning"],
       "citedIn": ["docs/logbook/208-drawn-with-the-weight-in-it.md"],
       "url": "https://github.com/makehumancommunity/makehuman",
+      "claudeRead": "parts"
+    },
+    {
+      "id": "mesh-compression",
+      "kind": "concept",
+      "title": "Mesh compression",
+      "summary": "A mesh in fewer bytes: numbers with fewer digits, then only the small differences between points that are near each other",
+      "area": "gpu",
+      "status": "seen",
+      "since": { "seen": "2027-01-02" },
+      "related": ["vertex-welding", "vertex-pulling"],
+      "citedIn": ["docs/logbook/209-find-it-once.md"],
+      "code": ["examples/mannequin/model/pack.mjs", "examples/mannequin/load.ts"]
+    },
+    {
+      "id": "vertex-quantization",
+      "kind": "concept",
+      "title": "Vertex quantization",
+      "summary": "Keeping the numbers of a mesh as small whole numbers, 16 or 8 bits in place of 32: smaller, and off by a little that can be worked out beforehand",
+      "area": "gpu",
+      "status": "seen",
+      "since": { "seen": "2027-01-02" },
+      "partOf": "mesh-compression",
+      "citedIn": ["docs/logbook/209-find-it-once.md"],
+      "code": ["examples/mannequin/model/pack.mjs"]
+    },
+    {
+      "id": "meshoptimizer",
+      "kind": "project",
+      "title": "meshoptimizer",
+      "summary": "A library that orders, simplifies and packs meshes; its packed buffers, Meshopt, are also an extension of glTF",
+      "area": "gpu",
+      "status": "mentioned",
+      "since": { "mentioned": "2027-01-02" },
+      "about": ["mesh-compression", "vertex-quantization"],
+      "citedIn": ["docs/logbook/209-find-it-once.md"],
+      "url": "https://github.com/zeux/meshoptimizer",
+      "authors": "Arseny Kapoulkine",
       "claudeRead": "parts"
     }
   ]

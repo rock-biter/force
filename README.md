@@ -104,10 +104,11 @@ served from HTTPS or localhost. On TypeScript 5, also install
 *January 2, 2027.* Version 0.24.1: rigid bodies of five shapes, particles, ropes, cloths, a
 ground with hills, a mesh that does not move, soft bodies and joints. New in it:
 [what the page moves can turn, and goes smoothly](./docs/logbook/207-a-table-that-turns.md), and
-[two faults of the joints are cured](./docs/logbook/206-ask-then-change.md). The latest step is
-[how to make a character with soft parts](./docs/logbook/208-drawn-with-the-weight-in-it.md). Next
-come demos and projects, to see how far it goes. What is open is in
-[one list](./docs/open-points.md), and the whole story in the [logbook](./docs/README.md).
+[two faults of the joints are cured](./docs/logbook/206-ask-then-change.md). The latest steps are
+[how to make a character with soft parts](./docs/logbook/208-drawn-with-the-weight-in-it.md) and
+[how to open it in about a second](./docs/logbook/209-find-it-once.md) in place of five. Next come
+demos and projects, to see how far it goes. What is open is in [one list](./docs/open-points.md),
+and the whole story in the [logbook](./docs/README.md).
 
 ## Development
 
